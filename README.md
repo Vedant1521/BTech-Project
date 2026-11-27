@@ -1,1 +1,15 @@
 # BTech-Project
+
+**Which Tool Responses Make Execution Order Matter? Testing Concurrent LLM Workflows with Dynamic Partial-Order Reduction (DPOR)**
+
+> Can we use Dynamic Partial-Order Reduction (DPOR) to reduce the number of execution schedules tested in multi-agent LLM workflows, while preserving the ability to detect concurrency bugs?
+
+## Repository Layout
+
+- [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md) — Five-iteration roadmap from the first hand-checkable experiment to paper submission.
+- [`docs/plan.md`](docs/plan.md) — Full technical research plan, prior-work audit, execution model, independence obligations, paired tool-response experiments, baselines, and milestones.
+- [`AGENTS.md`](AGENTS.md) — Guidelines and experimental guardrails for coding and research agents working in this repository.
+
+## Getting Started
+
+Start with **Iteration 1** in [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know) to run the college-fest pass-issuance fixture (faulty and repaired controls) before expanding to the three-agent pilot and DPOR baselines.
