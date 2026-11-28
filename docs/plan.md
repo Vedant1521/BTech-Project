@@ -6,7 +6,7 @@
 
 **Decision, 28 November 2026.** Use cloud incident response as the main case and shared-repository maintenance as a transfer study. The follow-up discussion identified a weakness in the college-fest motivation. Giving one worker sole responsibility for issuing passes largely resolves that design problem. In the cloud case, maintenance, traffic management and capacity planning already have different owners. A traffic plan can still go stale while its owner is preparing it. The fest example remains a hand-checkable training fixture. [Updated project discussion, final exchanges](https://chatgpt.com/share/6b0ab567-679c-83ee-b652-c7d175567356) · [Earlier discussion](https://chatgpt.com/share/6aff53ac-c8b8-83e8-a2f8-7526a111813d)
 
-The immediate decision is whether the incident and its proposed experiment survive review on paper. The detailed milestones begin there. The older five-iteration roadmap contains the runnable fest exercise. [Detailed milestones](milestones.md) · [Teaching example](first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know)
+The immediate decision is whether the incident and its proposed experiment survive review on paper. The detailed milestones begin there. The dataset-release example makes the same question concrete outside cloud operations, and the older roadmap contains the runnable fest exercise. [Detailed milestones](milestones.md) · [Dataset-release example](research-ideation.md#one-example-a-reader-can-solve-on-paper) · [Teaching example](first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know)
 
 [Prior work](#2-prior-work-and-the-remaining-claim) · [Execution model](#3-what-the-checker-executes) · [Paired experiment](#4-the-paired-tool-response-experiment) · [Workloads and baselines](#5-workloads-and-independent-checks) · [Analysis](#7-analysis-and-failure-modes) · [Decision points](#8-deliverables-and-decision-points)
 
@@ -59,6 +59,8 @@ The fest fixture fixes the final worker behind a barrier. In a separate ticket-l
 ## 2. Prior work and the remaining claim
 
 The three papers raised in the follow-up discussion claim results on different experimental units. Two further systems papers already test the cloud behaviour that motivates this study. Those distinctions determine which claims and comparisons would be fair.
+
+For the proposed schedule-reuse pilot, ParallACT already varies execution order and agents’ access to peer edit history. RECONTEST selects interleavings affected by a program change, and CONDIFF compares concurrent tests across two versions. The open question here is how many reachable violations an old suite still exposes when one truthful reply field changes a recipient’s next decision. [ParallACT](https://arxiv.org/html/2611.00314) · [RECONTEST](https://valerio-terragni.github.io/assets/pdf/terragni-icse-2015.pdf) · [CONDIFF](https://valerio-terragni.github.io/assets/pdf/terragni-icst-2025.pdf) · [Extended overlap review](research-ideation.md#what-the-closest-work-already-establishes)
 
 ### Direct overlap audit, 28 November 2026
 
@@ -158,6 +160,12 @@ For a frozen policy, let `D(v)` be 1 when the target’s next action differs bet
 
 Verification cost has its own paired contrast. Within **each** version, obtain the exhaustive signature set and the cost of the same search methods. Then compare within-version savings across the two versions. Report task completion, legal schedule counts and the exhaustive bug set for each version side by side. A change of interface can create a branch, fix a fault or hide information. A smaller search tree alone cannot establish a better checker or a better API.
 
+### Reusing a schedule suite after a reply changes
+
+At M10, pilot a maintainer’s decision under RQ2–RQ3. Pick representative schedules using the old contract and replay their scheduling choices on the new contract. Let agents decide again from the new replies. Record an inapplicable choice when its actor or action is no longer enabled. Fix representative selection before inspecting new-version failures, then check sensitivity to an alternative choice. In the dataset-release example, keeping edit-before-validation is predicted to miss the unsafe publish, while keeping validation-before-edit is predicted to expose it. [Worked trace](research-ideation.md#one-example-a-reader-can-solve-on-paper) · [M10 pilot](milestones.md#m10-run-the-paired-response-pilot)
+
+Compare the signatures recovered by reuse with independent exhaustive sets for both versions. Report separately what reuse missed and what first became reachable under the new contract. Also compare a freshly reduced suite and an equal-size random sample, recording replay cost and inapplicable schedules. A miss by the reused suite measures a coverage gap. A mismatch by a fresh explorer claiming complete bounded coverage requires investigation. Use the pilot to decide whether to carry this comparison into M12–M14. [Metrics and controls](research-ideation.md#questions-denominators-and-fair-interpretations)
+
 ## 5. Workloads and independent checks
 
 Start with the three routing orders and the four receipt/order cells. Use dispatch and the fest cases to check independently known answers. Scale to three incident-response agents and roughly 10–15 events only while the oracle can finish. With three fixed two-step workers, per-agent ordering alone admits 90 shuffles. Readiness, waits, retries and barriers determine the actual legal count in each instance. A separately written reference enumerator must compute successors and check properties without importing the DPOR explorer, dependency predicates or pruning code.
@@ -247,8 +255,8 @@ The milestones end in decisions a supervisor or collaborator can inspect. The fi
 | Stage | Decision and evidence |
 | --- | --- |
 | [M01–M05 · Scope and paper design](milestones.md#m01-state-the-claim) | Agree on the claim boundary, the cloud assertion, independent sources and the frozen pilot semantics. Redesign the case if a single owner or idempotency already makes all orders safe. |
-| [M06–M10 · Pilot and correctness](milestones.md#m06-establish-the-exhaustive-reference) | Hand counts, original-versus-restore replay, swap-rule counterexamples, exact signature equality and a complete four-cell pilot. Any missed or extra signature goes back to the oracle, encoding or explorer. |
-| [M11–M14 · External evidence and main comparisons](milestones.md#m11-qualify-an-external-workflow) | Qualify an external case, freeze the protocol, measure bounded cost and trace the first observation that changes a decision. Unsupported cases and null effects belong in the results. |
+| [M06–M10 · Pilot and correctness](milestones.md#m06-establish-the-exhaustive-reference) | Verify hand counts, checkpoint replay, swap rules and exact signature agreement for each fresh explorer claiming coverage. Run the four-cell pilot and review whether old-suite reuse merits confirmation. |
+| [M11–M14 · External evidence and main comparisons](milestones.md#m11-qualify-an-external-workflow) | Qualify an external case, freeze the protocol, measure bounded cost and trace the first observation that changes a decision. If the pilot retains schedule reuse, report its coverage on the new version. Record exclusions and null effects. |
 | [M15–M18 · Conditional extensions](milestones.md#m15-measure-one-optimization) | Price one optimization, try transfer to shared Git, validate a sample with live agents and optionally rank the pending tests. Select extensions according to the claim and evidence. |
 | [M19–M21 · Interpretation and reproduction](milestones.md#m19-decide-what-the-paper-can-claim) | Choose a methods claim, an empirical result, a replication or a narrower report. Require a fresh reproduction and an updated overlap audit before writing priority or generalization claims. |
 
