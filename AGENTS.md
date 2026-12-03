@@ -6,14 +6,16 @@ Instructions for AI coding and research agents working in this repository.
 
 This repository houses the BTech research project investigating **Dynamic Partial-Order Reduction (DPOR) for concurrent multi-agent LLM workflows** — specifically studying which agent-visible tool responses make execution order matter and when DPOR preserves concurrency bug detection while reducing explored schedules.
 
-- Read [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md) for the five-iteration milestone plan and starter example.
-- Read [`docs/plan.md`](docs/plan.md) for the full technical design, research questions (`RQ1`–`RQ4`), baselines, and correctness obligations.
+## Before coding
+
+1. Start with the requested milestone and its **Review output**. The technical plan defines the execution model, research questions (RQ1–RQ4), baselines and correctness obligations. Check the research log for decisions and open questions. [M01–M21 milestones](docs/milestones.md) · [Technical plan](docs/plan.md) · [Research log](docs/research-log.md)
+2. M01–M05 cover design. Once M05 settles the pilot’s event boundaries, caller policy and safety property, begin M06 with a Python 3 exhaustive enumerator. Give it successor and property checks independent of the DPOR explorer. The unchecked routing fixture predicts three legal orders, with one stale publication in the read → drain → publish order. [M05 pilot model](docs/milestones.md#m05-freeze-the-pilot-model) · [M06 exhaustive reference](docs/milestones.md#m06-establish-the-exhaustive-reference) · [Routing fixture](docs/plan.md#a-routing-update-can-outlive-its-evidence)
+3. Use the five-iteration roadmap for the runnable college-fest teaching example. The reproducibility guide distinguishes verified commands, planned steps and `TBD` values. Use hand-derived predictions as test expectations and report measurements from recorded runs. [Teaching example](docs/first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know) · [Reproduction commands](recreating_result_plan.md#4-execution-commands)
+4. Consult the ideation document when evaluating candidate experiments and the writing guide for attribution. Record consequential design choices, external-case screening outcomes and substantive AI assistance in the research log. [Research ideation](docs/research-ideation.md) · [Writing guide](docs/research-writing-guide.md#what-to-keep-before-the-manuscript)
 
 ## Repository Structure
 
-- `docs/` — Research planning documents (`plan.md`, `first-paper-roadmap.md`). Keep these two files in the same directory so their relative cross-links stay intact.
-- `README.md` — High-level project overview and entry point.
-- `AGENTS.md` — Repository-wide conventions and guardrails for agents.
+The [README](README.md#repository-layout) lists the project files and their roles. Keep `docs/plan.md` and `docs/first-paper-roadmap.md` in the same directory so their relative links resolve.
 
 ## Engineering & Research Guardrails
 
