@@ -1,4 +1,4 @@
-"""Source-DPOR explorer (Abdulla et al., POPL 2014) and matched baseline modes."""
+"""Bounded source-set backtracking and sleep sets for the declared finite workflows."""
 from __future__ import annotations
 
 import time
@@ -8,6 +8,7 @@ from typing import Any
 
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
 
+from . import certification
 from .models import EventFootprint, MatchedWorkflow
 
 
@@ -37,24 +38,13 @@ class ExplorationSummary:
     witnesses: dict[ViolationSignature, tuple[str, ...]]
     terminal_counts: dict[TerminalReason, int]
     elapsed_ms: float
-
-
-# M08-certified algebraic swap pairs that remain sound despite touching a
-# shared logical collection (e.g., set-union writes with constant acks or
-# minimal-receipt disjoint-endpoint updates without global count reads).
-_CERTIFIED_COMMUTING_TAGS: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("C_ready", "D_withdraw_min"),
-        ("D_withdraw_min", "C_ready"),
-        ("ID_ack", "Pay_ack"),
-        ("Pay_ack", "ID_ack"),
-        ("W_set_union", "W_set_union"),
-    }
-)
+    certification_ms: float = 0.0
+    certified_pair_count: int = 0
+    bounded_fallback: bool = False
 
 
 def are_dependent(
-    e1: TraceEvent, e2: TraceEvent, mode: ExplorerMode
+    e1: TraceEvent, e2: TraceEvent, mode: ExplorerMode, certified_pairs=frozenset()
 ) -> bool:
     """Decide whether two concrete trace events are dependent under `mode`."""
     if e1.actor == e2.actor:
@@ -62,7 +52,7 @@ def are_dependent(
 
     fp1, fp2 = e1.footprint, e2.footprint
 
-    if mode == ExplorerMode.EXHAUSTIVE:
+    if mode == ExplorerMode.EXHAUSTIVE or not (fp1.instrumented and fp2.instrumented):
         return True
 
     if mode == ExplorerMode.COARSE_RW_DPOR:
@@ -78,12 +68,8 @@ def are_dependent(
         )
 
     if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR:
-        if (fp1.certified_pair_tag, fp2.certified_pair_tag) in _CERTIFIED_COMMUTING_TAGS:
-            return False
-        return bool(
-            (fp1.field_writes & (fp2.field_reads | fp2.field_writes))
-            or (fp2.field_writes & (fp1.field_reads | fp1.field_writes))
-        )
+        pair = tuple(sorted(((e1.actor, e1.action), (e2.actor, e2.action))))
+        return pair not in certified_pairs
 
     if mode == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
         # Intentionally ignores reads/observations/monitor-only effects.
@@ -93,14 +79,14 @@ def are_dependent(
 
 
 def _compute_happens_before(
-    trace: list[TraceEvent], mode: ExplorerMode
+    trace: list[TraceEvent], mode: ExplorerMode, certified_pairs
 ) -> list[set[int]]:
     """Return hb[j] = set of indices i < j such that i happens-before j."""
     n = len(trace)
     hb: list[set[int]] = [set() for _ in range(n)]
     for j in range(n):
         for i in range(j):
-            if trace[i].actor == trace[j].actor or are_dependent(trace[i], trace[j], mode):
+            if trace[i].actor == trace[j].actor or are_dependent(trace[i], trace[j], mode, certified_pairs):
                 hb[j].add(i)
                 hb[j].update(hb[i])
     return hb
@@ -111,10 +97,20 @@ def explore_workflow(
     mode: ExplorerMode,
     *,
     depth_limit: int | None = None,
+    certification_enabled: bool = True,
 ) -> ExplorationSummary:
     """Explore `workflow` using Source-DPOR + sleep sets (or exhaustive DFS)."""
     t0 = time.perf_counter()
     bound = workflow.max_depth if depth_limit is None else depth_limit
+
+    if bound < 0:
+        raise ValueError("depth_limit must be nonnegative")
+    certificates = frozenset()
+    certification_ms = 0.0
+    if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR and certification_enabled:
+        cert_start = time.perf_counter()
+        certificates = certification.certified_workflow_pairs(workflow, bound)
+        certification_ms = (time.perf_counter() - cert_start) * 1000
 
     schedules_explored = 0
     backtracks = 0
@@ -159,13 +155,13 @@ def explore_workflow(
 
     def race_detect_and_schedule(last_idx: int) -> None:
         nonlocal backtracks
-        hb = _compute_happens_before(trace, mode)
+        hb = _compute_happens_before(trace, mode, certificates)
         e_last = trace[last_idx]
         for i in range(last_idx):
             e_i = trace[i]
             if e_i.actor == e_last.actor:
                 continue
-            if not are_dependent(e_i, e_last, mode):
+            if not are_dependent(e_i, e_last, mode, certificates):
                 continue
             # Check there is no intermediate m with i <_hb m <_hb last_idx.
             if any(i in hb[m] and m in hb[last_idx] for m in range(i + 1, last_idx)):
@@ -186,6 +182,12 @@ def explore_workflow(
                         initials.append(pair)
 
             if not initials:
+                # No executable source could be identified. Explore all alternatives
+                # at the racing prefix instead of treating the race as covered.
+                for pair in sorted(enabled_at_depth[i] - done_sets[i]):
+                    if pair not in backtrack_sets[i]:
+                        backtrack_sets[i].append(pair)
+                        backtracks += 1
                 continue
 
             sleep_pairs = {(ev.actor, ev.action) for ev in sleep_at_depth[i]}
@@ -203,8 +205,8 @@ def explore_workflow(
         acc_viols: list[ViolationSignature],
         action_history: list[str],
     ) -> None:
-        nonlocal schedules_explored
-        visited_states.add(state)
+        nonlocal schedules_explored, backtracks
+        visited_states.add((state, bound - len(trace), tuple(acc_viols)))
         enabled = workflow.enabled_actions(state)
 
         if not enabled:
@@ -257,6 +259,14 @@ def explore_workflow(
                 state, actor, action
             )
             ev = TraceEvent(actor=actor, action=action, footprint=fp)
+            if mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
+                # An alternative that this step disables may never appear later
+                # in the trace (including two choices of the same actor).
+                after = set(workflow.enabled_actions(next_state))
+                for alt in candidates:
+                    if (alt[0] == actor or alt not in after) and alt not in backtrack_sets[depth]:
+                        backtrack_sets[depth].append(alt)
+                        backtracks += 1
             trace.append(ev)
             race_detect_and_schedule(len(trace) - 1)
 
@@ -266,9 +276,11 @@ def explore_workflow(
                     next_viols.append(v)
 
             next_sleep = [
-                sev for sev in local_sleep if not are_dependent(ev, sev, mode)
+                sev for sev in local_sleep if not are_dependent(ev, sev, mode, certificates)
             ]
             action_history.append(action)
+            for sig in new_viols:
+                witnesses.setdefault(sig, tuple(action_history))
             dfs(next_state, next_sleep, next_viols, action_history)
             action_history.pop()
             trace.pop()
@@ -281,7 +293,19 @@ def explore_workflow(
         enabled_at_depth.pop()
         sleep_at_depth.pop()
 
-    dfs(workflow.initial_state(), [], [], [])
+    sound_mode = mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC
+    # A shortened horizon can make a single independent action observable even
+    # when all retained complete executions fit. Visit every prefix in that case.
+    bounded_fallback = sound_mode and bound < workflow.max_depth
+    if not bounded_fallback:
+        dfs(workflow.initial_state(), [], [], [])
+        bounded_fallback = sound_mode and bool(terminal_counts[TerminalReason.BOUND_REACHED])
+    if bounded_fallback:
+        visited_states.clear()
+        witnesses.clear()
+        terminal_counts = dict.fromkeys(TerminalReason, 0)
+        _run_exhaustive(workflow, bound, visited_states, witnesses, terminal_counts)
+        schedules_explored = sum(terminal_counts.values())
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return ExplorationSummary(
         case_name=workflow.name,
@@ -293,6 +317,9 @@ def explore_workflow(
         witnesses=witnesses,
         terminal_counts=terminal_counts,
         elapsed_ms=elapsed_ms,
+        certification_ms=certification_ms,
+        certified_pair_count=len(certificates),
+        bounded_fallback=bounded_fallback,
     )
 
 
@@ -309,7 +336,7 @@ def _run_exhaustive(
         acc_viols: list[ViolationSignature],
         history: list[str],
     ) -> None:
-        visited_states.add(state)
+        visited_states.add((state, bound - depth, tuple(acc_viols)))
         enabled = workflow.enabled_actions(state)
         if not enabled:
             reason = (
@@ -335,6 +362,8 @@ def _run_exhaustive(
                 if v not in next_viols:
                     next_viols.append(v)
             history.append(action)
+            for sig in new_viols:
+                witnesses.setdefault(sig, tuple(history))
             dfs(nxt, depth + 1, next_viols, history)
             history.pop()
 

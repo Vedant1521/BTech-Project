@@ -86,6 +86,7 @@ class PilotRuntime:
         backing_rev_s3: int = 1,
         decision_bank: DecisionBank | None = None,
         fixed_plan: dict[str, list[str]] | None = None,
+        receipt_metadata: dict[str, Any] | None = None,
     ) -> None:
         self.mode = mode
         self.rich_receipt = rich_receipt
@@ -143,6 +144,10 @@ class PilotRuntime:
         self._model_settings = {"policy": mode.value, "temperature": 0.0, "seed": rng_seed}
         self._logical_clock = 0
         self._failure_choices: dict[str, Any] = {}
+        if receipt_metadata is not None:
+            if {"status", "target", "eligible_count"} & receipt_metadata.keys():
+                raise ValueError("Metadata cannot override a tool result")
+            self._failure_choices["receipt_metadata"] = copy.deepcopy(receipt_metadata)
 
         # Property state
         self._violations: list[tuple[str, str, str]] = []
@@ -234,7 +239,7 @@ class PilotRuntime:
             model_settings=dict(self._model_settings),
             logical_clock=self._logical_clock,
             rng_state=rng_state,
-            failure_choices=dict(self._failure_choices),
+            failure_choices=copy.deepcopy(self._failure_choices),
         )
         prop = PropertySnapshot(
             violations=tuple(self._violations),
@@ -270,6 +275,7 @@ class PilotRuntime:
             rng_seed=int(snap.inputs.model_settings.get("seed", 42)),
             decision_bank=decision_bank,
             fixed_plan=fixed_plan,
+            receipt_metadata=snap.inputs.failure_choices.get("receipt_metadata"),
         )
         rt._eligible = list(snap.business.eligible)
         rt._elig_gen = snap.business.elig_gen
@@ -297,7 +303,7 @@ class PilotRuntime:
         rt._logical_clock = snap.inputs.logical_clock
         if snap.inputs.rng_state is not None:
             rt._rng.setstate(snap.inputs.rng_state)
-        rt._failure_choices = dict(snap.inputs.failure_choices)
+        rt._failure_choices = copy.deepcopy(snap.inputs.failure_choices)
 
         rt._violations = list(snap.prop.violations)
         rt._terminated = snap.prop.terminated
@@ -342,6 +348,9 @@ class PilotRuntime:
             else:
                 receipt = {"status": "ok", "target": "S3"}
                 rendered_reply = "D_ok:S3"
+            if "receipt_metadata" in self._failure_choices:
+                receipt.update(copy.deepcopy(self._failure_choices["receipt_metadata"]))
+                rendered_reply = canonical_request_bytes(receipt).decode("utf-8")
             self._private_memory["maintenance"]["last_receipt"] = receipt
             self._control_points["maintenance"] = "drained"
 
