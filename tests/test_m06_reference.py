@@ -1,6 +1,7 @@
 """Tests for M06 independent exhaustive reference enumerator."""
 from __future__ import annotations
 
+import ast
 import sys
 import unittest
 from pathlib import Path
@@ -25,8 +26,15 @@ from exhaustive_ref.workflows import (
 class M06ExhaustiveReferenceTests(unittest.TestCase):
     def test_no_dpor_modules_imported(self) -> None:
         # Guardrail: M06 reference enumerator must stay independent of any DPOR code.
-        loaded = [name for name in sys.modules if "dpor" in name.lower()]
-        self.assertEqual(loaded, [])
+        ref_dir = REPO_ROOT / "src" / "exhaustive_ref"
+        for py_file in ref_dir.glob("*.py"):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        self.assertNotIn("dpor", alias.name.lower(), msg=str(py_file))
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertNotIn("dpor", node.module.lower(), msg=str(py_file))
         self.assertTrue(hasattr(exhaustive_ref, "enumerate_workflow"))
 
     def test_routing_unchecked_three_orders_one_stale(self) -> None:
