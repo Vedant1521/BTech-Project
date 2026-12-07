@@ -132,6 +132,14 @@ class M07CheckpointFidelityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PilotRuntime.restore(cut.final_snapshot, max_steps=2)
 
+    def test_staged_fixture_freezes_every_delivered_tool_reply_in_order(self) -> None:
+        rt = PilotRuntime(rich_receipt=True)
+        history = rt.run_schedule(self.RICH_SCHEDULE).final_snapshot.agents.delivered_history["maintenance"]
+        self.assertEqual(history, ({"reply": "D_ok:S3:count=2"}, {"reply": "M_decided:request_review"}))
+        free = PilotRuntime(mode=ReplayMode.FIXED_CALLS).snapshot()
+        with self.assertRaises(ValueError):
+            PilotRuntime.restore(free, fixed_plan={"traffic": ["R_read_eligible"]})
+
     def test_checkpoint_owns_remaining_plan_and_bank(self) -> None:
         plan = _fixed_plan_from_schedule(self.RICH_SCHEDULE)
         rt = PilotRuntime(mode=ReplayMode.FIXED_CALLS, rich_receipt=True, fixed_plan=plan, max_steps=9)
