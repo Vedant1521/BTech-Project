@@ -288,9 +288,7 @@ class _PairedRuntime(PilotRuntime):
         if (actor, action) not in self.enabled_actions():
             raise ValueError(f"Disabled probe transition {(actor, action)!r}")
         if action == "D_withdraw_S3":
-            reply = super().step(actor, action)
-            self._delivered_history[actor].append(json.loads(reply))
-            return reply
+            return super().step(actor, action)  # the base runtime records the delivered receipt
 
         self._logical_clock += 1
         if action == "C_ready_S4":

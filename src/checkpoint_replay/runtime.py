@@ -287,6 +287,8 @@ class PilotRuntime:
             raise ValueError("Restore decision bank differs from the checkpoint")
         if snap.inputs.bank_records is not None:
             decision_bank = DecisionBank.from_records(snap.inputs.bank_records)
+        if snap.inputs.fixed_plan is None and fixed_plan is not None and snap.inputs.rich_receipt is not None:
+            raise ValueError("Cannot inject a fixed plan into an unscripted checkpoint")
         if snap.inputs.fixed_plan is not None:
             saved_plan = {actor: list(actions) for actor, actions in snap.inputs.fixed_plan}
             if fixed_plan is not None and fixed_plan != saved_plan:
@@ -444,6 +446,13 @@ class PilotRuntime:
             self._control_points["traffic"] = "published"
             rendered_reply = f"P_published:{','.join(targets)}"
 
+        # Store the actual delivered reply, including earlier replies the
+        # latest-memory slot has superseded. Metadata receipts are canonical JSON.
+        if action == "D_withdraw_S3" and "receipt_metadata" in self._failure_choices:
+            delivered = copy.deepcopy(self._private_memory[actor]["last_receipt"])
+        else:
+            delivered = {"reply": rendered_reply}
+        self._delivered_history[actor].append(delivered)
         if not self._available_actions():
             self._terminated = True
         return rendered_reply

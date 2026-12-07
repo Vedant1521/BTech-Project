@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from checkpoint_replay import PilotRuntime
+from checkpoint_replay import PilotRuntime, RunStatus
 from checkpoint_replay.snapshot import canonical_request_bytes
 from exhaustive_ref.engine import enumerate_workflow
 from dpor_explorer.models import MatchedReceiptWorkflow
@@ -126,7 +126,10 @@ class M10PairedPilotTests(unittest.TestCase):
             saved = rt.snapshot()
             restored = _PairedRuntime.restore(saved)
             for runtime in (rt, restored):
-                runtime.run_schedule(order)
+                fork = runtime.run_schedule(order)
+                self.assertEqual(fork.status, RunStatus.PREFIX)
+                receipt = fork.final_snapshot.agents.private_memory["maintenance"]["last_receipt"]
+                self.assertEqual(fork.final_snapshot.agents.delivered_history["maintenance"], (receipt,))
                 self.assertEqual(runtime.snapshot().inputs.schema_version, saved.inputs.schema_version)
                 self.assertEqual("eligible_count" in runtime.snapshot().agents.private_memory["maintenance"]["last_receipt"], rich)
             self.assertEqual(rt.snapshot(), restored.snapshot())

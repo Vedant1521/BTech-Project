@@ -41,19 +41,25 @@ def compare_reachable_transitions(wf, model):
 
     @cache
     def count(left, right, remaining):
-        reference_actions = set(model.enabled_actions(left))
-        candidate_actions = set(wf.enabled_actions(right))
-        if reference_actions != candidate_actions:
+        reference_actions = sorted(model.enabled_actions(left))
+        candidate_actions = sorted(wf.enabled_actions(right))
+        if reference_actions != candidate_actions or len(set(reference_actions)) != len(reference_actions):
             raise AssertionError((wf.name, "enabled", remaining, reference_actions, candidate_actions))
         if model.has_unfinished_work(left) != wf.has_unfinished_work(right):
             raise AssertionError((wf.name, "terminal", left, right))
         if isinstance(wf, MatchedReceiptWorkflow):
+            for field in ("eligible", "active_route", "saved", "generation", "route_version", "original", "retry", "refreshed"):
+                if getattr(left, field) != getattr(right, field):
+                    raise AssertionError((wf.name, field, left, right))
+            review = "none" if left.review == "absent" else left.review
+            if review != right.review or left.q_done != right.admitted:
+                raise AssertionError((wf.name, "delivery/admission", left, right))
             if model.summarize(left)["fresh_completion"] != wf.summarize(right)["fresh_completion"]:
                 raise AssertionError((wf.name, "fresh_completion", left, right))
         if not reference_actions or remaining == 0:
             return 1
         total = 0
-        for actor, action in sorted(reference_actions):
+        for actor, action in reference_actions:
             left_next, left_reply, left_fail = model.step(left, actor, action)
             right_next, right_reply, right_fail = wf.step(right, actor, action)
             if left_reply != right_reply or normalize_reference_signatures(left_fail) != frozenset(right_fail):

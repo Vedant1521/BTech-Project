@@ -41,6 +41,20 @@ class M09BaselineExplorerTests(unittest.TestCase):
         ExplorerMode.CERTIFIED_OBSERVER_DPOR,
     )
 
+    def test_independent_incident_comparison_detects_a_reply_only_change(self) -> None:
+        from scripts.run_m09_baselines import compare_reachable_transitions, incident_reference
+
+        class ChangedReply(MatchedReceiptWorkflow):
+            def step(self, state, actor, action):
+                nxt, reply, failures = super().step(state, actor, action)
+                if action == "C_ready_S4":
+                    reply = {**reply, "extra": "visible"}
+                return nxt, reply, failures
+
+        wf = ChangedReply(rich_receipt=False, include_route_extension=True)
+        with self.assertRaisesRegex(AssertionError, "C_ready_S4"):
+            compare_reachable_transitions(wf, incident_reference(wf))
+
     def test_sound_explorers_match_m06_exhaustive_signatures(self) -> None:
         pairs = [
             (RoutingWorkflow("unchecked"), MatchedRoutingWorkflow("unchecked")),
