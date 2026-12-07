@@ -1,7 +1,7 @@
 # Current State of the Project
 
-**Last updated:** 6 December 2026  
-**Current milestone:** Completed **M06–M10** · Paused at **M10 Second Design Review** (before **M11**)
+**Last updated:** 7 December 2026  
+**Current milestone:** Completed **M11** (Offline qualification of **PASC** and **Sieve**) · Ready for **M12** (Freeze confirmatory protocol)
 
 ---
 
@@ -29,8 +29,9 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 | **M09** | Source-DPOR + sleep sets and matched baselines (`exhaustive`, `coarse_rw_dpor`, `field_rw_dpor`, `certified_observer_dpor`, `lossy_state_only_diagnostic`) | All 4 sound methods achieved `Sig Match = True` (`0` missing, `0` unexpected) across all 13 cases; reduced schedules on `minimal D/C` (`2->1`), `dispatch` (`6->4`), `fest:ack` (`2->1`), `ticket_writers_with_reader` (`6->4`), and `delayed_enable_backtrack` (`3->2`). `lossy_state_only_diagnostic` missed bugs on 6 cases | [models.py](src/dpor_explorer/models.py), [explorer.py](src/dpor_explorer/explorer.py), [run_m09_baselines.py](scripts/run_m09_baselines.py), [test_m09_baselines.py](tests/test_m09_baselines.py) |
 | **M10** | Cloud 4-cell paired receipt probe + controls + `dataset_release` schedule-reuse pilot | Cloud probe: `{S1, S2, S4}` in all 4 cells (`0` bugs), `D=0` on minimal/byte-identical/length-matched metadata controls, `D=1` on rich (`request_review` vs. `finish`), `infeasible_continuation` on fixed-call replay, `2/2` vs `1/2` stale in saved-route extension. Reuse pilot: `|B0|=0`, `|B1|=1`, fresh certified DPOR `1->2` (`1/1` recovered), keeping `E->V` misses `1/1` while `V->E` recovers `1/1` | [pilot_m10.py](src/dpor_explorer/pilot_m10.py), [run_m10_pilot.py](scripts/run_m10_pilot.py), [test_m10_pilot.py](tests/test_m10_pilot.py) |
 
-### Not Started Yet (`M11–M21`)
-- **M11:** Qualify external workflow (`PASC` and/or `Sieve`).
+| **M11** | Offline qualification & calibration of **PASC** (`Open Library 5069b09`) and **Sieve** (`RabbitMQ recreate`) | PASC trace parsed (`6` commits vs `14` silent, `<peer_activity>` injections `9`/`12`, native `_step_lock` prefix `6` schedules DPOR match, adapted `ambient_l3` vs `commit_bound` `1->0` bugs). Sieve `763cd38` calibrated (`0` clean / `6` perturbed alarms matching demo, adapted `timestamp_only` `2` sigs vs `owner_uid` `1` sig, `12` schedules DPOR match) | [pasc_qualify.py](src/external_cases/pasc_qualify.py), [sieve_qualify.py](src/external_cases/sieve_qualify.py), [run_m11_qualify.py](scripts/run_m11_qualify.py), [test_m11_qualify.py](tests/test_m11_qualify.py) |
+
+### Not Started Yet (`M12–M21`)
 - **M12:** Freeze confirmatory protocol (`protocol.md`).
 - **M13–M14:** Run confirmatory scaling, verification-cost, and decision-trace experiments.
 - **M15–M18 (Conditional/Optional):** Rule caching (`M15`), PASC Git transfer (`M16`), sampled live LLM runs (`M17`), budgeted ranking / `Jev` (`M18`).
@@ -38,48 +39,28 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 
 ---
 
-## 2. What You Need to Establish Before Proceeding Further
+## 2. M10 Second Design Review Decisions (7 Dec 2026)
 
-Because **M10** is the **Second Design Review** gate in [docs/milestones.md](docs/milestones.md#L79), establish and confirm these **5 points** (with your supervisor where needed) before starting **M11–M14**:
-
-1. **Retain or drop the Schedule-Reuse question (`B1 - T01`) for M12–M14:**
-   - M10 demonstrated a clean representative-dependent miss on `dataset_release` (`0/1` recovered when keeping `E->V`, `1/1` when keeping `V->E`), and a `2/2` vs `1/2` exposure shift on the cloud saved-route extension.
-   - *Decision needed:* Confirm you want to carry `B1 - T01` reuse measurements forward into M12–M14 alongside RQ1–RQ3.
-
-2. **Confirm the M10 paired intervention is clean (no hidden confounders):**
-   - Verify you are satisfied that M10 varied *only* the targeted reply field (while keeping underlying business updates, other actor returns, prompt instructions, and measurement points fixed), as checked by the byte-identical and length-matched metadata controls.
-
-3. **Choose the M11 external qualification target and execution mode:**
-   - **PASC (`Open Library 5069b09`, native 2-agent Git workspace):** Already cloned in `PASC/`. Note from local inspection: shipped artifacts do not include raw `runs/` or midpoint checkpoints, and live re-execution requires Docker (`~1 GB` image) + an LLM API key.
-     - *Practical choice to establish:* Do you want to qualify PASC **offline first** using the shipped `FINAL_results/figure_2/figure_2_example_traj_pasc` trace (`agent_0/trajectory.json`, `agent_1/trajectory.json`, `merge_report.json`) to build a deterministic replay/lock-order model (zero Docker/API cost), or run live Docker containers later in M16?
-   - **Sieve (`RabbitMQ recreate`, cloud calibration / adapted multi-agent case):** Requires fetching Sieve's `763cd38` trace/oracle files (or modeling its controller reference vs. perturbed events offline) and documenting any added agents/drain receipt explicitly as an **adapted** fixture.
-   - *Decision needed:* Start M11 with **PASC offline trace qualification**, **Sieve**, or **both**?
-
-4. **Set the M12 confirmatory scope boundaries (what is IN vs. OUT for your BTech timeline):**
-   - **Workflow splits & scaling (M12–M14):** Establish which workflow families serve as development vs. held-out confirmatory cases, and how far to scale agents/contention/keys (including at least one case where DPOR overhead costs time).
-   - **Optional extensions (`M15–M18`):** Explicitly confirm which optional milestones stay **out** vs. **in**:
-     - `M16` (PASC Git transfer) — recommended **in** (at least via offline/reconstructed policy model) to give a second domain outside cloud ops.
-     - `M17` (small live-LLM fork sample via local `llama.cpp` or hosted API) — optional, only if you want live-LLM evidence beyond deterministic policies.
-     - `M15` (rule-caching optimization) & `M18` (`Jev` / ranking) — recommended **skip/defer** unless time permits.
-
-5. **Clean Git checkpoint before M11:**
-   - Commit the verified M06–M10 code, `.gitignore`, updated `docs/research-log.md`, and `current_state.md` cleanly (after verifying `git status` excludes `PASC/` and `__pycache__/`).
+1. **Schedule Reuse (`B1 - T01`):** **Retained** for `M12–M14` alongside RQ1–RQ3.
+2. **M11 External Qualification Target:** Qualify **both PASC (`Open Library 5069b09`, local `PASC/`) and Sieve (`RabbitMQ recreate`, local `sieve/` at `763cd38`) offline first** using shipped artifacts before deciding on any live container/LLM runs (`M16`/`M17`).
+3. **Remaining M12 Boundaries to Confirm at Protocol Freeze:**
+   - Train/dev vs. held-out family splits and scaling range (`M13–M14`).
+   - Confirm optional status of `M15` (rule caching) and `M18` (`Jev`), and whether `M16` uses offline PASC models only or live Docker runs.
+   - Commit clean M06–M11 milestone artifacts before confirmatory runs.
 
 ---
 
 ## 3. Exact Next Steps
 
-1. **Hold the M10 Second Design Review** with your supervisor using the 5 questions in Section 2.
-2. **Record the M10 review outcome** in [docs/research-log.md](docs/research-log.md) (updating the M10 row and `Next design review` line).
-3. **Begin M11 (`Qualify an external workflow`):** Replay/extract the upstream trace and scheduling boundaries for your chosen external case (`PASC` `figure_2_example_traj_pasc` and/or `Sieve` `recreate`) and document native vs. adapted parts.
-4. **Freeze `protocol.md` (M12)** before running the M13–M14 confirmatory comparison tables.
+1. **Begin M12 (`Freeze the confirmatory protocol`):** Produce a dated `protocol.md` locking the dev vs. held-out workflow family splits, scaling matrix (`M13–M14`), `B1 - T01` reuse sampling/tie-break rules, and optional scope (`M16` vs. skipping `M15`/`M18`).
+2. **Run M13–M14** confirmatory scaling, verification-cost, and decision-trace experiments.
 
 ---
 
 ## 4. Verification Commands (All Currently Passing)
 
 ```powershell
-# Run full M06-M10 unit test suite (33 tests)
+# Run full M06-M11 unit test suite (37 tests)
 python -m unittest discover -s tests -v
 
 # Regenerate milestone tables
@@ -88,4 +69,5 @@ python scripts/run_m07_fidelity.py
 python scripts/run_m08_certify.py
 python scripts/run_m09_baselines.py
 python scripts/run_m10_pilot.py
+python scripts/run_m11_qualify.py
 ```
