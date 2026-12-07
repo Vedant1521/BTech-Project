@@ -10,6 +10,7 @@ if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from dpor_explorer.certification import (
+    ActionOutcome,
     DispatchClaimDomain,
     FestWorkersDomain,
     RoutingDCReceiptDomain,
@@ -96,6 +97,32 @@ class M08SwapCertificationTests(unittest.TestCase):
         res = certify_swap(UninstrumentedDomain(), "Ext_call_1", "Ext_call_2")
         self.assertFalse(res.certified)
         self.assertEqual(res.counterexample.reason, "conservative_uninstrumented_effect")
+
+    def test_disabled_partner_cannot_be_enabled_even_if_another_state_commutes(self):
+        class Gated(TicketLabelDomain):
+            def enabled(self, state):
+                tags, w1, w2, _ = state
+                possible = super().enabled(state)
+                return possible - {"W2_add_B"} if "locked" in tags and not w1 else possible
+
+            def all_states(self):
+                return [(frozenset(), False, False, 0), (frozenset({"locked"}), False, False, 0)]
+
+        result = certify_swap(Gated("set_union_constant_ack"), "W1_add_A", "W2_add_B")
+        self.assertFalse(result.certified)
+        self.assertEqual(result.counterexample.reason, "disabled_partner_became_enabled")
+        self.assertEqual(result.states_checked, 2)
+
+    def test_first_monitor_event_is_preserved(self):
+        class Monitored(TicketLabelDomain):
+            def execute(self, state, action):
+                out = super().execute(state, action)
+                return ActionOutcome(out.next_state, out.observations, (action,))
+
+        result = certify_swap(Monitored("set_union_constant_ack"), "W1_add_A", "W2_add_B")
+        self.assertFalse(result.certified)
+        self.assertEqual(result.counterexample.reason, "safety_monitor_mismatch")
+        self.assertEqual(result.states_checked, 1)
 
     def test_full_m08_suite_runs(self) -> None:
         certs = run_m08_certification_suite()

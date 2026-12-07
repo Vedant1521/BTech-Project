@@ -18,6 +18,9 @@ def main() -> None:
     for c in certs:
         status = "CERTIFIED" if c.certified else "REJECTED"
         reason = c.counterexample.reason if c.counterexample else "all_obligations_preserved"
+        if c.counterexample:
+            witness = c.counterexample
+            reason += f" at {witness.state!r}: {witness.order_ab!r} vs {witness.order_ba!r}"
         print(
             f"| `{c.domain_name}` | `{c.pair[0]} <-> {c.pair[1]}` | {status} "
             f"| {c.states_checked} ({c.co_enabled_states}) | `{reason}` |"
