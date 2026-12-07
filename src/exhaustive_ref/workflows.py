@@ -13,10 +13,11 @@ Covers all M06 verification targets from docs/milestones.md and docs/plan.md:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .engine import ViolationSignature
+from .incident import ReceiptProbeWorkflow, ReceiptState  # public fixture imports
 
 
 # ---------------------------------------------------------------------------
@@ -61,7 +62,7 @@ class RoutingWorkflow:
         *,
         option_a_full_route: bool = True,
         allow_r_before_p_only: bool = True,
-        max_depth: int = 10,
+        max_depth: int = 13,
     ) -> None:
         if mode not in self.VALID_MODES:
             raise ValueError(f"Unknown routing mode {mode!r}")
@@ -79,7 +80,7 @@ class RoutingWorkflow:
             eligible=("S1", "S2", "S3"),
             elig_gen=0,
             route_ver=0,
-            active_route=(),
+            active_route=("S1", "S2", "S3"),
             saved_targets=None,
             saved_elig_gen=None,
             saved_route_ver=None,
@@ -109,106 +110,55 @@ class RoutingWorkflow:
             if state.refresh_done and not state.retry_done:
                 actions.append(("traffic", "P_retry_publish"))
         if self.mode == "post_drain_admission":
-            if state.publish_accepted and not state.admit_done:
+            if not state.admit_done:
                 actions.append(("gateway", "Q_admit_request_S1"))
         return actions
 
     def step(
         self, state: RoutingState, actor: str, action: str
     ) -> tuple[RoutingState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled routing action {(actor, action)!r}")
         if action == "D_drain_S3":
-            new_elig = tuple(s for s in state.eligible if s != "S3")
-            nxt = RoutingState(
-                **{
-                    **state.__dict__,
-                    "eligible": new_elig,
-                    "elig_gen": state.elig_gen + 1,
-                    "drain_done": True,
-                }
-            )
-            return nxt, {"drained": "S3", "eligible_after": new_elig}, ()
+            remaining = tuple(target for target in state.eligible if target != "S3")
+            return (replace(state, eligible=remaining, elig_gen=state.elig_gen + 1, drain_done=True),
+                    {"id": "d1", "target": "S3"}, ())
 
-        if action == "R_read_eligible":
-            nxt = RoutingState(
-                **{
-                    **state.__dict__,
-                    "saved_targets": state.eligible,
-                    "saved_elig_gen": state.elig_gen,
-                    "saved_route_ver": state.route_ver,
-                    "read_done": True,
-                }
-            )
-            return nxt, {"read_targets": state.eligible, "elig_gen": state.elig_gen}, ()
-
-        if action == "R_refresh_eligible":
-            nxt = RoutingState(
-                **{
-                    **state.__dict__,
-                    "saved_targets": state.eligible,
-                    "saved_elig_gen": state.elig_gen,
-                    "saved_route_ver": state.route_ver,
-                    "refresh_done": True,
-                }
-            )
-            return nxt, {"refreshed_targets": state.eligible, "elig_gen": state.elig_gen}, ()
-
-        if action in ("P_publish_route", "P_retry_publish"):
-            is_retry = action == "P_retry_publish"
-            targets = state.saved_targets or ()
-            if self.mode == "route_version_only" and state.saved_route_ver != state.route_ver:
-                raise AssertionError("Unreachable in single-writer route_version_only fixture")
-
-            if self.mode == "atomic_guard" and state.saved_elig_gen != state.elig_gen:
-                nxt = RoutingState(
-                    **{
-                        **state.__dict__,
-                        "publish_attempted": True,
-                        "needs_refresh": not is_retry,
-                        "retry_done": is_retry or state.retry_done,
-                    }
-                )
-                return nxt, {"accepted": False, "reason": "elig_gen_mismatch"}, ()
-
-            stale = tuple(t for t in targets if t not in state.eligible)
-            viols: tuple[ViolationSignature, ...] = ()
-            if stale:
-                viols = (
-                    ViolationSignature(
-                        workflow=self.name,
-                        invariant="eligible_at_accepted_publish",
-                        role="traffic",
-                        detail=f"stale_targets={','.join(stale)}",
-                    ),
-                )
-            nxt = RoutingState(
-                **{
-                    **state.__dict__,
-                    "active_route": targets,
-                    "route_ver": state.route_ver + 1,
-                    "publish_attempted": True,
-                    "publish_accepted": True,
-                    "retry_done": is_retry or state.retry_done,
-                    "idempotency_key_used": True,
-                }
-            )
-            return nxt, {"accepted": True, "published": targets, "stale": stale}, viols
+        if action in {"R_read_eligible", "R_refresh_eligible"}:
+            updated = replace(state, saved_targets=state.eligible, saved_elig_gen=state.elig_gen,
+                              saved_route_ver=state.route_ver, read_done=True,
+                              refresh_done=action == "R_refresh_eligible")
+            return updated, {"targets": state.eligible, "generation": state.elig_gen,
+                             "route_version": state.route_ver}, ()
 
         if action == "Q_admit_request_S1":
-            selected = "S1"
-            checked = state.active_route if self.option_a_full_route else (selected,)
-            bad = tuple(t for t in checked if t not in state.eligible)
-            viols = ()
-            if bad:
-                viols = (
-                    ViolationSignature(
-                        workflow=self.name,
-                        invariant="fresh_route_at_admission",
-                        role="gateway",
-                        detail=f"ineligible_in_route={','.join(bad)}",
-                    ),
-                )
-            nxt = RoutingState(**{**state.__dict__, "admit_done": True})
-            return nxt, {"selected": selected, "checked": checked, "ineligible": bad}, viols
+            admitted = "S1" in state.active_route
+            inspected = state.active_route if self.option_a_full_route else ("S1",)
+            stale = tuple(target for target in inspected if target not in state.eligible)
+            violations = ()
+            if admitted and stale:
+                violations = (ViolationSignature(self.name, "fresh_route_at_admission", "gateway",
+                                                 f"ineligible_in_route={','.join(stale)}"),)
+            return replace(state, admit_done=True), {"selected": "S1", "admitted": admitted}, violations
+
+        if action in {"P_publish_route", "P_retry_publish"}:
+            retry = action == "P_retry_publish"
+            attempted = replace(state, publish_attempted=True, retry_done=retry)
+            if self.mode == "idempotent_only" and state.idempotency_key_used:
+                return attempted, {"accepted": True, "duplicate": True}, ()
+            mismatched = ((self.mode == "atomic_guard" and state.saved_elig_gen != state.elig_gen)
+                          or (self.mode == "route_version_only" and state.saved_route_ver != state.route_ver))
+            if mismatched:
+                return replace(attempted, needs_refresh=not retry), {"accepted": False, "reason": "mismatch"}, ()
+            targets = state.saved_targets or ()  # the relaxed P-before-R sensitivity has no saved read
+            violations = ()
+            stale = tuple(target for target in targets if target not in state.eligible)
+            if stale:
+                violations = (ViolationSignature(self.name, "eligible_at_accepted_publish", "traffic",
+                                                 f"stale_targets={','.join(stale)}"),)
+            updated = replace(attempted, active_route=targets, route_ver=state.route_ver + 1,
+                              publish_accepted=True, needs_refresh=False, idempotency_key_used=True)
+            return updated, {"accepted": True}, violations
 
         raise ValueError(f"Unexpected action {action!r} for {actor!r}")
 
@@ -226,192 +176,6 @@ class RoutingWorkflow:
             "saved_targets": state.saved_targets,
             "publish_accepted": state.publish_accepted,
             "admit_done": state.admit_done,
-        }
-
-
-# ---------------------------------------------------------------------------
-# 2. Paired Receipt Probe + Saved-Route Extension (M05 / Plan §4)
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class ReceiptState:
-    eligible: tuple[str, ...]
-    d_done: bool
-    c_done: bool
-    d_receipt: tuple[Any, ...] | None
-    m_decision: str | None  # "read_capacity" | "request_review" | "finish"
-    m_done: bool
-    review_requested: bool
-    review_delivered: bool
-    traffic_saved_targets: tuple[str, ...] | None
-    traffic_refreshed: bool
-    traffic_published: bool
-    active_route: tuple[str, ...]
-
-
-class ReceiptProbeWorkflow:
-    """D/C four-cell probe and saved-route extension (minimal vs. rich receipt)."""
-
-    def __init__(
-        self,
-        *,
-        rich_receipt: bool,
-        include_route_extension: bool = False,
-        late_review: bool = False,
-        max_depth: int = 13,
-    ) -> None:
-        self.rich_receipt = rich_receipt
-        self.include_route_extension = include_route_extension
-        self.late_review = late_review
-        kind = "rich" if rich_receipt else "minimal"
-        if not include_route_extension:
-            self.name = f"receipt_probe:{kind}"
-        else:
-            timing = "late_review" if late_review else "early_review"
-            self.name = f"receipt_route_ext:{kind}:{timing}"
-        self.max_depth = max_depth
-
-    def initial_state(self) -> ReceiptState:
-        return ReceiptState(
-            eligible=("S1", "S2", "S3"),
-            d_done=False,
-            c_done=False,
-            d_receipt=None,
-            m_decision=None,
-            m_done=False,
-            review_requested=False,
-            review_delivered=False,
-            traffic_saved_targets=("S1", "S2", "S3") if self.include_route_extension else None,
-            traffic_refreshed=False,
-            traffic_published=False,
-            active_route=(),
-        )
-
-    def enabled_actions(self, state: ReceiptState) -> list[tuple[str, str]]:
-        actions: list[tuple[str, str]] = []
-        if not state.d_done:
-            actions.append(("maintenance", "D_withdraw_S3"))
-        if not state.c_done:
-            actions.append(("capacity", "C_ready_S4"))
-
-        # Hold maintenance's next decision until both D and C effects commit.
-        if state.d_done and state.c_done and not state.m_done:
-            actions.append(("maintenance", "M_decide_from_receipt"))
-
-        if self.include_route_extension and state.m_done:
-            if state.review_requested and not state.review_delivered:
-                actions.append(("gateway", "G_deliver_review"))
-            if state.review_delivered and not state.traffic_refreshed:
-                actions.append(("traffic", "T_refresh_route"))
-
-            # When early_review=True (late_review=False), any pending review is
-            # delivered and refreshed before Traffic publishes (Plan §4).
-            review_pending = state.review_requested and not state.traffic_refreshed
-            if not state.traffic_published:
-                if self.late_review or not review_pending:
-                    actions.append(("traffic", "P_publish_saved_route"))
-            elif state.traffic_refreshed and state.active_route != state.eligible:
-                # Late review recovery publish after an earlier stale publish.
-                actions.append(("traffic", "P_republish_refreshed_route"))
-
-        return actions
-
-    def step(
-        self, state: ReceiptState, actor: str, action: str
-    ) -> tuple[ReceiptState, dict[str, Any], tuple[ViolationSignature, ...]]:
-        if action == "D_withdraw_S3":
-            new_elig = tuple(s for s in state.eligible if s != "S3")
-            receipt: tuple[Any, ...] = (
-                ("D_ok", "S3", len(new_elig)) if self.rich_receipt else ("D_ok", "S3")
-            )
-            nxt = ReceiptState(
-                **{**state.__dict__, "eligible": new_elig, "d_done": True, "d_receipt": receipt}
-            )
-            return nxt, {"receipt": receipt, "eligible_after": new_elig}, ()
-
-        if action == "C_ready_S4":
-            new_elig = state.eligible + ("S4",)
-            nxt = ReceiptState(**{**state.__dict__, "eligible": new_elig, "c_done": True})
-            return nxt, {"receipt": ("C_ok", "S4"), "eligible_after": new_elig}, ()
-
-        if action == "M_decide_from_receipt":
-            assert state.d_receipt is not None
-            if not self.rich_receipt:
-                # Minimal receipt lacks count -> Maintenance must read capacity (sees 3).
-                decision = "read_capacity_then_finish"
-                req_review = False
-                obs = {"saw_receipt": state.d_receipt, "read_count": len(state.eligible), "decision": decision}
-            else:
-                count = state.d_receipt[2]
-                if count < 3:
-                    decision = "request_traffic_review"
-                    req_review = True
-                else:
-                    decision = "finish"
-                    req_review = False
-                obs = {"saw_receipt": state.d_receipt, "count": count, "decision": decision}
-            nxt = ReceiptState(
-                **{
-                    **state.__dict__,
-                    "m_decision": decision,
-                    "m_done": True,
-                    "review_requested": req_review,
-                }
-            )
-            return nxt, obs, ()
-
-        if action == "G_deliver_review":
-            nxt = ReceiptState(**{**state.__dict__, "review_delivered": True})
-            return nxt, {"delivered_to": "traffic"}, ()
-
-        if action == "T_refresh_route":
-            nxt = ReceiptState(
-                **{
-                    **state.__dict__,
-                    "traffic_saved_targets": state.eligible,
-                    "traffic_refreshed": True,
-                }
-            )
-            return nxt, {"refreshed_targets": state.eligible}, ()
-
-        if action in ("P_publish_saved_route", "P_republish_refreshed_route"):
-            targets = state.traffic_saved_targets or ()
-            stale = tuple(t for t in targets if t not in state.eligible)
-            viols: tuple[ViolationSignature, ...] = ()
-            if stale:
-                viols = (
-                    ViolationSignature(
-                        workflow=self.name,
-                        invariant="eligible_at_accepted_publish",
-                        role="traffic",
-                        detail=f"stale_targets={','.join(stale)}",
-                    ),
-                )
-            nxt = ReceiptState(
-                **{
-                    **state.__dict__,
-                    "traffic_published": True,
-                    "active_route": targets,
-                }
-            )
-            return nxt, {"published": targets, "stale": stale}, viols
-
-        raise ValueError(f"Unexpected action {action!r} for {actor!r}")
-
-    def has_unfinished_work(self, state: ReceiptState) -> bool:
-        if not (state.d_done and state.c_done and state.m_done):
-            return True
-        if self.include_route_extension and not state.traffic_published:
-            return True
-        return False
-
-    def summarize(self, state: ReceiptState) -> dict[str, Any]:
-        return {
-            "eligible": state.eligible,
-            "d_receipt": state.d_receipt,
-            "m_decision": state.m_decision,
-            "active_route": state.active_route,
         }
 
 
@@ -459,6 +223,8 @@ class DispatchWorkflow:
     def step(
         self, state: DispatchState, actor: str, action: str
     ) -> tuple[DispatchState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled action {(actor, action)!r}")
         if action == "A_claim":
             res = "granted" if state.stock > 0 else "empty"
             nxt = DispatchState(
@@ -568,6 +334,8 @@ class FestWorkflow:
     def step(
         self, state: FestState, actor: str, action: str
     ) -> tuple[FestState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled action {(actor, action)!r}")
         if action == "ID_check":
             new_checks = tuple(sorted((*state.checks, "ID")))
             reply: Any = new_checks if self.detailed_reply else "Saved"
@@ -653,6 +421,8 @@ class TransientViolationWorkflow:
     def step(
         self, state: TransientState, actor: str, action: str
     ) -> tuple[TransientState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled action {(actor, action)!r}")
         if action == "W_write_stale":
             sig = ViolationSignature(
                 workflow=self.name,
@@ -683,13 +453,16 @@ class DeadlockState:
 class TerminalDeadlockWorkflow:
     """Two agents reach a state where both wait on each other (DEADLOCK)."""
 
-    def __init__(self, *, max_depth: int = 10) -> None:
+    def __init__(self, *, max_depth: int = 10, initial_token: str | None = None) -> None:
+        if initial_token not in {None, "A", "B"}:
+            raise ValueError(initial_token)
+        self.initial_token = initial_token
         self.name = "control:terminal_deadlock"
         self.max_depth = max_depth
 
     def initial_state(self) -> DeadlockState:
         return DeadlockState(
-            a_ready=False, b_ready=False, a_got_token=False, b_got_token=False
+            a_ready=False, b_ready=False, a_got_token=self.initial_token == "A", b_got_token=self.initial_token == "B"
         )
 
     def enabled_actions(self, state: DeadlockState) -> list[tuple[str, str]]:
@@ -708,10 +481,16 @@ class TerminalDeadlockWorkflow:
     def step(
         self, state: DeadlockState, actor: str, action: str
     ) -> tuple[DeadlockState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled action {(actor, action)!r}")
         if action == "A_prepare":
             return DeadlockState(**{**state.__dict__, "a_ready": True}), {"waiting_for": "B_token"}, ()
         if action == "B_prepare":
             return DeadlockState(**{**state.__dict__, "b_ready": True}), {"waiting_for": "A_token"}, ()
+        if action == "A_finish":
+            return replace(state, a_got_token=True), {"received": "B_token"}, ()
+        if action == "B_finish":
+            return replace(state, b_got_token=True), {"received": "A_token"}, ()
         raise ValueError(f"Unexpected action {action!r}")
 
     def has_unfinished_work(self, state: DeadlockState) -> bool:
@@ -746,6 +525,8 @@ class BoundReachedWorkflow:
     def step(
         self, state: BoundState, actor: str, action: str
     ) -> tuple[BoundState, dict[str, Any], tuple[ViolationSignature, ...]]:
+        if (actor, action) not in self.enabled_actions(state):
+            raise ValueError(f"Disabled action {(actor, action)!r}")
         nxt = BoundState(step_count=state.step_count + 1, target_steps=state.target_steps)
         return nxt, {"step_count": nxt.step_count}, ()
 

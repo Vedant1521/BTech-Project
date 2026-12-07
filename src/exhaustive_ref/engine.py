@@ -38,6 +38,7 @@ class StepRecord:
     observation: Any
     violations_after_step: tuple[ViolationSignature, ...]
     state_summary: dict[str, Any] = field(default_factory=dict)
+    enabled_before: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,8 @@ def enumerate_workflow(
 ) -> EnumerationResult:
     """Exhaustively enumerate every legal schedule up to depth_limit."""
     bound = workflow.max_depth if depth_limit is None else depth_limit
+    if bound < 0:
+        raise ValueError("Depth bound must be nonnegative")
     schedules: list[ScheduleRecord] = []
     witnesses: dict[ViolationSignature, ScheduleRecord] = {}
     terminal_counts: dict[TerminalReason, int] = {
@@ -119,7 +122,9 @@ def enumerate_workflow(
         if not enabled:
             unfinished = workflow.has_unfinished_work(state)
             reason = TerminalReason.DEADLOCK if unfinished else TerminalReason.COMPLETED
-            _record_terminal(state, prefix, acc_violations, reason, not unfinished)
+            success_check = getattr(workflow, "task_succeeded", None)
+            succeeded = not unfinished and (success_check is None or success_check(state))
+            _record_terminal(state, prefix, acc_violations, reason, succeeded)
             return
 
         if len(prefix) >= bound:
@@ -129,7 +134,7 @@ def enumerate_workflow(
                 prefix,
                 acc_violations,
                 TerminalReason.BOUND_REACHED,
-                not workflow.has_unfinished_work(state),
+                False,
             )
             return
 
@@ -153,6 +158,7 @@ def enumerate_workflow(
                 observation=obs,
                 violations_after_step=tuple(next_acc),
                 state_summary=workflow.summarize(next_state),
+                enabled_before=tuple(enabled),
             )
             prefix.append(step_rec)
             dfs(next_state, prefix, next_acc)

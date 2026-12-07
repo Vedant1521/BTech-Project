@@ -54,6 +54,9 @@ def build_m06_suite() -> list[EnumerationResult]:
         ReceiptProbeWorkflow(rich_receipt=False, include_route_extension=True, late_review=False),
         ReceiptProbeWorkflow(rich_receipt=True, include_route_extension=True, late_review=False),
         ReceiptProbeWorkflow(rich_receipt=True, include_route_extension=True, late_review=True),
+        *[ReceiptProbeWorkflow(rich_receipt=True, include_route_extension=True,
+                               clean=clean, gateway=gateway)
+          for clean in (False, True) for gateway in ("atomic_guard", "reject_all")],
         DispatchWorkflow(faulty_a=True),
         DispatchWorkflow(faulty_a=False),
         FestWorkflow(detailed_reply=False, faulty=True),
@@ -68,11 +71,12 @@ def build_m06_suite() -> list[EnumerationResult]:
 
 def main() -> None:
     results = build_m06_suite()
-    print("| Case | Legal Schedules | Terminal Reasons | Violation Signatures | Witness Schedule |")
-    print("| --- | ---: | --- | --- | --- |")
+    print("| Case | Legal Schedules | Successful Tasks | Terminal Reasons | Violation Signatures | Witness Schedule |")
+    print("| --- | ---: | ---: | --- | --- | --- |")
     for res in results:
         print(
-            f"| `{res.case_name}` | {res.schedule_count} | {_format_terminals(res)} "
+            f"| `{res.case_name}` | {res.schedule_count} | {sum(s.task_completed for s in res.schedules)} "
+            f"| {_format_terminals(res)} "
             f"| {_format_signatures(res)} | {_format_witness(res)} |"
         )
 
