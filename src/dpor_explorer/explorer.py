@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+import tracemalloc
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -37,6 +38,15 @@ class ExplorationSummary:
     witnesses: dict[ViolationSignature, tuple[str, ...]]
     terminal_counts: dict[TerminalReason, int]
     elapsed_ms: float
+    tool_calls: int = 0
+    peak_memory_bytes: int = 0
+    first_witness_ms: dict[ViolationSignature, float] = field(default_factory=dict)
+    timed_out: bool = False
+    explored_states_at_cutoff: int = 0
+
+
+class _ExplorationTimeout(Exception):
+    """Internal signal raised when an exploration exceeds its wall-clock cap."""
 
 
 # M08-certified algebraic swap pairs that remain sound despite touching a
@@ -54,7 +64,11 @@ _CERTIFIED_COMMUTING_TAGS: frozenset[tuple[str, str]] = frozenset(
 
 
 def are_dependent(
-    e1: TraceEvent, e2: TraceEvent, mode: ExplorerMode
+    e1: TraceEvent,
+    e2: TraceEvent,
+    mode: ExplorerMode,
+    *,
+    certified_pairs: frozenset[tuple[str, str]] | None = None,
 ) -> bool:
     """Decide whether two concrete trace events are dependent under `mode`."""
     if e1.actor == e2.actor:
@@ -78,7 +92,10 @@ def are_dependent(
         )
 
     if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR:
-        if (fp1.certified_pair_tag, fp2.certified_pair_tag) in _CERTIFIED_COMMUTING_TAGS:
+        allowed_pairs = (
+            _CERTIFIED_COMMUTING_TAGS if certified_pairs is None else certified_pairs
+        )
+        if (fp1.certified_pair_tag, fp2.certified_pair_tag) in allowed_pairs:
             return False
         return bool(
             (fp1.field_writes & (fp2.field_reads | fp2.field_writes))
@@ -93,14 +110,19 @@ def are_dependent(
 
 
 def _compute_happens_before(
-    trace: list[TraceEvent], mode: ExplorerMode
+    trace: list[TraceEvent],
+    mode: ExplorerMode,
+    *,
+    certified_pairs: frozenset[tuple[str, str]] | None = None,
 ) -> list[set[int]]:
     """Return hb[j] = set of indices i < j such that i happens-before j."""
     n = len(trace)
     hb: list[set[int]] = [set() for _ in range(n)]
     for j in range(n):
         for i in range(j):
-            if trace[i].actor == trace[j].actor or are_dependent(trace[i], trace[j], mode):
+            if trace[i].actor == trace[j].actor or are_dependent(
+                trace[i], trace[j], mode, certified_pairs=certified_pairs
+            ):
                 hb[j].add(i)
                 hb[j].update(hb[i])
     return hb
@@ -111,32 +133,57 @@ def explore_workflow(
     mode: ExplorerMode,
     *,
     depth_limit: int | None = None,
+    timeout_s: float | None = None,
+    measure_memory: bool = False,
+    certified_pairs: frozenset[tuple[str, str]] | None = None,
 ) -> ExplorationSummary:
     """Explore `workflow` using Source-DPOR + sleep sets (or exhaustive DFS)."""
-    t0 = time.perf_counter()
     bound = workflow.max_depth if depth_limit is None else depth_limit
 
     schedules_explored = 0
     backtracks = 0
+    tool_calls = 0
+    timed_out = False
     visited_states: set[Any] = set()
     witnesses: dict[ViolationSignature, tuple[str, ...]] = {}
+    first_witness_ms: dict[ViolationSignature, float] = {}
     terminal_counts: dict[TerminalReason, int] = {
         TerminalReason.COMPLETED: 0,
         TerminalReason.DEADLOCK: 0,
         TerminalReason.BOUND_REACHED: 0,
     }
 
+    started_tracemalloc = False
+    peak_memory_bytes = 0
+    if measure_memory and not tracemalloc.is_tracing():
+        tracemalloc.start()
+        started_tracemalloc = True
+
+    t0 = time.perf_counter()
+
+    def _check_timeout() -> None:
+        if timeout_s is not None and (time.perf_counter() - t0) >= timeout_s:
+            raise _ExplorationTimeout
+
     if mode == ExplorerMode.EXHAUSTIVE:
-        _run_exhaustive(
-            workflow,
-            bound,
-            visited_states,
-            witnesses,
-            terminal_counts,
-        )
-        # Count schedules directly from terminal_counts
-        schedules_explored = sum(terminal_counts.values())
+        try:
+            tool_calls = _run_exhaustive(
+                workflow,
+                bound,
+                visited_states,
+                witnesses,
+                first_witness_ms,
+                terminal_counts,
+                t0,
+                _check_timeout,
+            )
+        except _ExplorationTimeout:
+            timed_out = True
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        if started_tracemalloc:
+            _, peak_memory_bytes = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+        schedules_explored = sum(terminal_counts.values())
         return ExplorationSummary(
             case_name=workflow.name,
             mode=mode,
@@ -147,6 +194,11 @@ def explore_workflow(
             witnesses=witnesses,
             terminal_counts=terminal_counts,
             elapsed_ms=elapsed_ms,
+            tool_calls=tool_calls,
+            peak_memory_bytes=peak_memory_bytes,
+            first_witness_ms=first_witness_ms,
+            timed_out=timed_out,
+            explored_states_at_cutoff=len(visited_states) if timed_out else 0,
         )
 
     # Source-DPOR state structures along the DFS stack.
@@ -159,13 +211,13 @@ def explore_workflow(
 
     def race_detect_and_schedule(last_idx: int) -> None:
         nonlocal backtracks
-        hb = _compute_happens_before(trace, mode)
+        hb = _compute_happens_before(trace, mode, certified_pairs=certified_pairs)
         e_last = trace[last_idx]
         for i in range(last_idx):
             e_i = trace[i]
             if e_i.actor == e_last.actor:
                 continue
-            if not are_dependent(e_i, e_last, mode):
+            if not are_dependent(e_i, e_last, mode, certified_pairs=certified_pairs):
                 continue
             # Check there is no intermediate m with i <_hb m <_hb last_idx.
             if any(i in hb[m] and m in hb[last_idx] for m in range(i + 1, last_idx)):
@@ -203,7 +255,8 @@ def explore_workflow(
         acc_viols: list[ViolationSignature],
         action_history: list[str],
     ) -> None:
-        nonlocal schedules_explored
+        nonlocal schedules_explored, tool_calls
+        _check_timeout()
         visited_states.add(state)
         enabled = workflow.enabled_actions(state)
 
@@ -241,48 +294,67 @@ def explore_workflow(
         sleep_at_depth.append(list(sleep))
 
         local_sleep = list(sleep)
-        while True:
-            # Pick next un-done item in backtrack_sets[depth].
-            next_choice: tuple[str, str] | None = None
-            for cand in backtrack_sets[depth]:
-                if cand not in done_sets[depth]:
-                    next_choice = cand
+        try:
+            while True:
+                _check_timeout()
+                # Pick next un-done item in backtrack_sets[depth].
+                next_choice: tuple[str, str] | None = None
+                for cand in backtrack_sets[depth]:
+                    if cand not in done_sets[depth]:
+                        next_choice = cand
+                        break
+                if next_choice is None:
                     break
-            if next_choice is None:
-                break
 
-            done_sets[depth].add(next_choice)
-            actor, action = next_choice
-            next_state, _obs, new_viols, fp = workflow.step_with_footprint(
-                state, actor, action
-            )
-            ev = TraceEvent(actor=actor, action=action, footprint=fp)
-            trace.append(ev)
-            race_detect_and_schedule(len(trace) - 1)
+                done_sets[depth].add(next_choice)
+                actor, action = next_choice
+                next_state, _obs, new_viols, fp = workflow.step_with_footprint(
+                    state, actor, action
+                )
+                tool_calls += 1
+                now_ms = (time.perf_counter() - t0) * 1000.0
+                for sig in new_viols:
+                    if sig not in first_witness_ms:
+                        first_witness_ms[sig] = now_ms
 
-            next_viols = list(acc_viols)
-            for v in new_viols:
-                if v not in next_viols:
-                    next_viols.append(v)
+                ev = TraceEvent(actor=actor, action=action, footprint=fp)
+                trace.append(ev)
+                race_detect_and_schedule(len(trace) - 1)
 
-            next_sleep = [
-                sev for sev in local_sleep if not are_dependent(ev, sev, mode)
-            ]
-            action_history.append(action)
-            dfs(next_state, next_sleep, next_viols, action_history)
-            action_history.pop()
-            trace.pop()
+                next_viols = list(acc_viols)
+                for v in new_viols:
+                    if v not in next_viols:
+                        next_viols.append(v)
 
-            local_sleep.append(ev)
-            sleep_at_depth[depth] = list(local_sleep)
+                next_sleep = [
+                    sev
+                    for sev in local_sleep
+                    if not are_dependent(ev, sev, mode, certified_pairs=certified_pairs)
+                ]
+                action_history.append(action)
+                try:
+                    dfs(next_state, next_sleep, next_viols, action_history)
+                finally:
+                    action_history.pop()
+                    trace.pop()
 
-        backtrack_sets.pop()
-        done_sets.pop()
-        enabled_at_depth.pop()
-        sleep_at_depth.pop()
+                local_sleep.append(ev)
+                sleep_at_depth[depth] = list(local_sleep)
+        finally:
+            backtrack_sets.pop()
+            done_sets.pop()
+            enabled_at_depth.pop()
+            sleep_at_depth.pop()
 
-    dfs(workflow.initial_state(), [], [], [])
+    try:
+        dfs(workflow.initial_state(), [], [], [])
+    except _ExplorationTimeout:
+        timed_out = True
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    if started_tracemalloc:
+        _, peak_memory_bytes = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+
     return ExplorationSummary(
         case_name=workflow.name,
         mode=mode,
@@ -293,6 +365,11 @@ def explore_workflow(
         witnesses=witnesses,
         terminal_counts=terminal_counts,
         elapsed_ms=elapsed_ms,
+        tool_calls=tool_calls,
+        peak_memory_bytes=peak_memory_bytes,
+        first_witness_ms=first_witness_ms,
+        timed_out=timed_out,
+        explored_states_at_cutoff=len(visited_states) if timed_out else 0,
     )
 
 
@@ -301,14 +378,21 @@ def _run_exhaustive(
     bound: int,
     visited_states: set[Any],
     witnesses: dict[ViolationSignature, tuple[str, ...]],
+    first_witness_ms: dict[ViolationSignature, float],
     terminal_counts: dict[TerminalReason, int],
-) -> None:
+    t0: float,
+    check_timeout: Any,
+) -> int:
+    tool_calls = 0
+
     def dfs(
         state: Any,
         depth: int,
         acc_viols: list[ViolationSignature],
         history: list[str],
     ) -> None:
+        nonlocal tool_calls
+        check_timeout()
         visited_states.add(state)
         enabled = workflow.enabled_actions(state)
         if not enabled:
@@ -329,13 +413,22 @@ def _run_exhaustive(
                     witnesses[sig] = tuple(history)
             return
         for actor, action in enabled:
+            check_timeout()
             nxt, _obs, new_viols, _fp = workflow.step_with_footprint(state, actor, action)
+            tool_calls += 1
+            now_ms = (time.perf_counter() - t0) * 1000.0
+            for v in new_viols:
+                if v not in first_witness_ms:
+                    first_witness_ms[v] = now_ms
             next_viols = list(acc_viols)
             for v in new_viols:
                 if v not in next_viols:
                     next_viols.append(v)
             history.append(action)
-            dfs(nxt, depth + 1, next_viols, history)
-            history.pop()
+            try:
+                dfs(nxt, depth + 1, next_viols, history)
+            finally:
+                history.pop()
 
     dfs(workflow.initial_state(), 0, [], [])
+    return tool_calls

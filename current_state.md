@@ -1,7 +1,7 @@
 # Current State of the Project
 
 **Last updated:** 7 December 2026  
-**Current milestone:** Completed **M11** (Offline qualification of **PASC** and **Sieve**) · Ready for **M12** (Freeze confirmatory protocol)
+**Current milestone:** Completed **M13–M14** (Held-out confirmatory scaling, field effects & `B1 - T01` reuse) · Ready for **M14 Third Design Review** / **M19–M21** (or optional **M15–M18**)
 
 ---
 
@@ -18,8 +18,8 @@
 - **M04 (External Screening):** **Sieve (`RabbitMQ recreate`)** and **PASC (`Open Library 5069b09`, local clone in `PASC/`)** approved as external candidates by researcher & supervisor (`6 Dec 2026`).
 - **M05 (First Design Review):** Passed (`6 Dec 2026`) with event ceilings (`4, 2, 5, 2` = 13 total), Option A active-route admission check at `Q`, and 1 refresh/retry budget.
 
-### Completed & Verified Implementation (`M06–M10`)
-All code below is implemented in Python 3 (zero external pip dependencies required) and verified with **`python -m unittest discover -s tests -v`** (**33/33 tests passing in 0.156s**):
+### Completed & Verified Implementation (`M06–M14`)
+All code below is implemented in Python 3 (zero external pip dependencies required) and verified with **`python -m unittest discover -s tests -v`** (**42/42 tests passing in 6.236s**):
 
 | Milestone | What Was Built | Verified Result | Key Files |
 | --- | --- | --- | --- |
@@ -28,12 +28,13 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 | **M08** | Finite-domain exhaustive swap certifier across all 5 soundness obligations | Checked 12 challenge domains: `3` certified (`minimal_receipt D<->C`, `fest ack`, `ticket set_union`) and `9` rejected with minimal counterexamples (including `rich_receipt D<->C`, reader-between-writes, ordered log, hidden alias, transient recovery, uninstrumented fallback) | [certification.py](src/dpor_explorer/certification.py), [run_m08_certify.py](scripts/run_m08_certify.py), [test_m08_certification.py](tests/test_m08_certification.py) |
 | **M09** | Source-DPOR + sleep sets and matched baselines (`exhaustive`, `coarse_rw_dpor`, `field_rw_dpor`, `certified_observer_dpor`, `lossy_state_only_diagnostic`) | All 4 sound methods achieved `Sig Match = True` (`0` missing, `0` unexpected) across all 13 cases; reduced schedules on `minimal D/C` (`2->1`), `dispatch` (`6->4`), `fest:ack` (`2->1`), `ticket_writers_with_reader` (`6->4`), and `delayed_enable_backtrack` (`3->2`). `lossy_state_only_diagnostic` missed bugs on 6 cases | [models.py](src/dpor_explorer/models.py), [explorer.py](src/dpor_explorer/explorer.py), [run_m09_baselines.py](scripts/run_m09_baselines.py), [test_m09_baselines.py](tests/test_m09_baselines.py) |
 | **M10** | Cloud 4-cell paired receipt probe + controls + `dataset_release` schedule-reuse pilot | Cloud probe: `{S1, S2, S4}` in all 4 cells (`0` bugs), `D=0` on minimal/byte-identical/length-matched metadata controls, `D=1` on rich (`request_review` vs. `finish`), `infeasible_continuation` on fixed-call replay, `2/2` vs `1/2` stale in saved-route extension. Reuse pilot: `|B0|=0`, `|B1|=1`, fresh certified DPOR `1->2` (`1/1` recovered), keeping `E->V` misses `1/1` while `V->E` recovers `1/1` | [pilot_m10.py](src/dpor_explorer/pilot_m10.py), [run_m10_pilot.py](scripts/run_m10_pilot.py), [test_m10_pilot.py](tests/test_m10_pilot.py) |
-
 | **M11** | Offline qualification & calibration of **PASC** (`Open Library 5069b09`) and **Sieve** (`RabbitMQ recreate`) | PASC trace parsed (`6` commits vs `14` silent, `<peer_activity>` injections `9`/`12`, native `_step_lock` prefix `6` schedules DPOR match, adapted `ambient_l3` vs `commit_bound` `1->0` bugs). Sieve `763cd38` calibrated (`0` clean / `6` perturbed alarms matching demo, adapted `timestamp_only` `2` sigs vs `owner_uid` `1` sig, `12` schedules DPOR match) | [pasc_qualify.py](src/external_cases/pasc_qualify.py), [sieve_qualify.py](src/external_cases/sieve_qualify.py), [run_m11_qualify.py](scripts/run_m11_qualify.py), [test_m11_qualify.py](tests/test_m11_qualify.py) |
+| **M12** | Freeze confirmatory protocol (`v1.0`, `7 Dec 2026`) | Locked pilot (`M06–M11`) vs. held-out splits (`H1 cloud_fleet_scaled`, `H2 handoff_approval`, `H3a sieve_heldout_ops`, `H3b pasc_heldout_git`), endpoints (`RQ1–RQ3` + `B1 - T01`), normalization, caps (`depth <= 16`, `30s`), `>= 25%` threshold, and predeclared zero-defect/tie/overhead interpretation rules | [protocol.md](docs/protocol.md), [research-log.md](docs/research-log.md), [recreating_result_plan.md](recreating_result_plan.md) |
+| **M13** | Held-out bounded coverage, cost, memory & M08 certification (`H1–H3b`) | `0` missing / `0` unexpected across all sound explorers (`20` held-out + `2` depth-bound cases); M08 `2` certified / `4` rejected (`0.153 ms`); native Sieve `scaleup-scaledown` (`31` keys) & `resize-pvc` (`58` keys) calibrated (`0` clean); `certified_observer` beats `field_rw` on `shared_advisory` (`1 vs 6`, `8 vs 24`) & scales `k4_s2_faulty0` (`2520 -> 1`, `0.857 ms` vs `50.654 ms`); preserves `all_contended` (`24->24`) overhead & timeout controls; `lossy` misses bugs on `7` cases | [heldout_workflows.py](src/exhaustive_ref/heldout_workflows.py), [heldout_models.py](src/dpor_explorer/heldout_models.py), [heldout_runner.py](src/dpor_explorer/heldout_runner.py), [run_m13_m14_confirmatory.py](scripts/run_m13_m14_confirmatory.py), [test_m13_m14_confirmatory.py](tests/test_m13_m14_confirmatory.py) |
+| **M14** | Independent fork tracing, paired field effects & `B1 - T01` reuse (`H1–H3b`) | Independent M06 fork audit + canonical normalization across all 4 families; `D(rich) - D(minimal) = +1` across `H1`, `H2`, `H3a`, `H3b` plus required-failover guard; `B1 - T01` shows `|B0|=0, |B1|=1` with default `T01` missing `1/1` on `H1`/`H3a`/`H3b` and alt missing `1/1` on `H2` (vs `0` missed by fresh DPOR), zero-defect `N/A`, and `inapplicable_recipe` control | [heldout_runner.py](src/dpor_explorer/heldout_runner.py), [run_m13_m14_confirmatory.py](scripts/run_m13_m14_confirmatory.py), [test_m13_m14_confirmatory.py](tests/test_m13_m14_confirmatory.py) |
 
-### Not Started Yet (`M12–M21`)
-- **M12:** Freeze confirmatory protocol (`protocol.md`).
-- **M13–M14:** Run confirmatory scaling, verification-cost, and decision-trace experiments.
+### Not Started Yet (`M15–M21`)
+- **Third Design Review (after M14):** Review transfer findings across `H1–H3b` and decide which optional extensions (`M15–M18`) are needed before locking final claims (`M19`).
 - **M15–M18 (Conditional/Optional):** Rule caching (`M15`), PASC Git transfer (`M16`), sampled live LLM runs (`M17`), budgeted ranking / `Jev` (`M18`).
 - **M19–M21:** Claim selection, independent clean-checkout reproduction, and final manuscript/thesis writing.
 
@@ -52,15 +53,16 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 
 ## 3. Exact Next Steps
 
-1. **Begin M12 (`Freeze the confirmatory protocol`):** Produce a dated `protocol.md` locking the dev vs. held-out workflow family splits, scaling matrix (`M13–M14`), `B1 - T01` reuse sampling/tie-break rules, and optional scope (`M16` vs. skipping `M15`/`M18`).
-2. **Run M13–M14** confirmatory scaling, verification-cost, and decision-trace experiments.
+1. **Conduct M14 Third Design Review:** Review the held-out `H1–H3b` evidence ([run_m13_m14_confirmatory.py](scripts/run_m13_m14_confirmatory.py)) and decide whether to:
+   - Proceed directly to **M19–M21** (claim selection, clean-checkout reproduction, final report/thesis), OR
+   - Run one or more conditional extensions (`M15` rule-cache invalidation/break-even, `M16` live Docker PASC Git transfer, `M17` <=20-fork live LLM sampling, or `M18` budgeted `Jev` test ranking).
 
 ---
 
 ## 4. Verification Commands (All Currently Passing)
 
 ```powershell
-# Run full M06-M11 unit test suite (37 tests)
+# Run full M06-M14 unit test suite (42 tests)
 python -m unittest discover -s tests -v
 
 # Regenerate milestone tables
@@ -70,4 +72,5 @@ python scripts/run_m08_certify.py
 python scripts/run_m09_baselines.py
 python scripts/run_m10_pilot.py
 python scripts/run_m11_qualify.py
+python scripts/run_m13_m14_confirmatory.py
 ```
