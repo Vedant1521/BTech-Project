@@ -1,5 +1,7 @@
 """Live LLM agentic evaluation helpers for M17 (Groq & Gemini)."""
 from .providers import (
+    LazyDecisionBank,
+    LiveApiCallError,
     LiveToolDecision,
     ToolSpec,
     call_gemini_tool,
@@ -10,6 +12,8 @@ from .providers import (
 )
 
 __all__ = [
+    "LazyDecisionBank",
+    "LiveApiCallError",
     "LiveToolDecision",
     "ToolSpec",
     "call_gemini_tool",

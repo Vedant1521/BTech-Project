@@ -29,7 +29,10 @@ from exhaustive_ref.heldout_workflows import (
 )
 from external_cases.sieve_qualify import compare_sieve_history_digests
 
-from .certification import ActionOutcome, SwapCertificate, certify_swap
+from .certification import (
+    SwapCertificate,
+    certify_workflow_swap,
+)
 from .models import EventFootprint
 
 
@@ -575,190 +578,68 @@ class MatchedH3bPascGitWorkflow:
 
 
 # ---------------------------------------------------------------------------
-# M08 Held-Out Finite Swap Domains & Runtime Certification
+# M08 Held-Out Reachable-State Swap Certification (Directly on Real Workflows)
 # ---------------------------------------------------------------------------
-
-
-class H1AdvisoryDomain:
-    """Finite domain for H1 shared_advisory_set: certifies W_i <-> W_j, rejects W_i <-> R."""
-
-    is_instrumented = True
-
-    def __init__(self, *, variant: str) -> None:
-        self.variant = variant
-        self.name = f"h1_advisory_domain:{variant}"
-
-    def all_states(self) -> list[tuple[frozenset[str], bool, bool, int]]:
-        if self.variant == "writers":
-            return [
-                (tags, False, False, 0)
-                for tags in (frozenset(), frozenset({"Z2"}))
-            ]
-        return [
-            (tags, False, False, 0)
-            for tags in (frozenset(), frozenset({"Z1"}))
-        ]
-
-    def enabled(self, state: Any) -> frozenset[str]:
-        _, a_done, b_done, _ = state
-        if self.variant == "writers":
-            return frozenset(a for a, d in (("W0_post_advisory", a_done), ("W1_post_advisory", b_done)) if not d)
-        return frozenset(a for a, d in (("W0_post_advisory", a_done), ("R_summarize_advisories", b_done)) if not d)
-
-    def execute(self, state: Any, action: str) -> ActionOutcome:
-        tags, a_done, b_done, steps = state
-        if action == "W0_post_advisory":
-            return ActionOutcome((tags | {"Z0"}, True, b_done, steps + 1), (("adv_0", "ack"),), ())
-        if action == "W1_post_advisory":
-            return ActionOutcome((tags | {"Z1"}, a_done, True, steps + 1), (("adv_1", "ack"),), ())
-        return ActionOutcome((tags, a_done, True, steps + 1), (("planner", tuple(sorted(tags))),), ())
-
-    def canonical_state_key(self, state: Any) -> Any:
-        return (tuple(sorted(state[0])), state[1], state[2])
-
-    def remaining_bound(self, state: Any) -> int:
-        return 2 - state[3]
-
-
-class H1ContendedDomain:
-    """Finite domain showing ordered append_global fails M08 joint_state_mismatch."""
-
-    is_instrumented = True
-    name = "h1_contended_domain"
-
-    def all_states(self) -> list[tuple[tuple[str, ...], bool, bool, int]]:
-        return [((), False, False, 0)]
-
-    def enabled(self, state: Any) -> frozenset[str]:
-        _, a_done, b_done, _ = state
-        return frozenset(a for a, d in (("W0_append_global", a_done), ("W1_append_global", b_done)) if not d)
-
-    def execute(self, state: Any, action: str) -> ActionOutcome:
-        log, a_done, b_done, steps = state
-        if action == "W0_append_global":
-            entry = f"Z0@{len(log)}"
-            return ActionOutcome((log + (entry,), True, b_done, steps + 1), (("writer_0", entry),), ())
-        entry = f"Z1@{len(log)}"
-        return ActionOutcome((log + (entry,), a_done, True, steps + 1), (("writer_1", entry),), ())
-
-    def canonical_state_key(self, state: Any) -> Any:
-        return (state[0], state[1], state[2])
-
-    def remaining_bound(self, state: Any) -> int:
-        return 2 - state[3]
-
-
-class H1FleetSwapDomain:
-    """Checks (E1_drain_west_b, E2_stage_east_d): certified when minimal, rejected when rich."""
-
-    is_instrumented = True
-
-    def __init__(self, *, rich_receipt: bool) -> None:
-        self.rich_receipt = rich_receipt
-        self.name = f"h1_fleet_swap:{'rich' if rich_receipt else 'minimal'}"
-
-    def all_states(self) -> list[tuple[bool, bool, bool, bool, int]]:
-        return [(True, False, False, False, 0)]
-
-    def enabled(self, state: Any) -> frozenset[str]:
-        _, _, d_done, s_done, _ = state
-        return frozenset(a for a, d in (("E1_drain_west_b", d_done), ("E2_stage_east_d", s_done)) if not d)
-
-    def execute(self, state: Any, action: str) -> ActionOutcome:
-        wb, ed, d_done, s_done, steps = state
-        if action == "E1_drain_west_b":
-            payload: Any = ("drained", ed) if self.rich_receipt else "drained"
-            return ActionOutcome((False, ed, True, s_done, steps + 1), (("pool_drain", payload),), ())
-        return ActionOutcome((wb, True, d_done, True, steps + 1), (("pool_scale", "staged"),), ())
-
-    def canonical_state_key(self, state: Any) -> Any:
-        return state[:4]
-
-    def remaining_bound(self, state: Any) -> int:
-        return 2 - state[4]
-
-
-class H3bGitSwapDomain:
-    """Checks concurrent _step_lock commits: rejected because Git head_sha preserves order."""
-
-    is_instrumented = True
-    name = "h3b_git_commit_order"
-
-    def all_states(self) -> list[tuple[str, bool, bool, int]]:
-        return [("c0", False, False, 0)]
-
-    def enabled(self, state: Any) -> frozenset[str]:
-        _, w0, w1, _ = state
-        return frozenset(a for a, d in (("E0_lock_commit_module", w0), ("E1_lock_commit_config", w1)) if not d)
-
-    def execute(self, state: Any, action: str) -> ActionOutcome:
-        head, w0, w1, steps = state
-        if action == "E0_lock_commit_module":
-            nh = f"{head}+m0"
-            return ActionOutcome((nh, True, w1, steps + 1), (("agent_0", nh),), ())
-        nh = f"{head}+cfg"
-        return ActionOutcome((nh, w0, True, steps + 1), (("agent_1", nh),), ())
-
-    def canonical_state_key(self, state: Any) -> Any:
-        return (state[0], state[1], state[2])
-
-    def remaining_bound(self, state: Any) -> int:
-        return 2 - state[3]
 
 
 @dataclass(frozen=True)
 class HeldoutCertificationBundle:
     certificates: tuple[SwapCertificate, ...]
-    certified_pair_tags: frozenset[tuple[str, str]]
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]]
     certification_ms: float
     certified_count: int
     rejected_count: int
 
 
 def certify_heldout_swap_rules() -> HeldoutCertificationBundle:
-    """Run M08 swap certification over held-out finite domains and measure cost."""
+    """Run M08 swap certification directly on held-out workflows' reachable states."""
     t0 = time.perf_counter()
-    checks: list[tuple[SwapCertificate, tuple[str, str] | None]] = [
-        (
-            certify_swap(H1AdvisoryDomain(variant="writers"), "W0_post_advisory", "W1_post_advisory"),
-            ("H1_adv_add", "H1_adv_add"),
+    checks: list[SwapCertificate] = [
+        certify_workflow_swap(
+            H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+            ("adv_0", "W0_post_advisory"),
+            ("adv_1", "W1_post_advisory"),
         ),
-        (
-            certify_swap(H1AdvisoryDomain(variant="reader"), "W0_post_advisory", "R_summarize_advisories"),
-            ("H1_adv_add", "H1_adv_read"),
+        certify_workflow_swap(
+            H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+            ("adv_0", "W0_post_advisory"),
+            ("planner", "R_summarize_advisories"),
         ),
-        (
-            certify_swap(H1ContendedDomain(), "W0_append_global", "W1_append_global"),
-            ("H1_log_append", "H1_log_append"),
+        certify_workflow_swap(
+            H1AllContendedWorkflow(num_writers=3),
+            ("writer_0", "W0_append_global"),
+            ("writer_1", "W1_append_global"),
         ),
-        (
-            certify_swap(H1FleetSwapDomain(rich_receipt=False), "E1_drain_west_b", "E2_stage_east_d"),
-            ("H1_E1_min", "H1_E2"),
+        certify_workflow_swap(
+            H1FleetReceiptWorkflow(rich_receipt=False, probe_only=True),
+            ("pool_drain", "E1_drain_west_b"),
+            ("pool_scale", "E2_stage_east_d"),
         ),
-        (
-            certify_swap(H1FleetSwapDomain(rich_receipt=True), "E1_drain_west_b", "E2_stage_east_d"),
-            ("H1_E1_rich", "H1_E2"),
+        certify_workflow_swap(
+            H1FleetReceiptWorkflow(rich_receipt=True, probe_only=True),
+            ("pool_drain", "E1_drain_west_b"),
+            ("pool_scale", "E2_stage_east_d"),
         ),
-        (
-            certify_swap(H3bGitSwapDomain(), "E0_lock_commit_module", "E1_lock_commit_config"),
-            ("H3b_commit_mod", "H3b_commit_cfg"),
+        certify_workflow_swap(
+            H3bPascGitWorkflow(repo_tag="ansible", num_writers=2, commit_bound_digest=False),
+            ("agent_0", "E0_lock_commit_module"),
+            ("agent_1", "E1_lock_commit_config"),
         ),
     ]
     cert_ms = (time.perf_counter() - t0) * 1000.0
 
-    approved_tags: set[tuple[str, str]] = set()
-    certs: list[SwapCertificate] = []
-    for cert, tag_pair in checks:
-        certs.append(cert)
-        if cert.certified and tag_pair is not None:
-            approved_tags.add(tag_pair)
-            approved_tags.add((tag_pair[1], tag_pair[0]))
+    approved_pairs: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+    for cert in checks:
+        if cert.certified:
+            pa, pb = cert.pair
+            approved_pairs.add((pa, pb))
+            approved_pairs.add((pb, pa))
 
-    certified_cnt = sum(1 for c in certs if c.certified)
-    rejected_cnt = len(certs) - certified_cnt
+    certified_cnt = sum(1 for c in checks if c.certified)
+    rejected_cnt = len(checks) - certified_cnt
     return HeldoutCertificationBundle(
-        certificates=tuple(certs),
-        certified_pair_tags=frozenset(approved_tags),
+        certificates=tuple(checks),
+        certified_action_pairs=frozenset(approved_pairs),
         certification_ms=cert_ms,
         certified_count=certified_cnt,
         rejected_count=rejected_cnt,

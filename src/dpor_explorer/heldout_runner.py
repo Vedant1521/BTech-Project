@@ -29,6 +29,8 @@ from exhaustive_ref.heldout_workflows import (
     H3bPascGitWorkflow,
 )
 
+from .certification import certify_workflow_all_pairs
+from .derived import InferredFootprintWorkflow, reachable_signatures
 from .explorer import ExplorationSummary, ExplorerMode, explore_workflow
 from .heldout_models import (
     HeldoutCertificationBundle,
@@ -133,9 +135,21 @@ class M13TimeoutControlResult:
 
 
 @dataclass(frozen=True)
+class M13StatefulOracleRow:
+    case_name: str
+    family: str
+    distinct_state_depths: int
+    transitions: int
+    elapsed_ms: float
+    missing_signatures: int
+    unexpected_signatures: int
+
+
+@dataclass(frozen=True)
 class M13SuiteReport:
     certification: HeldoutCertificationBundle
     sieve_calibration: dict[str, SieveHeldoutOpCalibration] | None
+    oracle_results: tuple[M13StatefulOracleRow, ...]
     case_results: tuple[M13ModeMetrics, ...]
     depth_bound_results: tuple[M13ModeMetrics, ...]
     timeout_control: M13TimeoutControlResult
@@ -148,7 +162,7 @@ def _measure_single_mode(
     matched_wf: Any,
     mode: ExplorerMode,
     *,
-    certified_pairs: frozenset[tuple[str, str]],
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
     depth_limit: int | None = None,
 ) -> tuple[ExplorationSummary, int]:
     """Measure uninstrumented wall time first, then peak tracemalloc bytes cleanly."""
@@ -159,7 +173,8 @@ def _measure_single_mode(
         depth_limit=depth_limit,
         timeout_s=30.0,
         measure_memory=False,
-        certified_pairs=certified_pairs,
+        certified_action_pairs=certified_action_pairs,
+        auto_certify=False,
     )
     timed_run = explore_workflow(
         matched_wf,
@@ -167,7 +182,8 @@ def _measure_single_mode(
         depth_limit=depth_limit,
         timeout_s=30.0,
         measure_memory=False,
-        certified_pairs=certified_pairs,
+        certified_action_pairs=certified_action_pairs,
+        auto_certify=False,
     )
     mem_run = explore_workflow(
         matched_wf,
@@ -175,7 +191,8 @@ def _measure_single_mode(
         depth_limit=depth_limit,
         timeout_s=30.0,
         measure_memory=True,
-        certified_pairs=certified_pairs,
+        certified_action_pairs=certified_action_pairs,
+        auto_certify=False,
     )
     return timed_run, mem_run.peak_memory_bytes
 
@@ -215,14 +232,32 @@ def _evaluate_case(
     ref_wf: Any,
     matched_wf: Any,
     *,
-    cert_bundle: HeldoutCertificationBundle,
     depth_limit: int | None = None,
-) -> list[M13ModeMetrics]:
+) -> tuple[M13StatefulOracleRow, list[M13ModeMetrics]]:
     ref_res: EnumerationResult = enumerate_workflow(ref_wf, depth_limit=depth_limit)
+    bfs_sigs, bfs_states, bfs_steps, bfs_ms = reachable_signatures(
+        ref_wf, depth_limit=depth_limit
+    )
+    suffix = f"@depth{depth_limit}" if depth_limit is not None else ""
+    oracle_row = M13StatefulOracleRow(
+        case_name=f"{matched_wf.name}{suffix}",
+        family=family,
+        distinct_state_depths=bfs_states,
+        transitions=bfs_steps,
+        elapsed_ms=bfs_ms,
+        missing_signatures=len(ref_res.signatures - bfs_sigs),
+        unexpected_signatures=len(bfs_sigs - ref_res.signatures),
+    )
+
+    # Workflow-grounded reachable-state swap certification (replaces toy Domain tables).
+    wf_cert_pairs, _certs, wf_cert_ms = certify_workflow_all_pairs(
+        matched_wf, depth_limit=depth_limit
+    )
+
     exh_run, exh_mem = _measure_single_mode(
         matched_wf,
         ExplorerMode.EXHAUSTIVE,
-        certified_pairs=cert_bundle.certified_pair_tags,
+        certified_action_pairs=wf_cert_pairs,
         depth_limit=depth_limit,
     )
     exh_ms = exh_run.elapsed_ms
@@ -242,11 +277,11 @@ def _evaluate_case(
             run, peak_bytes = _measure_single_mode(
                 matched_wf,
                 mode,
-                certified_pairs=cert_bundle.certified_pair_tags,
+                certified_action_pairs=wf_cert_pairs,
                 depth_limit=depth_limit,
             )
 
-        cert_cost = cert_bundle.certification_ms if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR else 0.0
+        cert_cost = wf_cert_ms if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR else 0.0
         cold_ms = run.elapsed_ms + cert_cost
         amort5_ms = run.elapsed_ms + (cert_cost / 5.0)
         missing = len(ref_res.signatures - run.signatures)
@@ -259,7 +294,6 @@ def _evaluate_case(
             and (run.elapsed_ms < exh_ms)
             and (amort5_ms < exh_ms)
         )
-        suffix = f"@depth{depth_limit}" if depth_limit is not None else ""
         rows.append(
             M13ModeMetrics(
                 case_name=f"{matched_wf.name}{suffix}",
@@ -282,7 +316,57 @@ def _evaluate_case(
                 meets_practical_threshold=practical,
             )
         )
-    return rows
+
+    # Also measure perturbation-inferred footprints directly on the raw `ref_wf.step()`.
+    import time as _time
+
+    t_inf0 = _time.perf_counter()
+    inf_wf = InferredFootprintWorkflow(ref_wf)
+    inf_setup_ms = (_time.perf_counter() - t_inf0) * 1000.0
+    inf_cert_pairs, _inf_certs, inf_cert_ms = certify_workflow_all_pairs(
+        ref_wf, depth_limit=depth_limit
+    )
+    for inf_label, inf_mode, extra_cold in (
+        ("inferred_field_rw_dpor", ExplorerMode.FIELD_RW_DPOR, inf_setup_ms),
+        ("inferred_certified_dpor", ExplorerMode.CERTIFIED_OBSERVER_DPOR, inf_setup_ms + inf_cert_ms),
+    ):
+        run, peak_bytes = _measure_single_mode(
+            inf_wf,
+            inf_mode,
+            certified_action_pairs=inf_cert_pairs,
+            depth_limit=depth_limit,
+        )
+        cold_ms = run.elapsed_ms + extra_cold
+        amort5_ms = run.elapsed_ms + (extra_cold / 5.0)
+        missing = len(ref_res.signatures - run.signatures)
+        unexpected = len(run.signatures - ref_res.signatures)
+        reduction = 1.0 - (run.schedules_explored / max(1, exh_run.schedules_explored))
+        first_w_ms = min(run.first_witness_ms.values()) if run.first_witness_ms else None
+        practical = reduction >= 0.25 and (run.elapsed_ms < exh_ms) and (amort5_ms < exh_ms)
+        rows.append(
+            M13ModeMetrics(
+                case_name=f"{matched_wf.name}{suffix}",
+                family=family,
+                mode=inf_label,
+                schedules_explored=run.schedules_explored,
+                unique_states_visited=run.unique_states_visited,
+                backtracks=run.backtracks,
+                tool_calls=run.tool_calls,
+                elapsed_ms=run.elapsed_ms,
+                cold_total_ms=cold_ms,
+                amortized5_total_ms=amort5_ms,
+                peak_memory_kb=peak_bytes / 1024.0,
+                schedule_reduction=reduction,
+                missing_signatures=missing,
+                unexpected_signatures=unexpected,
+                first_witness_ms=first_w_ms,
+                timed_out=run.timed_out,
+                explored_states_at_cutoff=run.explored_states_at_cutoff,
+                meets_practical_threshold=practical,
+            )
+        )
+
+    return oracle_row, rows
 
 
 def run_m13_scaling_suite(sieve_root: Path | None = None) -> M13SuiteReport:
@@ -290,29 +374,31 @@ def run_m13_scaling_suite(sieve_root: Path | None = None) -> M13SuiteReport:
     cert_bundle = certify_heldout_swap_rules()
     sieve_cal = calibrate_sieve_heldout_ops(sieve_root) if (sieve_root and sieve_root.exists()) else None
 
+    oracle_rows: list[M13StatefulOracleRow] = []
     all_rows: list[M13ModeMetrics] = []
     for family, ref_wf, matched_wf in _build_m13_case_catalog():
-        all_rows.extend(_evaluate_case(family, ref_wf, matched_wf, cert_bundle=cert_bundle))
+        o_row, m_rows = _evaluate_case(family, ref_wf, matched_wf)
+        oracle_rows.append(o_row)
+        all_rows.extend(m_rows)
 
     # Vary depth bound independently (`depth_limit=4` vs `8` on k4_s2 batch).
     depth_rows: list[M13ModeMetrics] = []
     for dl in (4, 8):
-        depth_rows.extend(
-            _evaluate_case(
-                "H1",
-                H1IndependentBatchWorkflow(num_shards=4, steps_per_shard=2, faulty_shard0=True, max_depth=10),
-                MatchedH1IndependentBatchWorkflow(num_shards=4, steps_per_shard=2, faulty_shard0=True, max_depth=10),
-                cert_bundle=cert_bundle,
-                depth_limit=dl,
-            )
+        o_row, d_rows = _evaluate_case(
+            "H1",
+            H1IndependentBatchWorkflow(num_shards=4, steps_per_shard=2, faulty_shard0=True, max_depth=10),
+            MatchedH1IndependentBatchWorkflow(num_shards=4, steps_per_shard=2, faulty_shard0=True, max_depth=10),
+            depth_limit=dl,
         )
+        oracle_rows.append(o_row)
+        depth_rows.extend(d_rows)
 
     # Tight timeout cutoff control (budgeted frontier discovery per `protocol.md` Section 5.3).
     timeout_run = explore_workflow(
         MatchedH1IndependentBatchWorkflow(num_shards=4, steps_per_shard=2, faulty_shard0=True),
         ExplorerMode.EXHAUSTIVE,
         timeout_s=0.00005,
-        certified_pairs=cert_bundle.certified_pair_tags,
+        auto_certify=False,
     )
     timeout_ctrl = M13TimeoutControlResult(
         case_name="h1:independent_batch_k4_s2_faulty0",
@@ -328,12 +414,12 @@ def run_m13_scaling_suite(sieve_root: Path | None = None) -> M13SuiteReport:
         r.missing_signatures
         for r in all_rows + depth_rows
         if r.mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC.value
-    )
+    ) + sum(o.missing_signatures for o in oracle_rows)
     sound_unexpected = sum(
         r.unexpected_signatures
         for r in all_rows + depth_rows
         if r.mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC.value
-    )
+    ) + sum(o.unexpected_signatures for o in oracle_rows)
     lossy_missed = tuple(
         sorted(
             {
@@ -346,6 +432,7 @@ def run_m13_scaling_suite(sieve_root: Path | None = None) -> M13SuiteReport:
     return M13SuiteReport(
         certification=cert_bundle,
         sieve_calibration=sieve_cal,
+        oracle_results=tuple(oracle_rows),
         case_results=tuple(all_rows),
         depth_bound_results=tuple(depth_rows),
         timeout_control=timeout_ctrl,
@@ -611,24 +698,16 @@ def _evaluate_reuse_pair(
     rep_default_actors: tuple[str, ...],
     rep_alt_actors: tuple[str, ...],
     miss_explanation: str,
-    cert_tags: frozenset[tuple[str, str]],
 ) -> M14ReuseRow:
     # Build independent old & new exhaustive ground truth (`protocol.md` Section 2).
     b0_sigs = enumerate_workflow(old_ref).signatures
     b1_enum = enumerate_workflow(new_ref)
     b1_sigs = b1_enum.signatures
 
-    # Generate old reduced suite size before touching B1, plus fresh new-version DPOR.
-    old_dpor = explore_workflow(
-        old_matched,
-        ExplorerMode.CERTIFIED_OBSERVER_DPOR,
-        certified_pairs=cert_tags,
-    )
-    fresh_new_dpor = explore_workflow(
-        new_matched,
-        ExplorerMode.CERTIFIED_OBSERVER_DPOR,
-        certified_pairs=cert_tags,
-    )
+    # Generate old reduced suite size before touching B1, plus fresh new-version DPOR
+    # with swap certification grounded directly in each workflow's own reachable states.
+    old_dpor = explore_workflow(old_matched, ExplorerMode.CERTIFIED_OBSERVER_DPOR)
+    fresh_new_dpor = explore_workflow(new_matched, ExplorerMode.CERTIFIED_OBSERVER_DPOR)
 
     def_sigs, def_app, def_trace = _replay_actor_recipe(new_matched, rep_default_actors)
     alt_sigs, alt_app, _alt_trace = _replay_actor_recipe(new_matched, rep_alt_actors)
@@ -676,7 +755,6 @@ def _evaluate_reuse_pair(
 
 def run_m14_confirmatory() -> M14ConfirmatoryReport:
     """Run M14 paired field-effect audit, divergence tracing, and B1 - T01 across H1–H3."""
-    cert_bundle = certify_heldout_swap_rules()
 
     fork_audits = (
         _audit_m06_forks(
@@ -775,7 +853,6 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
             rep_default_actors=("pool_drain", "pool_scale", "planner"),
             rep_alt_actors=("pool_scale", "pool_drain", "planner"),
             miss_explanation="E1->E2 lets E2 observe west_b_ready=False, hiding E2->E1 stale-snapshot publish",
-            cert_tags=cert_bundle.certified_pair_tags,
         ),
         _evaluate_reuse_pair(
             family="H2",
@@ -787,7 +864,6 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
             rep_default_actors=("approver", "producer_2", "consumer"),
             rep_alt_actors=("producer_2", "approver", "consumer"),
             miss_explanation="Alt P2->V->C sets V head_at_check=r2 and revalidates, missing V->P2->C stale release",
-            cert_tags=cert_bundle.certified_pair_tags,
         ),
         _evaluate_reuse_pair(
             family="H3a",
@@ -799,7 +875,6 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
             rep_default_actors=("scaler", "storage", "health_monitor"),
             rep_alt_actors=("storage", "scaler", "health_monitor"),
             miss_explanation="Default S->V->H observes bumped gen_2 cleanly, missing V->S->H stale-gen_1 publish",
-            cert_tags=cert_bundle.certified_pair_tags,
         ),
         _evaluate_reuse_pair(
             family="H3b",
@@ -811,7 +886,6 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
             rep_default_actors=("agent_0", "agent_1", "reviewer"),
             rep_alt_actors=("agent_1", "agent_0", "reviewer"),
             miss_explanation="Default E0->T->R tests committed m0 cleanly, missing T->E0->R stale c0 approval",
-            cert_tags=cert_bundle.certified_pair_tags,
         ),
     )
 
@@ -826,7 +900,6 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
         rep_default_actors=("producer_2", "approver", "consumer", "producer_1"),
         rep_alt_actors=("approver", "producer_2", "consumer", "producer_1"),
         miss_explanation="Zero-defect pair (B0=B1=empty): ratio reported as N/A per protocol Section 6.1",
-        cert_tags=cert_bundle.certified_pair_tags,
     )
 
     # Inapplicable recipe control (`protocol.md` Section 5.1): replay probe-only actor sequence onto removed step.

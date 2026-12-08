@@ -186,7 +186,7 @@ class H1SharedAdvisorySetWorkflow:
                         workflow=self.name,
                         invariant="no_single_Z1_partial_snapshot",
                         role="planner",
-                        detail="saw=Z1_only",
+                        detail="partial_snapshot",
                     ),
                 )
             return nxt, {"seen": seen}, viols
@@ -436,7 +436,7 @@ class H1FleetReceiptWorkflow:
                         workflow=self.name,
                         invariant="no_drained_pool_in_published_fleet",
                         role="planner",
-                        detail="published_drained_west-b",
+                        detail="published_drained_pool",
                     ),
                 )
             nxt = H1FleetProbeState(
@@ -471,7 +471,7 @@ class H1FleetReceiptWorkflow:
                             workflow=self.name,
                             invariant="degraded_pool_must_failover",
                             role="controller",
-                            detail="missed_degraded_west-a",
+                            detail="missed_degraded_pool",
                         ),
                     )
             nxt = H1FleetProbeState(
@@ -643,7 +643,7 @@ class H2HandoffApprovalWorkflow:
                                 workflow=self.name,
                                 invariant="released_matches_approved_revision",
                                 role="consumer",
-                                detail=f"released=r{rel_rev},approved=r1",
+                                detail="released != approved",
                             ),
                         )
                     nxt = H2HandoffState(
@@ -683,7 +683,7 @@ class H2HandoffApprovalWorkflow:
                         workflow=self.name,
                         invariant="released_matches_approved_revision",
                         role="consumer",
-                        detail=f"released=r{rel},approved=r{state.approved_rev}",
+                        detail="released != approved",
                     ),
                 )
             nxt = H2HandoffState(
@@ -710,7 +710,7 @@ class H2HandoffApprovalWorkflow:
                         workflow=self.name,
                         invariant="at_most_once_release",
                         role="consumer",
-                        detail=f"release_count={new_cnt}",
+                        detail="duplicate_release",
                     ),
                 )
             nxt = H2HandoffState(
@@ -901,7 +901,7 @@ class H3aSieveOpsWorkflow:
                                     workflow=self.name,
                                     invariant="no_stale_generation_publish",
                                     role="health_monitor",
-                                    detail=f"published_on_stale_gen_{saw_gen}_while_at_{state.generation}",
+                                    detail="published_stale_generation",
                                 ),
                             )
                     else:
@@ -933,7 +933,7 @@ class H3aSieveOpsWorkflow:
                                 workflow=self.name,
                                 invariant="no_stale_ready_publish",
                                 role="health_monitor",
-                                detail=f"published_stale_ready_at_gen_{state.generation}",
+                                detail="published_stale_ready",
                             ),
                         )
                     elif self.scenario == "resize_pvc" and state.pvc_gi != 20:
@@ -942,7 +942,7 @@ class H3aSieveOpsWorkflow:
                                 workflow=self.name,
                                 invariant="pvc_capacity_synced_before_publish",
                                 role="health_monitor",
-                                detail="published_pre_resize_pvc_10Gi",
+                                detail="published_pre_resize_pvc",
                             ),
                         )
                 else:
@@ -1099,7 +1099,7 @@ class H3bPascGitWorkflow:
                                     workflow=self.name,
                                     invariant="no_stale_l3_merge",
                                     role="reviewer",
-                                    detail=f"approved={state.head_sha},tested={state.tested_sha}",
+                                    detail="approved != tested",
                                 ),
                             )
                     else:
@@ -1128,7 +1128,7 @@ class H3bPascGitWorkflow:
                             workflow=self.name,
                             invariant="no_stale_l3_merge",
                             role="reviewer",
-                            detail=f"approved={state.head_sha},tested={state.tested_sha}",
+                            detail="approved != tested",
                         ),
                     )
             nxt = H3bPascGitState(**{**state.__dict__, "reviewed": True, "review_decision": dec})

@@ -1,6 +1,6 @@
 ### Document Status & Evidence Scope
 
-**[Verified in Repo]** On 2 December 2026, the initial checkout of `main` was clean at `530997d8f741b8eb97a62861d8c1d907f803890c`. Its seven tracked files were all Markdown. The only executable example was the inline Python 3 fest fixture. There was no standalone study code, dependency configuration or lockfile, dataset, response bank, model weight file, run manifest, or measured result. This guide describes how to reproduce the study once those artifacts exist. [Repository layout](README.md#repository-layout) · [Research guardrails](AGENTS.md#engineering--research-guardrails)
+**[Verified in Repo]** The initial 2 December 2026 planning checkout (`530997d8f741b8eb97a62861d8c1d907f803890c`) has now been implemented and verified through **`M06–M14`**, protocol amendment **`v1.1`**, real-system **MCP Stateless Source-DPOR (`src/real_systems/`)**, and upgraded **`M17`** live multi-fork LLM evaluation (`runs/m17_live_report.json`). Consolidated measurements appear in [`findings.md`](findings.md) and [`current_state.md`](current_state.md). [Repository layout](README.md#repository-layout) · [Research guardrails](AGENTS.md#engineering--research-guardrails)
 
 | Status used below | Meaning |
 | --- | --- |
@@ -20,15 +20,15 @@
 | Independent checks and external workloads | Optional TLA+/TLC for finite-state cross-checks, or Nidhugg for a faithful concurrent-program translation. Separate state counts from schedule counts. Add LangGraph only for a selected runtime case and Node only if required by the chosen upstream artifact. |
 | Conditional inference, ranking and reporting | M17 may use llama.cpp or a hosted model. M18 may use scikit-learn or TypeSafe Noul/Jev. Python can regenerate figures and tables. Quarto or LaTeX is optional for rendering the manuscript. |
 
-**[TBD — Populate After Implementation] Environment manifest template.** Fill each applicable field for the study release and the independent M20 machine. Mark an unused optional component as such when the protocol is frozen. The audited planning commit above is distinct from the eventual experiment revision. [Writing guide, research records](docs/research-writing-guide.md#what-to-keep-before-the-manuscript) · [M20](docs/milestones.md#m20-reproduce-the-evidence-independently)
+**[Verified in Repo — 8 Dec 2026] Observed Environment Manifest.** Exact versions verified on the study workstation (`M20` clean-checkout reproduction compares discrete signatures against these baselines):
 
 | Fields to pin | Value |
 | --- | --- |
-| Study release commit, OS name/build, architecture, CPU model/core count, RAM, accelerator and driver if used | [TBD] |
-| Exact Python version, dependency-manager version, lockfile name and SHA-256, optional runtime/rendering-tool versions | [TBD] |
-| Each upstream tool/repository URL, immutable commit (resolve any tag), artifact checksum, license for code/data/outputs, adapter revision | [TBD] |
-| Reference and reduced explorer revisions, checker/solver build or commit, translation revision and build flags where applicable | [TBD] |
-| Timing and memory instrument/version, units, worker parallelism, cache/warm-up policy and repetition count | [TBD] |
+| OS name/build & tools | `Windows-11-10.0.26300-SP0`, `git 2.45.2.windows.1`, `sqlite 3.45.3` |
+| Python & installed packages | `Python 3.12.7`; offline core uses stdlib only; `pytest 9.1.1`, `fastapi 0.135.3`, `httpx 0.27.0`, `groq 0.37.1` (for `real_systems/` & `live_agents/`) |
+| Upstream repositories pinned locally | `PASC` (`Open Library 5069b09`, MIT, local `PASC/`), `Sieve` (`763cd38`, BSD-2-Clause) + `rabbitmq-operator` (`4f13b9a`, MPL-2.0, local `sieve/`) |
+| Reference and explorer modules | Independent DFS (`src/exhaustive_ref/`), BFS oracle + perturbation inference (`src/dpor_explorer/derived.py`), workflow-grounded swap certifier & Source-DPOR (`src/dpor_explorer/`), MCP Stateless DPOR (`src/real_systems/`) |
+| Timing, memory & live LLM settings | `time.perf_counter()` (`ms`), `tracemalloc` peak KiB, `temperature=0.2`, `repeats=5`, `forks=3`, `LazyDecisionBank` keyed by canonical request bytes |
 
 ### 2. Data, Workloads & Model Weights
 
@@ -82,13 +82,13 @@ if ($LASTEXITCODE -ne 0) { throw "Fest fixture failed" }
 
 | Stage | Exact command | Parameters and evidence to retain |
 | --- | --- | --- |
-| 1. M06 · Unit checks and exhaustive reference | `python scripts/run_m06_reference.py` · `python -m unittest discover -s tests -v` | Fixture and fault/fix variant, initial state, policy/bank, independent monitor, worker count, per-agent depth bounds or conservative global horizon. Export schedules and terminal reasons. |
-| 2. M07–M08 · Replay and swap certification | `python scripts/run_m07_fidelity.py` · `python scripts/run_m08_certify.py` | Prefix/snapshot IDs, unchanged schedule, RNG position, action pair, rule domain, serializer, monitor and negative controls. Export first differences and counterexamples. |
-| 3. M09/M13 · Sound explorer and matched baselines | `python scripts/run_m09_baselines.py` · `python scripts/run_m13_m14_confirmatory.py` | Baseline/translation revision, rule set, workers, contention level, independent keys, bounds (`depth <= 16`), timeout (`30.0s`), hardware and cold/warm/amortized certification state. Export witnesses, `tool_calls`, `tracemalloc` KiB, and raw elapsed `ms`. |
+| 1. M06 · Unit checks and exhaustive reference | `python scripts/run_m06_reference.py` · `python -m unittest discover -s tests -v` | Fixture and fault/fix variant, initial state, policy/bank, independent monitor, worker count, per-agent depth bounds (`53` unit tests including `60` randomized workflows and `real_systems` MCP tests). Export schedules and terminal reasons. |
+| 2. M07–M08 · Replay and swap certification | `python scripts/run_m07_fidelity.py` · `python scripts/run_m08_certify.py` | Prefix/snapshot IDs, unchanged schedule, RNG position, action pair, reachable workflow domain certification, serializer, monitor and negative controls. Export first differences and counterexamples. |
+| 3. M09/M13 · Sound explorer, BFS oracle & perturbation inference | `python scripts/run_m09_baselines.py` · `python scripts/run_derived.py` · `python scripts/run_m13_m14_confirmatory.py` | Footprint-free `reachable_signatures` BFS baseline, `InferredFootprintWorkflow` sound audit (`20` cases), `certified_observer_dpor` vs `field_rw_dpor` & `lossy_state_only`, bounds (`depth <= 16`), timeout (`30.0s`), `tool_calls`, `tracemalloc` KiB, and warm/cold/amortized `ms`. |
 | 4. M10/M14 · Paired reply and old-suite reuse | `python scripts/run_m10_pilot.py` · `python scripts/run_m13_m14_confirmatory.py` | Target, common prefix, two legal orders, old/new field, unchanged other inputs, canonical normalization, representative tie-breaks, random sampling (`seeds 0..9`), count/time budgets. Rerun agents' choices on new replies. Mark `inapplicable_recipe` if prescribed choice is disabled and report `N/A` on zero-defect pairs. |
-| 5. M11/M16 · External qualification and Git transfer | `python scripts/run_m11_qualify.py` · `[M16 optional/TBD]` | Upstream/adapter revisions (`PASC openlibrary-5069b09`, `Sieve 763cd38`), case ID, original lock or turn boundary, recipient trace and operational property. Pair original and adapted runs cleanly. |
-| 6. M15/M17/M18 · Conditional extensions | `M17: python scripts/run_m17_live_agents.py` (`runs/m17_live_report.json`) · `M15/M18 [optional/TBD]` | `M17`: Groq (`openai/gpt-oss-120b`) & Gemini (`gemini-2.5-flash`), `temperature=0.2`, `repeats=2`, randomized arm order, token/latency tracking, 5-explorer bug comparison & `B1-T01`. (`M15` caching and `M18` ranking remain optional). |
-| 7. M20 · Regenerate tables and figures | [TBD — populate exact CLI & flags at milestone freeze] | Study commit, environment lock, raw per-run manifest IDs/checksums, analysis revision, aggregation rules and output identifiers. Rebuild offline core from a clean checkout. |
+| 5. M11 & Real-System MCP Stateless DPOR | `python scripts/run_m11_qualify.py` · `python scripts/run_real_systems.py` | Upstream/adapter revisions (`PASC openlibrary-5069b09`, `Sieve 763cd38`) plus `12` real-system MCP JSON-RPC/HTTP Stateless DPOR runs across SQLite (`set_authorizer`), Git CLI + `pytest`, and FastAPI K8s endpoints. |
+| 6. M15/M17/M18 · Conditional extensions | `M17: python scripts/run_m17_live_agents.py --forks 3 --repeats 5` (`runs/m17_live_report.json`) · `M15/M18 [optional/TBD]` | `M17`: Groq (`openai/gpt-oss-120b`) & Gemini (requested `gemini-2.5-flash` -> resolved `gemini-3.5-flash-lite`), non-circular prompts, `temperature=0.2`, `repeats=5`, `forks=3`, `LazyDecisionBank`, `LiveApiCallError` exclusion, `556` calls (`0` errors). (`M15` caching, `M16` live Docker PASC, and `M18` ranking remain optional). |
+| 7. M20 · Clean-checkout reproduction | Clone clean checkout and run commands `1`–`5` above | Verify exact discrete matches (`0` missing / `0` unexpected across all closed and real-system runs; report workstation timing differences cleanly). |
 
 ### 5. Expected Outputs
 

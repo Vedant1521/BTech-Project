@@ -185,7 +185,7 @@ class DatasetReleaseWorkflow:
                                 workflow="dataset_release",
                                 invariant="validated_exact_revision_at_publish",
                                 role="release",
-                                detail=f"published={pub_rev},validated={state.validated_rev}",
+                                detail="published != validated",
                             ),
                         )
                     nxt = DatasetReleaseState(

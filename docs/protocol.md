@@ -93,3 +93,23 @@ All fault/fix twins, interface versions (`minimal` vs. `rich`), renamed variants
 | `lossy_state_only_diagnostic` | Diagnostic only | Diagnostic only | Diagnostic only | Diagnostic only |
 | Paired `D(rich) - D(minimal)` (`M14`) | Yes (`minimal` vs `rich`) | Yes (`ambient` vs `rev_bound`) | Yes (`ts` vs `uid/gen`) | Yes (`ambient_l3` vs `commit_bound`) |
 | Schedule reuse `B1 - T01` (`M13–M14`) | Yes (route extension) | Yes | Yes | Yes |
+
+---
+
+## 8. Protocol Amendment `v1.1` (8 Dec 2026) — Post-Feedback Methodological Extensions
+
+Recorded in [`docs/research-log.md`](research-log.md) and [`findings.md`](../findings.md) following technical critique in `feedback.md`:
+
+1. **Footprint-Free Stateful BFS Oracle (`reachable_signatures`):**
+   Added in `src/dpor_explorer/derived.py` to explore distinct `(state, depth)` reachable tuples via BFS without requiring read/write annotations. Serves as a fast state-space ground truth baseline alongside exhaustive path enumeration (`enumerate_workflow`) and DPOR.
+2. **Perturbation-Inferred Leaf Footprints (`InferredFootprintWorkflow`):**
+   Added in `src/dpor_explorer/derived.py` (`scripts/run_derived.py`) to infer `field_reads`, `field_writes`, and `certified_pair_tag` from observed state leaf perturbations over reachable states (`inferred_field_rw_dpor`, `inferred_certified_dpor`), eliminating unverified manual annotations while auditing soundness (`Miss=0, Unexp=0`) against `reachable_signatures`.
+3. **Workflow-Grounded Swap Certification (`certify_workflow_swap`):**
+   Replaced standalone `Domain` lookup tables and hardcoded commuting tag sets (`_CERTIFIED_COMMUTING_TAGS`) with direct state-transition certification over each workflow's own reachable states and `step()` (`src/dpor_explorer/certification.py`, `src/dpor_explorer/heldout_models.py`), validated against explicit challenge counterexamples (`OrderedAppendLogWorkflow`, `AliasHiddenReadWorkflow`, `TransientRecoveryWorkflow`).
+4. **Role-Level Signature Normalization:**
+   Normalized `ViolationSignature.detail` by defect role rather than path-specific SHAs, counters, or pool names so redundant witness orders collapse cleanly to root defect equivalence classes (e.g., `approved != tested` in `H3b`).
+5. **Real-System MCP Stateless Source-DPOR (`src/real_systems/`):**
+   Extended beyond pure Python state objects via an MCP JSON-RPC 2.0 / HTTP `tools/call` gateway re-executing prefixes from fresh disk/process snapshots across real SQLite (`set_authorizer` + `sqlite3.Connection`), Git CLI (`git diff-tree` / `git log`) + subprocess `pytest`, and FastAPI HTTP K8s resource endpoints.
+6. **Upgraded Live LLM Evaluation (`M17` Amendment to Section 5.3):**
+   Replaced fixed 1-fork / cached-lookup replay and rule-bearing prompts with: (a) non-circular role prompts without baked-in field thresholds, (b) `>= 3` forks per family and `>= 5` randomized repeats per arm, (c) canonical-request-bytes `LazyDecisionBank` invoking live APIs on cache misses and excluding `429`/transport errors (`LiveApiCallError`) rather than mapping them to agent choices, and (d) explicit reporting of both `requested_model` and resolved API `modelVersion`.
+

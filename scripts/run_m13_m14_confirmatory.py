@@ -39,6 +39,15 @@ def main() -> None:
                 f"perturbed_alarms=`{len(cal.perturbed_alarms)}`"
             )
 
+    print("\n## M13 · Footprint-Free Stateful BFS Oracle (`reachable_signatures`) Baseline")
+    print("| Family | Case | Distinct (state, depth) | Transitions | Oracle(ms) | Miss | Unexp |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: |")
+    for o in m13.oracle_results:
+        print(
+            f"| {o.family} | `{o.case_name}` | {o.distinct_state_depths} | {o.transitions} "
+            f"| {o.elapsed_ms:.3f} | {o.missing_signatures} | {o.unexpected_signatures} |"
+        )
+
     print("\n## M13 · Bounded Coverage, Reduction, Time & Memory (`H1`, `H2`, `H3a`, `H3b`)")
     print(
         f"- Soundness audit (all sound modes): missing=`{m13.sound_missing_total}`, "

@@ -408,7 +408,7 @@ class PascAdaptedReviewWorkflow:
                                 workflow="pasc_adapted",
                                 invariant="tested_exact_commit_at_approval",
                                 role="reviewer",
-                                detail=f"approved={state.head_sha},tested={state.tested_sha}",
+                                detail="approved != tested",
                             ),
                         )
                     nxt = PascAdaptedState(

@@ -248,7 +248,7 @@ class SieveAdaptedCloudWorkflow:
                         workflow=self.name,
                         invariant="no_spurious_replacement_sts_delete",
                         role="reconciler",
-                        detail="deleted_sts_uid=2",
+                        detail="spurious_sts_delete",
                     ),
                 )
             nxt = SieveAdaptedState(

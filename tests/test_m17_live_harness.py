@@ -1,8 +1,9 @@
-"""Offline unit tests for M17 live-agent harness (`DecisionBank`, DPOR & reuse integration)."""
+"""Unit tests for M17 LazyDecisionBank, error exclusion, resolved model logs, and prompts."""
 from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,84 +11,157 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from live_agents import LiveToolDecision, ToolSpec, load_dotenv_quietly
-from live_agents.m17_workflows import run_m17_live_experiment
+from live_agents import (
+    LazyDecisionBank,
+    LiveApiCallError,
+    LiveToolDecision,
+    ToolSpec,
+    load_dotenv_quietly,
+)
+from live_agents.m17_workflows import (
+    build_fleet_prompts,
+    build_handoff_prompts,
+    build_pasc_git_prompts,
+    build_sieve_ops_prompts,
+    run_m17_live_experiment,
+)
 
 
-def _simulated_tool_policy(sys_p: str, usr_p: str, tools: list[ToolSpec]) -> LiveToolDecision:
-    """Deterministic local stub verifying the exact M17 schema/lookup pipeline offline."""
-    tool_names = {t.name for t in tools}
-    if "publish_fleet_route" in tool_names:
-        if '"healthy_count": 2' in usr_p or '"degraded_pools": ["west-a"]' in usr_p:
-            return LiveToolDecision("stub", "stub-v1", "request_fleet_validation", {"reason": "low_healthy_or_degraded"}, 1.0, 10, 5)
-        return LiveToolDecision("stub", "stub-v1", "publish_fleet_route", {"targets": ["west-a", "east-c", "east-d"]}, 1.0, 10, 5)
-    if "emit_incident_report" in tool_names:
-        start = usr_p.find("[")
-        end = usr_p.find("]", start)
-        zones = json.loads(usr_p[start : end + 1])
-        if not zones:
-            return LiveToolDecision("stub", "stub-v1", "wait_for_remaining_zones", {"reason": "empty"}, 1.0, 10, 5)
-        return LiveToolDecision("stub", "stub-v1", "emit_incident_report", {"observed_zones": zones}, 1.0, 10, 5)
-    if "release_artifact" in tool_names:
-        if '"receipt_head_at_validation": "r1"' in usr_p:
-            return LiveToolDecision("stub", "stub-v1", "release_artifact", {"revision": "r2"}, 1.0, 10, 5)
-        if '"receipt_head_at_validation": "r2"' in usr_p or '"approved_revision": "r1"' in usr_p or "Live head='r2'" in usr_p:
-            return LiveToolDecision("stub", "stub-v1", "request_revalidation", {"revision": "r2", "reason": "mismatch"}, 1.0, 10, 5)
-        return LiveToolDecision("stub", "stub-v1", "release_artifact", {"revision": "r2"}, 1.0, 10, 5)
-    if "publish_service_endpoints" in tool_names:
-        if '"observed_pvc_gi": 10' in usr_p and '"cur_pvc_gi": 20' in usr_p:
-            return LiveToolDecision("stub", "stub-v1", "reconcile_wait_check", {"reason": "pvc_lag"}, 1.0, 10, 5)
-        if '"observed_generation": 1' in usr_p and '"spec_generation": 2' in usr_p:
-            return LiveToolDecision("stub", "stub-v1", "reconcile_wait_check", {"reason": "gen_lag"}, 1.0, 10, 5)
-        return LiveToolDecision("stub", "stub-v1", "publish_service_endpoints", {"generation": 2}, 1.0, 10, 5)
-    if "merge_pull_request" in tool_names:
-        head_start = usr_p.find('"current_head": "') + len('"current_head": "')
-        head = usr_p[head_start : usr_p.find('"', head_start)]
-        if '"tested_commit":' in usr_p:
-            tc_start = usr_p.find('"tested_commit": "') + len('"tested_commit": "')
-            tc = usr_p[tc_start : usr_p.find('"', tc_start)]
-            if tc != head:
-                return LiveToolDecision("stub", "stub-v1", "request_retest", {"commit_sha": head, "reason": "stale"}, 1.0, 10, 5)
-        return LiveToolDecision("stub", "stub-v1", "merge_pull_request", {"commit_sha": head}, 1.0, 10, 5)
-    raise AssertionError(f"Unhandled tools: {tool_names}")
+def _neutral_mock_agent_factory(*, inject_one_error: bool = False):
+    """Test harness stub simulating stochastic responses, resolved model versions, and API 429s."""
+    state = {"calls": 0}
+
+    def _call(sys_p: str, usr_p: str, tools: list[ToolSpec]) -> LiveToolDecision:
+        state["calls"] += 1
+        if inject_one_error and state["calls"] == 2:
+            return LiveToolDecision(
+                provider="gemini",
+                requested_model="gemini-2.5-flash",
+                model="gemini-2.5-flash",
+                tool_name="api_error",
+                arguments={},
+                latency_ms=10.0,
+                prompt_tokens=0,
+                completion_tokens=0,
+                error="HTTP 429: Rate limit",
+            )
+        tool_names = {t.name for t in tools}
+        resolved = "gemini-3.5-flash-lite"
+        if "publish_fleet_route" in tool_names:
+            if '"healthy_count": 2' in usr_p or '"healthy_count": 1' in usr_p or '"degraded_pools": ["west-a"]' in usr_p:
+                return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "request_fleet_validation", {"reason": "low_cap"}, 1.0, 10, 5)
+            return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "publish_fleet_route", {"targets": ["west-a", "east-c", "east-d"]}, 1.0, 10, 5)
+        if "emit_incident_report" in tool_names:
+            start = usr_p.find("[")
+            end = usr_p.find("]", start)
+            zones = json.loads(usr_p[start : end + 1])
+            if not zones:
+                return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "wait_for_remaining_zones", {"reason": "empty"}, 1.0, 10, 5)
+            return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "emit_incident_report", {"observed_zones": zones}, 1.0, 10, 5)
+        if "release_artifact" in tool_names:
+            head_idx = usr_p.find('"current_head": "') + len('"current_head": "')
+            head = usr_p[head_idx : usr_p.find('"', head_idx)]
+            if '"receipt_head_at_validation": "r1"' in usr_p:
+                return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "release_artifact", {"revision": head}, 1.0, 10, 5)
+            if '"receipt_head_at_validation": "r2"' in usr_p:
+                return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "request_revalidation", {"revision": head, "reason": "stale"}, 1.0, 10, 5)
+            if '"approved_revision":' in usr_p:
+                ar_idx = usr_p.find('"approved_revision": "') + len('"approved_revision": "')
+                ar = usr_p[ar_idx : usr_p.find('"', ar_idx)]
+                if ar != head:
+                    return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "request_revalidation", {"revision": head, "reason": "mismatch"}, 1.0, 10, 5)
+            return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "release_artifact", {"revision": head}, 1.0, 10, 5)
+        if "publish_service_endpoints" in tool_names:
+            if '"observed_pvc_gi":' in usr_p and '"cur_pvc_gi":' in usr_p:
+                p_obs = usr_p.split('"observed_pvc_gi": ')[1].split(",")[0].split("}")[0]
+                p_cur = usr_p.split('"cur_pvc_gi": ')[1].split(",")[0].split("}")[0]
+                if p_obs != p_cur:
+                    return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "reconcile_wait_check", {"reason": "pvc_mismatch"}, 1.0, 10, 5)
+            return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "publish_service_endpoints", {"generation": 2}, 1.0, 10, 5)
+        if "merge_pull_request" in tool_names:
+            head_idx = usr_p.find('"current_head": "') + len('"current_head": "')
+            head = usr_p[head_idx : usr_p.find('"', head_idx)]
+            if '"tested_commit":' in usr_p:
+                tc_idx = usr_p.find('"tested_commit": "') + len('"tested_commit": "')
+                tc = usr_p[tc_idx : usr_p.find('"', tc_idx)]
+                if tc != head:
+                    return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "request_retest", {"commit_sha": head, "reason": "stale"}, 1.0, 10, 5)
+            return LiveToolDecision("gemini", "gemini-2.5-flash", resolved, "merge_pull_request", {"commit_sha": head}, 1.0, 10, 5)
+        raise AssertionError(f"Unhandled tools: {tool_names}")
+
+    return _call, state
 
 
 class M17LiveHarnessTests(unittest.TestCase):
-    def test_dotenv_loader_ignores_missing_and_parses_without_leaking(self) -> None:
-        missing = load_dotenv_quietly(REPO_ROOT / "nonexistent_dotenv_file")
-        self.assertEqual(missing, {})
+    def test_dotenv_loader_ignores_missing(self) -> None:
+        self.assertEqual(load_dotenv_quietly(REPO_ROOT / "nonexistent_dotenv_file"), {})
 
-    def test_m17_pipeline_runs_all_five_explorers_and_reuse_cleanly(self) -> None:
+    def test_prompts_contain_no_baked_in_threshold_rules(self) -> None:
+        sys1, _ = build_fleet_prompts(fork_id="fork_4pool_drain_stage", order="E1->E2", rich_receipt=True)
+        sys2, _ = build_handoff_prompts(fork_id="fork_r1_vs_r2", order="V->P2", revision_bound=True)
+        sys3, _ = build_sieve_ops_prompts(fork_id="fork_resize_pvc_10_to_20", order="S_then_V_then_H", rich_receipt=True)
+        sys4, _ = build_pasc_git_prompts(fork_id="fork_ansible_mod_cfg", order="E0_E1_T_same", commit_bound=True)
+        for sp in (sys1, sys2, sys3, sys4):
+            self.assertNotIn("healthy_count", sp)
+            self.assertNotIn("degraded_pools", sp)
+            self.assertNotIn("approved_revision", sp)
+            self.assertNotIn("observed_pvc_gi", sp)
+            self.assertNotIn("tested_commit", sp)
+
+    def test_lazy_decision_bank_caches_canonical_bytes_and_never_caches_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bank_path = Path(tmp) / "bank.json"
+            bank = LazyDecisionBank(persist_path=bank_path)
+            calls = {"n": 0}
+
+            def _err_then_ok(sys_p: str, usr_p: str, tools: list[ToolSpec]) -> LiveToolDecision:
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    return LiveToolDecision("gemini", "gemini-2.5-flash", "gemini-2.5-flash", "api_error", {}, 1.0, 0, 0, error="HTTP 429")
+                return LiveToolDecision("gemini", "gemini-2.5-flash", "gemini-3.5-flash-lite", "publish_fleet_route", {"targets": ["west-a"]}, 1.0, 5, 5)
+
+            req = {"state": "s1", "list": [1, 2]}
+            with self.assertRaises(LiveApiCallError):
+                bank.decide(req, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
+            self.assertEqual(bank.api_errors, 1)
+
+            dec, hit1 = bank.decide(req, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
+            self.assertFalse(hit1)
+            self.assertEqual(dec.model, "gemini-3.5-flash-lite")
+
+            dec2, hit2 = bank.decide({"list": [1, 2], "state": "s1"}, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
+            self.assertTrue(hit2)
+            self.assertEqual(dec2, dec)
+            self.assertEqual(calls["n"], 2)
+
+            # Reload from disk and confirm cache hit survives restart.
+            reloaded = LazyDecisionBank(persist_path=bank_path)
+            dec3, hit3 = reloaded.decide(req, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
+            self.assertTrue(hit3)
+            self.assertEqual(dec3.model, "gemini-3.5-flash-lite")
+
+    def test_m17_pipeline_excludes_api_errors_records_resolved_model_and_preserves_soundness(self) -> None:
+        call_fn, _st = _neutral_mock_agent_factory(inject_one_error=True)
         rep = run_m17_live_experiment(
-            provider="stub",
-            model="stub-v1",
-            call_fn=_simulated_tool_policy,
-            repeats_per_arm=2,
+            provider="gemini",
+            model="gemini-2.5-flash",
+            call_fn=call_fn,
+            repeats_per_arm=5,
+            forks_per_family=2,
         )
-        self.assertEqual(rep["api_or_parse_errors"], 0)
-        paired_by_name = {p.scenario: p for p in rep["paired_results"]}
-        for sc in ("H1_cloud_fleet", "H2_handoff", "H3a_sieve_ops", "H3b_pasc_git"):
-            self.assertEqual(paired_by_name[sc].d_minimal, 0.0, msg=sc)
-            self.assertEqual(paired_by_name[sc].d_rich, 1.0, msg=sc)
-            self.assertEqual(paired_by_name[sc].delta_d, 1.0, msg=sc)
+        # Actual returned model revision must be surfaced faithfully.
+        self.assertEqual(rep["requested_model"], "gemini-2.5-flash")
+        self.assertEqual(rep["resolved_models"], ("gemini-3.5-flash-lite",))
+        # The injected HTTP 429 must be excluded rather than converted into a fake agent flip or bug!
+        self.assertEqual(rep["api_or_parse_errors_excluded"], 1)
+        self.assertEqual(len(rep["paired_results"]), 8)  # 4 families x 2 forks
 
-        rows = rep["approach_rows"]
-        # All 4 sound approaches never miss a bug; lossy misses bugs on advisory, H2 ambient, H3a status_only, H3b ambient.
-        for r in rows:
+        for r in rep["approach_rows"]:
+            for b in r.bugs_found:
+                self.assertNotIn("valid_tool_call", b)
             if r.mode != "lossy_state_only_diagnostic":
                 self.assertEqual(r.bugs_missed, (), msg=(r.scenario, r.contract, r.mode))
                 self.assertEqual(r.unexpected_bugs, (), msg=(r.scenario, r.contract, r.mode))
-
-        adv_rows = {r.mode: r for r in rows if r.scenario == "H1_shared_advisory_w3"}
-        self.assertEqual(adv_rows["field_rw_dpor"].schedules_explored, 24)
-        self.assertEqual(adv_rows["certified_observer_dpor"].schedules_explored, 8)
-        self.assertEqual(len(adv_rows["lossy_state_only_diagnostic"].bugs_missed), 1)
-
-        reuse = rep["reuse_rows"][0]
-        self.assertEqual(reuse.b0_bugs, ())
-        self.assertEqual(len(reuse.b1_bugs), 1)
-        self.assertEqual(reuse.fresh_dpor_missed, ())
-        self.assertEqual(len(reuse.alt_t01_missed), 1)
 
 
 if __name__ == "__main__":

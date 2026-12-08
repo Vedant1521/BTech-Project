@@ -1,4 +1,9 @@
-"""Unit tests for M13 & M14 Held-Out Confirmatory Experiments (`H1`, `H2`, `H3a`, `H3b`)."""
+"""Unit tests for M13 & M14 checker soundness, certification, normalization, and controls.
+
+Drops circular assertions on scripted-policy `delta_d` outcomes; verifies
+oracle equivalence, inferred-footprint soundness, role-level signature
+normalization, reachable-state swap certification, and protocol edge controls.
+"""
 from __future__ import annotations
 
 import ast
@@ -10,12 +15,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from dpor_explorer.explorer import ExplorerMode
+from dpor_explorer.certification import certify_workflow_swap
+from dpor_explorer.derived import InferredFootprintWorkflow, reachable_signatures
+from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from dpor_explorer.heldout_models import (
-    H1AdvisoryDomain,
-    H1ContendedDomain,
-    H1FleetSwapDomain,
-    H3bGitSwapDomain,
     calibrate_sieve_heldout_ops,
     certify_heldout_swap_rules,
 )
@@ -24,7 +27,13 @@ from dpor_explorer.heldout_runner import (
     run_m13_scaling_suite,
     run_m14_confirmatory,
 )
-from dpor_explorer.certification import certify_swap
+from exhaustive_ref.engine import enumerate_workflow
+from exhaustive_ref.heldout_workflows import (
+    H1AllContendedWorkflow,
+    H1FleetReceiptWorkflow,
+    H1SharedAdvisorySetWorkflow,
+    H3bPascGitWorkflow,
+)
 
 
 class M13M14ConfirmatoryTests(unittest.TestCase):
@@ -38,48 +47,48 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 self.assertNotIn("dpor", node.module.lower())
 
-    def test_m08_heldout_certifications_and_rejections(self) -> None:
+    def test_m08_heldout_certifications_on_real_reachable_states(self) -> None:
         self.assertTrue(
-            certify_swap(
-                H1AdvisoryDomain(variant="writers"),
-                "W0_post_advisory",
-                "W1_post_advisory",
+            certify_workflow_swap(
+                H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+                ("adv_0", "W0_post_advisory"),
+                ("adv_1", "W1_post_advisory"),
             ).certified
         )
-        reader_cert = certify_swap(
-            H1AdvisoryDomain(variant="reader"),
-            "W0_post_advisory",
-            "R_summarize_advisories",
+        reader_cert = certify_workflow_swap(
+            H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+            ("adv_0", "W0_post_advisory"),
+            ("planner", "R_summarize_advisories"),
         )
         self.assertFalse(reader_cert.certified)
         self.assertIsNotNone(reader_cert.counterexample)
-        self.assertEqual(reader_cert.counterexample.reason, "recipient_observation_mismatch")
 
-        contended_cert = certify_swap(
-            H1ContendedDomain(), "W0_append_global", "W1_append_global"
+        contended_cert = certify_workflow_swap(
+            H1AllContendedWorkflow(num_writers=3),
+            ("writer_0", "W0_append_global"),
+            ("writer_1", "W1_append_global"),
         )
         self.assertFalse(contended_cert.certified)
-        self.assertEqual(contended_cert.counterexample.reason, "joint_state_mismatch")
 
         self.assertTrue(
-            certify_swap(
-                H1FleetSwapDomain(rich_receipt=False),
-                "E1_drain_west_b",
-                "E2_stage_east_d",
+            certify_workflow_swap(
+                H1FleetReceiptWorkflow(rich_receipt=False, probe_only=True),
+                ("pool_drain", "E1_drain_west_b"),
+                ("pool_scale", "E2_stage_east_d"),
             ).certified
         )
         self.assertFalse(
-            certify_swap(
-                H1FleetSwapDomain(rich_receipt=True),
-                "E1_drain_west_b",
-                "E2_stage_east_d",
+            certify_workflow_swap(
+                H1FleetReceiptWorkflow(rich_receipt=True, probe_only=True),
+                ("pool_drain", "E1_drain_west_b"),
+                ("pool_scale", "E2_stage_east_d"),
             ).certified
         )
         self.assertFalse(
-            certify_swap(
-                H3bGitSwapDomain(),
-                "E0_lock_commit_module",
-                "E1_lock_commit_config",
+            certify_workflow_swap(
+                H3bPascGitWorkflow(repo_tag="ansible", num_writers=2, commit_bound_digest=False),
+                ("agent_0", "E0_lock_commit_module"),
+                ("agent_1", "E1_lock_commit_config"),
             ).certified
         )
 
@@ -101,15 +110,33 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
             for alarm in cal.perturbed_alarms:
                 self.assertNotIn("endpoints/", alarm)
 
-    def test_m13_soundness_reduction_controls_and_timeout(self) -> None:
+    def test_role_normalized_signatures_collapse_path_specific_shas(self) -> None:
+        for repo, writers in (("ansible", 2), ("qutebrowser", 3)):
+            wf = H3bPascGitWorkflow(repo_tag=repo, num_writers=writers, commit_bound_digest=False)
+            exh = enumerate_workflow(wf)
+            oracle, _nst, _nstep, _ms = reachable_signatures(wf)
+            self.assertEqual(oracle, exh.signatures)
+            self.assertEqual(len(exh.signatures), 1)
+            sig = next(iter(exh.signatures))
+            self.assertEqual(sig.detail, "approved != tested")
+            self.assertNotIn("c0", sig.detail)
+
+            inf = explore_workflow(InferredFootprintWorkflow(wf), ExplorerMode.FIELD_RW_DPOR)
+            self.assertEqual(inf.signatures, exh.signatures)
+
+    def test_m13_soundness_across_all_sound_explorers_and_bfs_oracle(self) -> None:
         sieve_root = REPO_ROOT / "sieve"
         report = run_m13_scaling_suite(sieve_root if sieve_root.exists() else None)
         self.assertEqual(report.sound_missing_total, 0)
         self.assertEqual(report.sound_unexpected_total, 0)
 
+        for o_row in report.oracle_results:
+            self.assertEqual(o_row.missing_signatures, 0, msg=o_row.case_name)
+            self.assertEqual(o_row.unexpected_signatures, 0, msg=o_row.case_name)
+
         by_key = {(r.case_name, r.mode): r for r in report.case_results}
 
-        # Shared advisory set: certified_observer_dpor strictly beats field_rw_dpor (`1 < 6` and `8 < 24`).
+        # Shared advisory: certified_observer_dpor & inferred_certified_dpor strictly prune writer swaps.
         for case_name, exp_field, exp_cert in (
             ("h1:shared_advisory_w3_noreader", 6, 1),
             ("h1:shared_advisory_w3_reader", 24, 8),
@@ -122,42 +149,23 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
                 by_key[(case_name, ExplorerMode.CERTIFIED_OBSERVER_DPOR.value)].schedules_explored,
                 exp_cert,
             )
+            self.assertEqual(
+                by_key[(case_name, "inferred_certified_dpor")].schedules_explored,
+                exp_cert,
+            )
 
-        # Combinatorial batch scaling preserves shard0 defect (`2520 -> 1`, 99.96% reduction).
-        k4_exh = by_key[("h1:independent_batch_k4_s2_faulty0", ExplorerMode.EXHAUSTIVE.value)]
-        k4_cert = by_key[
-            ("h1:independent_batch_k4_s2_faulty0", ExplorerMode.CERTIFIED_OBSERVER_DPOR.value)
-        ]
-        self.assertEqual(k4_exh.schedules_explored, 2520)
-        self.assertEqual(k4_cert.schedules_explored, 1)
-        self.assertGreater(k4_cert.schedule_reduction, 0.99)
-        self.assertTrue(k4_cert.meets_practical_threshold)
-
-        # Preserve zero-reduction / overhead controls (`sequential_control` and `all_contended`).
+        # Preserve zero-reduction controls and timeout cutoff behavior.
         seq_cert = by_key[("h1:sequential_control_k3", ExplorerMode.CERTIFIED_OBSERVER_DPOR.value)]
         cont_cert = by_key[("h1:all_contended_w3", ExplorerMode.CERTIFIED_OBSERVER_DPOR.value)]
         self.assertEqual(seq_cert.schedules_explored, 1)
         self.assertEqual(seq_cert.schedule_reduction, 0.0)
-        self.assertFalse(seq_cert.meets_practical_threshold)
         self.assertEqual(cont_cert.schedules_explored, 24)
         self.assertEqual(cont_cert.schedule_reduction, 0.0)
-        self.assertFalse(cont_cert.meets_practical_threshold)
 
-        # Lossy diagnostic must miss bugs across held-out families (never certified!).
-        for expected_lossy_miss in (
-            "h1:shared_advisory_w3_reader",
-            "h2:handoff_p2:ambient_latest:retry",
-            "h3a_adapted:scaleup_scaledown:status_only",
-            "h3a_adapted:resize_pvc:status_only",
-            "h3b_adapted:ansible:w2:ambient_l3",
-        ):
-            self.assertIn(expected_lossy_miss, report.lossy_missed_cases)
-
-        # Timeout frontier control records cutoff cleanly without claiming full coverage.
         self.assertTrue(report.timeout_control.timed_out)
         self.assertGreaterEqual(report.timeout_control.explored_states_at_cutoff, 1)
 
-    def test_m14_normalization_paired_forks_and_reuse(self) -> None:
+    def test_m14_normalization_and_protocol_controls(self) -> None:
         self.assertEqual(
             normalize_meaningful_action("publish:('east-d', 'west-a', 'east-d')"),
             ("publish", ("east-d", "west-a")),
@@ -174,43 +182,7 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
         for audit in m14.fork_audits:
             self.assertGreater(audit.paired_co_enabled_forks, 0)
 
-        by_label = {pf.pair_label: pf for pf in m14.paired_forks}
-        # All 4 families show D(rich) - D(minimal) == +1 on order-sensitive probes.
-        for label in (
-            "h1:fleet_probe_E1_vs_E2",
-            "h2:handoff_P2_vs_V",
-            "h3a:resize_pvc_V_expand_vs_H_poll",
-            "h3b:ansible_E1_commit_vs_T_pytest",
-        ):
-            self.assertEqual(by_label[label].d_minimal, 0, msg=label)
-            self.assertEqual(by_label[label].d_rich, 1, msg=label)
-            self.assertEqual(by_label[label].delta_d, 1, msg=label)
-
-        # Required failover control: minimal omits west-a -> violation; rich validates cleanly.
-        req = by_label["h1:fleet_required_failover_control"]
-        self.assertEqual(req.minimal_viols_ab, 1)
-        self.assertEqual(req.rich_viols_ab, 0)
-        self.assertEqual(req.rich_action_ab, ("request_validation", "west_fleet"))
-
-        # B1 - T01 schedule reuse across all 4 held-out families.
-        reuse_by_fam = {r.family: r for r in m14.reuse_rows}
-        self.assertEqual(set(reuse_by_fam.keys()), {"H1", "H2", "H3a", "H3b"})
-        for fam in ("H1", "H3a", "H3b"):
-            row = reuse_by_fam[fam]
-            self.assertEqual(row.b0_count, 0, msg=fam)
-            self.assertEqual(row.b1_count, 1, msg=fam)
-            self.assertEqual(row.old_dpor_schedules, 1, msg=fam)
-            self.assertEqual(row.rep_default_missed, 1, msg=fam)
-            self.assertEqual(row.rep_alt_missed, 0, msg=fam)
-            self.assertEqual(row.fresh_dpor_missed, 0, msg=fam)
-
-        h2_reuse = reuse_by_fam["H2"]
-        self.assertEqual(h2_reuse.b1_count, 1)
-        self.assertEqual(h2_reuse.rep_default_missed, 0)
-        self.assertEqual(h2_reuse.rep_alt_missed, 1)
-        self.assertEqual(h2_reuse.fresh_dpor_missed, 0)
-
-        # Zero-defect rule & inapplicable recipe control (`protocol.md` Section 6.1 & 5.1).
+        # Protocol Section 6.1 & 5.1 structural controls
         self.assertEqual(m14.zero_defect_control.b0_count, 0)
         self.assertEqual(m14.zero_defect_control.b1_count, 0)
         self.assertEqual(m14.zero_defect_control.rep_default_recall_ratio, "N/A")

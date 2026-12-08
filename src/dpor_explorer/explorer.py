@@ -9,6 +9,7 @@ from typing import Any
 
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
 
+from .certification import certify_workflow_all_pairs
 from .models import EventFootprint, MatchedWorkflow
 
 
@@ -49,26 +50,12 @@ class _ExplorationTimeout(Exception):
     """Internal signal raised when an exploration exceeds its wall-clock cap."""
 
 
-# M08-certified algebraic swap pairs that remain sound despite touching a
-# shared logical collection (e.g., set-union writes with constant acks or
-# minimal-receipt disjoint-endpoint updates without global count reads).
-_CERTIFIED_COMMUTING_TAGS: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("C_ready", "D_withdraw_min"),
-        ("D_withdraw_min", "C_ready"),
-        ("ID_ack", "Pay_ack"),
-        ("Pay_ack", "ID_ack"),
-        ("W_set_union", "W_set_union"),
-    }
-)
-
-
 def are_dependent(
     e1: TraceEvent,
     e2: TraceEvent,
     mode: ExplorerMode,
     *,
-    certified_pairs: frozenset[tuple[str, str]] | None = None,
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
 ) -> bool:
     """Decide whether two concrete trace events are dependent under `mode`."""
     if e1.actor == e2.actor:
@@ -92,11 +79,10 @@ def are_dependent(
         )
 
     if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR:
-        allowed_pairs = (
-            _CERTIFIED_COMMUTING_TAGS if certified_pairs is None else certified_pairs
-        )
-        if (fp1.certified_pair_tag, fp2.certified_pair_tag) in allowed_pairs:
-            return False
+        if certified_action_pairs is not None:
+            pair = ((e1.actor, e1.action), (e2.actor, e2.action))
+            if pair in certified_action_pairs:
+                return False
         return bool(
             (fp1.field_writes & (fp2.field_reads | fp2.field_writes))
             or (fp2.field_writes & (fp1.field_reads | fp1.field_writes))
@@ -113,7 +99,7 @@ def _compute_happens_before(
     trace: list[TraceEvent],
     mode: ExplorerMode,
     *,
-    certified_pairs: frozenset[tuple[str, str]] | None = None,
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
 ) -> list[set[int]]:
     """Return hb[j] = set of indices i < j such that i happens-before j."""
     n = len(trace)
@@ -121,7 +107,7 @@ def _compute_happens_before(
     for j in range(n):
         for i in range(j):
             if trace[i].actor == trace[j].actor or are_dependent(
-                trace[i], trace[j], mode, certified_pairs=certified_pairs
+                trace[i], trace[j], mode, certified_action_pairs=certified_action_pairs
             ):
                 hb[j].add(i)
                 hb[j].update(hb[i])
@@ -135,10 +121,20 @@ def explore_workflow(
     depth_limit: int | None = None,
     timeout_s: float | None = None,
     measure_memory: bool = False,
-    certified_pairs: frozenset[tuple[str, str]] | None = None,
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
+    auto_certify: bool = True,
 ) -> ExplorationSummary:
     """Explore `workflow` using Source-DPOR + sleep sets (or exhaustive DFS)."""
     bound = workflow.max_depth if depth_limit is None else depth_limit
+
+    if (
+        mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR
+        and certified_action_pairs is None
+        and auto_certify
+    ):
+        certified_action_pairs, _certs, _cert_ms = certify_workflow_all_pairs(
+            workflow, depth_limit=bound
+        )
 
     schedules_explored = 0
     backtracks = 0
@@ -211,13 +207,17 @@ def explore_workflow(
 
     def race_detect_and_schedule(last_idx: int) -> None:
         nonlocal backtracks
-        hb = _compute_happens_before(trace, mode, certified_pairs=certified_pairs)
+        hb = _compute_happens_before(
+            trace, mode, certified_action_pairs=certified_action_pairs
+        )
         e_last = trace[last_idx]
         for i in range(last_idx):
             e_i = trace[i]
             if e_i.actor == e_last.actor:
                 continue
-            if not are_dependent(e_i, e_last, mode, certified_pairs=certified_pairs):
+            if not are_dependent(
+                e_i, e_last, mode, certified_action_pairs=certified_action_pairs
+            ):
                 continue
             # Check there is no intermediate m with i <_hb m <_hb last_idx.
             if any(i in hb[m] and m in hb[last_idx] for m in range(i + 1, last_idx)):
@@ -329,7 +329,9 @@ def explore_workflow(
                 next_sleep = [
                     sev
                     for sev in local_sleep
-                    if not are_dependent(ev, sev, mode, certified_pairs=certified_pairs)
+                    if not are_dependent(
+                        ev, sev, mode, certified_action_pairs=certified_action_pairs
+                    )
                 ]
                 action_history.append(action)
                 try:

@@ -177,7 +177,7 @@ class RoutingWorkflow:
                         workflow=self.name,
                         invariant="eligible_at_accepted_publish",
                         role="traffic",
-                        detail=f"stale_targets={','.join(stale)}",
+                        detail="published_ineligible_target",
                     ),
                 )
             nxt = RoutingState(
@@ -204,7 +204,7 @@ class RoutingWorkflow:
                         workflow=self.name,
                         invariant="fresh_route_at_admission",
                         role="gateway",
-                        detail=f"ineligible_in_route={','.join(bad)}",
+                        detail="ineligible_endpoint_in_route",
                     ),
                 )
             nxt = RoutingState(**{**state.__dict__, "admit_done": True})
@@ -328,12 +328,12 @@ class ReceiptProbeWorkflow:
             nxt = ReceiptState(
                 **{**state.__dict__, "eligible": new_elig, "d_done": True, "d_receipt": receipt}
             )
-            return nxt, {"receipt": receipt, "eligible_after": new_elig}, ()
+            return nxt, {"receipt": receipt}, ()
 
         if action == "C_ready_S4":
             new_elig = state.eligible + ("S4",)
             nxt = ReceiptState(**{**state.__dict__, "eligible": new_elig, "c_done": True})
-            return nxt, {"receipt": ("C_ok", "S4"), "eligible_after": new_elig}, ()
+            return nxt, {"receipt": ("C_ok", "S4")}, ()
 
         if action == "M_decide_from_receipt":
             assert state.d_receipt is not None
@@ -385,7 +385,7 @@ class ReceiptProbeWorkflow:
                         workflow=self.name,
                         invariant="eligible_at_accepted_publish",
                         role="traffic",
-                        detail=f"stale_targets={','.join(stale)}",
+                        detail="published_ineligible_target",
                     ),
                 )
             nxt = ReceiptState(
@@ -506,7 +506,7 @@ class DispatchWorkflow:
                     workflow=self.name,
                     invariant="at_most_one_confirmation",
                     role="dispatch",
-                    detail=f"confirmations={confirmations}",
+                    detail="duplicate_confirmation",
                 ),
             )
         return ()
@@ -609,8 +609,8 @@ class FestWorkflow:
                 ViolationSignature(
                     workflow=self.name,
                     invariant="exactly_one_pass",
-                    role=role,
-                    detail=f"pass_count={len(issuers)}",
+                    role="pass_issuance",
+                    detail="duplicate_pass_issued",
                 ),
             )
         return ()

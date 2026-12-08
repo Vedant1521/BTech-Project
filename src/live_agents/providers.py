@@ -1,15 +1,19 @@
-"""Live LLM tool-calling clients for M17 (Groq and Google Gemini)."""
+"""Live LLM tool-calling clients & LazyDecisionBank for M17 (Groq and Gemini)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import random
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 from groq import Groq
+
+from checkpoint_replay.snapshot import RequestByteMismatchError, canonical_request_bytes
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,7 @@ class LiveToolDecision:
     """Structured tool call returned by a live LLM for one agent turn."""
 
     provider: str
+    requested_model: str
     model: str
     tool_name: str
     arguments: dict[str, Any]
@@ -36,12 +41,90 @@ class LiveToolDecision:
     error: str | None = None
 
 
-def load_dotenv_quietly(env_path: Path) -> dict[str, bool]:
+class LiveApiCallError(RuntimeError):
+    """Raised when a live LLM API call fails after retries; never cached as an action."""
+
+    def __init__(self, decision: LiveToolDecision) -> None:
+        self.decision = decision
+        super().__init__(decision.error or "Live API call failed")
+
+
+class LazyDecisionBank:
+    """Canonical-request-bytes-keyed cache that lazily invokes live LLMs on a miss.
+
+    Uses `canonical_request_bytes` + SHA-256 + byte-equality check (matching M07).
+    API/transport errors are never stored in the bank; callers receive
+    `LiveApiCallError` so quota/network failures stay excluded cleanly.
+    """
+
+    def __init__(self, persist_path: Path | None = None) -> None:
+        self.persist_path = persist_path
+        self._entries: dict[str, tuple[bytes, LiveToolDecision]] = {}
+        self.cache_hits = 0
+        self.cache_misses = 0
+        self.api_errors = 0
+        if persist_path is not None and persist_path.exists():
+            self._load(persist_path)
+
+    def _load(self, path: Path) -> None:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for digest, item in data.items():
+            raw = item["canonical_json"].encode("utf-8")
+            dec = LiveToolDecision(**item["decision"])
+            if dec.error is None and dec.tool_name != "api_error":
+                self._entries[digest] = (raw, dec)
+
+    def save(self) -> None:
+        if self.persist_path is None:
+            return
+        self.persist_path.parent.mkdir(parents=True, exist_ok=True)
+        serializable = {
+            digest: {
+                "canonical_json": raw.decode("utf-8"),
+                "decision": asdict(dec),
+            }
+            for digest, (raw, dec) in self._entries.items()
+        }
+        self.persist_path.write_text(json.dumps(serializable, indent=2), encoding="utf-8")
+
+    def decide(
+        self,
+        request_payload: dict[str, Any],
+        *,
+        call_fn: Callable[[str, str, list[ToolSpec]], LiveToolDecision],
+        system_prompt: str,
+        user_prompt: str,
+        tools: list[ToolSpec],
+    ) -> tuple[LiveToolDecision, bool]:
+        """Look up by canonical request bytes; lazily invoke `call_fn` on a miss."""
+        raw = canonical_request_bytes(request_payload)
+        digest = hashlib.sha256(raw).hexdigest()
+        existing = self._entries.get(digest)
+        if existing is not None:
+            stored_raw, cached_dec = existing
+            if stored_raw != raw:
+                raise RequestByteMismatchError(digest)
+            self.cache_hits += 1
+            return cached_dec, True
+
+        self.cache_misses += 1
+        dec = call_fn(system_prompt, user_prompt, tools)
+        if dec.error is not None or dec.tool_name == "api_error":
+            self.api_errors += 1
+            raise LiveApiCallError(dec)
+
+        self._entries[digest] = (raw, dec)
+        self.save()
+        return dec, False
+
+
+def load_dotenv_quietly(env_path: Path | str) -> dict[str, bool]:
     """Load `KEY=VALUE` entries from `.env` into `os.environ` without exposing values."""
+    path = Path(env_path)
     loaded: dict[str, bool] = {}
-    if not env_path.exists():
+    if not path.exists():
         return loaded
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
@@ -116,8 +199,8 @@ def call_groq_tool(
     system_prompt: str,
     user_prompt: str,
     tools: list[ToolSpec],
-    temperature: float = 0.0,
-    max_retries: int = 3,
+    temperature: float = 0.2,
+    max_retries: int = 4,
 ) -> LiveToolDecision:
     """Execute one real Groq chat completion with required tool selection."""
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
@@ -143,12 +226,14 @@ def call_groq_tool(
             usage = resp.usage
             ptoks = int(getattr(usage, "prompt_tokens", 0) or 0)
             ctoks = int(getattr(usage, "completion_tokens", 0) or 0)
+            resolved = str(getattr(resp, "model", None) or model)
             if msg.tool_calls:
                 tc = msg.tool_calls[0]
                 args = json.loads(tc.function.arguments or "{}")
                 return LiveToolDecision(
                     provider="groq",
-                    model=resp.model or model,
+                    requested_model=model,
+                    model=resolved,
                     tool_name=tc.function.name,
                     arguments=args,
                     latency_ms=lat,
@@ -158,7 +243,8 @@ def call_groq_tool(
                 )
             return LiveToolDecision(
                 provider="groq",
-                model=resp.model or model,
+                requested_model=model,
+                model=resolved,
                 tool_name="no_tool_call",
                 arguments={},
                 latency_ms=lat,
@@ -170,10 +256,22 @@ def call_groq_tool(
         except Exception as exc:  # noqa: BLE001
             last_err = f"{type(exc).__name__}: {exc}"
             if attempt + 1 < max_retries:
-                time.sleep(1.5 * (2**attempt))
+                resp_obj = getattr(exc, "response", None)
+                retry_after = (
+                    resp_obj.headers.get("retry-after")
+                    if (resp_obj is not None and hasattr(resp_obj, "headers"))
+                    else None
+                )
+                delay = (
+                    float(retry_after)
+                    if (retry_after and str(retry_after).replace(".", "", 1).isdigit())
+                    else 2.5 * (2**attempt)
+                )
+                time.sleep(min(45.0, delay + random.uniform(0.2, 0.9)))
 
     return LiveToolDecision(
         provider="groq",
+        requested_model=model,
         model=model,
         tool_name="api_error",
         arguments={},
@@ -190,8 +288,8 @@ def call_gemini_tool(
     system_prompt: str,
     user_prompt: str,
     tools: list[ToolSpec],
-    temperature: float = 0.0,
-    max_retries: int = 4,
+    temperature: float = 0.2,
+    max_retries: int = 5,
 ) -> LiveToolDecision:
     """Execute one real Gemini generateContent call with required function calling."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -216,10 +314,17 @@ def call_gemini_tool(
             if resp.status_code == 429 or resp.status_code >= 500:
                 last_err = f"HTTP {resp.status_code}: {resp.text[:200]}"
                 if attempt + 1 < max_retries:
-                    time.sleep(2.5 * (2**attempt))
+                    retry_after = resp.headers.get("Retry-After")
+                    delay = (
+                        float(retry_after)
+                        if (retry_after and retry_after.replace(".", "", 1).isdigit())
+                        else 3.5 * (2**attempt)
+                    )
+                    time.sleep(min(45.0, delay + random.uniform(0.2, 1.0)))
                     continue
                 return LiveToolDecision(
                     provider="gemini",
+                    requested_model=model,
                     model=model,
                     tool_name="api_error",
                     arguments={},
@@ -233,6 +338,7 @@ def call_gemini_tool(
             meta = data.get("usageMetadata", {})
             ptoks = int(meta.get("promptTokenCount", 0) or 0)
             ctoks = int(meta.get("candidatesTokenCount", 0) or 0)
+            resolved = str(data.get("modelVersion") or model)
             cands = data.get("candidates", [])
             parts = cands[0].get("content", {}).get("parts", []) if cands else []
             for part in parts:
@@ -240,7 +346,8 @@ def call_gemini_tool(
                     fc = part["functionCall"]
                     return LiveToolDecision(
                         provider="gemini",
-                        model=data.get("modelVersion", model),
+                        requested_model=model,
+                        model=resolved,
                         tool_name=fc.get("name", "unknown"),
                         arguments=dict(fc.get("args", {})),
                         latency_ms=lat,
@@ -249,7 +356,8 @@ def call_gemini_tool(
                     )
             return LiveToolDecision(
                 provider="gemini",
-                model=data.get("modelVersion", model),
+                requested_model=model,
+                model=resolved,
                 tool_name="no_tool_call",
                 arguments={},
                 latency_ms=lat,
@@ -261,10 +369,11 @@ def call_gemini_tool(
         except Exception as exc:  # noqa: BLE001
             last_err = f"{type(exc).__name__}: {exc}"
             if attempt + 1 < max_retries:
-                time.sleep(2.0 * (2**attempt))
+                time.sleep(3.0 * (2**attempt) + random.uniform(0.2, 0.8))
 
     return LiveToolDecision(
         provider="gemini",
+        requested_model=model,
         model=model,
         tool_name="api_error",
         arguments={},
