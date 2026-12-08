@@ -160,6 +160,19 @@ For a frozen policy, let `D(v)` be 1 when the target’s next action differs bet
 
 Verification cost has its own paired contrast. Within **each** version, obtain the exhaustive signature set and the cost of the same search methods. Then compare within-version savings across the two versions. Report task completion, legal schedule counts and the exhaustive bug set for each version side by side. A change of interface can create a branch, fix a fault or hide information. A smaller search tree alone cannot establish a better checker or a better API.
 
+### Worked example: what the drain reply tells Maintenance
+
+Suppose Traffic has already read the list of servers allowed to receive traffic, `[S1, S2, S3]`, and is about to publish it. Maintenance takes S3 out of service. Capacity brings S4 online. In this paired test, both operations finish before Maintenance makes its next decision. Traffic updates its saved list if it receives a review request before publishing.
+
+| Order of operations | Old drain tool | New drain tool |
+| --- | --- | --- |
+| Maintenance drains S3, then Capacity adds S4 | The reply says “S3 was drained.” Maintenance asks for the count separately, after S4 is online. It sees **3**, skips the review, and Traffic publishes the saved list containing S3. | The reply says “S3 was drained, **2** servers eligible.” Maintenance requests a review. Traffic reads the list again and publishes `[S1, S2, S4]`. |
+| Capacity adds S4, then Maintenance drains S3 | The reply again says “S3 was drained.” The separate count is **3**. Traffic receives no review request and publishes the saved list containing S3. | The reply says “S3 was drained, **3** servers eligible.” Maintenance skips the review. Traffic publishes the saved list containing S3. |
+
+The safety check runs **when Traffic publishes**. Both orders end with three eligible servers, but a route that still names S3 can send users to a server already taken out of service. The new field records the count **at the instant S3 is drained**. That explains how the first order can return 2 even though a later count gives 3.
+
+Imagine the engineer kept only the first order as a test. Replaying it after the change would pass. Trying the second order would still expose the stale route. This illustrates the reuse question below. The M10 cloud pilot measures the two routing outcomes, and the separate dataset-release pilot tests the choice of which old schedule to keep.
+
 ### Reusing a schedule suite after a reply changes
 
 At M10, pilot a maintainer’s decision under RQ2–RQ3. Pick representative schedules using the old contract and replay their scheduling choices on the new contract. Let agents decide again from the new replies. Record an inapplicable choice when its actor or action is no longer enabled. Fix representative selection before inspecting new-version failures, then check sensitivity to an alternative choice. In the dataset-release example, keeping edit-before-validation is predicted to miss the unsafe publish, while keeping validation-before-edit is predicted to expose it. [Worked trace](research-ideation.md#one-example-a-reader-can-solve-on-paper) · [M10 pilot](milestones.md#m10-run-the-paired-response-pilot)
