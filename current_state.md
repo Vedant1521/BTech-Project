@@ -1,7 +1,7 @@
 # Current State of the Project
 
 **Last updated:** 7 December 2026  
-**Current milestone:** Completed **M13–M14** (Held-out confirmatory scaling, field effects & `B1 - T01` reuse) · Ready for **M14 Third Design Review** / **M19–M21** (or optional **M15–M18**)
+**Current milestone:** Completed **M06–M14 + Live LLM M17** (Offline confirmatory core + live Groq & Gemini verification; see [`findings.md`](findings.md)) · Ready for **M19–M21** (Claim lock & final thesis/report) or optional **M15/M16/M18**
 
 ---
 
@@ -18,8 +18,8 @@
 - **M04 (External Screening):** **Sieve (`RabbitMQ recreate`)** and **PASC (`Open Library 5069b09`, local clone in `PASC/`)** approved as external candidates by researcher & supervisor (`6 Dec 2026`).
 - **M05 (First Design Review):** Passed (`6 Dec 2026`) with event ceilings (`4, 2, 5, 2` = 13 total), Option A active-route admission check at `Q`, and 1 refresh/retry budget.
 
-### Completed & Verified Implementation (`M06–M14`)
-All code below is implemented in Python 3 (zero external pip dependencies required) and verified with **`python -m unittest discover -s tests -v`** (**42/42 tests passing in 6.236s**):
+### Completed & Verified Implementation (`M06–M14` + `M17`)
+All offline core code (`M06–M14`) runs with zero external pip dependencies, and **`M17`** runs live tool-calling evaluations on Groq and Gemini via `groq`/`httpx` (`python -m unittest discover -s tests -v`: **44/44 tests passing**):
 
 | Milestone | What Was Built | Verified Result | Key Files |
 | --- | --- | --- | --- |
@@ -32,9 +32,10 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 | **M12** | Freeze confirmatory protocol (`v1.0`, `7 Dec 2026`) | Locked pilot (`M06–M11`) vs. held-out splits (`H1 cloud_fleet_scaled`, `H2 handoff_approval`, `H3a sieve_heldout_ops`, `H3b pasc_heldout_git`), endpoints (`RQ1–RQ3` + `B1 - T01`), normalization, caps (`depth <= 16`, `30s`), `>= 25%` threshold, and predeclared zero-defect/tie/overhead interpretation rules | [protocol.md](docs/protocol.md), [research-log.md](docs/research-log.md), [recreating_result_plan.md](recreating_result_plan.md) |
 | **M13** | Held-out bounded coverage, cost, memory & M08 certification (`H1–H3b`) | `0` missing / `0` unexpected across all sound explorers (`20` held-out + `2` depth-bound cases); M08 `2` certified / `4` rejected (`0.153 ms`); native Sieve `scaleup-scaledown` (`31` keys) & `resize-pvc` (`58` keys) calibrated (`0` clean); `certified_observer` beats `field_rw` on `shared_advisory` (`1 vs 6`, `8 vs 24`) & scales `k4_s2_faulty0` (`2520 -> 1`, `0.857 ms` vs `50.654 ms`); preserves `all_contended` (`24->24`) overhead & timeout controls; `lossy` misses bugs on `7` cases | [heldout_workflows.py](src/exhaustive_ref/heldout_workflows.py), [heldout_models.py](src/dpor_explorer/heldout_models.py), [heldout_runner.py](src/dpor_explorer/heldout_runner.py), [run_m13_m14_confirmatory.py](scripts/run_m13_m14_confirmatory.py), [test_m13_m14_confirmatory.py](tests/test_m13_m14_confirmatory.py) |
 | **M14** | Independent fork tracing, paired field effects & `B1 - T01` reuse (`H1–H3b`) | Independent M06 fork audit + canonical normalization across all 4 families; `D(rich) - D(minimal) = +1` across `H1`, `H2`, `H3a`, `H3b` plus required-failover guard; `B1 - T01` shows `|B0|=0, |B1|=1` with default `T01` missing `1/1` on `H1`/`H3a`/`H3b` and alt missing `1/1` on `H2` (vs `0` missed by fresh DPOR), zero-defect `N/A`, and `inapplicable_recipe` control | [heldout_runner.py](src/dpor_explorer/heldout_runner.py), [run_m13_m14_confirmatory.py](scripts/run_m13_m14_confirmatory.py), [test_m13_m14_confirmatory.py](tests/test_m13_m14_confirmatory.py) |
+| **M17** | Live LLM multi-agent workflows (`Groq` `openai/gpt-oss-120b` + `Gemini` `gemini-2.5-flash`) | `102` live tool calls (`0` Groq errors, `1` Gemini HTTP 429); `D(minimal)=0 -> D(rich)=1` (`+1.0` shift); real cross-model behavioral divergence (`Groq` failed `H1` failover & `H3a` `10Gi`, `Gemini` waited safely on `minimal`); `0` bugs missed by all `4` sound explorers while `lossy` missed `Z1`, `H2`, `H3a`, & `4` `H3b` bugs; `B1-T01` live reuse validated | [providers.py](src/live_agents/providers.py), [m17_workflows.py](src/live_agents/m17_workflows.py), [run_m17_live_agents.py](scripts/run_m17_live_agents.py), [test_m17_live_harness.py](tests/test_m17_live_harness.py), [findings.md](findings.md) |
 
-### Not Started Yet (`M15–M21`)
-- **Third Design Review (after M14):** Review transfer findings across `H1–H3b` and decide which optional extensions (`M15–M18`) are needed before locking final claims (`M19`).
+### Remaining Optional / Final Milestones (`M15–M21`)
+- **Optional Extensions:** `M15` rule-cache invalidation/break-even, `M16` live Docker PASC Git transfer, `M18` budgeted `Jev` test ranking.
 - **M15–M18 (Conditional/Optional):** Rule caching (`M15`), PASC Git transfer (`M16`), sampled live LLM runs (`M17`), budgeted ranking / `Jev` (`M18`).
 - **M19–M21:** Claim selection, independent clean-checkout reproduction, and final manuscript/thesis writing.
 
@@ -62,7 +63,7 @@ All code below is implemented in Python 3 (zero external pip dependencies requir
 ## 4. Verification Commands (All Currently Passing)
 
 ```powershell
-# Run full M06-M14 unit test suite (42 tests)
+# Run full offline unit test suite (44 tests, zero API cost)
 python -m unittest discover -s tests -v
 
 # Regenerate milestone tables
@@ -73,4 +74,7 @@ python scripts/run_m09_baselines.py
 python scripts/run_m10_pilot.py
 python scripts/run_m11_qualify.py
 python scripts/run_m13_m14_confirmatory.py
+
+# Re-run live Groq & Gemini M17 agentic experiments (uses .env keys)
+python scripts/run_m17_live_agents.py
 ```
