@@ -109,7 +109,11 @@ class MCPGateway:
         }
         self._pending: dict[str, PendingToolCall] = {}
         self._seq = 0
-        self._refresh_pending()
+        try:
+            self._refresh_pending()
+        except BaseException:
+            self.close()
+            raise
 
     def close(self) -> None:
         if not self._closed:
@@ -182,10 +186,14 @@ class MCPGateway:
     def dispatch_call(self, call_id: str) -> tuple[PendingToolCall, GatewayCallOutcome]:
         """Execute one interposed MCP tool call on the real backend and return JSON-RPC output."""
         call = self._pending.pop(call_id)
-        outcome = self.backend.execute_tool(
-            self.handle, call.actor, call.tool_name, call.arguments
-        )
-        post_viols = self.backend.check_invariants(self.handle)
+        try:
+            outcome = self.backend.execute_tool(
+                self.handle, call.actor, call.tool_name, call.arguments
+            )
+            post_viols = self.backend.check_invariants(self.handle)
+        except BaseException:
+            self.close()
+            raise
         all_viols = tuple(outcome.violations) + tuple(
             v for v in post_viols if v not in outcome.violations
         )
@@ -205,7 +213,11 @@ class MCPGateway:
         )
         self._actor_step_counts[call.actor] = self._actor_step_counts.get(call.actor, 0) + 1
         self._actor_histories.setdefault(call.actor, []).append((call, rpc_response["result"]))
-        self._refresh_pending()
+        try:
+            self._refresh_pending()
+        except BaseException:
+            self.close()
+            raise
         return call, full_outcome
 
     def has_unfinished_work(self) -> bool:

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import random
+import tempfile
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -57,7 +58,13 @@ class LazyDecisionBank:
     `LiveApiCallError` so quota/network failures stay excluded cleanly.
     """
 
-    def __init__(self, persist_path: Path | None = None) -> None:
+    def __init__(self, persist_path: Path | None = None, *, provider: str, model: str, temperature: float = 0.2, draw: int = 0) -> None:
+        if not provider or not model:
+            raise ValueError("A pinned provider and model are required")
+        self.provider = provider
+        self.model = model
+        self.temperature = temperature
+        self.draw = draw
         self.persist_path = persist_path
         self._entries: dict[str, tuple[bytes, LiveToolDecision]] = {}
         self.cache_hits = 0
@@ -71,7 +78,7 @@ class LazyDecisionBank:
         for digest, item in data.items():
             raw = item["canonical_json"].encode("utf-8")
             dec = LiveToolDecision(**item["decision"])
-            if dec.error is None and dec.tool_name != "api_error":
+            if dec.error is None and dec.tool_name not in ("api_error", "no_tool_call") and hashlib.sha256(raw).hexdigest() == digest:
                 self._entries[digest] = (raw, dec)
 
     def save(self) -> None:
@@ -85,7 +92,23 @@ class LazyDecisionBank:
             }
             for digest, (raw, dec) in self._entries.items()
         }
-        self.persist_path.write_text(json.dumps(serializable, indent=2), encoding="utf-8")
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.persist_path.parent,
+                                         delete=False) as out:
+            pending = Path(out.name)
+            try:
+                json.dump(serializable, out)
+            except BaseException:
+                out.close()
+                pending.unlink(missing_ok=True)
+                raise
+        try:
+            pending.replace(self.persist_path)
+        finally:
+            pending.unlink(missing_ok=True)
+
+    def check_identity(self, decision: LiveToolDecision) -> None:
+        if self.model and (decision.model != self.model or decision.provider != self.provider):
+            raise ValueError(f"Expected {self.provider}/{self.model}, received {decision.provider}/{decision.model}")
 
     def decide(
         self,
@@ -97,22 +120,29 @@ class LazyDecisionBank:
         tools: list[ToolSpec],
     ) -> tuple[LiveToolDecision, bool]:
         """Look up by canonical request bytes; lazily invoke `call_fn` on a miss."""
-        raw = canonical_request_bytes(request_payload)
+        raw = canonical_request_bytes({
+            "version": 2, "provider": self.provider, "pinned_model": self.model,
+            "temperature": self.temperature, "policy_draw": self.draw,
+            "system": system_prompt, "user": user_prompt,
+            "tools": [asdict(tool) for tool in tools], "request": request_payload,
+        })
         digest = hashlib.sha256(raw).hexdigest()
         existing = self._entries.get(digest)
         if existing is not None:
             stored_raw, cached_dec = existing
             if stored_raw != raw:
                 raise RequestByteMismatchError(digest)
+            self.check_identity(cached_dec)
             self.cache_hits += 1
             return cached_dec, True
 
         self.cache_misses += 1
         dec = call_fn(system_prompt, user_prompt, tools)
-        if dec.error is not None or dec.tool_name == "api_error":
+        if dec.error is not None or dec.tool_name in ("api_error", "no_tool_call"):
             self.api_errors += 1
             raise LiveApiCallError(dec)
 
+        self.check_identity(dec)
         self._entries[digest] = (raw, dec)
         self.save()
         return dec, False
@@ -226,7 +256,7 @@ def call_groq_tool(
             usage = resp.usage
             ptoks = int(getattr(usage, "prompt_tokens", 0) or 0)
             ctoks = int(getattr(usage, "completion_tokens", 0) or 0)
-            resolved = str(getattr(resp, "model", None) or model)
+            resolved = str(getattr(resp, "model", None) or "")
             if msg.tool_calls:
                 tc = msg.tool_calls[0]
                 args = json.loads(tc.function.arguments or "{}")
@@ -338,7 +368,7 @@ def call_gemini_tool(
             meta = data.get("usageMetadata", {})
             ptoks = int(meta.get("promptTokenCount", 0) or 0)
             ctoks = int(meta.get("candidatesTokenCount", 0) or 0)
-            resolved = str(data.get("modelVersion") or model)
+            resolved = str(data.get("modelVersion") or "")
             cands = data.get("candidates", [])
             parts = cands[0].get("content", {}).get("parts", []) if cands else []
             for part in parts:

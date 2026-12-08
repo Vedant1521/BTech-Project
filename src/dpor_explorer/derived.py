@@ -1,7 +1,7 @@
-"""Footprint-free exact stateful oracle and perturbation-inferred footprints."""
+"""Footprint-free exact stateful oracle and reachable-state dependency inference."""
 from __future__ import annotations
 
-import dataclasses as dc
+from itertools import combinations
 import time
 from collections import deque
 from typing import Any
@@ -55,69 +55,55 @@ def reachable_signatures(
     return frozenset(sigs), len(seen), steps, elapsed_ms
 
 
-def leaves(obj: Any, prefix: tuple[Any, ...] = ()) -> Any:
-    """Yield (path_tuple, leaf_value) pairs across dataclasses and small flag/int tuples."""
-    if dc.is_dataclass(obj) and not isinstance(obj, type):
-        for f in dc.fields(obj):
-            yield from leaves(getattr(obj, f.name), prefix + (f.name,))
-    elif (
-        isinstance(obj, tuple)
-        and 0 < len(obj) <= 8
-        and all(isinstance(x, (bool, int)) for x in obj)
-    ):
-        for idx, val in enumerate(obj):
-            yield prefix + (idx,), val
-    else:
-        yield prefix, obj
-
-
-def with_leaf(obj: Any, path: tuple[Any, ...], value: Any) -> Any:
-    """Return a copy of `obj` with leaf at `path` replaced by `value`."""
-    if not path:
-        return value
-    head, rest = path[0], path[1:]
-    if dc.is_dataclass(obj):
-        return dc.replace(obj, **{head: with_leaf(getattr(obj, head), rest, value)})
-    items = list(obj)
-    items[head] = with_leaf(items[head], rest, value)
-    return tuple(items)
-
-
 class InferredFootprintWorkflow:
-    """Wrap any FiniteWorkflow and infer read/write footprints by perturbing step().
+    """Encode semantic dependencies observed over the bounded reachable domain.
 
-    Samples alternative leaf values observed across reachable states and checks
-    whether changing a leaf alters enabledness, returned observation, violations,
-    or other next-state leaves. Sound only relative to sampled reachable alternatives,
-    so outputs should always be audited against `reachable_signatures`.
+    One conflict token per dependent pair. Both orders must retain the same
+    action-local replies and violations, joint state, and enabledness.
     """
-
-    def __init__(self, wf: Any, max_alts: int = 6) -> None:
+    def __init__(self, wf: Any) -> None:
         self.wf = wf
         self.name = wf.name
         self.max_depth = wf.max_depth
-        self.max_alts = max_alts
-        self.alts: dict[tuple[Any, ...], list[Any]] = {}
-        self._cache: dict[tuple[Any, str, str], tuple[Any, Any, tuple[ViolationSignature, ...], EventFootprint]] = {}
+        self._tokens: dict[tuple[str, str], set[str]] = {}
         self._collect()
 
+    def _conflict(self, a: tuple[str, str], b: tuple[str, str]) -> None:
+        if a[0] != b[0]:
+            token = repr(tuple(sorted((a, b))))
+            self._tokens.setdefault(a, set()).add(token)
+            self._tokens.setdefault(b, set()).add(token)
+
     def _collect(self) -> None:
-        init = self.wf.initial_state()
-        seen_states: set[Any] = {init}
-        q: deque[tuple[Any, int]] = deque([(init, 0)])
-        while q:
-            state, depth = q.popleft()
-            for path, val in leaves(state):
-                bucket = self.alts.setdefault(path, [])
-                if val not in bucket and len(bucket) < self.max_alts:
-                    bucket.append(val)
+        initial = self.wf.initial_state()
+        queue = deque([(initial, 0)])
+        seen = {initial}
+        while queue:
+            state, depth = queue.popleft()
             if depth >= self.max_depth:
                 continue
-            for actor, action in self.wf.enabled_actions(state):
-                nxt, _obs, _viols = _step_any(self.wf, state, actor, action)
-                if nxt not in seen_states:
-                    seen_states.add(nxt)
-                    q.append((nxt, depth + 1))
+            enabled = set(self.wf.enabled_actions(state))
+            successors = {a: _step_any(self.wf, state, *a) for a in enabled}
+            for a, (nxt, _, _) in successors.items():
+                for changed in enabled ^ set(self.wf.enabled_actions(nxt)):
+                    self._conflict(a, changed)
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append((nxt, depth + 1))
+            for a, b in combinations(sorted(enabled), 2):
+                if a[0] == b[0]:
+                    continue
+                sa, oa, va = successors[a]
+                sb, ob, vb = successors[b]
+                if b not in self.wf.enabled_actions(sa) or a not in self.wf.enabled_actions(sb):
+                    continue  # Disabling already recorded above.
+                if depth + 1 >= self.max_depth:
+                    self._conflict(a, b)
+                    continue
+                sab, ob2, vb2 = _step_any(self.wf, sa, *b)
+                sba, oa2, va2 = _step_any(self.wf, sb, *a)
+                if (sab, oa, ob, va, vb) != (sba, oa2, ob2, va2, vb2):
+                    self._conflict(a, b)
 
     def initial_state(self) -> Any:
         return self.wf.initial_state()
@@ -126,65 +112,12 @@ class InferredFootprintWorkflow:
         return list(self.wf.enabled_actions(state))
 
     def has_unfinished_work(self, state: Any) -> bool:
-        return bool(self.wf.has_unfinished_work(state))
+        return self.wf.has_unfinished_work(state)
 
     def summarize(self, state: Any) -> dict[str, Any]:
-        return dict(self.wf.summarize(state))
+        return self.wf.summarize(state)
 
-    def footprint(
-        self, state: Any, actor: str, action: str
-    ) -> tuple[Any, Any, tuple[ViolationSignature, ...], EventFootprint]:
-        key = (state, actor, action)
-        cached = self._cache.get(key)
-        if cached is not None:
-            return cached
-
-        nxt, obs, viols = _step_any(self.wf, state, actor, action)
-        ln = dict(leaves(nxt))
-        ls = dict(leaves(state))
-        write_paths = {p for p in ls if ln.get(p) != ls[p]}
-        writes = {".".join(map(str, p)) for p in write_paths}
-        reads: set[str] = set()
-
-        for p, cur in ls.items():
-            for alt in self.alts.get(p, ()):
-                if alt == cur:
-                    continue
-                s2 = with_leaf(state, p, alt)
-                name = ".".join(map(str, p))
-                if (actor, action) not in self.wf.enabled_actions(s2):
-                    reads.add(name)
-                    break
-                try:
-                    n2, o2, v2 = _step_any(self.wf, s2, actor, action)
-                except Exception:
-                    reads.add(name)
-                    break
-                if o2 != obs or v2 != viols:
-                    reads.add(name)
-                    break
-                l2 = dict(leaves(n2))
-                if set(l2.keys()) != set(ln.keys()) or (
-                    p not in write_paths and l2.get(p) != alt
-                ) or any(l2.get(q) != ln.get(q) for q in ln if q != p):
-                    reads.add(name)
-                    break
-
-        w_set = frozenset(writes)
-        r_set = frozenset(reads)
-        fp = EventFootprint(
-            coarse_reads=r_set,
-            coarse_writes=w_set,
-            field_reads=r_set,
-            field_writes=w_set,
-            lossy_final_writes=w_set,
-            certified_pair_tag=f"inf:{actor}:{action}",
-        )
-        res = (nxt, obs, viols, fp)
-        self._cache[key] = res
-        return res
-
-    def step_with_footprint(
-        self, state: Any, actor: str, action: str
-    ) -> tuple[Any, Any, tuple[ViolationSignature, ...], EventFootprint]:
-        return self.footprint(state, actor, action)
+    def step_with_footprint(self, state: Any, actor: str, action: str):
+        nxt, obs, violations = _step_any(self.wf, state, actor, action)
+        tokens = frozenset(self._tokens.get((actor, action), ()))
+        return nxt, obs, violations, EventFootprint(tokens, tokens, tokens, tokens, tokens, "reachable")

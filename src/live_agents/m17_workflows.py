@@ -1378,7 +1378,9 @@ def run_m17_live_experiment(
     """Execute multi-fork, >=5-repeat M17 live LLM evaluation with LazyDecisionBank."""
     if repeats_per_arm < 1:
         raise ValueError("repeats_per_arm must be >= 1")
-    lazy_bank = bank if bank is not None else LazyDecisionBank()
+    lazy_bank = bank if bank is not None else LazyDecisionBank(provider=provider, model=model)
+    if (lazy_bank.provider, lazy_bank.model) != (provider, model):
+        raise ValueError("Decision bank provider and model must match experiment")
     rng = random.Random(seed)
     all_raw_decisions: list[dict[str, Any]] = []
     resolved_model_set: set[str] = set()
@@ -1419,6 +1421,7 @@ def run_m17_live_experiment(
             )
             return dec, None, None, {"tool": dec.tool_name, "error": dec.error, "lat_ms": round(dec.latency_ms, 1)}
 
+        lazy_bank.check_identity(dec)
         resolved_model_set.add(dec.model)
         norm_act, canon = _normalize_live_decision(scenario, dec)
         all_raw_decisions.append(

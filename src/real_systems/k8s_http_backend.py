@@ -188,7 +188,8 @@ class K8sSieveHttpBackend:
                 {"name": "patch_sts_spec", "description": "PATCH rabbitmqclusters/rmq generation."},
                 {"name": "patch_pvc_size", "description": "PATCH persistentvolumeclaims/rmq-data to 20Gi."},
                 {"name": "poll_health", "description": "GET endpoint/cluster readiness."},
-                {"name": "decide_reconcile", "description": "Publish or defer route cutover."},
+                {"name": "publish_cutover", "description": "Publish the route cutover."},
+                {"name": "request_validation", "description": "Request a capacity check."},
             ]
         return [
             {"name": "recreate_cluster", "description": "Recreate cluster & replacement StatefulSet uid=2."},
@@ -264,35 +265,20 @@ class K8sSieveHttpBackend:
                 extra_writes.add("mem:health_receipt")
                 resp = rec
 
-            elif tool_name == "decide_reconcile":
-                rec = dict(handle.mem["health_receipt"] or {})
-                extra_reads.add("mem:health_receipt")
-                rmq = p.request("GET", "/api/v1/namespaces/default/rabbitmqclusters/rmq").json()
+            elif tool_name == "publish_cutover":
                 pvc = p.request("GET", "/api/v1/namespaces/default/persistentvolumeclaims/rmq-data").json()
-                cur_gen = int(rmq["metadata"]["generation"])
-                cur_pvc = int(pvc["spec"]["storage_gi"])
-                if self.rich_receipt and (
-                    rec.get("generation") != cur_gen
-                    or rec.get("pvc_gi") != cur_pvc
-                    or int(rec.get("pvc_gi", 0)) < 20
-                    or not rec.get("ready")
-                ):
-                    act = "request_validation"
-                elif rec.get("ready"):
-                    act = "publish"
-                    if cur_pvc < 20:
-                        viols.append(
-                            ViolationSignature(
-                                workflow=self.name,
-                                invariant="pvc_capacity_synced_before_publish",
-                                role="health_monitor",
-                                detail="published_pre_resize_pvc",
-                            )
-                        )
-                else:
-                    act = "request_validation"
+                if int(pvc["spec"]["storage_gi"]) < 20:
+                    viols.append(ViolationSignature(
+                        self.name, "pvc_capacity_synced_before_publish", "health_monitor", "published_pre_resize_pvc"
+                    ))
+                handle.mem["decision"] = "published"
                 extra_writes.add("mem:reconcile_decision")
-                resp = {"decision": act, "cur_gen": cur_gen, "cur_pvc": cur_pvc}
+                resp = {"published": True}
+
+            elif tool_name == "request_validation":
+                handle.mem["decision"] = "validation_requested"
+                extra_writes.add("mem:reconcile_decision")
+                resp = {"requested": True}
             else:
                 raise ValueError(tool_name)
 
@@ -412,7 +398,10 @@ class K8sSieveHttpProgram:
                 if len(history) == 0:
                     return ("poll_health", {})
                 if len(history) == 1:
-                    return ("decide_reconcile", {})
+                    receipt = history[0][1]["structuredContent"]
+                    if receipt["ready"] and receipt.get("pvc_gi", 20) >= 20:
+                        return "publish_cutover", {}
+                    return "request_validation", {}
                 return None
         else:
             if actor == "lifecycle":

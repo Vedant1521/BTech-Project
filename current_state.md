@@ -1,5 +1,8 @@
 # Current State of the Project
 
+> **Feedback revision awaiting execution (8 December 2026).** The previous Source-DPOR lost a signature on each of four of 1,500 seeded workflows. The tables, timings and passing-test counts below describe earlier runs. The revised default uses audited sleep sets and new backend-driven live trials. [Current execution guide](execution.md)
+
+
 **Last updated:** 8 December 2026  
 **Current milestone:** Completed **M06–M14, Protocol `v1.1`, Derived/Real-System Stateless DPOR, and Upgraded Live LLM M17** (see [`findings.md`](findings.md) and [`feedback.md`](feedback.md) resolution) · Ready for **M19–M21** (Claim lock & final thesis/report) or optional **M15/M16/M18**
 

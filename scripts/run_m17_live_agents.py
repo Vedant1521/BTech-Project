@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from datetime import datetime, timezone
 import sys
 import time
 from dataclasses import asdict
@@ -17,9 +19,9 @@ from live_agents import (
     LazyDecisionBank,
     call_gemini_tool,
     call_groq_tool,
-    list_gemini_models,
     load_dotenv_quietly,
 )
+from live_agents.real_trials import run_real_trials
 from live_agents.m17_workflows import run_m17_live_experiment
 
 
@@ -83,14 +85,19 @@ def main() -> None:
     parser.add_argument("--gemini-model", type=str, default="gemini-2.5-flash")
     parser.add_argument("--groq-model", type=str, default="openai/gpt-oss-120b")
     parser.add_argument("--providers", nargs="+", default=["groq", "gemini"])
+    parser.add_argument("--track", choices=["real", "template"], default="real")
+    parser.add_argument("--draws", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=20261208)
+    parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
 
-    loaded = load_dotenv_quietly(REPO_ROOT / ".env")
-    runs_dir = REPO_ROOT / "runs"
-    runs_dir.mkdir(exist_ok=True)
+    load_dotenv_quietly(REPO_ROOT / ".env")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    runs_dir = args.output_dir or REPO_ROOT / "runs" / f"m17_{args.track}_{stamp}"
+    runs_dir.mkdir(exist_ok=False, parents=True)
 
     configs = []
-    if "groq" in args.providers and loaded.get("GROQ_API_KEY"):
+    if "groq" in args.providers and os.environ.get("GROQ_API_KEY"):
         def _groq_paced(sys_p: str, usr_p: str, tools: list[Any]) -> Any:
             time.sleep(0.75)
             return call_groq_tool(
@@ -103,13 +110,7 @@ def main() -> None:
 
         configs.append(("groq", args.groq_model, _groq_paced))
 
-    if "gemini" in args.providers and loaded.get("GEMINI_API_KEY"):
-        try:
-            avail = list_gemini_models()
-            print(f"Available Gemini models check: {len(avail)} models (requested={args.gemini_model})", flush=True)
-        except Exception as exc:
-            print(f"Warning: could not query list_gemini_models: {exc}", flush=True)
-
+    if "gemini" in args.providers and os.environ.get("GEMINI_API_KEY"):
         def _gemini_paced(sys_p: str, usr_p: str, tools: list[Any]) -> Any:
             time.sleep(1.5)
             return call_gemini_tool(
@@ -127,10 +128,18 @@ def main() -> None:
 
     all_reports: list[dict[str, Any]] = []
     out_path = runs_dir / "m17_live_report.json"
+    if {config[0] for config in configs} != set(args.providers):
+        raise SystemExit("Each requested provider needs a configured API key")
     for provider, model, fn in configs:
+        if args.track == "real":
+            result = run_real_trials(provider, model, fn, runs_dir, args.repeats, args.draws, args.seed)
+            all_reports.append(result)
+            out_path.write_text(json.dumps(all_reports, indent=2), encoding="utf-8")
+            print(f"Saved {provider} backend trials to {out_path}", flush=True)
+            continue
         print(f"\nRunning live evaluation for {provider} ({model})...", flush=True)
         bank_path = runs_dir / f"m17_lazy_bank_{provider}.json"
-        bank = LazyDecisionBank(persist_path=bank_path)
+        bank = LazyDecisionBank(persist_path=bank_path, provider=provider, model=model)
         rep = run_m17_live_experiment(
             provider=provider,
             model=model,

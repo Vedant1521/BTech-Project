@@ -111,6 +111,7 @@ class M13ModeMetrics:
     backtracks: int
     tool_calls: int
     elapsed_ms: float
+    audit_ms: float
     cold_total_ms: float
     amortized5_total_ms: float
     peak_memory_kb: float
@@ -238,6 +239,8 @@ def _evaluate_case(
     bfs_sigs, bfs_states, bfs_steps, bfs_ms = reachable_signatures(
         ref_wf, depth_limit=depth_limit
     )
+    if bfs_sigs != ref_res.signatures:
+        raise AssertionError(f"{ref_wf.name}: independent DFS and BFS signatures differ")
     suffix = f"@depth{depth_limit}" if depth_limit is not None else ""
     oracle_row = M13StatefulOracleRow(
         case_name=f"{matched_wf.name}{suffix}",
@@ -282,10 +285,12 @@ def _evaluate_case(
             )
 
         cert_cost = wf_cert_ms if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR else 0.0
-        cold_ms = run.elapsed_ms + cert_cost
-        amort5_ms = run.elapsed_ms + (cert_cost / 5.0)
+        cold_ms = run.elapsed_ms + run.audit_ms + cert_cost
+        amort5_ms = run.elapsed_ms + run.audit_ms + (cert_cost / 5.0)
         missing = len(ref_res.signatures - run.signatures)
         unexpected = len(run.signatures - ref_res.signatures)
+        if mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC and not run.timed_out and (missing or unexpected):
+            raise AssertionError(f"{matched_wf.name}: independent reference missing={ref_res.signatures - run.signatures}, unexpected={run.signatures - ref_res.signatures}")
         reduction = 1.0 - (run.schedules_explored / max(1, exh_run.schedules_explored))
         first_w_ms = min(run.first_witness_ms.values()) if run.first_witness_ms else None
         practical = (
@@ -304,6 +309,7 @@ def _evaluate_case(
                 backtracks=run.backtracks,
                 tool_calls=run.tool_calls,
                 elapsed_ms=run.elapsed_ms,
+                audit_ms=run.audit_ms,
                 cold_total_ms=cold_ms,
                 amortized5_total_ms=amort5_ms,
                 peak_memory_kb=peak_bytes / 1024.0,
@@ -317,7 +323,7 @@ def _evaluate_case(
             )
         )
 
-    # Also measure perturbation-inferred footprints directly on the raw `ref_wf.step()`.
+    # Measure reachable-state dependency inference on the reference transitions.
     import time as _time
 
     t_inf0 = _time.perf_counter()
@@ -336,8 +342,8 @@ def _evaluate_case(
             certified_action_pairs=inf_cert_pairs,
             depth_limit=depth_limit,
         )
-        cold_ms = run.elapsed_ms + extra_cold
-        amort5_ms = run.elapsed_ms + (extra_cold / 5.0)
+        cold_ms = run.elapsed_ms + run.audit_ms + extra_cold
+        amort5_ms = run.elapsed_ms + run.audit_ms + (extra_cold / 5.0)
         missing = len(ref_res.signatures - run.signatures)
         unexpected = len(run.signatures - ref_res.signatures)
         reduction = 1.0 - (run.schedules_explored / max(1, exh_run.schedules_explored))
@@ -353,6 +359,7 @@ def _evaluate_case(
                 backtracks=run.backtracks,
                 tool_calls=run.tool_calls,
                 elapsed_ms=run.elapsed_ms,
+                audit_ms=run.audit_ms,
                 cold_total_ms=cold_ms,
                 amortized5_total_ms=amort5_ms,
                 peak_memory_kb=peak_bytes / 1024.0,

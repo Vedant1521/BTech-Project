@@ -1,4 +1,4 @@
-"""Stateless Source-DPOR via snapshot reset and prefix re-execution.
+"""Stateless sleep-set exploration via snapshot reset and prefix re-execution.
 
 Unlike finite-state BFS (`reachable_signatures`), real systems (Git working trees,
 SQLite database files, HTTP API servers) cannot be cheaply hashed into a visited
@@ -43,6 +43,8 @@ class StatelessExplorationSummary:
     witnesses: dict[ViolationSignature, tuple[tuple[str, int, str], ...]]
     terminal_counts: dict[TerminalReason, int]
     elapsed_ms: float
+    actor_recipes: tuple[tuple[str, ...], ...] = ()
+    audit_status: str = "unaudited"
     sample_footprints: dict[tuple[str, int, str], TraceDerivedFootprint] = field(
         default_factory=dict
     )
@@ -118,6 +120,8 @@ def explore_real_system(
     *,
     use_dpor: bool = True,
     depth_limit: int | None = None,
+    experimental_source: bool = False,
+    record_recipes: bool = False,
 ) -> StatelessExplorationSummary:
     """Explore all equivalence classes (or all schedules) via stateless prefix replay."""
     bound = backend.max_depth if depth_limit is None else depth_limit
@@ -222,6 +226,7 @@ def explore_real_system(
         )
 
     # Stateless Source-DPOR + sleep sets with prefix re-execution at forks.
+    recipes: list[tuple[str, ...]] = []
     trace: list[StatelessTraceEvent] = []
     backtrack_sets: list[list[tuple[str, int, str]]] = []
     done_sets: list[set[tuple[str, int, str]]] = []
@@ -268,7 +273,7 @@ def explore_real_system(
         *,
         owns_gw: bool,
     ) -> None:
-        nonlocal schedules_explored, prefix_replays, tool_calls_executed
+        nonlocal schedules_explored, prefix_replays, tool_calls_executed, backtracks
         pending = gw.list_pending_calls()
         if not pending:
             reason = (
@@ -278,6 +283,8 @@ def explore_real_system(
             )
             terminal_counts[reason] += 1
             schedules_explored += 1
+            if record_recipes:
+                recipes.append(tuple(actor for actor, _, _ in prefix))
             for sig in acc_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(prefix)
@@ -288,6 +295,8 @@ def explore_real_system(
         if len(prefix) >= bound:
             terminal_counts[TerminalReason.BOUND_REACHED] += 1
             schedules_explored += 1
+            if record_recipes:
+                recipes.append(tuple(actor for actor, _, _ in prefix))
             for sig in acc_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(prefix)
@@ -304,7 +313,9 @@ def explore_real_system(
                 gw.close()
             return
 
-        backtrack_sets.append([candidates[0]])
+        backtrack_sets.append([candidates[0]] if experimental_source else candidates.copy())
+        if not experimental_source:
+            backtracks += len(candidates) - 1
         done_sets.append(set())
         enabled_at_depth.append(set(enabled_keys))
         sleep_at_depth.append(list(sleep))
@@ -347,8 +358,11 @@ def explore_real_system(
                     tool_name=call.tool_name,
                     footprint=outcome.footprint,
                 )
+                for sig in outcome.violations:
+                    witnesses.setdefault(sig, (*prefix, next_key))
                 trace.append(ev)
-                race_detect(len(trace) - 1)
+                if experimental_source:
+                    race_detect(len(trace) - 1)
 
                 next_viols = list(acc_viols)
                 for v in outcome.violations:
@@ -379,7 +393,8 @@ def explore_real_system(
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return StatelessExplorationSummary(
         backend_name=backend.name,
-        mode="stateless_dpor",
+        actor_recipes=tuple(recipes),
+        mode="experimental_source" if experimental_source else "stateless_sleep_sets",
         schedules_explored=schedules_explored,
         prefix_replays=prefix_replays,
         tool_calls_executed=tool_calls_executed,

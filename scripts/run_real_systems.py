@@ -72,10 +72,10 @@ def main() -> None:
     ]
 
     print(
-        "| Real Backend | Exh Sched | DPOR Sched | Red% | Exh Calls | DPOR Calls | Exh(ms) | DPOR(ms) | Sigs | Miss | Unexp |",
+        "| Real Backend | Exh Sched | DPOR Sched | Red% | Exh Calls | DPOR Calls | Exh Replays | DPOR Replays | Exh(ms) | DPOR(ms) | Sigs | Miss | Unexp |",
         flush=True,
     )
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |", flush=True)
+    print("| --- |" + " ---: |" * 12, flush=True)
     try:
         for backend, program in benchmarks:
             exh = explore_real_system(backend, program, use_dpor=False)
@@ -86,9 +86,11 @@ def main() -> None:
             print(
                 f"| `{backend.name}` | {exh.schedules_explored} | {dpor.schedules_explored} "
                 f"| {red:.1f}% | {exh.tool_calls_executed} | {dpor.tool_calls_executed} "
-                f"| {exh.elapsed_ms:.1f} | {dpor.elapsed_ms:.1f} | {len(exh.signatures)} | {miss} | {unexp} |",
+                f"| {exh.prefix_replays} | {dpor.prefix_replays} | {exh.elapsed_ms:.1f} | {dpor.elapsed_ms:.1f} | {len(exh.signatures)} | {miss} | {unexp} |",
                 flush=True,
             )
+            if miss or unexp:
+                raise AssertionError(f"{backend.name}: missing={exh.signatures - dpor.signatures}, unexpected={dpor.signatures - exh.signatures}")
     finally:
         for backend, _ in benchmarks:
             if hasattr(backend, "close_seed"):

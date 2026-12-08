@@ -1,5 +1,8 @@
 # Research Findings Summary (`M01–M14`, Plus Live LLM `M17`)
 
+> **Feedback revision awaiting execution (8 December 2026).** The previous Source-DPOR lost a signature on each of four of 1,500 seeded workflows. The tables, timings and passing-test counts below describe earlier runs. The revised default uses audited sleep sets and new backend-driven live trials. [Current execution guide](execution.md)
+
+
 **Last updated:** 8 December 2026  
 **Scope:** Offline Python design and pilot (`M06–M11`), confirmatory protocol (`v1.0` & amendment `v1.1`, [docs/protocol.md](docs/protocol.md)), held-out deterministic confirmatory experiments with BFS oracle & perturbation-inferred footprints (`M13–M14`), **real-system MCP JSON-RPC / HTTP Stateless Source-DPOR (`src/real_systems/` over SQLite, Git+pytest, and FastAPI K8s)**, and **upgraded non-circular multi-fork live LLM experiments (`M17`) on Groq (`openai/gpt-oss-120b`) and Gemini (requested `gemini-2.5-flash` -> resolved `gemini-3.5-flash-lite`)**.  
 **Verification basis:** All unit tests pass (`python -m unittest discover -s tests -v`: **53/53 tests pass**); M06–M14 scripts, `run_derived.py`, `run_real_systems.py` (`12` real-system cases), and M17 live run (`runs/m17_live_report.json`: **`556` live LLM calls**, `0` API errors excluded) executed cleanly.

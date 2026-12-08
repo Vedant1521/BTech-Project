@@ -115,6 +115,12 @@ def certify_swap(domain: SwapDomain, action_a: Any, action_b: Any) -> SwapCertif
     for st in states:
         en0 = domain.enabled(st)
         if action_a not in en0 or action_b not in en0:
+            for first, other in ((action_a, action_b), (action_b, action_a)):
+                if first in en0 and other in domain.enabled(domain.execute(st, first).next_state):
+                    return SwapCertificate(
+                        (action_a, action_b), domain.name, False, len(states), co_enabled,
+                        SwapCounterexample(st, "cross_actor_enabling", first, other),
+                    )
             continue
         co_enabled += 1
 

@@ -93,6 +93,21 @@ def _neutral_mock_agent_factory(*, inject_one_error: bool = False):
 
 
 class M17LiveHarnessTests(unittest.TestCase):
+    def test_real_paired_inputs_come_from_sqlite(self) -> None:
+        from live_agents.real_trials import FORKS, fixture, paired_request
+        fork = next(case for case in FORKS if case.family == "sqlite_routing")
+        for rich in (False, True):
+            backend, peers = fixture(fork.family, rich)
+            try:
+                receipts = [paired_request(backend, peers, fork, order)[0]["history"][0]["result"]
+                            for order in fork.orders]
+                if rich:
+                    self.assertEqual([r["eligible_count"] for r in receipts], [2, 3])
+                else:
+                    self.assertEqual(receipts[0], receipts[1])
+            finally:
+                backend.close_seed()
+
     def test_dotenv_loader_ignores_missing(self) -> None:
         self.assertEqual(load_dotenv_quietly(REPO_ROOT / "nonexistent_dotenv_file"), {})
 
@@ -111,7 +126,7 @@ class M17LiveHarnessTests(unittest.TestCase):
     def test_lazy_decision_bank_caches_canonical_bytes_and_never_caches_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bank_path = Path(tmp) / "bank.json"
-            bank = LazyDecisionBank(persist_path=bank_path)
+            bank = LazyDecisionBank(persist_path=bank_path, provider="gemini", model="gemini-3.5-flash-lite")
             calls = {"n": 0}
 
             def _err_then_ok(sys_p: str, usr_p: str, tools: list[ToolSpec]) -> LiveToolDecision:
@@ -133,9 +148,12 @@ class M17LiveHarnessTests(unittest.TestCase):
             self.assertTrue(hit2)
             self.assertEqual(dec2, dec)
             self.assertEqual(calls["n"], 2)
+            wrong_model = LazyDecisionBank(bank_path, provider="gemini", model="gemini-2.5-flash")
+            with self.assertRaisesRegex(ValueError, "Expected gemini"):
+                wrong_model.decide(req, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
 
             # Reload from disk and confirm cache hit survives restart.
-            reloaded = LazyDecisionBank(persist_path=bank_path)
+            reloaded = LazyDecisionBank(persist_path=bank_path, provider="gemini", model="gemini-3.5-flash-lite")
             dec3, hit3 = reloaded.decide(req, call_fn=_err_then_ok, system_prompt="s", user_prompt="u", tools=[])
             self.assertTrue(hit3)
             self.assertEqual(dec3.model, "gemini-3.5-flash-lite")
@@ -144,13 +162,13 @@ class M17LiveHarnessTests(unittest.TestCase):
         call_fn, _st = _neutral_mock_agent_factory(inject_one_error=True)
         rep = run_m17_live_experiment(
             provider="gemini",
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             call_fn=call_fn,
             repeats_per_arm=5,
             forks_per_family=2,
         )
         # Actual returned model revision must be surfaced faithfully.
-        self.assertEqual(rep["requested_model"], "gemini-2.5-flash")
+        self.assertEqual(rep["requested_model"], "gemini-3.5-flash-lite")
         self.assertEqual(rep["resolved_models"], ("gemini-3.5-flash-lite",))
         # The injected HTTP 429 must be excluded rather than converted into a fake agent flip or bug!
         self.assertEqual(rep["api_or_parse_errors_excluded"], 1)

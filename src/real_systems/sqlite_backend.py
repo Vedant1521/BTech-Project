@@ -198,6 +198,8 @@ class SqliteRoutingBackend:
     def list_tools(self) -> list[dict[str, Any]]:
         return [
             {"name": "read_eligible", "description": "Read eligible endpoints and generation."},
+            {"name": "request_capacity_check", "description": "Request a capacity review."},
+            {"name": "acknowledge_drain", "description": "Accept the maintenance receipt."},
             {"name": "drain_s3", "description": "Mark endpoint S3 ineligible."},
             {"name": "ready_s4", "description": "Mark endpoint S4 eligible."},
             {"name": "publish_route", "description": "Publish saved targets to active route."},
@@ -272,6 +274,11 @@ class SqliteRoutingBackend:
 
             resp, fp = self._exec_traced(handle, _op)
             extra_writes.add("mem:maintenance.d_receipt")
+
+        elif tool_name in ("request_capacity_check", "acknowledge_drain"):
+            handle.mem["maintenance_decision"] = tool_name
+            resp = {"recorded": tool_name}
+            fp = TraceDerivedFootprint(frozenset(), frozenset({"mem:maintenance_decision"}))
 
         elif tool_name == "ready_s4":
             def _op(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -456,7 +463,7 @@ class SqliteShardBatchBackend:
                     ViolationSignature(
                         workflow=self.name,
                         invariant="shard0_quorum_preserved",
-                        role="shard_0",
+                        role="shard_worker",
                         detail="drained_below_floor",
                     )
                 )

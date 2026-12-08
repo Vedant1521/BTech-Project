@@ -1,5 +1,8 @@
 # BTech-Project
 
+> **Feedback revision awaiting execution (8 December 2026).** The previous Source-DPOR lost a signature on each of four of 1,500 seeded workflows. The tables, timings and passing-test counts below describe earlier runs. The revised default uses audited sleep sets and new backend-driven live trials. [Current execution guide](execution.md)
+
+
 **Which Tool Responses Make Execution Order Matter? Testing Concurrent LLM Workflows with Dynamic Partial-Order Reduction (DPOR)**
 
 > Can we use Dynamic Partial-Order Reduction (DPOR) to reduce the number of execution schedules tested in multi-agent LLM workflows, while preserving the ability to detect concurrency bugs?
@@ -28,10 +31,10 @@
 ## Getting Started
 
 ```powershell
-# Run full offline unit test suite (53 tests including 60 randomized workflows + real-system SQLite/Git/K8s tests)
+# Run the offline regression suite
 python -m unittest discover -s tests -v
 
-# Audit perturbation-inferred footprints against the footprint-free BFS oracle
+# Audit reachable-state dependency inference against the footprint-free BFS oracle
 python scripts/run_derived.py
 
 # Run held-out M13/M14 confirmatory suite & M11 external qualifications
@@ -41,4 +44,4 @@ python scripts/run_m13_m14_confirmatory.py
 python scripts/run_real_systems.py
 ```
 
-For live LLM evaluation (`M17`, requires `GROQ_API_KEY` and/or `GEMINI_API_KEY` in `.env` matching [`.env.example`](.env.example)), run `python scripts/run_m17_live_agents.py --forks 3 --repeats 5`.
+For live LLM evaluation (`M17`, requires `GROQ_API_KEY` and/or `GEMINI_API_KEY` in `.env` matching [`.env.example`](.env.example)), run `python scripts/run_m17_live_agents.py --track real --draws 3 --repeats 5`.

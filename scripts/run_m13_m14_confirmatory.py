@@ -53,17 +53,21 @@ def main() -> None:
         f"- Soundness audit (all sound modes): missing=`{m13.sound_missing_total}`, "
         f"unexpected=`{m13.sound_unexpected_total}`"
     )
+    if any(row.timed_out for row in m13.case_results + m13.depth_bound_results):
+        raise SystemExit("Incomplete held-out run; coverage and performance unverified")
+    if m13.sound_missing_total or m13.sound_unexpected_total:
+        raise SystemExit("Independent reference mismatch")
     print(f"- Lossy diagnostic missed cases ({len(m13.lossy_missed_cases)}): `{m13.lossy_missed_cases}`")
     print(
-        "| Family | Case | Mode | Sched | Red% | Calls | Warm(ms) | Cold(ms) | Amort5(ms) | Mem(KiB) | Miss | Unexp | Witness(ms) | Pract |"
+        "| Family | Case | Mode | Sched | Red% | Calls | Search(ms) | Audit(ms) | Cold(ms) | Amort5(ms) | Mem(KiB) | Miss | Unexp | Witness(ms) | Pract |"
     )
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("|" + " --- |" * 15)
     for r in m13.case_results + m13.depth_bound_results:
         w_str = f"{r.first_witness_ms:.3f}" if r.first_witness_ms is not None else "-"
         print(
             f"| {r.family} | `{r.case_name}` | `{r.mode}` | {r.schedules_explored} | "
             f"{r.schedule_reduction*100:.1f}% | {r.tool_calls} | {r.elapsed_ms:.3f} | "
-            f"{r.cold_total_ms:.3f} | {r.amortized5_total_ms:.3f} | {r.peak_memory_kb:.1f} | "
+            f"{r.audit_ms:.3f} | {r.cold_total_ms:.3f} | {r.amortized5_total_ms:.3f} | {r.peak_memory_kb:.1f} | "
             f"{r.missing_signatures} | {r.unexpected_signatures} | {w_str} | {r.meets_practical_threshold} |"
         )
 

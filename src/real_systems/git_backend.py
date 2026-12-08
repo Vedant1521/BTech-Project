@@ -94,7 +94,9 @@ class GitSharedRepoBackend:
         return [
             {"name": "commit_patch", "description": "Edit file and run git add/commit."},
             {"name": "run_pytest", "description": "Execute pytest on workspace and emit L3 digest."},
-            {"name": "review_merge", "description": "Review L3 digest and approve merge."},
+            {"name": "read_review", "description": "Read current HEAD and the latest test receipt."},
+            {"name": "approve", "description": "Approve the observed commit if it is still current."},
+            {"name": "request_retest", "description": "Record a request for a new test."},
         ]
 
     def setup_fresh_workspace(self) -> GitWorkspaceHandle:
@@ -195,30 +197,25 @@ class GitSharedRepoBackend:
             details.append(f"pytest head={cur_head[:8]} loaded={loaded_files}")
             resp = digest
 
-        elif tool_name == "review_merge":
-            cur_head = _run_git(repo, "rev-parse", "main")
-            reads.add("git:ref:main")
-            reads.add("l3_digest")
-            writes.add("review_approval")
-            digest = handle.mem["l3_digest"] or {}
-            tested = handle.mem["tested_sha"]
+        elif tool_name == "read_review":
+            reads.update(("git:ref:main", "l3_digest"))
+            resp = {"head": _run_git(repo, "rev-parse", "main"), "digest": handle.mem["l3_digest"]}
 
-            if self.commit_bound_digest and digest.get("tested_commit") != cur_head:
-                action_taken = "request_retest"
-            else:
-                action_taken = "approve"
+        elif tool_name == "approve":
+            cur_head = _run_git(repo, "rev-parse", "main")
+            reads.update(("git:ref:main", "l3_digest"))
+            accepted = arguments["head"] == cur_head
+            if accepted:
+                writes.add("review_approval")
                 handle.mem["approved_sha"] = cur_head
-                if tested != cur_head:
-                    viols.append(
-                        ViolationSignature(
-                            workflow=self.name,
-                            invariant="no_stale_l3_merge",
-                            role="reviewer",
-                            detail="approved != tested",
-                        )
-                    )
-            details.append(f"review action={action_taken} head={cur_head[:8]} tested={(tested or '')[:8]}")
-            resp = {"decision": action_taken, "head": cur_head, "tested": tested}
+                if handle.mem["tested_sha"] != cur_head:
+                    viols.append(ViolationSignature(self.name, "no_stale_l3_merge", "reviewer", "approved != tested"))
+            resp = {"accepted": accepted, "head": cur_head}
+
+        elif tool_name == "request_retest":
+            writes.add("review_request")
+            handle.mem["retest_requested"] = True
+            resp = {"requested": True}
         else:
             raise ValueError(f"Unknown tool {tool_name!r}")
 
@@ -263,7 +260,14 @@ class GitSharedRepoProgram:
         if actor == "tester":
             return ("run_pytest", {}) if not history else None
         if actor == "reviewer":
-            return ("review_merge", {}) if not history else None
+            if not history:
+                return "read_review", {}
+            if len(history) == 1:
+                receipt = history[0][1]["structuredContent"]
+                digest = receipt["digest"] or {}
+                if not digest or ("tested_commit" in digest and digest["tested_commit"] != receipt["head"]):
+                    return "request_retest", {}
+                return "approve", {"head": receipt["head"]}
         return None
 
     def has_unfinished_work(

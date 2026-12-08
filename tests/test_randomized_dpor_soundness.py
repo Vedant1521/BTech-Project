@@ -7,9 +7,11 @@ safety monitors.
 """
 from __future__ import annotations
 
+import os
 import random
 import sys
 import unittest
+from unittest.mock import patch
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -182,12 +184,34 @@ class RandomMultiAgentWorkflow:
 
 
 class RandomizedDPORSoundnessTests(unittest.TestCase):
-    def test_inferred_dpor_and_reachable_cert_match_oracle_across_60_random_workflows(
+    def test_audit_rejects_erased_dependencies(self) -> None:
+        class Probe:
+            name = "mutation_probe"
+            max_depth = 2
+
+            def initial_state(self):
+                return frozenset()
+
+            def enabled_actions(self, state):
+                return [(label, label) for label in ("A", "B") if label not in state]
+
+            def step(self, state, actor, action):
+                bug = ViolationSignature(self.name, "order", "A", "B_first")
+                return state | {action}, "ack", (bug,) if action == "A" and "B" in state else ()
+
+            def has_unfinished_work(self, state):
+                return len(state) != 2
+
+        with patch.object(InferredFootprintWorkflow, "_collect", return_value=None):
+            with self.assertRaisesRegex(AssertionError, "coverage mismatch"):
+                explore_workflow(InferredFootprintWorkflow(Probe()), ExplorerMode.FIELD_RW_DPOR)
+
+    def test_inferred_dpor_and_reachable_cert_match_oracle_across_random_workflows(
         self,
     ) -> None:
         any_bugs_observed = False
         any_reduction_observed = False
-        for seed in range(60):
+        for seed in sorted(set(range(int(os.environ.get("DPOR_STRESS_SEEDS", "60")))) | {493, 752, 1329, 1392}):
             wf = RandomMultiAgentWorkflow(seed)
             exh_res = enumerate_workflow(wf)
             oracle_sigs, _nst, _nstep, _oms = reachable_signatures(wf)

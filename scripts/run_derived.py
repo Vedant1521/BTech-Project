@@ -31,6 +31,8 @@ def main() -> None:
             f"{hand.schedules_explored:9}{inf.schedules_explored:10}"
             f"{str(sigs == truth):>7}{str(inf.signatures == truth):>10}"
         )
+        if any(actual != truth for actual in (sigs, hand.signatures, inf.signatures)):
+            raise SystemExit(f"{matched.name}: signature mismatch with independent exhaustive DFS")
 
 
 if __name__ == "__main__":

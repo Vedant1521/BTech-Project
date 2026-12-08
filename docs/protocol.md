@@ -113,3 +113,30 @@ Recorded in [`docs/research-log.md`](research-log.md) and [`findings.md`](../fin
 6. **Upgraded Live LLM Evaluation (`M17` Amendment to Section 5.3):**
    Replaced fixed 1-fork / cached-lookup replay and rule-bearing prompts with: (a) non-circular role prompts without baked-in field thresholds, (b) `>= 3` forks per family and `>= 5` randomized repeats per arm, (c) canonical-request-bytes `LazyDecisionBank` invoking live APIs on cache misses and excluding `429`/transport errors (`LiveApiCallError`) rather than mapping them to agent choices, and (d) explicit reporting of both `requested_model` and resolved API `modelVersion`.
 
+
+## Pending execution of the feedback revision (8 December 2026)
+
+The previous 1,500-seed check found one missing signature on each of seeds
+493, 752, 1329 and 1392 under both inferred reduction modes. Suspend general
+coverage claims. The revised primary scheduler uses sleep sets with BFS
+auditing. Retain the earlier Source-DPOR implementation as an experimental
+comparison. For finite instances require exact agreement against independent
+exhaustive DFS, report incomplete runs separately, and charge audit and setup
+time. For stateless runs require matched exhaustive prefix replay.
+
+The live primary comparison uses four bounded tasks with distinct implementations
+and reply contracts (SQLite drain capacity, a Git test receipt, an HTTP volume
+resize, and a file-backed peer handoff adapted from the PASC Open Library
+trajectory). Each family contributes one task. Synthetic prompt variants in
+the legacy track share their family. Count each provider separately.
+The primary effect is the equally weighted family mean of rich minus minimal
+cross-order action disagreement. Predeclare one two-sided exact family sign-flip
+test under paired-label exchangeability. Report per-arm repeat disagreement,
+conditional Monte Carlo intervals from resampling original calls within arms,
+and Bonferroni-adjusted secondary family tests. A population interval within
+each single-task family is unidentified. Draws of a frozen policy estimate the
+fraction with any reachable violation within this model. Record model pins,
+all four cells, excluded calls and matched cold collection versus warm replay.
+Use five direct calls per arm and three independent bank draws by default.
+
+These are prospective checks. See [execution instructions](../execution.md).

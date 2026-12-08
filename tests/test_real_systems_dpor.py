@@ -143,7 +143,7 @@ class RealSystemsStatelessDPORTests(unittest.TestCase):
                 verify_real_prefix_determinism(
                     ambient,
                     prog1,
-                    [("tester", 0, "run_pytest"), ("agent_0", 0, "commit_patch"), ("reviewer", 0, "review_merge")],
+                    [("tester", 0, "run_pytest"), ("agent_0", 0, "commit_patch"), ("reviewer", 0, "read_review")],
                 )
             )
             exh_a = explore_real_system(ambient, prog1, use_dpor=False)

@@ -1,4 +1,4 @@
-"""Source-DPOR explorer (Abdulla et al., POPL 2014) and matched baseline modes."""
+"""Audited sleep-set exploration with an opt-in experimental Source-DPOR scheduler."""
 from __future__ import annotations
 
 import time
@@ -44,6 +44,9 @@ class ExplorationSummary:
     first_witness_ms: dict[ViolationSignature, float] = field(default_factory=dict)
     timed_out: bool = False
     explored_states_at_cutoff: int = 0
+    audit_ms: float = 0.0
+    audit_status: str = "unaudited"
+    algorithm: str = "exhaustive"
 
 
 class _ExplorationTimeout(Exception):
@@ -123,8 +126,9 @@ def explore_workflow(
     measure_memory: bool = False,
     certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
     auto_certify: bool = True,
+    experimental_source: bool = False,
 ) -> ExplorationSummary:
-    """Explore `workflow` using Source-DPOR + sleep sets (or exhaustive DFS)."""
+    """Explore a bounded workflow and audit completed reductions against reachable signatures."""
     bound = workflow.max_depth if depth_limit is None else depth_limit
 
     if (
@@ -255,7 +259,7 @@ def explore_workflow(
         acc_viols: list[ViolationSignature],
         action_history: list[str],
     ) -> None:
-        nonlocal schedules_explored, tool_calls
+        nonlocal schedules_explored, tool_calls, backtracks
         _check_timeout()
         visited_states.add(state)
         enabled = workflow.enabled_actions(state)
@@ -288,7 +292,10 @@ def explore_workflow(
             # Sleep-set blocked: every remaining enabled step is already covered.
             return
 
-        backtrack_sets.append([candidates[0]])
+        use_source = experimental_source or mode == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC
+        backtrack_sets.append([candidates[0]] if use_source else candidates.copy())
+        if not use_source:
+            backtracks += len(candidates) - 1
         done_sets.append(set())
         enabled_at_depth.append(set(enabled))
         sleep_at_depth.append(list(sleep))
@@ -317,9 +324,13 @@ def explore_workflow(
                     if sig not in first_witness_ms:
                         first_witness_ms[sig] = now_ms
 
+                for sig in new_viols:
+                    witnesses.setdefault(sig, (*action_history, action))
+
                 ev = TraceEvent(actor=actor, action=action, footprint=fp)
                 trace.append(ev)
-                race_detect_and_schedule(len(trace) - 1)
+                if use_source:
+                    race_detect_and_schedule(len(trace) - 1)
 
                 next_viols = list(acc_viols)
                 for v in new_viols:
@@ -357,7 +368,25 @@ def explore_workflow(
         _, peak_memory_bytes = tracemalloc.get_traced_memory()
         tracemalloc.stop()
 
+    audit_ms = 0.0
+    status = "incomplete" if timed_out else "diagnostic"
+    if not timed_out and mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
+        from .derived import InferredFootprintWorkflow, reachable_signatures
+
+        oracle_workflow = workflow.wf if isinstance(workflow, InferredFootprintWorkflow) else workflow
+        expected, _, _, audit_ms = reachable_signatures(oracle_workflow, depth_limit=bound)
+        actual = frozenset(witnesses)
+        if expected != actual:
+            raise AssertionError(
+                f"{workflow.name} {mode.value} coverage mismatch: "
+                f"missing={expected - actual!r}, unexpected={actual - expected!r}"
+            )
+        status = "bfs_matched"
+
     return ExplorationSummary(
+        audit_ms=audit_ms,
+        audit_status=status,
+        algorithm="experimental_source" if experimental_source or mode == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC else "sleep_sets",
         case_name=workflow.name,
         mode=mode,
         schedules_explored=schedules_explored,

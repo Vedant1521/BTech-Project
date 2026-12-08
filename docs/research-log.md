@@ -72,3 +72,13 @@ For each screening decision, append the date, upstream URL and immutable revisio
 Exact model revisions and independent human edits for these entries are unrecorded. For future uses, enter the date, tool and displayed version, task or prompt reference, material retained and its location, checks performed, and any human revisions. Record experimental agent calls separately in the run manifests. [Writing guide, research records](research-writing-guide.md#what-to-keep-before-the-manuscript)
 
 This log is the project’s chosen way to preserve the facts needed for disclosure. At submission, check the selected venue’s current instructions. Wiley calls for disclosure of substantive manuscript assistance. The *Empirical Software Engineering* author page and Springer Nature’s group guidance differ on narrow copy editing. [Wiley ethics guidance](https://authors.wiley.com/ethics-guidelines/index.html) · [EMSE author guidelines](https://link.springer.com/journal/10664/submission-guidelines) · [Springer Nature AI guidance](https://group.springernature.com/gp/group/ai/ai-guidance-for-researchers-editors-reviewers)
+
+## 8 December 2026 feedback revision awaiting execution
+
+The previous review reproduced four signature losses in 1,500 seeded instances
+under the original backtracking explorer. Codex assisted with the sleep-set
+default, reachable-state dependency inference, coverage audit, live policy and
+receipt integration, statistical analysis code and execution guide. The live
+suite includes one adapted PASC trajectory handoff and three distinct local
+backend tasks. Each counts as one family unit. The user deferred all executions
+of the revised workflows. Historical measurements apply to the earlier code.

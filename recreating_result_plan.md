@@ -1,5 +1,8 @@
 ### Document Status & Evidence Scope
 
+> **Feedback revision awaiting execution (8 December 2026).** The previous Source-DPOR lost a signature on each of four of 1,500 seeded workflows. The tables, timings and passing-test counts below describe earlier runs. The revised default uses audited sleep sets and new backend-driven live trials. [Current execution guide](execution.md)
+
+
 **[Verified in Repo]** The initial 2 December 2026 planning checkout (`530997d8f741b8eb97a62861d8c1d907f803890c`) has now been implemented and verified through **`M06–M14`**, protocol amendment **`v1.1`**, real-system **MCP Stateless Source-DPOR (`src/real_systems/`)**, and upgraded **`M17`** live multi-fork LLM evaluation (`runs/m17_live_report.json`). Consolidated measurements appear in [`findings.md`](findings.md) and [`current_state.md`](current_state.md). [Repository layout](README.md#repository-layout) · [Research guardrails](AGENTS.md#engineering--research-guardrails)
 
 | Status used below | Meaning |
