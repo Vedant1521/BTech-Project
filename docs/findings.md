@@ -6,6 +6,26 @@
 
 ---
 
+## Repair status on codex/verified-findings
+
+The dated report below mixes defects, historical measurements and proposed experiments. This branch started at `9fe0dd5` and integrated the tested `1d4e0de` repairs. A Git comparison confirmed that `main` at the starting revision still contained the `28d713c` source tree. The earlier hardcoded allowlist, fake padding, admission and checkpoint defects applied to that starting tree.
+
+| Finding checked | Evidence and disposition on the repair branch |
+| --- | --- |
+| Indirect disable | Reproduced before editing. All three reduced modes missed the bounded signature and the certifier accepted the pair. The certifier now checks intermediate third-action enabledness. The explorer visits each awake sibling and carries a sleep obligation across a checked local swap. Tests include two and three actors, a shorter horizon, and a shared recipient. |
+| Pre-certification and bounds | Exploration no longer builds a full reachable graph to start a search. It checks both orders at the current state, rejects opaque edges locally, and counts the probe time. Decisions can be reused only inside the same exploration at the same state, pair and remaining horizon. An explicit shortened horizon takes the exhaustive path immediately. The historical claim that the old summary dropped the elapsed certification time was inaccurate for `1d4e0de`. |
+| Performance and method identity | Exhaustive coverage and runtime cost are separate results. Awake-sibling sleep sets can visit exponentially many prefixes even when just one complete representative survives. The 12-writer development check exposed this cost. The executable comparator is a locally checked sleep-set algorithm. Optimal-DPOR, Albert et al., Nidhugg parity, cross-run M15 template caching and an end-to-end speedup remain open research work. |
+| Replay and intervention | New canonical requests identify supplied policy context and delivered messages. The checkpoint retains undelivered queues, remaining fixed calls, bank records and pending requests separately. The staged and atomic incident fixtures remain explicitly synthetic. M10 sizes the placeholder from actual serialized receipts, restricts allowed changes to the designated receipt copies and samples the old scheduler online. |
+| Independent model coverage | M09 compares enabled actions, replies, monitor events and terminal state across routing, incident, dispatch and fest. The relaxed publish-before-read routing control is checked separately. Keeping independent M06 and M09 transition implementations is an intentional oracle requirement. |
+| Branch-only reports | The separate `d74a744` tree contains the held-out wrapper, `reuse_mode` paths, 50-microsecond timeout and experimental Source-DPOR switch. Those modules do not ship here. This repair does not validate its historical statistics or qualify its live backends. The seeded input generator is reused with attribution for an independent scheduler check. |
+| New experiments | Native counterfactual replay, multiple live actors, new Git/SQL/Kubernetes/MCP backends, preregistered held-out timing and independent teammate reproduction need their own artifacts. The existing offline tests provide no measurements for those claims. |
+
+### Repeat the checks
+
+From a clean checkout, run `python scripts/verify_findings.py --record runs/findings-check` using a fresh output directory. Add `--pasc PATH` for the pinned offline PASC artifact. The runner executes the unit suite with 3,000 deterministic seeds, the five milestone scripts, and the writer-scaling check. It records the revision, environment, command, exit code, wall time and output hash for each check. Keep the SHA-256 printed at collection. Run `python scripts/verify_findings.py --verify runs/findings-check --sha256 DIGEST` to check the saved evidence. These are development checks. M20 requires a separate reproducer. [PASC inputs](m11-pasc-qualification.md)
+
+---
+
 ## 0. Verified Git Topology (As of 9 December 2026)
 
 | Branch / Ref | Latest Commit | Author & Timestamp | State vs. `main` & Observed Status |

@@ -140,6 +140,30 @@ class M07CheckpointFidelityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PilotRuntime.restore(free, fixed_plan={"traffic": ["R_read_eligible"]})
 
+    def test_request_identity_and_pending_transport_are_separate(self):
+        context = {"provider": "fixture", "resolved_model": "fixture-v1", "sample_index": 0,
+                   "system_prompt": "inspect", "messages": [{"role": "user", "content": "status"}],
+                   "tool_schemas": [{"name": "read", "return_schema": {"type": "object"}}]}
+        rt = PilotRuntime(request_contexts={"traffic": context})
+        request = rt.build_request_payload("traffic")
+        bank = DecisionBank()
+        bank.put(request, "R_read_eligible")
+        rt.enqueue_inbox("traffic", {"id": "undelivered"})
+        self.assertEqual(rt.build_request_payload("traffic"), request)
+        for key in context:
+            changed = {**context, key: "different"}
+            other = PilotRuntime(request_contexts={"traffic": changed})
+            with self.assertRaises(OpenFrontierError):
+                bank.lookup(other.build_request_payload("traffic"))
+        rt._pending_requests.append({"call_id": "pending"})
+        checkpoint = rt.snapshot()
+        self.assertEqual(PilotRuntime.restore(checkpoint).snapshot(), checkpoint)
+        mismatch = compare_snapshots(0, checkpoint, rt.snapshot(FaultySnapshotOptions(omit_pending_requests=True)))
+        self.assertEqual(mismatch.component, "pending_requests")
+        for invalid in (float("nan"), {1: "alias"}, object()):
+            with self.assertRaises((TypeError, ValueError)):
+                canonical_request_bytes({"nested": invalid})
+
     def test_checkpoint_owns_remaining_plan_and_bank(self) -> None:
         plan = _fixed_plan_from_schedule(self.RICH_SCHEDULE)
         rt = PilotRuntime(mode=ReplayMode.FIXED_CALLS, rich_receipt=True, fixed_plan=plan, max_steps=9)

@@ -27,6 +27,7 @@ class ActionOutcome:
     next_state: Any
     observations: tuple[tuple[str, Any], ...]  # ((recipient, ordered_payload), ...)
     monitor_events: tuple[Any, ...]
+    instrumented: bool = True
 
 
 @dataclass(frozen=True)
@@ -154,6 +155,10 @@ def certify_swap(
             )
         out_ba = domain.execute(out_b1.next_state, action_a)
 
+        if not all(edge.instrumented for edge in (out_a1, out_ab, out_b1, out_ba)):
+            return SwapCertificate((action_a, action_b), domain.name, False, checked, co_enabled,
+                                   SwapCounterexample(st, "opaque_transition", action_a, action_b))
+
         # Check 2: joint business/pending/private state
         key_ab = domain.canonical_state_key(out_ab.next_state)
         key_ba = domain.canonical_state_key(out_ba.next_state)
@@ -225,6 +230,17 @@ def certify_swap(
                     order_ba=fut_ba,
                 ),
             )
+
+        pair = {action_a, action_b}
+        before = set(en0) - pair
+        after_a = set(en_after_a) - pair
+        after_b = set(en_after_b) - pair
+        after_both = set(fut_ab[0]) - pair
+        if ((after_a - before) - after_both or (after_b - before) - after_both
+                or before - after_a != after_b - after_both
+                or before - after_b != after_a - after_both):
+            return SwapCertificate((action_a, action_b), domain.name, False, checked, co_enabled,
+                                   SwapCounterexample(st, "intermediate_guard_change", after_a, after_b))
 
     if co_enabled == 0:
         return SwapCertificate(
@@ -583,6 +599,42 @@ def run_m08_certification_suite() -> list[SwapCertificate]:
     ]
 
 
+def transition_outcome(target, actor, reply, violations, footprint):
+    deliveries = footprint.deliveries
+    if deliveries is None:
+        deliveries = ((footprint.recipient or actor, reply),)
+    return ActionOutcome(target, tuple((recipient, canonical_request_bytes(payload))
+                                       for recipient, payload in deliveries),
+                         tuple(violations), footprint.instrumented)
+
+
+class LocalSwapDomain:
+    """One reachable prefix. Its certificate authorizes only this adjacent swap."""
+
+    def __init__(self, workflow, state, remaining):
+        self.workflow = workflow
+        self.root = (state, remaining)
+        self.name = workflow.name
+        self.is_instrumented = getattr(workflow, "fully_instrumented", False)
+
+    def all_states(self):
+        return (self.root,)
+
+    def enabled(self, node):
+        return self.workflow.enabled_actions(node[0])
+
+    def execute(self, node, action):
+        state, remaining = node
+        nxt, reply, violations, fp = self.workflow.step_with_footprint(state, *action)
+        return transition_outcome((nxt, remaining - 1), action[0], reply, violations, fp)
+
+    def canonical_state_key(self, node):
+        return node[0]
+
+    def remaining_bound(self, node):
+        return node[1]
+
+
 class ReachableSwapDomain:
     """Exact bounded domain of one configured matched workflow, including its third actors.
 
@@ -611,13 +663,8 @@ class ReachableSwapDomain:
                 continue
             for actor, action in workflow.enabled_actions(state):
                 nxt, observation, violations, footprint = workflow.step_with_footprint(state, actor, action)
-                if not footprint.instrumented:
-                    self.is_instrumented = False
-                    return
                 target = (nxt, depth + 1)
-                edges[actor, action] = ActionOutcome(
-                    target, ((footprint.recipient or actor, canonical_request_bytes(observation)),), tuple(violations)
-                )
+                edges[actor, action] = transition_outcome(target, actor, observation, violations, footprint)
                 queue.append(target)
             self.candidates.update((a, b) for a, b in combinations(sorted(edges), 2) if a[0] != b[0])
 

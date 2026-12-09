@@ -31,7 +31,18 @@ def canonical_request_bytes(request_payload: dict[str, Any]) -> bytes:
     in prompt text, inbox order, schemas, memory, or policy settings yields
     distinct bytes.
     """
-    rendered = json.dumps(request_payload, sort_keys=True, separators=(",", ":"))
+    def validate_keys(value):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if not isinstance(key, str):
+                    raise TypeError("Canonical JSON requires string object keys")
+                validate_keys(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                validate_keys(item)
+
+    validate_keys(request_payload)
+    rendered = json.dumps(request_payload, allow_nan=False, sort_keys=True, separators=(",", ":"))
     return rendered.encode("utf-8")
 
 
@@ -114,6 +125,7 @@ class ExecutionInputsSnapshot:
     fixed_plan: tuple[tuple[str, tuple[str, ...]], ...] | None = None
     bank_records: tuple[tuple[str, bytes, str], ...] | None = None
     rich_receipt: bool | None = None
+    request_contexts: dict[str, dict[str, Any]] | None = None
 
 
 @dataclass(frozen=True)

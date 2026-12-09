@@ -56,12 +56,14 @@ def compare_reachable_transitions(wf, model):
                 raise AssertionError((wf.name, "delivery/admission", left, right))
             if model.summarize(left)["fresh_completion"] != wf.summarize(right)["fresh_completion"]:
                 raise AssertionError((wf.name, "fresh_completion", left, right))
+        elif left != right:
+            raise AssertionError((wf.name, "joint_state", left, right))
         if not reference_actions or remaining == 0:
             return 1
         total = 0
         for actor, action in reference_actions:
             left_next, left_reply, left_fail = model.step(left, actor, action)
-            right_next, right_reply, right_fail = wf.step(right, actor, action)
+            right_next, right_reply, right_fail, _ = wf.step_with_footprint(right, actor, action)
             if left_reply != right_reply or normalize_reference_signatures(left_fail) != frozenset(right_fail):
                 raise AssertionError((wf.name, actor, action, left_reply, right_reply, left_fail, right_fail))
             total += count(left_next, right_next, remaining - 1)
@@ -73,7 +75,7 @@ def compare_reachable_transitions(wf, model):
 def independent_reference(wf):
     """Return reference signatures, raw schedule count and the modeled event scope."""
     if isinstance(wf, MatchedRoutingWorkflow):
-        model = RoutingWorkflow(wf.mode, option_a_full_route=wf.option_a)
+        model = RoutingWorkflow(wf.mode, option_a_full_route=wf.option_a, allow_r_before_p_only=wf.require_read)
     elif isinstance(wf, MatchedReceiptWorkflow):
         model = incident_reference(wf)
     elif isinstance(wf, MatchedDispatchWorkflow):
@@ -96,9 +98,8 @@ def independent_reference(wf):
     else:
         raise TypeError(type(wf))
     result = enumerate_workflow(model)
-    if isinstance(wf, (MatchedRoutingWorkflow, MatchedReceiptWorkflow)):
-        if compare_reachable_transitions(wf, model) != result.schedule_count:
-            raise AssertionError(f"Reference action count mismatch on {wf.name}")
+    if compare_reachable_transitions(wf, model) != result.schedule_count:
+        raise AssertionError(f"Reference action count mismatch on {wf.name}")
     return normalize_reference_signatures(result.signatures), result.schedule_count, "M06"
 
 
@@ -127,9 +128,9 @@ def main() -> None:
     ]
 
     print(
-        "| Case | Method | Schedules | Unique States | Backtracks | Sig Match | Missing | Unexpected | ms | Cert ms | Cert pairs | Bounded fallback | Ref schedules | Reference |"
+        "| Case | Method | Schedules | Unique States | Awake alternatives | Sig Match | Missing | Unexpected | ms | Probe ms | Locally certified label pairs | Bounded fallback | Ref schedules | Reference | Probes | Cache hits |"
     )
-    print("| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |")
+    print("| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |")
     for wf in workflows:
         signatures, ref_count, source = independent_reference(wf)
         ref = explore_workflow(wf, ExplorerMode.EXHAUSTIVE)
@@ -144,7 +145,7 @@ def main() -> None:
                 f"| `{wf.name}` | `{mode.value}` | {res.schedules_explored} "
                 f"| {res.unique_states_visited} | {res.backtracks} "
                 f"| {match} | {missing} | {unexpected} | {res.elapsed_ms:.3f} "
-                f"| {res.certification_ms:.3f} | {res.certified_pair_count} | {res.bounded_fallback} | {ref_count} | {source} |"
+                f"| {res.certification_ms:.3f} | {res.certified_pair_count} | {res.bounded_fallback} | {ref_count} | {source} | {res.swap_probes} | {res.swap_cache_hits} |"
             )
             if mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC and (not match or res.signatures != ref.signatures):
                 raise AssertionError(f"Signature mismatch on {wf.name} with {mode.value}")

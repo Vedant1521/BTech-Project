@@ -33,6 +33,8 @@ class EventFootprint:
     certified_pair_tag: str  # Diagnostic label only. It never grants independence.
     instrumented: bool = True
     recipient: str | None = None
+    # Explicit deliveries override the single-reply shorthand, including an empty delivery list.
+    deliveries: tuple[tuple[str, Any], ...] | None = None
 
 
 class MatchedWorkflow(Protocol):
@@ -51,10 +53,11 @@ class MatchedWorkflow(Protocol):
 class MatchedRoutingWorkflow:
     fully_instrumented = True
 
-    def __init__(self, mode: str = "unchecked", *, option_a_full_route: bool = True) -> None:
+    def __init__(self, mode: str = "unchecked", *, option_a_full_route: bool = True, allow_r_before_p_only: bool = True) -> None:
         if mode not in {"unchecked", "idempotent_only", "route_version_only", "atomic_guard", "post_drain_admission"}:
             raise ValueError(mode)
         self.mode = mode
+        self.require_read = allow_r_before_p_only
         self.option_a = option_a_full_route
         self.name = f"routing:{mode}" + (f":option_a={self.option_a}" if mode == "post_drain_admission" else "")
         self.max_depth = 13
@@ -73,9 +76,9 @@ class MatchedRoutingWorkflow:
             actions.append(("maintenance", "D_drain_S3"))
         if not state.read_done:
             actions.append(("traffic", "R_read_eligible"))
-        elif not state.publish_attempted:
+        if not state.publish_attempted and (state.read_done or not self.require_read):
             actions.append(("traffic", "P_publish_route"))
-        elif state.needs_refresh and not state.refresh_done:
+        elif self.mode == "atomic_guard" and state.needs_refresh and not state.refresh_done:
             actions.append(("traffic", "R_refresh_eligible"))
         elif state.refresh_done and not state.retry_done:
             actions.append(("traffic", "P_retry_publish"))
@@ -107,10 +110,10 @@ class MatchedRoutingWorkflow:
             return replace(nxt, needs_refresh=not retry), {"accepted": False, "reason": "mismatch"}, ()
         if self.mode == "idempotent_only" and state.idempotency_key_used:
             return nxt, {"accepted": True, "duplicate": True}, ()
-        stale = sorted(set(state.saved_targets) - set(state.eligible))
+        stale = sorted(set(state.saved_targets or ()) - set(state.eligible))
         violations = (ViolationSignature(self.name, "eligible_at_accepted_publish", "traffic",
                       "stale_targets=" + ",".join(stale)),) if stale else ()
-        return replace(nxt, active_route=state.saved_targets, route_ver=state.route_ver + 1,
+        return replace(nxt, active_route=state.saved_targets or (), route_ver=state.route_ver + 1,
                        publish_accepted=True, needs_refresh=False, idempotency_key_used=True), {"accepted": True}, violations
 
     def step_with_footprint(
@@ -162,7 +165,7 @@ class MatchedRoutingWorkflow:
                     (self.mode != "post_drain_admission" or state.admit_done))
 
     def summarize(self, state: RoutingState) -> dict[str, Any]:
-        return {"eligible": state.eligible, "active_route": state.active_route,
+        return {"eligible": state.eligible, "saved_targets": state.saved_targets, "active_route": state.active_route,
                 "publish_accepted": state.publish_accepted, "admit_done": state.admit_done}
 
 

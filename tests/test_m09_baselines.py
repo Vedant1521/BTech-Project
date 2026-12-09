@@ -1,4 +1,4 @@
-"""Tests for M09 Source-DPOR and matched baseline explorers."""
+"""Tests for bounded M09 exploration and matched baselines."""
 from __future__ import annotations
 
 import sys
@@ -54,6 +54,14 @@ class M09BaselineExplorerTests(unittest.TestCase):
         wf = ChangedReply(rich_receipt=False, include_route_extension=True)
         with self.assertRaisesRegex(AssertionError, "C_ready_S4"):
             compare_reachable_transitions(wf, incident_reference(wf))
+
+    def test_relaxed_routing_contract_matches_reference(self):
+        from scripts.run_m09_baselines import compare_reachable_transitions
+
+        for mode in ("unchecked", "atomic_guard", "post_drain_admission"):
+            matched = MatchedRoutingWorkflow(mode, allow_r_before_p_only=False)
+            model = RoutingWorkflow(mode, allow_r_before_p_only=False)
+            self.assertEqual(compare_reachable_transitions(matched, model), enumerate_workflow(model).schedule_count)
 
     def test_sound_explorers_match_m06_exhaustive_signatures(self) -> None:
         pairs = [

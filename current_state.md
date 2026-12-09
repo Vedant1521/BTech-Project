@@ -1,5 +1,7 @@
 # Current State of the Project
 
+**9 December branch update.** The December 6 tables below describe the original baseline. The repair branch includes both earlier audits and uses locally checked sleep sets. The M10 design review remains open. [Verification and remaining research work](docs/findings.md#repair-status-on-codexverified-findings)
+
 **Last updated:** 6 December 2026  
 **Current milestone:** Completed **M06–M10** · Paused at **M10 Second Design Review** (before **M11**)
 

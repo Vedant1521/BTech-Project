@@ -6,9 +6,8 @@
 
 ## Current Status
 
-- **Stage:** Pre-implementation design (**`M01`–`M05` drafted** in [`docs/research-log.md`](docs/research-log.md), awaiting researcher verification and supervisor First Design Review before starting **`M06`**).
-- **Main case & transfer:** Cloud incident-response pilot (`R`/`D`/`C`/`P`) with `Sieve` controller calibration and `PASC` shared-Git transfer screened in [`docs/research-log.md`](docs/research-log.md#external-case-screening--m04).
-- **Executable code:** Planning docs only so far, plus the runnable Python 3 teaching fixture in [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know).
+The M06–M10 Python fixtures and their independent reference checks run locally. The current explorer uses sleep sets and verifies candidate swaps at their reachable prefix. The M10 second design review and a comparison against a published observer-aware implementation remain open. [Findings and verification](docs/findings.md#repair-status-on-codexverified-findings)
+
 
 ## Repository Layout
 
@@ -24,4 +23,4 @@
 
 ## Getting Started
 
-Run the inline Python 3 college-fest fixture using the PowerShell command in [`recreating_result_plan.md`](recreating_result_plan.md#4-execution-commands) (or [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know)), then review [`docs/research-log.md`](docs/research-log.md) (`M01`–`M05`) before starting the `M06` Python 3 exhaustive enumerator.
+Run `python -m unittest discover -s tests -v` from the repository root for the offline regression suite. The [teaching example](docs/first-paper-roadmap.md#1-build-one-experiment-whose-answer-you-know) introduces the four-cell fixture.

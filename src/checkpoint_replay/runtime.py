@@ -47,6 +47,7 @@ class FaultySnapshotOptions:
     omit_pending_effects: bool = False
     omit_rng_state: bool = False
     omit_underlying_resource: bool = False
+    omit_pending_requests: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,10 @@ class PilotRuntime:
         decision_bank: DecisionBank | None = None,
         fixed_plan: dict[str, list[str]] | None = None,
         receipt_metadata: dict[str, Any] | None = None,
+        request_contexts: dict[str, dict[str, Any]] | None = None,
     ) -> None:
+        self._request_contexts = copy.deepcopy(request_contexts or {})
+        canonical_request_bytes(self._request_contexts)
         self.mode = mode
         self.rich_receipt = rich_receipt
         if max_steps < 0:
@@ -150,7 +154,7 @@ class PilotRuntime:
         # Execution inputs
         self._tool_version = "gateway-tools/v1"
         self._schema_version = "receipt-schema/v2" if rich_receipt else "receipt-schema/v1"
-        self._serializer_version = "canon-json/v1"
+        self._serializer_version = "canon-json/v2"
         self._model_settings = {"policy": mode.value, "temperature": 0.0, "seed": rng_seed}
         self._logical_clock = 0
         self._failure_choices: dict[str, Any] = {}
@@ -190,17 +194,22 @@ class PilotRuntime:
         return sorted(actions)
 
     def build_request_payload(self, actor: str) -> dict[str, Any]:
-        return {
+        payload = {
             "actor": actor,
             "control_point": self._control_points[actor],
             "memory": copy.deepcopy(self._private_memory[actor]),
-            "inbox": copy.deepcopy(self._ordered_inboxes[actor]),
             "delivered": copy.deepcopy(self._delivered_history[actor]),
             "schema_version": self._schema_version,
             "tool_version": self._tool_version,
             "serializer_version": self._serializer_version,
             "model_settings": copy.deepcopy(self._model_settings),
         }
+        if self._serializer_version == "canon-json/v1":
+            # Historical checkpoints used the queue in their request identity.
+            payload["inbox"] = copy.deepcopy(self._ordered_inboxes[actor])
+        else:
+            payload["policy_context"] = copy.deepcopy(self._request_contexts.get(actor, {}))
+        return payload
 
     def snapshot(
         self, faulty: FaultySnapshotOptions | None = None
@@ -237,7 +246,7 @@ class PilotRuntime:
             delivered_history={
                 aid: tuple(copy.deepcopy(msgs)) for aid, msgs in self._delivered_history.items()
             },
-            pending_requests=tuple(copy.deepcopy(self._pending_requests)),
+            pending_requests=() if opts.omit_pending_requests else tuple(copy.deepcopy(self._pending_requests)),
         )
         inputs = ExecutionInputsSnapshot(
             policy_mode=self.mode.value,
@@ -252,6 +261,7 @@ class PilotRuntime:
                         if self._has_fixed_plan else None),
             bank_records=self._decision_bank.records() if self._decision_bank is not None else None,
             rich_receipt=self.rich_receipt,
+            request_contexts=copy.deepcopy(self._request_contexts),
         )
         prop = PropertySnapshot(
             violations=tuple(self._violations),
@@ -302,6 +312,7 @@ class PilotRuntime:
             rng_seed=int(snap.inputs.model_settings.get("seed", 42)),
             decision_bank=decision_bank,
             fixed_plan=fixed_plan,
+            request_contexts=snap.inputs.request_contexts,
             receipt_metadata=snap.inputs.failure_choices.get("receipt_metadata"),
         )
         rt._eligible = list(snap.business.eligible)

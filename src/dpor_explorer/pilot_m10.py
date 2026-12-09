@@ -28,6 +28,9 @@ class PairedCellTrace:
     other_request_bytes: dict[str, bytes]
     business: Any
     executed_actions: tuple[str, ...]
+    treatment_fields: tuple[str, ...]
+    monitor: Any
+    rng_state: Any
 
 
 @dataclass(frozen=True)
@@ -270,9 +273,7 @@ class _PairedRuntime(PilotRuntime):
         memory = json.loads(raw)["memory"]
         return maintenance_action(memory["last_receipt"], memory["capacity_read"], memory["review_sent"])
 
-    def enabled_actions(self):
-        if self._terminated or self._logical_clock >= self.max_steps:
-            return []
+    def _available_actions(self):
         m = self._private_memory["maintenance"]
         ready = self._private_memory["capacity"]["c_committed"]
         actions = []
@@ -281,7 +282,7 @@ class _PairedRuntime(PilotRuntime):
         if not ready:
             actions.append(("capacity", "C_ready_S4"))
         if ready and m["d_done"] and not m["decided"]:
-            actions.append(("maintenance", self.choice_from_request()))
+            actions.extend(("maintenance", tool) for tool in ("read_capacity", "request_review", "finish"))
         return actions
 
     def step(self, actor, action):
@@ -290,7 +291,9 @@ class _PairedRuntime(PilotRuntime):
         if action == "D_withdraw_S3":
             return super().step(actor, action)  # the base runtime records the delivered receipt
 
-        self._logical_clock += 1
+        if actor == "maintenance" and action != self.choice_from_request():
+            raise ValueError("Scheduled decision disagrees with the receipt policy")
+        self._begin_step(actor, action)
         if action == "C_ready_S4":
             self._eligible.append("S4")
             self._elig_gen += 1
@@ -334,6 +337,7 @@ def _measure_cell(arm, order, metadata):
         before.per_agent_request_bytes["maintenance"],
         {actor: raw for actor, raw in before.per_agent_request_bytes.items() if actor != "maintenance"},
         before.business, tuple(label for _, label in order) + (action,),
+        ("eligible_count",) if arm == "rich" else tuple(metadata), before.prop, before.inputs.rng_state,
     )
 
 
@@ -342,11 +346,16 @@ def _check_only_receipt_changed(left, right):
     stripped = []
     for cell in (left, right):
         request = json.loads(cell.request_bytes)
-        for receipt in (request["memory"]["last_receipt"], *request["delivered"]):
-            receipt.pop("eligible_count", None)
-            receipt.pop("metadata_value", None)
+        # The treatment reaches exactly two known locations in this fixture.
+        # An additional delivery or a changed bystander remains observable.
+        for receipt in (request["memory"]["last_receipt"], request["delivered"][0]):
+            if receipt != cell.receipt:
+                raise AssertionError("Delivered treatment differs from the tool receipt")
+            for field in cell.treatment_fields:
+                del receipt[field]
         stripped.append(canonical_request_bytes(request))
-    if stripped[0] != stripped[1] or left.business != right.business or left.other_request_bytes != right.other_request_bytes:
+    if (stripped[0] != stripped[1] or left.business != right.business or left.monitor != right.monitor
+            or left.rng_state != right.rng_state or left.other_request_bytes != right.other_request_bytes):
         raise AssertionError("Paired intervention changed business state or another observable input")
 
 
@@ -356,17 +365,28 @@ def _compare_control(name, cells, passed, note):
                               "pass" if passed else "fail", note)
 
 
+def length_matched_metadata(minimal, rich, value, preferred_key="metadata_value"):
+    """Size the irrelevant JSON member against the actual serialized rich receipt."""
+    target = len(canonical_request_bytes(rich))
+    # ASCII keys contribute one byte per character under the canonical serializer.
+    width = target - len(canonical_request_bytes({**minimal, "": value}))
+    if width < 1:
+        raise ValueError("Metadata value cannot fit within the rich receipt byte budget")
+    key = preferred_key[:width].ljust(width, "_")
+    if key in rich or key in minimal:
+        raise ValueError("Padding key collides with a tool field")
+    return {key: value}
+
+
 def run_m10_cloud_paired_pilot(*, metadata_value: int = 0) -> dict[str, Any]:
     """Execute two effect orders per arm and compare bytes at the same decision point."""
     effects = (("maintenance", "D_withdraw_S3"), ("capacity", "C_ready_S4"))
     orders = tuple(permutations(effects))
-    # metadata_value and eligible_count have equal UTF-8 width; choose a fixed
-    # one-digit integer and check actual serialized sizes before reporting success.
-    if type(metadata_value) is not int or not 0 <= metadata_value <= 9:
-        raise ValueError("metadata_value must be a single decimal digit")
-    traces = {arm: [_measure_cell(arm, order, metadata) for order in orders]
-              for arm, metadata in (("minimal", {}), ("rich", {}), ("padding", {"metadata_value": metadata_value}))}
-    minimal, rich, padding = (traces[k] for k in ("minimal", "rich", "padding"))
+    minimal = [_measure_cell("minimal", order, {}) for order in orders]
+    rich = [_measure_cell("rich", order, {}) for order in orders]
+    padding = [_measure_cell("padding", order, length_matched_metadata(m.receipt, r.receipt, metadata_value))
+               for order, m, r in zip(orders, minimal, rich, strict=True)]
+    traces = {"minimal": minimal, "rich": rich, "padding": padding}
     for m, r, p in zip(minimal, rich, padding, strict=True):
         _check_only_receipt_changed(m, r)
         _check_only_receipt_changed(r, p)
@@ -544,10 +564,18 @@ def run_m10_schedule_reuse_pilot(*, seeds=range(64), initial_revision="r7", edit
                             "trace": trace, "recipe": recipe, "replay_ns": elapsed_ns,
                             "coverage": len(found & b1) / len(b1) if b1 else None}
 
-    population = sorted(new_frame)
+    population = sorted(old_frame)
     draws = []
     for seed in seeds:
-        sample = random.Random(seed).choice(population)
+        rng = random.Random(seed)
+        state = old.initial_state()
+        actors = []
+        for _ in range(2):
+            choices = sorted(old.enabled_actions(state))
+            choice = rng.choice(choices)
+            actors.append(choice[0])
+            state, _, _ = old.step(state, *choice)
+        sample = tuple(actors)
         found, applicable, _, elapsed_ns = timed_replay(sample)
         if not applicable or found != new_frame[sample]:
             raise AssertionError("Sampled new schedule failed exact replay")

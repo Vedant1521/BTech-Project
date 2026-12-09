@@ -106,6 +106,17 @@ class M10PairedPilotTests(unittest.TestCase):
                                  {"metadata_value": 7})
         self.assertEqual(cell.executed_actions[-1], "request_review")
 
+    def test_padding_uses_actual_serialized_width_and_enumeration_is_pure(self):
+        run = run_m10_cloud_paired_pilot(metadata_value=107)
+        for rich, pad in zip(run["probe_traces"][2:], run["metadata_traces"]):
+            self.assertEqual(len(pad.request_bytes), len(rich.request_bytes))
+            self.assertIn(107, pad.receipt.values())
+        rt = _PairedRuntime(rich_receipt=True)
+        rt.run_schedule([("capacity", "C_ready_S4"), ("maintenance", "D_withdraw_S3")])
+        with patch.object(rt, "choice_from_request", side_effect=AssertionError("policy called")):
+            self.assertEqual(len(rt.enabled_actions()), 3)
+            rt.snapshot()
+
     def test_metadata_hook_survives_a_pre_drain_restore(self):
         meta = {"opaque": {"value": 7}}
         rt = PilotRuntime(receipt_metadata=meta)
