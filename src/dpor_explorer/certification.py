@@ -10,8 +10,14 @@ different agents, checks every state where both actions are co-enabled for:
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
-from typing import Any, Callable, Protocol, Sequence
+from itertools import combinations
+from typing import Any, Collection, Protocol, Sequence
+
+from checkpoint_replay.snapshot import canonical_request_bytes
+
+ActionLabel = str | tuple[str, str]
 
 
 @dataclass(frozen=True)
@@ -20,7 +26,7 @@ class ActionOutcome:
 
     next_state: Any
     observations: tuple[tuple[str, Any], ...]  # ((recipient, ordered_payload), ...)
-    monitor_events: tuple[str, ...]
+    monitor_events: tuple[Any, ...]
 
 
 @dataclass(frozen=True)
@@ -37,7 +43,7 @@ class SwapCounterexample:
 class SwapCertificate:
     """Certification result over an entire declared finite domain."""
 
-    pair: tuple[str, str]
+    pair: tuple[ActionLabel, ActionLabel]
     domain_name: str
     certified: bool
     states_checked: int
@@ -54,10 +60,10 @@ class SwapDomain(Protocol):
     def all_states(self) -> Sequence[Any]:
         """Return every state in the declared finite domain."""
 
-    def enabled(self, state: Any) -> frozenset[str]:
+    def enabled(self, state: Any) -> Collection[ActionLabel]:
         """Return concrete action labels enabled at `state`."""
 
-    def execute(self, state: Any, action: str) -> ActionOutcome:
+    def execute(self, state: Any, action: ActionLabel) -> ActionOutcome:
         """Execute `action` at `state`."""
 
     def canonical_state_key(self, state: Any) -> Any:
@@ -68,7 +74,7 @@ class SwapDomain(Protocol):
 
 
 def certify_swap(
-    domain: SwapDomain, action_a: str, action_b: str
+    domain: SwapDomain, action_a: ActionLabel, action_b: ActionLabel
 ) -> SwapCertificate:
     """Exhaustively check every state in `domain` for swap validity of (action_a, action_b)."""
     if not domain.is_instrumented:
@@ -86,12 +92,27 @@ def certify_swap(
             ),
         )
 
+    if action_a == action_b:
+        raise ValueError("Certification requires distinct action labels")
+    if isinstance(action_a, tuple) and isinstance(action_b, tuple) and action_a[0] == action_b[0]:
+        return SwapCertificate(
+            (action_a, action_b), domain.name, False, 0, 0,
+            SwapCounterexample(None, "same_actor_program_order", action_a, action_b),
+        )
     states = list(domain.all_states())
     co_enabled = 0
 
-    for st in states:
+    for checked, st in enumerate(states, start=1):
         en0 = domain.enabled(st)
         if action_a not in en0 or action_b not in en0:
+            # Independence must also preserve a disabled partner. A later race
+            # may otherwise disappear from the backtracking relation.
+            for chosen, partner in ((action_a, action_b), (action_b, action_a)):
+                if chosen in en0 and partner in domain.enabled(domain.execute(st, chosen).next_state):
+                    return SwapCertificate(
+                        (action_a, action_b), domain.name, False, checked, co_enabled,
+                        SwapCounterexample(st, "disabled_partner_became_enabled", chosen, partner),
+                    )
             continue
         co_enabled += 1
 
@@ -103,7 +124,7 @@ def certify_swap(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -122,7 +143,7 @@ def certify_swap(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -141,7 +162,7 @@ def certify_swap(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -159,7 +180,7 @@ def certify_swap(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -170,14 +191,14 @@ def certify_swap(
             )
 
         # Check 4: persistent safety monitor (set/sequence of violations triggered)
-        mon_ab = tuple(sorted(set(out_a1.monitor_events) | set(out_ab.monitor_events)))
-        mon_ba = tuple(sorted(set(out_b1.monitor_events) | set(out_ba.monitor_events)))
+        mon_ab = out_a1.monitor_events + out_ab.monitor_events
+        mon_ba = out_b1.monitor_events + out_ba.monitor_events
         if mon_ab != mon_ba:
             return SwapCertificate(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -195,7 +216,7 @@ def certify_swap(
                 pair=(action_a, action_b),
                 domain_name=domain.name,
                 certified=False,
-                states_checked=len(states),
+                states_checked=checked,
                 co_enabled_states=co_enabled,
                 counterexample=SwapCounterexample(
                     state=st,
@@ -245,6 +266,22 @@ def _merge_recipient_obs(
 # ---------------------------------------------------------------------------
 
 
+def _reachable_states(domain, starts):
+    """Close each declared seed under the domain's legal transitions."""
+    queue = deque(starts)
+    seen = set()
+    ordered = []
+    while queue:
+        state = queue.popleft()
+        if state in seen:
+            continue
+        seen.add(state)
+        ordered.append(state)
+        if domain.remaining_bound(state) > 0:
+            queue.extend(domain.execute(state, action).next_state for action in sorted(domain.enabled(state)))
+    return ordered
+
+
 class RoutingDCReceiptDomain:
     """Declared finite domain for D_withdraw_S3 vs C_ready_S4 (Plan §4 & M08)."""
 
@@ -255,7 +292,7 @@ class RoutingDCReceiptDomain:
         self.name = f"routing_dc:{'rich_receipt' if rich_receipt else 'minimal_receipt'}"
 
     def all_states(self) -> list[tuple[frozenset[str], bool, bool, int]]:
-        # Enumerate subsets containing S1,S2 and any subset of {S3,S4} compatible with d/c flags.
+        # Vary both background endpoints independently; S3/S4 follow the action flags.
         states: list[tuple[frozenset[str], bool, bool, int]] = []
         for s1 in (False, True):
             for s2 in (False, True):
@@ -270,7 +307,7 @@ class RoutingDCReceiptDomain:
                             base.add("S3")
                         if c_done:
                             base.add("S4")
-                        states.append((frozenset(base), d_done, c_done, 0))
+                        states.append((frozenset(base), d_done, c_done, int(d_done) + int(c_done)))
         return states
 
     def enabled(self, state: Any) -> frozenset[str]:
@@ -370,13 +407,13 @@ class TicketLabelDomain:
 
     def all_states(self) -> list[Any]:
         if self.variant in ("set_union_constant_ack", "set_union_with_reader"):
-            return [(frozenset(), False, False, 0)]
+            return _reachable_states(self, [(frozenset(), False, False, 0)])
         if self.variant == "ordered_append_log":
-            return [((), False, False, 0)]
+            return _reachable_states(self, [((), False, False, 0)])
         if self.variant == "alias_hidden_read":
-            return [(frozenset({"urgent"}), False, False, 0)]
+            return _reachable_states(self, [(frozenset({"urgent"}), False, False, 0)])
         if self.variant == "transient_recovery":
-            return [(False, False, False, 0)]
+            return _reachable_states(self, [(False, False, False, 0)])
         raise ValueError(self.variant)
 
     def enabled(self, state: Any) -> frozenset[str]:
@@ -449,7 +486,7 @@ class DispatchClaimDomain:
     name = "dispatch:claims"
 
     def all_states(self) -> list[tuple[int, bool, bool, int]]:
-        return [(1, False, False, 0), (0, False, False, 0)]
+        return _reachable_states(self, [(1, False, False, 0), (0, False, False, 0)])
 
     def enabled(self, state: Any) -> frozenset[str]:
         _, a_done, b_done, _ = state
@@ -481,7 +518,7 @@ class FestWorkersDomain:
         self.name = f"fest:{'checklist' if detailed_reply else 'ack'}:{'faulty' if faulty else 'repaired'}"
 
     def all_states(self) -> list[tuple[frozenset[str], bool, bool, tuple[str, ...], int]]:
-        return [(frozenset(), False, False, (), 0)]
+        return _reachable_states(self, [(frozenset(), False, False, (), 0)])
 
     def enabled(self, state: Any) -> frozenset[str]:
         _, id_done, pay_done, _, _ = state
@@ -544,3 +581,67 @@ def run_m08_certification_suite() -> list[SwapCertificate]:
         certify_swap(TicketLabelDomain("transient_recovery"), "W1_temp_unsafe", "W2_clear_flag"),
         certify_swap(UninstrumentedDomain(), "Ext_call_1", "Ext_call_2"),
     ]
+
+
+class ReachableSwapDomain:
+    """Exact bounded domain of one configured matched workflow, including its third actors.
+
+    Concrete (actor, action) identities and depth are part of the certificate.
+    Rebuild on each exploration so a changed policy, serializer, bound or model
+    cannot inherit a certificate issued to a different instance.
+    """
+
+    def __init__(self, workflow: Any, bound: int) -> None:
+        self.name = workflow.name
+        self.bound = bound
+        self.is_instrumented = getattr(workflow, "fully_instrumented", False)
+        self.transitions: dict[Any, dict[tuple[str, str], ActionOutcome]] = {}
+        self.candidates: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+        if not self.is_instrumented:
+            return
+        queue = deque([(workflow.initial_state(), 0)])
+        while queue:
+            node = queue.popleft()
+            if node in self.transitions:
+                continue
+            state, depth = node
+            edges: dict[tuple[str, str], ActionOutcome] = {}
+            self.transitions[node] = edges
+            if depth >= bound:
+                continue
+            for actor, action in workflow.enabled_actions(state):
+                nxt, observation, violations, footprint = workflow.step_with_footprint(state, actor, action)
+                if not footprint.instrumented:
+                    self.is_instrumented = False
+                    return
+                target = (nxt, depth + 1)
+                edges[actor, action] = ActionOutcome(
+                    target, ((footprint.recipient or actor, canonical_request_bytes(observation)),), tuple(violations)
+                )
+                queue.append(target)
+            self.candidates.update((a, b) for a, b in combinations(sorted(edges), 2) if a[0] != b[0])
+
+    def all_states(self):
+        return list(self.transitions)
+
+    def enabled(self, node):
+        return self.transitions[node].keys()
+
+    def execute(self, node, action):
+        return self.transitions[node][action]
+
+    def canonical_state_key(self, node):
+        return node[0]
+
+    def remaining_bound(self, node):
+        return self.bound - node[1]
+
+
+def certified_workflow_pairs(workflow, bound):
+    """Only successful M08 checks on this complete bounded model authorize pruning."""
+    domain = ReachableSwapDomain(workflow, bound)
+    if not domain.is_instrumented:
+        return frozenset()
+    return frozenset(
+        (a, b) for a, b in domain.candidates if certify_swap(domain, a, b).certified
+    )

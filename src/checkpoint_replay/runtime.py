@@ -28,9 +28,15 @@ class ReplayMode(str, Enum):
 
 class RunStatus(str, Enum):
     COMPLETED = "completed"
+    PREFIX = "prefix_exhausted"
+    RESTORE_MISMATCH = "restore_mismatch"
     OPEN_FRONTIER = "open_frontier"
     INFEASIBLE_CONTINUATION = "infeasible_continuation"
     BOUND_REACHED = "bound_reached"
+
+
+class InfeasibleChoice(ValueError):
+    """The scheduled action disagrees with the fixed plan or bank."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +65,7 @@ class RunOutcome:
     final_snapshot: ExecutionSnapshot
     open_frontier_hash: str | None = None
     infeasible_action: tuple[str, str] | None = None
+    open_frontier_bytes: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -86,12 +93,15 @@ class PilotRuntime:
         backing_rev_s3: int = 1,
         decision_bank: DecisionBank | None = None,
         fixed_plan: dict[str, list[str]] | None = None,
+        receipt_metadata: dict[str, Any] | None = None,
     ) -> None:
         self.mode = mode
         self.rich_receipt = rich_receipt
+        if max_steps < 0:
+            raise ValueError("max_steps must be nonnegative")
         self.max_steps = max_steps
         self._rng = random.Random(rng_seed)
-        self._decision_bank = decision_bank
+        self._decision_bank = DecisionBank.from_records(decision_bank.records()) if decision_bank is not None else None
 
         # Business state
         self._eligible: list[str] = ["S1", "S2", "S3"]
@@ -132,6 +142,7 @@ class PilotRuntime:
             "gateway": [],
         }
         self._pending_requests: list[dict[str, Any]] = []
+        self._has_fixed_plan = fixed_plan is not None
         self._fixed_plan: dict[str, list[str]] = (
             {k: list(v) for k, v in fixed_plan.items()} if fixed_plan is not None else {}
         )
@@ -143,15 +154,20 @@ class PilotRuntime:
         self._model_settings = {"policy": mode.value, "temperature": 0.0, "seed": rng_seed}
         self._logical_clock = 0
         self._failure_choices: dict[str, Any] = {}
+        if receipt_metadata is not None:
+            if {"status", "target", "eligible_count"} & receipt_metadata.keys():
+                raise ValueError("Metadata cannot override a tool result")
+            self._failure_choices["receipt_metadata"] = copy.deepcopy(receipt_metadata)
 
         # Property state
         self._violations: list[tuple[str, str, str]] = []
         self._terminated = False
 
     def enabled_actions(self) -> list[tuple[str, str]]:
-        if self._terminated or self._logical_clock >= self.max_steps:
-            return []
+        return [] if self._terminated or self._logical_clock >= self.max_steps else self._available_actions()
 
+    def _available_actions(self) -> list[tuple[str, str]]:
+        """Physical successors before the execution horizon is applied."""
         actions: list[tuple[str, str]] = []
         mm = self._private_memory["maintenance"]
         cm = self._private_memory["capacity"]
@@ -171,9 +187,6 @@ class PilotRuntime:
             actions.append(("traffic", "R_read_eligible"))
         if tm["saved_targets"] is not None and not tm["published"]:
             actions.append(("traffic", "P_publish_route"))
-        if self._ordered_inboxes["maintenance"] and not mm["decided"]:
-            # Allows inbox-order sensitivity probe when messages are queued.
-            pass
         return sorted(actions)
 
     def build_request_payload(self, actor: str) -> dict[str, Any]:
@@ -195,7 +208,7 @@ class PilotRuntime:
         opts = faulty or FaultySnapshotOptions()
         inboxes = {
             aid: tuple(
-                sorted(msgs, key=lambda m: str(m.get("id", "")))
+                copy.deepcopy(sorted(msgs, key=lambda m: str(m.get("id", ""))))
                 if opts.omit_inbox_order
                 else copy.deepcopy(msgs)
             )
@@ -234,7 +247,11 @@ class PilotRuntime:
             model_settings=dict(self._model_settings),
             logical_clock=self._logical_clock,
             rng_state=rng_state,
-            failure_choices=dict(self._failure_choices),
+            failure_choices=copy.deepcopy(self._failure_choices),
+            fixed_plan=(tuple((a, tuple(plan)) for a, plan in sorted(self._fixed_plan.items()))
+                        if self._has_fixed_plan else None),
+            bank_records=self._decision_bank.records() if self._decision_bank is not None else None,
+            rich_receipt=self.rich_receipt,
         )
         prop = PropertySnapshot(
             violations=tuple(self._violations),
@@ -259,17 +276,33 @@ class PilotRuntime:
         cls,
         snap: ExecutionSnapshot,
         *,
-        max_steps: int = 13,
+        max_steps: int | None = None,
         decision_bank: DecisionBank | None = None,
         fixed_plan: dict[str, list[str]] | None = None,
     ) -> "PilotRuntime":
+        saved_bound = snap.inputs.logical_clock + snap.prop.bound_remaining
+        if max_steps is not None and max_steps != saved_bound:
+            raise ValueError("Restore horizon differs from the checkpoint")
+        if decision_bank is not None and decision_bank.records() != snap.inputs.bank_records:
+            raise ValueError("Restore decision bank differs from the checkpoint")
+        if snap.inputs.bank_records is not None:
+            decision_bank = DecisionBank.from_records(snap.inputs.bank_records)
+        if snap.inputs.fixed_plan is None and fixed_plan is not None and snap.inputs.rich_receipt is not None:
+            raise ValueError("Cannot inject a fixed plan into an unscripted checkpoint")
+        if snap.inputs.fixed_plan is not None:
+            saved_plan = {actor: list(actions) for actor, actions in snap.inputs.fixed_plan}
+            if fixed_plan is not None and fixed_plan != saved_plan:
+                raise ValueError("Restore fixed plan differs from the checkpoint")
+            fixed_plan = saved_plan
         rt = cls(
             mode=ReplayMode(snap.inputs.policy_mode),
-            rich_receipt=(snap.inputs.schema_version == "receipt-schema/v2"),
-            max_steps=max_steps,
+            rich_receipt=(snap.inputs.rich_receipt if snap.inputs.rich_receipt is not None
+                          else snap.inputs.schema_version == "receipt-schema/v2"),
+            max_steps=saved_bound,
             rng_seed=int(snap.inputs.model_settings.get("seed", 42)),
             decision_bank=decision_bank,
             fixed_plan=fixed_plan,
+            receipt_metadata=snap.inputs.failure_choices.get("receipt_metadata"),
         )
         rt._eligible = list(snap.business.eligible)
         rt._elig_gen = snap.business.elig_gen
@@ -297,7 +330,7 @@ class PilotRuntime:
         rt._logical_clock = snap.inputs.logical_clock
         if snap.inputs.rng_state is not None:
             rt._rng.setstate(snap.inputs.rng_state)
-        rt._failure_choices = dict(snap.inputs.failure_choices)
+        rt._failure_choices = copy.deepcopy(snap.inputs.failure_choices)
 
         rt._violations = list(snap.prop.violations)
         rt._terminated = snap.prop.terminated
@@ -306,29 +339,32 @@ class PilotRuntime:
     def enqueue_inbox(self, recipient: str, msg: dict[str, Any]) -> None:
         self._ordered_inboxes[recipient].append(copy.deepcopy(msg))
 
-    def step(self, actor: str, action: str) -> str:
-        """Execute one enabled transition, verifying policy/fixed-call mode."""
+    def _begin_step(self, actor: str, action: str) -> int:
+        """Check the caller choice before consuming clock or RNG state."""
         enabled = self.enabled_actions()
         if (actor, action) not in enabled:
             raise ValueError(f"Action {(actor, action)!r} is not enabled; enabled={enabled}")
 
-        if self.mode == ReplayMode.FIXED_CALLS and actor in self._fixed_plan:
-            planned = self._fixed_plan[actor]
+        if self.mode == ReplayMode.FIXED_CALLS and self._has_fixed_plan:
+            planned = self._fixed_plan.get(actor, [])
             if not planned or planned[0] != action:
-                raise ValueError(f"Fixed plan mismatch for {actor}: expected {planned[:1]}, got {action}")
+                raise InfeasibleChoice(f"Fixed plan mismatch for {actor}: expected {planned[:1]}, got {action}")
             planned.pop(0)
 
         if self.mode == ReplayMode.OBSERVATION_POLICY and self._decision_bank is not None:
             payload = self.build_request_payload(actor)
             _, _, bank_action = self._decision_bank.lookup(payload)
             if bank_action != action:
-                raise ValueError(
+                raise InfeasibleChoice(
                     f"Decision bank chose {bank_action!r} instead of scheduled {action!r}"
                 )
 
         # Advance logical clock and draw deterministic RNG sample to verify RNG state capture.
         self._logical_clock += 1
-        call_nonce = self._rng.randint(1000, 9999)
+        return self._rng.randint(1000, 9999)
+
+    def step(self, actor: str, action: str) -> str:
+        call_nonce = self._begin_step(actor, action)
         rendered_reply = f"ok:{action}"
 
         if action == "D_withdraw_S3":
@@ -342,6 +378,9 @@ class PilotRuntime:
             else:
                 receipt = {"status": "ok", "target": "S3"}
                 rendered_reply = "D_ok:S3"
+            if "receipt_metadata" in self._failure_choices:
+                receipt.update(copy.deepcopy(self._failure_choices["receipt_metadata"]))
+                rendered_reply = canonical_request_bytes(receipt).decode("utf-8")
             self._private_memory["maintenance"]["last_receipt"] = receipt
             self._control_points["maintenance"] = "drained"
 
@@ -407,7 +446,14 @@ class PilotRuntime:
             self._control_points["traffic"] = "published"
             rendered_reply = f"P_published:{','.join(targets)}"
 
-        if not self.enabled_actions():
+        # Store the actual delivered reply, including earlier replies the
+        # latest-memory slot has superseded. Metadata receipts are canonical JSON.
+        if action == "D_withdraw_S3" and "receipt_metadata" in self._failure_choices:
+            delivered = copy.deepcopy(self._private_memory[actor]["last_receipt"])
+        else:
+            delivered = {"reply": rendered_reply}
+        self._delivered_history[actor].append(delivered)
+        if not self._available_actions():
             self._terminated = True
         return rendered_reply
 
@@ -427,6 +473,8 @@ class PilotRuntime:
             )
         ]
         for offset, (actor, action) in enumerate(choices, start=1):
+            if self._logical_clock >= self.max_steps and not self._terminated:
+                return RunOutcome(RunStatus.BOUND_REACHED, tuple(traces), self.snapshot())
             if (actor, action) not in self.enabled_actions():
                 return RunOutcome(
                     status=RunStatus.INFEASIBLE_CONTINUATION,
@@ -442,7 +490,11 @@ class PilotRuntime:
                     traces=tuple(traces),
                     final_snapshot=self.snapshot(),
                     open_frontier_hash=exc.request_hash,
+                    open_frontier_bytes=exc.request_bytes,
                 )
+            except InfeasibleChoice:
+                return RunOutcome(RunStatus.INFEASIBLE_CONTINUATION, tuple(traces), self.snapshot(),
+                                  infeasible_action=(actor, action))
             traces.append(
                 StepTrace(
                     step_index=start_step + offset,
@@ -453,11 +505,12 @@ class PilotRuntime:
                 )
             )
 
-        status = (
-            RunStatus.BOUND_REACHED
-            if self._logical_clock >= self.max_steps and not self._terminated
-            else RunStatus.COMPLETED
-        )
+        if self._terminated:
+            status = RunStatus.COMPLETED
+        elif self._logical_clock >= self.max_steps:
+            status = RunStatus.BOUND_REACHED
+        else:
+            status = RunStatus.PREFIX
         return RunOutcome(
             status=status,
             traces=tuple(traces),
@@ -481,70 +534,45 @@ def verify_checkpoint_fidelity(
     original_rt: PilotRuntime = runtime_factory()
     # Run prefix first to capture the checkpoint, then finish uninterrupted on same instance.
     prefix_outcome = original_rt.run_schedule(schedule_choices[:prefix_len], start_step=0)
-    if prefix_outcome.status in (RunStatus.OPEN_FRONTIER, RunStatus.INFEASIBLE_CONTINUATION):
-        return FidelityReport(
-            case_name=case_name,
-            mode=original_rt.mode,
-            prefix_len=prefix_len,
-            exact_match=False,
-            steps_verified=len(prefix_outcome.traces),
-            first_mismatch=None,
-            original_status=prefix_outcome.status,
-            restored_status=prefix_outcome.status,
-        )
+    if len(prefix_outcome.traces) != prefix_len + 1:
+        mismatch = MismatchDetail(len(prefix_outcome.traces) - 1, "checkpoint_unreachable",
+                                  prefix_len, prefix_outcome.status.value)
+        return FidelityReport(case_name, original_rt.mode, prefix_len, False, 0, mismatch,
+                              prefix_outcome.status, prefix_outcome.status)
 
     checkpoint = original_rt.snapshot(faulty=faulty_options)
-    prefix_fixed_plan = (
-        copy.deepcopy(original_rt._fixed_plan)
-        if original_rt.mode == ReplayMode.FIXED_CALLS
-        else None
-    )
-    suffix_choices = schedule_choices[prefix_len:]
-    suffix_outcome = original_rt.run_schedule(suffix_choices, start_step=prefix_len)
+    suffix = schedule_choices[prefix_len:]
+    original = original_rt.run_schedule(suffix, start_step=prefix_len)
+    restored_rt = type(original_rt).restore(checkpoint, decision_bank=decision_bank)
+    mismatch = compare_snapshots(prefix_len, prefix_outcome.final_snapshot, restored_rt.snapshot())
+    if mismatch is not None:
+        return FidelityReport(case_name, original_rt.mode, prefix_len, False, 0, mismatch,
+                              original.status, RunStatus.RESTORE_MISMATCH)
+    replay = restored_rt.run_schedule(suffix, start_step=prefix_len)
 
-    # Restore fresh runtime from checkpoint and replay suffix choices.
-    restored_rt = PilotRuntime.restore(
-        checkpoint,
-        max_steps=original_rt.max_steps,
-        decision_bank=decision_bank,
-        fixed_plan=prefix_fixed_plan,
-    )
-    restored_outcome = restored_rt.run_schedule(suffix_choices, start_step=prefix_len)
-
-    # Note: compare restored traces against the uninterrupted traces captured without faulty omission.
-    clean_rt: PilotRuntime = runtime_factory()
-    clean_full = clean_rt.run_schedule(schedule_choices, start_step=0)
-    expected_traces = clean_full.traces[prefix_len:]
-
-    steps_verified = 0
-    for exp_trace, act_trace in zip(expected_traces, restored_outcome.traces):
-        steps_verified += 1
-        mismatch = compare_snapshots(
-            exp_trace.step_index, exp_trace.snapshot, act_trace.snapshot
-        )
+    mismatch = None
+    verified = 0
+    for expected, actual in zip(original.traces, replay.traces):
+        for field in ("step_index", "actor", "action", "rendered_reply"):
+            left, right = getattr(expected, field), getattr(actual, field)
+            if left != right:
+                mismatch = MismatchDetail(expected.step_index, field, left, right)
+                break
+        if mismatch is None:
+            mismatch = compare_snapshots(expected.step_index, expected.snapshot, actual.snapshot)
         if mismatch is not None:
-            return FidelityReport(
-                case_name=case_name,
-                mode=original_rt.mode,
-                prefix_len=prefix_len,
-                exact_match=False,
-                steps_verified=steps_verified,
-                first_mismatch=mismatch,
-                original_status=suffix_outcome.status,
-                restored_status=restored_outcome.status,
-            )
-
-    exact = (
-        len(expected_traces) == len(restored_outcome.traces)
-        and clean_full.status == restored_outcome.status
-    )
-    return FidelityReport(
-        case_name=case_name,
-        mode=original_rt.mode,
-        prefix_len=prefix_len,
-        exact_match=exact,
-        steps_verified=steps_verified,
-        first_mismatch=None,
-        original_status=clean_full.status,
-        restored_status=restored_outcome.status,
-    )
+            break
+        verified += 1
+    if mismatch is None:
+        for field, left, right in (
+            ("trace_length", len(original.traces), len(replay.traces)),
+            ("status", original.status, replay.status),
+            ("infeasible_action", original.infeasible_action, replay.infeasible_action),
+            ("open_frontier_hash", original.open_frontier_hash, replay.open_frontier_hash),
+            ("open_frontier_bytes", original.open_frontier_bytes, replay.open_frontier_bytes),
+        ):
+            if left != right:
+                mismatch = MismatchDetail(prefix_len + verified - 1, field, left, right)
+                break
+    return FidelityReport(case_name, original_rt.mode, prefix_len, mismatch is None, verified,
+                          mismatch, original.status, replay.status)

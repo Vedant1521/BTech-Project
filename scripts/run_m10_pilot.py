@@ -33,9 +33,17 @@ def main() -> None:
     for c in cloud["controls"]:
         print(
             f"| `{c.name}` | `{c.order_ab_action}` | `{c.order_ba_action}` "
-            f"| {c.disagreement_d} | `{c.status}` | {c.note} |"
+            f"| {c.disagreement_d if c.disagreement_d is not None else 'n/a'} | `{c.status}` | {c.note} |"
         )
-    print(f"- Saved-route extension summary: `{cloud['saved_route_summary']}`")
+    print("\n| Continuation | Legal | Stale publication | Fresh completion | Distinct signatures |")
+    print("| --- | ---: | ---: | ---: | ---: |")
+    summary = cloud["saved_route_summary"]
+    for case in cloud["extension_records"]:
+        print(f"| {case} | {summary[case + '_schedules']} | {summary[case + '_stale']} "
+              f"| {summary[case + '_fresh_completions']} | {summary[case + '_sigs']} |")
+    print("Canonical request sizes (minimal, padding, rich):",
+          [(len(m.request_bytes), len(p.request_bytes), len(r.request_bytes))
+           for m, p, r in zip(cloud["probe_traces"][:2], cloud["metadata_traces"], cloud["probe_traces"][2:])])
 
     print("\n## M10 Part B: Dataset-Release Schedule Reuse")
     print(f"- Old exhaustive `|B0|` = {reuse['B0_count']}, New exhaustive `|B1|` = {reuse['B1_count']}")
@@ -51,6 +59,19 @@ def main() -> None:
         f"- Reuse keeping `V->E` representative: recovered={reuse['reuse_keep_V_first']['recovered']}, "
         f"missed={reuse['reuse_keep_V_first']['missed']} (`{reuse['reuse_keep_V_first']['trace']}`)"
     )
+    print(f"- Old certified schedules: {reuse['old_dpor_schedules']}; newly reachable: {len(reuse['B1_minus_B0'])}")
+    print(f"- Equal-size random suites: {reuse['random_misses']}/{len(reuse['random_seeds'])} misses "
+          f"(seeds {reuse['random_seeds'][0]}..{reuse['random_seeds'][-1]}). "
+          f"Exact uniform population: {reuse['population_misses']}/{reuse['random_population']} miss.")
+    draws = reuse["random_draws"]
+    random_ns = sum(draw["replay_ns"] for draw in draws)
+    print(f"- Replay costs (ns): E-first={reuse['reuse_keep_E_first']['replay_ns']}, "
+          f"V-first={reuse['reuse_keep_V_first']['replay_ns']}, "
+          f"all {len(draws)} random replays={random_ns}. "
+          f"Inapplicable: retained={reuse['reused_inapplicable']}/2, "
+          f"random={sum(not draw['applicable'] for draw in draws)}/{len(draws)}.")
+    print(f"- Fresh search including certification: {reuse['fresh_search_ms']:.3f} ms "
+          f"(certification {reuse['fresh_certification_ms']:.3f} ms).")
     print(f"- Controls: `{reuse['controls']}`")
 
 

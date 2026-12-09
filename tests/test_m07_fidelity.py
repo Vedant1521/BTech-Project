@@ -23,6 +23,9 @@ from checkpoint_replay import (
 )
 
 
+from checkpoint_replay.incident import IncidentReplayRuntime
+
+
 def _fixed_plan_from_schedule(seq: list[tuple[str, str]]) -> dict[str, list[str]]:
     plan: dict[str, list[str]] = {}
     for actor, action in seq:
@@ -86,6 +89,119 @@ class M07CheckpointFidelityTests(unittest.TestCase):
             )
             self.assertTrue(report.exact_match, msg=str(report))
             self.assertIsNone(report.first_mismatch)
+
+    def test_uninterrupted_factory_is_called_once_and_reply_only_drift_fails(self) -> None:
+        class BrokenRenderer(PilotRuntime):
+            restored = False
+
+            @classmethod
+            def restore(cls, snap, **kwargs):
+                runtime = super().restore(snap, **kwargs)
+                runtime.restored = True
+                return runtime
+
+            def step(self, actor, action):
+                reply = super().step(actor, action)
+                return reply + "!" if self.restored else reply
+
+        calls = []
+        def factory():
+            calls.append(1)
+            return BrokenRenderer(rich_receipt=True)
+        report = verify_checkpoint_fidelity(case_name="reply-only", runtime_factory=factory,
+                                            schedule_choices=self.RICH_SCHEDULE, prefix_len=3)
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(report.exact_match)
+        self.assertEqual((report.first_mismatch.step_index, report.first_mismatch.component),
+                         (4, "rendered_reply"))
+
+    def test_horizon_prefix_completion_and_infeasible_outcomes(self) -> None:
+        self.assertEqual(PilotRuntime().run_schedule([]).status, RunStatus.PREFIX)
+        cut = PilotRuntime(max_steps=1).run_schedule(self.RICH_SCHEDULE)
+        self.assertEqual(cut.status, RunStatus.BOUND_REACHED)
+        self.assertFalse(cut.final_snapshot.prop.terminated)
+        self.assertEqual(PilotRuntime.restore(cut.final_snapshot).max_steps, 1)
+        full = PilotRuntime(rich_receipt=True, max_steps=len(self.RICH_SCHEDULE)).run_schedule(self.RICH_SCHEDULE)
+        self.assertEqual(full.status, RunStatus.COMPLETED)
+        self.assertTrue(full.final_snapshot.prop.terminated)
+        empty = PilotRuntime(mode=ReplayMode.FIXED_CALLS, fixed_plan={}, max_steps=2)
+        rejected = empty.run_schedule(self.RICH_SCHEDULE[:1])
+        self.assertEqual(rejected.status, RunStatus.INFEASIBLE_CONTINUATION)
+        self.assertEqual(rejected.infeasible_action, self.RICH_SCHEDULE[0])
+        self.assertEqual(rejected.final_snapshot.inputs.logical_clock, 0)
+        with self.assertRaises(ValueError):
+            PilotRuntime.restore(cut.final_snapshot, max_steps=2)
+
+    def test_staged_fixture_freezes_every_delivered_tool_reply_in_order(self) -> None:
+        rt = PilotRuntime(rich_receipt=True)
+        history = rt.run_schedule(self.RICH_SCHEDULE).final_snapshot.agents.delivered_history["maintenance"]
+        self.assertEqual(history, ({"reply": "D_ok:S3:count=2"}, {"reply": "M_decided:request_review"}))
+        free = PilotRuntime(mode=ReplayMode.FIXED_CALLS).snapshot()
+        with self.assertRaises(ValueError):
+            PilotRuntime.restore(free, fixed_plan={"traffic": ["R_read_eligible"]})
+
+    def test_checkpoint_owns_remaining_plan_and_bank(self) -> None:
+        plan = _fixed_plan_from_schedule(self.RICH_SCHEDULE)
+        rt = PilotRuntime(mode=ReplayMode.FIXED_CALLS, rich_receipt=True, fixed_plan=plan, max_steps=9)
+        rt.run_schedule(self.RICH_SCHEDULE[:1])
+        saved = rt.snapshot()
+        self.assertEqual(PilotRuntime.restore(saved).run_schedule(self.RICH_SCHEDULE[1:]).status, RunStatus.COMPLETED)
+        with self.assertRaises(ValueError):
+            PilotRuntime.restore(saved, fixed_plan=plan)
+        bank = DecisionBank()
+        payload = PilotRuntime().build_request_payload("traffic")
+        bank.put(payload, "R_read_eligible")
+        with self.assertRaises(ValueError):
+            bank.put(payload, "different")
+        rt = PilotRuntime(decision_bank=bank)
+        initial = rt.snapshot()
+        bank.put({"new": "entry"}, "different")
+        self.assertEqual(initial, PilotRuntime.restore(initial).snapshot())
+        with self.assertRaises(ValueError):
+            PilotRuntime.restore(initial, decision_bank=bank)
+        frontier = PilotRuntime(decision_bank=DecisionBank()).run_schedule(self.RICH_SCHEDULE[:1])
+        self.assertEqual(frontier.open_frontier_bytes, canonical_request_bytes(payload))
+
+    def test_atomic_incident_forks_share_snapshot_and_preserve_recipient_boundary(self) -> None:
+        for rich in (False, True):
+            rt = IncidentReplayRuntime(rich_receipt=rich)
+            rt.step("traffic", "R_read_eligible")
+            checkpoint = rt.snapshot()
+            d, c = ("maintenance", "D_withdraw_S3"), ("capacity", "C_ready_S4")
+            outcomes = []
+            for order in ([d, c], [c, d]):
+                branch = IncidentReplayRuntime.restore(checkpoint)
+                result = branch.run_schedule(order)
+                self.assertEqual(result.status, RunStatus.PREFIX)
+                self.assertEqual(result.final_snapshot.business.eligible, ("S1", "S2", "S4"))
+                outcomes.append(result.final_snapshot)
+            left, right = outcomes
+            self.assertEqual(left.per_agent_request_bytes["capacity"], right.per_agent_request_bytes["capacity"])
+            self.assertEqual(left.per_agent_request_bytes["traffic"], right.per_agent_request_bytes["traffic"])
+            self.assertEqual(left.per_agent_request_bytes["maintenance"] == right.per_agent_request_bytes["maintenance"],
+                             not rich)
+            branch = IncidentReplayRuntime.restore(left)
+            if rich:
+                branch.step("maintenance", "request_review")
+                queued = branch.snapshot()
+                self.assertEqual(queued.agents.ordered_inboxes["traffic"], ())
+                self.assertEqual(len(queued.business.pending_effects), 1)
+                restored = IncidentReplayRuntime.restore(queued)
+                for choice in [("maintenance", "finish"), ("capacity", "C_stop"), ("gateway", "G_deliver_review")]:
+                    self.assertEqual(branch.step(*choice), restored.step(*choice))
+                self.assertEqual(branch.snapshot(), restored.snapshot())
+                self.assertEqual(branch.snapshot().agents.ordered_inboxes["traffic"], ({"review": "review1"},))
+
+    def test_omitted_pending_review_fails_before_replay_can_consume_it(self) -> None:
+        sequence = [("traffic", "R_read_eligible"), ("maintenance", "D_withdraw_S3"),
+                    ("capacity", "C_ready_S4"), ("maintenance", "request_review"),
+                    ("maintenance", "finish"), ("capacity", "C_stop"), ("gateway", "G_deliver_review")]
+        report = verify_checkpoint_fidelity(case_name="queued", runtime_factory=lambda: IncidentReplayRuntime(rich_receipt=True),
+                                            schedule_choices=sequence, prefix_len=4,
+                                            faulty_options=FaultySnapshotOptions(omit_pending_effects=True))
+        self.assertFalse(report.exact_match)
+        self.assertEqual(report.first_mismatch.component, "pending_effects")
+        self.assertEqual(report.restored_status, RunStatus.RESTORE_MISMATCH)
 
     def test_negative_control_omitting_inbox_order_detected(self) -> None:
         def factory() -> PilotRuntime:

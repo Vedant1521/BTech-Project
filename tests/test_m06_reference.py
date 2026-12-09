@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ast
+from dataclasses import replace
+from itertools import permutations
 import sys
 import unittest
 from pathlib import Path
@@ -181,7 +183,7 @@ class M06ExhaustiveReferenceTests(unittest.TestCase):
         self.assertEqual(rich_early.schedule_count, 2)
         self.assertEqual(sum(1 for s in rich_early.schedules if s.violations), 1)
         passing = [s for s in rich_early.schedules if not s.violations][0]
-        self.assertEqual(passing.action_labels[0], "D_withdraw_S3")
+        self.assertEqual(passing.action_labels[:2], ("R_read_eligible", "D_withdraw_S3"))
         self.assertEqual(passing.final_state_summary["active_route"], ("S1", "S2", "S4"))
 
         # Late review can expose transient stale publish before recovery republish.
@@ -191,6 +193,66 @@ class M06ExhaustiveReferenceTests(unittest.TestCase):
             if s.violations and s.final_state_summary["active_route"] == ("S1", "S2", "S4")
         ]
         self.assertGreaterEqual(len(repaired_but_violated), 1)
+
+    def test_q_matches_an_independent_permutation_oracle(self) -> None:
+        case = RoutingWorkflow("post_drain_admission")
+        runs = enumerate_workflow(case).schedules
+        expected = {order for order in permutations("DRPQ") if order.index("R") < order.index("P")}
+        self.assertEqual({tuple(step.action[0] for step in run.steps) for run in runs}, expected)
+        self.assertEqual(len(runs), 12)
+        for run in runs:
+            order = [step.action[0] for step in run.steps]
+            d, r, p, q = map(order.index, "DRPQ")
+            failures = {v.invariant for v in run.violations}
+            self.assertEqual("eligible_at_accepted_publish" in failures, r < d < p)
+            self.assertEqual("fresh_route_at_admission" in failures, d < q and not d < r < p < q)
+            for step in run.steps:
+                self.assertIn((step.actor, step.action), step.enabled_before)
+        state = replace(case.initial_state(), eligible=("S2",), active_route=("S2", "S3"))
+        _, reply, failures = case.step(state, "gateway", "Q_admit_request_S1")
+        self.assertFalse(reply["admitted"])
+        self.assertEqual(failures, ())
+
+    def test_capacity_read_and_review_delivery_are_real_boundaries(self) -> None:
+        case = ReceiptProbeWorkflow(rich_receipt=False, paired=False, include_route_extension=True)
+        state, receipt, _ = case.step(case.initial_state(), "maintenance", "D_withdraw_S3")
+        self.assertEqual(receipt, {"id": "d1", "status": "ok", "target": "S3"})
+        state, reply, _ = case.step(state, "maintenance", "read_capacity")
+        self.assertEqual(reply["eligible_count"], 2)
+        state, _, _ = case.step(state, "maintenance", "request_review")
+        self.assertEqual(state.review, "queued")
+        state, _, _ = case.step(state, "traffic", "R_read_eligible")
+        state, _, _ = case.step(state, "gateway", "G_deliver_review")
+        self.assertEqual(state.review, "delivered")
+        late = ReceiptProbeWorkflow(rich_receipt=True, include_route_extension=True, late_review=True)
+        runs = enumerate_workflow(late).schedules
+        self.assertEqual(len(runs), 2)
+        self.assertTrue(all(run.violations for run in runs))
+        repaired = next(run for run in runs if "G_deliver_review" in run.action_labels)
+        self.assertLess(repaired.action_labels.index("P_publish_route"), repaired.action_labels.index("G_deliver_review"))
+        self.assertTrue(repaired.task_completed)
+        self.assertTrue(repaired.violations)
+
+    def test_guard_refusal_and_horizon_controls(self) -> None:
+        for clean in (False, True):
+            for gateway in ("atomic_guard", "reject_all"):
+                case = ReceiptProbeWorkflow(rich_receipt=True, include_route_extension=True,
+                                            clean=clean, gateway=gateway)
+                for run in enumerate_workflow(case).schedules:
+                    self.assertEqual(run.terminal_reason, TerminalReason.COMPLETED)
+                    self.assertEqual(run.task_completed, gateway == "atomic_guard")
+                    self.assertEqual(any(v.invariant == "fresh_completion_required" for v in run.violations),
+                                     gateway == "reject_all")
+        case = RoutingWorkflow()
+        first = enumerate_workflow(case, depth_limit=0).schedules[0]
+        self.assertEqual(first.terminal_reason, TerminalReason.BOUND_REACHED)
+        self.assertFalse(first.task_completed)
+        with self.assertRaises(ValueError):
+            enumerate_workflow(case, depth_limit=-1)
+        guarded = RoutingWorkflow("route_version_only")
+        state, _, _ = guarded.step(guarded.initial_state(), "traffic", "R_read_eligible")
+        _, result, _ = guarded.step(replace(state, route_ver=1), "traffic", "P_publish_route")
+        self.assertEqual(result, {"accepted": False, "reason": "mismatch"})
 
     def test_dispatch_six_schedules_three_faulty_and_repaired(self) -> None:
         faulty = enumerate_workflow(DispatchWorkflow(faulty_a=True))
@@ -239,6 +301,11 @@ class M06ExhaustiveReferenceTests(unittest.TestCase):
         self.assertEqual(deadlock.schedule_count, 2)
         self.assertEqual(deadlock.terminal_counts[TerminalReason.DEADLOCK], 2)
         self.assertFalse(any(s.task_completed for s in deadlock.schedules))
+
+        for held_by in ("A", "B"):
+            seeded = enumerate_workflow(TerminalDeadlockWorkflow(initial_token=held_by))
+            self.assertTrue(all(row.task_completed for row in seeded.schedules))
+            self.assertEqual(seeded.terminal_counts[TerminalReason.DEADLOCK], 0)
 
         bound = enumerate_workflow(BoundReachedWorkflow(target_steps=4, max_depth=2))
         self.assertEqual(bound.schedule_count, 1)

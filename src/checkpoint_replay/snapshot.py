@@ -47,8 +47,24 @@ class DecisionBank:
         existing = self._entries.get(digest)
         if existing is not None and existing[0] != raw:
             raise RequestByteMismatchError(digest)
+        if existing is not None and existing[1] != action:
+            raise ValueError(f"Conflicting actions for the same frozen request {digest}")
         self._entries[digest] = (raw, action)
         return digest
+
+    def records(self) -> tuple[tuple[str, bytes, str], ...]:
+        return tuple((digest, *self._entries[digest]) for digest in sorted(self._entries))
+
+    @classmethod
+    def from_records(cls, records: tuple[tuple[str, bytes, str], ...]) -> DecisionBank:
+        bank = cls()
+        for digest, request, action in records:
+            if hashlib.sha256(request).hexdigest() != digest:
+                raise RequestByteMismatchError(digest)
+            if digest in bank._entries:
+                raise ValueError(f"Duplicate decision bank key {digest}")
+            bank._entries[digest] = (request, action)
+        return bank
 
     def put_raw_for_test(self, digest: str, raw_bytes: bytes, action: str) -> None:
         """Register an explicit (hash, bytes, action) pair for collision tests."""
@@ -95,6 +111,9 @@ class ExecutionInputsSnapshot:
     logical_clock: int
     rng_state: Any
     failure_choices: dict[str, Any]
+    fixed_plan: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    bank_records: tuple[tuple[str, bytes, str], ...] | None = None
+    rich_receipt: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -114,6 +133,7 @@ class ExecutionSnapshot:
     prop: PropertySnapshot
     enabled_actions: tuple[tuple[str, str], ...]
     per_agent_request_bytes: dict[str, bytes]
+    workflow_state: Any = None
 
 
 @dataclass(frozen=True)
@@ -148,6 +168,7 @@ def compare_snapshots(
         ("execution_inputs", expected.inputs, actual.inputs),
         ("monitor_state", expected.prop, actual.prop),
         ("enabled_actions", expected.enabled_actions, actual.enabled_actions),
+        ("workflow_state", expected.workflow_state, actual.workflow_state),
     ]
     for component, exp_val, act_val in checks:
         if exp_val != act_val:

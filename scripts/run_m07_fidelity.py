@@ -19,6 +19,11 @@ from checkpoint_replay import (
 )
 
 
+from checkpoint_replay.incident import IncidentReplayRuntime
+from exhaustive_ref import enumerate_workflow
+from exhaustive_ref.incident import ReceiptProbeWorkflow
+
+
 def _populate_bank(
     runtime_factory, schedule: list[tuple[str, str]]
 ) -> DecisionBank:
@@ -29,6 +34,31 @@ def _populate_bank(
         bank.put(payload, action)
         rt.step(actor, action)
     return bank
+
+
+def _incident_checks():
+    """Exercise every cut, including the queued review, on early and late paths."""
+    counts = {mode: 0 for mode in ReplayMode}
+    for rich, late in ((False, False), (True, False), (True, True)):
+        options = dict(rich_receipt=rich, late_review=late)
+        case = ReceiptProbeWorkflow(include_route_extension=True, **options)
+        for run in enumerate_workflow(case).schedules:
+            schedule = [(s.actor, s.action) for s in run.steps]
+            bank = _populate_bank(lambda: IncidentReplayRuntime(**options), schedule)
+            plan = {}
+            for actor, action in schedule:
+                plan.setdefault(actor, []).append(action)
+            for mode in ReplayMode:
+                kwargs = {"fixed_plan": plan} if mode == ReplayMode.FIXED_CALLS else {"decision_bank": bank}
+                def factory():
+                    return IncidentReplayRuntime(mode=mode, **options, **kwargs)
+                for prefix in range(len(schedule) + 1):
+                    report = verify_checkpoint_fidelity(case_name=case.name, runtime_factory=factory,
+                                                        schedule_choices=schedule, prefix_len=prefix)
+                    if not report.exact_match or report.original_status != RunStatus.COMPLETED:
+                        raise RuntimeError(report)
+                    counts[mode] += 1
+    return counts
 
 
 def main() -> None:
@@ -151,7 +181,18 @@ def main() -> None:
 
     fixed_ok = sum(1 for r in fixed_reports if r.exact_match)
     obs_ok = sum(1 for r in obs_reports if r.exact_match)
+    if fixed_ok != len(fixed_reports) or obs_ok != len(obs_reports):
+        raise RuntimeError("A staging-fixture checkpoint diverged")
+    for report, component in ((neg_inbox, "queued_messages"), (neg_pending, "pending_effects"), (neg_rng, "rng_state")):
+        if report.exact_match or not report.first_mismatch or report.first_mismatch.component != component:
+            raise RuntimeError(report)
+    if (reply1 != reply2 or not backing_mismatch or backing_mismatch.component != "resource_backing_rev"
+            or open_outcome.status != RunStatus.OPEN_FRONTIER):
+        raise RuntimeError("Hidden-resource or frontier control failed")
     print("## M07 Deterministic Mode Restore Summary")
+    for mode, count in _incident_checks().items():
+        print(f"- M05 atomic incident, all prefix cuts, `{mode.value}`: {count}/{count} exact restores")
+    print("Staged-capacity fidelity fixture")
     print(f"- `fixed_calls`: {fixed_ok}/{len(fixed_reports)} exact restores")
     print(f"- `observation_policy`: {obs_ok}/{len(obs_reports)} exact restores")
     print(
