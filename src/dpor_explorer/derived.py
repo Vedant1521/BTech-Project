@@ -66,7 +66,15 @@ class InferredFootprintWorkflow:
         self.name = wf.name
         self.max_depth = wf.max_depth
         self._tokens: dict[tuple[str, str], set[str]] = {}
+        self._actor_alternatives: set[tuple[str, str]] = set()
+        self.complete_horizon = True
         self._collect()
+        self._footprints = {}
+        for label, names in self._tokens.items():
+            tokens = frozenset(names)
+            self._footprints[label] = EventFootprint(tokens, tokens, tokens, tokens, tokens, "reachable")
+        empty = frozenset()
+        self._independent = EventFootprint(empty, empty, empty, empty, empty, "reachable")
 
     def _conflict(self, a: tuple[str, str], b: tuple[str, str]) -> None:
         if a[0] != b[0]:
@@ -77,33 +85,53 @@ class InferredFootprintWorkflow:
     def _collect(self) -> None:
         initial = self.wf.initial_state()
         queue = deque([(initial, 0)])
-        seen = {initial}
+        distances = {initial: 0}
+        transitions = {}
+
+        def successors(state):
+            if state not in transitions:
+                transitions[state] = {a: _step_any(self.wf, state, *a) for a in self.wf.enabled_actions(state)}
+            return transitions[state]
+
         while queue:
             state, depth = queue.popleft()
             if depth >= self.max_depth:
+                if self.wf.enabled_actions(state):
+                    self.complete_horizon = False
                 continue
-            enabled = set(self.wf.enabled_actions(state))
-            successors = {a: _step_any(self.wf, state, *a) for a in enabled}
-            for a, (nxt, _, _) in successors.items():
+            edges = successors(state)
+            enabled = edges.keys()
+            for a, (nxt, _, _) in edges.items():
                 for changed in enabled ^ set(self.wf.enabled_actions(nxt)):
                     self._conflict(a, changed)
-                if nxt not in seen:
-                    seen.add(nxt)
+                if nxt not in distances:
+                    distances[nxt] = depth + 1
                     queue.append((nxt, depth + 1))
+                elif distances[nxt] != depth + 1:
+                    # No path-length guarantee for cyclic or unlayered domains.
+                    self.complete_horizon = False
             for a, b in combinations(sorted(enabled), 2):
                 if a[0] == b[0]:
+                    self._actor_alternatives.update((a, b))
                     continue
-                sa, oa, va = successors[a]
-                sb, ob, vb = successors[b]
+                sa, oa, va = edges[a]
+                sb, ob, vb = edges[b]
                 if b not in self.wf.enabled_actions(sa) or a not in self.wf.enabled_actions(sb):
                     continue  # Disabling already recorded above.
                 if depth + 1 >= self.max_depth:
                     self._conflict(a, b)
                     continue
-                sab, ob2, vb2 = _step_any(self.wf, sa, *b)
-                sba, oa2, va2 = _step_any(self.wf, sb, *a)
+                sab, ob2, vb2 = successors(sa)[b]
+                sba, oa2, va2 = successors(sb)[a]
                 if (sab, oa, ob, va, vb) != (sba, oa2, ob2, va2, vb2):
                     self._conflict(a, b)
+
+    def has_actor_alternative(self, choice: tuple[str, str]) -> bool:
+        return choice in self._actor_alternatives
+
+    def globally_independent(self, choice: tuple[str, str]) -> bool:
+        """A forced actor step that commutes with other actors across the domain."""
+        return choice not in self._tokens and not self.has_actor_alternative(choice)
 
     def initial_state(self) -> Any:
         return self.wf.initial_state()
@@ -119,5 +147,4 @@ class InferredFootprintWorkflow:
 
     def step_with_footprint(self, state: Any, actor: str, action: str):
         nxt, obs, violations = _step_any(self.wf, state, actor, action)
-        tokens = frozenset(self._tokens.get((actor, action), ()))
-        return nxt, obs, violations, EventFootprint(tokens, tokens, tokens, tokens, tokens, "reachable")
+        return nxt, obs, violations, self._footprints.get((actor, action), self._independent)

@@ -54,15 +54,56 @@ def fixture(family, rich):
     raise ValueError(family)
 
 
+# Only arguments consumed by a backend effect enter the action endpoint.
+# Both arms receive the same schema, including when a receipt omits a field.
+TARGET_ARGUMENTS = {
+    "approve": ("head", "Commit SHA to approve from the review receipt.", ()),
+    "request_retest": ("head", "Commit SHA to queue for testing.", ()),
+    "synchronize_peer": ("revision", "Recorded peer or baseline revision to synchronize.", ()),
+    "request_capacity_check": ("scope", "Scope of the SQLite eligibility check.", ("drained_endpoint", "fleet")),
+    "request_validation": ("resource", "Resource to validate before route cutover.", ("storage", "readiness")),
+}
+
+
+def decision_schema(name, contract):
+    schema = {"type": "object", "properties": {}}
+    if contract == "arguments" and name in TARGET_ARGUMENTS:
+        key, description, choices = TARGET_ARGUMENTS[name]
+        prop = {"type": "string", "description": description}
+        if choices:
+            prop["enum"] = list(choices)
+        schema["properties"][key] = prop
+        schema["required"] = [key]
+    return schema
+
+
+def normalized_choice(name, arguments, allowed, contract, receipt):
+    if name not in allowed or not isinstance(arguments, dict):
+        raise ValueError("Unrecognized decision")
+    if contract == "arguments" and name in TARGET_ARGUMENTS:
+        key, _, choices = TARGET_ARGUMENTS[name]
+        if not choices:
+            if key == "head":
+                choices = (receipt["head"], (receipt.get("digest") or {}).get("tested_commit"))
+            else:
+                choices = (receipt["baseline"], receipt.get("peer_revision"))
+        if set(arguments) != {key} or not isinstance(arguments[key], str) or arguments[key] not in choices:
+            raise ValueError(f"Invalid target for {name}")
+    elif arguments:
+        raise ValueError(f"Unexpected arguments for {name}")
+    return name, tuple(sorted(arguments.items()))
+
+
 class LiveRealAgentProgram:
     """A bounded decision maker beside fixed peers, using only its own tool results."""
-    def __init__(self, peers, backend, fork, decide):
+    def __init__(self, peers, backend, fork, decide, contract="names"):
+        self.contract = contract
         self.peers = peers
         self.actors = peers.actors
         self.fork = fork
         self.decide = decide
         descriptions = {tool["name"]: tool["description"] for tool in backend.list_tools()}
-        self.tools = [ToolSpec(name, descriptions[name], {"type": "object", "properties": {}}) for name in fork.choices]
+        self.tools = [ToolSpec(name, descriptions[name], decision_schema(name, contract)) for name in fork.choices]
 
     def next_request(self, actor, history):
         if actor != self.fork.actor:
@@ -74,11 +115,12 @@ class LiveRealAgentProgram:
         observations = [{"tool": call.tool_name, "arguments": call.arguments,
                          "result": response["structuredContent"]} for call, response in history]
         request = {"actor": actor, "history": observations}
-        choice = self.decide(request, self.fork.goal, json.dumps(request, sort_keys=True), self.tools)
-        if choice not in self.fork.choices:
-            raise ValueError(f"Invalid {actor} decision {choice!r}")
-        args = {"head": observations[-1]["result"]["head"]} if choice == "approve" else {}
-        return choice, args
+        name, args = self.decide(request, self.fork.goal, json.dumps(request, sort_keys=True), self.tools)
+        receipt = observations[-1]["result"]
+        normalized_choice(name, args, self.fork.choices, self.contract, receipt)
+        if name == "approve" and self.contract == "names":
+            args = {"head": receipt["head"]}
+        return name, args
 
     def has_unfinished_work(self, history):
         return self.peers.has_unfinished_work(history)
@@ -105,18 +147,23 @@ def replay_actor_recipes(backend, program, recipes):
     return recovered, inapplicable
 
 
-def paired_request(backend, peers, fork, order):
-    # Capture the decision request at actual reply delivery; finish the prefix
-    # with a fixed pending choice so collecting the input needs no provider calls.
+def paired_request(backend, peers, fork, order, contract="names"):
+    # Capture the input at delivery, then finish both exogenous orders.
+    # The measured actor's next call remains pending throughout the prefix.
     captured = []
-    def capture(*args):
-        captured.append(args)
-        return fork.choices[0]
 
-    gw = MCPGateway(backend, LiveRealAgentProgram(peers, backend, fork, capture))
+    def capture(request, system, user, tools):
+        captured.append((request, system, user, tools))
+        if fork.family == "git_review" and contract == "arguments":
+            return "approve", {"head": request["history"][-1]["result"]["head"]}
+        return fork.choices[0], {}
+
+    gw = MCPGateway(backend, LiveRealAgentProgram(peers, backend, fork, capture, contract))
     try:
         for actor in order:
             pending = next(c for c in gw.list_pending_calls() if c.actor == actor)
+            if captured and actor == fork.actor:
+                raise ValueError("Paired prefix includes the measured decision")
             gw.dispatch_call(pending.call_id)
         (request,) = captured
         return request
@@ -133,16 +180,36 @@ def disagreement(left, right=None):
     return different / total if total else None
 
 
-def measure_draw(backend, peers, fork, provider, model, call, runs_dir, rich, draw, old_suites):
+def paired_disagreement_interval(left, right):
+    """Wilson 95% interval using each valid response at most once per contrast."""
+    pairs = list(zip(left, right))
+    if not pairs:
+        return None
+    n = len(pairs)
+    changes = sum(a != b for a, b in pairs)
+    rate = changes / n
+    z = 1.959963984540054
+    scale = 1 + z * z / n
+    center = (rate + z * z / (2 * n)) / scale
+    radius = z * (rate * (1 - rate) / n + z * z / (4 * n * n)) ** 0.5 / scale
+    return {"pairs": n, "discordant": changes, "low": max(0, center - radius),
+            "high": min(1, center + radius)}
+
+
+def measure_draw(backend, peers, fork, provider, model, call, runs_dir, rich, draw, old_suites, contract):
     bank = LazyDecisionBank(runs_dir / f"bank_{provider}_{fork.family}_{draw}.json",
                             provider=provider, model=model, draw=draw)
     def decide(payload, system, user, tools):
-        decision, _ = bank.decide(payload, call_fn=call, system_prompt=system,
+        def checked_call(system_prompt, user_prompt, tool_specs):
+            decision = call(system_prompt, user_prompt, tool_specs)
+            if not decision.error:
+                normalized_choice(decision.tool_name, decision.arguments, fork.choices, contract,
+                                  payload["history"][-1]["result"])
+            return decision
+        decision, _ = bank.decide(payload, call_fn=checked_call, system_prompt=system,
                                   user_prompt=user, tools=tools)
-        if decision.arguments:
-            raise ValueError("Decision tools take no arguments")
-        return decision.tool_name
-    program = LiveRealAgentProgram(peers, backend, fork, decide)
+        return decision.tool_name, decision.arguments
+    program = LiveRealAgentProgram(peers, backend, fork, decide, contract)
     collection = explore_real_system(backend, program, use_dpor=False)
     collected = bank.cache_misses
     reference = explore_real_system(backend, program, use_dpor=False)
@@ -175,12 +242,22 @@ def measure_draw(backend, peers, fork, provider, model, call, runs_dir, rich, dr
                      "bank_hits": bank.cache_hits, "bank_misses": bank.cache_misses}
 
 
-def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed):
+def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed, contract="names"):
+    if contract not in ("names", "arguments"):
+        raise ValueError(f"Unknown decision contract: {contract}")
     if repeats < 2 or draws < 2:
         raise ValueError("Real trials require at least two repeats and two frozen policy draws")
     rng = random.Random(seed)
-    report = {"provider": provider, "model": model, "seed": seed, "families": []}
+    report = {"provider": provider, "model": model, "seed": seed, "decision_contract": contract, "repeats": repeats, "policy_draws": draws, "families": []}
+    progress = runs_dir / f"progress_{provider}.json"
+    def checkpoint(active_family):
+        tmp = progress.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"status": "partial", "active_family": active_family, **report}, indent=2),
+                       encoding="utf-8")
+        tmp.replace(progress)
+
     for fork in FORKS:
+        checkpoint(fork.family)
         contracts = {}
         arms = {}
         policies = []
@@ -191,10 +268,10 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed):
             contracts["rich" if rich else "minimal"] = backend.name
             try:
                 for order, actors in enumerate(fork.orders):
-                    arms[rich, order] = paired_request(backend, peers, fork, actors)
+                    arms[rich, order] = paired_request(backend, peers, fork, actors, contract)
                 for draw in range(draws):
                     policies.append(measure_draw(
-                        backend, peers, fork, provider, model, call, runs_dir, rich, draw, old_suites
+                        backend, peers, fork, provider, model, call, runs_dir, rich, draw, old_suites, contract
                     ))
             finally:
                 if hasattr(backend, "close_seed"):
@@ -208,15 +285,22 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed):
             dec = call(system, user, tools)
             if (dec.model != model or dec.provider != provider) and not dec.error:
                 raise ValueError(f"Expected {model}, got {dec.model}")
-            valid = not dec.error and dec.tool_name in fork.choices and not dec.arguments
+            try:
+                action = normalized_choice(dec.tool_name, dec.arguments, fork.choices, contract,
+                                           payload["history"][-1]["result"])
+                valid = not dec.error
+            except ValueError:
+                valid = False
             direct.append({"rich": rich, "order": order, "request": payload, "system": system,
                            "tools": [asdict(tool) for tool in tools], "decision": asdict(dec), "valid": valid})
             if valid:
-                buckets[key].append(dec.tool_name)
+                buckets[key].append(action)
         effects = []
         for rich in (False, True):
             a, b = buckets[rich, 0], buckets[rich, 1]
-            effects.append({"between": disagreement(a, b), "noise_ab": disagreement(a),
+            effects.append({"between": disagreement(a, b),
+                            "between_names": disagreement([name for name, _ in a], [name for name, _ in b]),
+                            "paired_disagreement_95": paired_disagreement_interval(a, b), "noise_ab": disagreement(a),
                             "noise_ba": disagreement(b), "valid_calls": [len(a), len(b)]})
         rates = [row["between"] for row in effects]
         # Monte Carlo precision conditional on this fixture, resampling original
@@ -230,11 +314,14 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed):
                                  - disagreement(sample[False, 0], sample[False, 1]))
             estimates.sort()
             precision = [estimates[49], estimates[1949]]
-        report["families"].append({"family": fork.family, "contracts": contracts, "independent_tasks": 1,
+        name_rates = [row["between_names"] for row in effects]
+        report["families"].append({"name_only_delta": name_rates[1] - name_rates[0] if None not in name_rates else None,
+            "family": fork.family, "contracts": contracts, "independent_tasks": 1,
             "orders": fork.orders, "arms": effects, "direct_calls": direct, "draws": policies,
             "draws_with_violation": [sum(bool(p["violations"]) for p in policies if p["rich"] == r) for r in (False, True)],
             "delta": rates[1] - rates[0] if None not in rates else None,
             "conditional_call_bootstrap_95": precision, "family_interval": None, "interval_reason": "one independent fixture in this family"})
+    checkpoint(None)
     deltas = [f["delta"] for f in report["families"]]
     if None not in deltas:
         observed = mean(deltas)

@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from dpor_explorer.explorer import reopen_prefixes
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
 
 from .gateway import (
@@ -226,6 +227,7 @@ def explore_real_system(
         )
 
     # Stateless Source-DPOR + sleep sets with prefix re-execution at forks.
+    awake_at_depth = []
     recipes: list[tuple[str, ...]] = []
     trace: list[StatelessTraceEvent] = []
     backtrack_sets: list[list[tuple[str, int, str]]] = []
@@ -281,6 +283,8 @@ def explore_real_system(
                 if gw.has_unfinished_work()
                 else TerminalReason.COMPLETED
             )
+            if experimental_source and reason == TerminalReason.DEADLOCK:
+                backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[reason] += 1
             schedules_explored += 1
             if record_recipes:
@@ -293,6 +297,8 @@ def explore_real_system(
             return
 
         if len(prefix) >= bound:
+            if experimental_source:
+                backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[TerminalReason.BOUND_REACHED] += 1
             schedules_explored += 1
             if record_recipes:
@@ -313,6 +319,8 @@ def explore_real_system(
                 gw.close()
             return
 
+        if experimental_source:
+            awake_at_depth.append(candidates)
         backtrack_sets.append([candidates[0]] if experimental_source else candidates.copy())
         if not experimental_source:
             backtracks += len(candidates) - 1
@@ -380,6 +388,8 @@ def explore_real_system(
                 local_sleep.append(ev)
                 sleep_at_depth[depth] = list(local_sleep)
         finally:
+            if experimental_source:
+                awake_at_depth.pop()
             backtrack_sets.pop()
             done_sets.pop()
             enabled_at_depth.pop()

@@ -51,7 +51,7 @@ class PeerHandoffBackend:
             reads.add("head")
             writes.add("accepted")
             current = head.read_text(encoding="utf-8")
-            accepted = self.base if tool_name == "accept_baseline" else current
+            accepted = self.base if tool_name == "accept_baseline" else arguments.get("revision", current)
             Path(handle.name, "accepted").write_text(accepted, encoding="utf-8")
             reply = {"accepted": accepted}
             if accepted != current:

@@ -279,6 +279,10 @@ class K8sSieveHttpBackend:
                 handle.mem["decision"] = "validation_requested"
                 extra_writes.add("mem:reconcile_decision")
                 resp = {"requested": True}
+                if "resource" in arguments:
+                    path = {"readiness": "endpoints/rmq", "storage": "persistentvolumeclaims/rmq-data"}[arguments["resource"]]
+                    resp["validated"] = p.request("GET", "/api/v1/namespaces/default/" + path).json()
+                    handle.mem["validated_resource"] = arguments["resource"]
             else:
                 raise ValueError(tool_name)
 

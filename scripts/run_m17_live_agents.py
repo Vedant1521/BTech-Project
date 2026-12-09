@@ -86,6 +86,7 @@ def main() -> None:
     parser.add_argument("--groq-model", type=str, default="openai/gpt-oss-120b")
     parser.add_argument("--providers", nargs="+", default=["groq", "gemini"])
     parser.add_argument("--track", choices=["real", "template"], default="real")
+    parser.add_argument("--decision-contract", choices=("names", "arguments"), default="names")
     parser.add_argument("--draws", type=int, default=3)
     parser.add_argument("--seed", type=int, default=20261208)
     parser.add_argument("--output-dir", type=Path)
@@ -132,9 +133,10 @@ def main() -> None:
         raise SystemExit("Each requested provider needs a configured API key")
     for provider, model, fn in configs:
         if args.track == "real":
-            result = run_real_trials(provider, model, fn, runs_dir, args.repeats, args.draws, args.seed)
+            result = run_real_trials(provider, model, fn, runs_dir, args.repeats, args.draws, args.seed, args.decision_contract)
             all_reports.append(result)
             out_path.write_text(json.dumps(all_reports, indent=2), encoding="utf-8")
+            (runs_dir / f"progress_{provider}.json").unlink(missing_ok=True)
             print(f"Saved {provider} backend trials to {out_path}", flush=True)
             continue
         print(f"\nRunning live evaluation for {provider} ({model})...", flush=True)

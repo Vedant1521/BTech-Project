@@ -214,8 +214,8 @@ class GitSharedRepoBackend:
 
         elif tool_name == "request_retest":
             writes.add("review_request")
-            handle.mem["retest_requested"] = True
-            resp = {"requested": True}
+            handle.mem["retest_requested"] = arguments.get("head", True)
+            resp = {"requested": True, **arguments}
         else:
             raise ValueError(f"Unknown tool {tool_name!r}")
 

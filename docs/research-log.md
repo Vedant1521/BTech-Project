@@ -82,3 +82,42 @@ receipt integration, statistical analysis code and execution guide. The live
 suite includes one adapted PASC trajectory handoff and three distinct local
 backend tasks. Each counts as one family unit. The user deferred all executions
 of the revised workflows. Historical measurements apply to the earlier code.
+
+## 9 December 2026 Source backtracking and live decision measurement
+
+The user's December 8 run found Source signature losses on six of 3,000 seeds
+under both inferred modes. The canonical schedule can close a guard before its
+actor reaches the guarded action. An absent event produces no race in the trace.
+Codex assisted with a conservative fallback that reopens awake alternatives at
+active prefixes on unfinished deadlocks and depth cutoffs. The finite explorer
+also reopens alternatives when a step disables another enabled choice. Keep
+sleep sets as the default and retain the independent coverage audit. For finite
+inferred models, a deterministic step independent of every other actor's actions
+may run first when the inferred layered graph covers every maximal path. Reuse
+reachable transitions within setup and measure that cost separately.
+
+The previous Gemini name-only experiment measured a rich-minus-minimal order
+effect of +1 for the PASC handoff and zero for the other three tasks. Codex
+assisted with the new Git commit, PASC revision, SQLite scope and HTTP resource
+arguments, validation, offline regression coverage, family checkpoints and the
+execution guide. The new endpoint counts only arguments that change which
+operation the backend performs or which target it records. Hosted effects under
+these schemas await a new provider run.
+
+The offline regression suite passed all 60 tests. Two boundary cases check a
+depth cap shorter than the workflow and a second action that becomes available
+to the same actor only after a peer runs. On the three-shard SQLite fixture,
+exhaustive replay used 540 tool calls across 90 schedules, sleep sets used 36
+calls on one completed schedule, and experimental Source used six calls on one
+completed schedule. All three found the same violation. The full hosted and
+repeated backend timing experiments remain pending. Local measurements and
+test output are in `runs/source-repair-20261209-161122/`.
+
+On the original 3,000 seeds, Source mismatches fell from six instances to
+zero. Both Source modes recovered the exhaustive signatures for all 787 buggy
+instances in 8,430 schedules per mode, compared with 35,070 exhaustive schedules.
+The default sleep scheduler also matched on all 3,000 seeds. On 10,000 seeds
+both Source modes matched on all 2,538 buggy instances, exploring 28,710
+schedules per mode against 115,379 exhaustive. In that single run exhaustive
+DFS took 5.24 seconds. Including inference and audit, field Source took 10.45
+seconds and certified Source took 16.31 seconds.

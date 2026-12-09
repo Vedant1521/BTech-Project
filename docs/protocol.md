@@ -140,3 +140,22 @@ all four cells, excluded calls and matched cold collection versus warm replay.
 Use five direct calls per arm and three independent bank draws by default.
 
 These are prospective checks. See [execution instructions](../execution.md).
+
+## 9 December 2026 amendment for the next comparison
+
+Evaluate the repaired experimental Source scheduler against the original 3,000
+seeds and an extended 10,000-seed corpus. Count instances with any missing or
+unexpected signature under either reduction mode. Record the number of buggy
+instances, completed schedules, search tool calls, inference time and audit
+time. On real backends, compare both schedulers with exhaustive prefix replay
+on the same fixture. A conservative fallback can increase explored schedules.
+
+For the new argument-bearing live experiment, score the tool name plus its
+validated, backend-consumed argument. Each family's two orders and two receipt
+interfaces use identical decision schemas. Report tool-name disagreement on the
+same calls as a secondary endpoint. Keep the previous tool-name experiment
+available under its original schemas. For each interface also report a Wilson
+95% interval on the discordance of one-to-one pairs, formed in valid-response
+order across the two arms. It describes within-task sampling uncertainty under
+independent draws. Family-level inference still has four task units. Retain
+endpoint values of zero and one whenever the sampled decisions give them.

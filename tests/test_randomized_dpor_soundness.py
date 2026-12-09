@@ -184,6 +184,73 @@ class RandomMultiAgentWorkflow:
 
 
 class RandomizedDPORSoundnessTests(unittest.TestCase):
+    def test_another_actor_can_enable_a_second_choice_for_the_same_actor(self):
+        class LateChoice:
+            name = "late_choice"
+            max_depth = 2
+
+            def initial_state(self):
+                return frozenset()
+
+            def enabled_actions(self, state):
+                choices = []
+                if "A" not in state:
+                    choices.append(("A", "finish"))
+                    if "B" in state:
+                        choices.append(("A", "inspect"))
+                if "B" not in state:
+                    choices.append(("B", "publish"))
+                return choices
+
+            def step(self, state, actor, action):
+                bug = ViolationSignature(self.name, "inspection", actor, "inspected")
+                return state | {actor}, action, (bug,) if action == "inspect" else ()
+
+            def has_unfinished_work(self, state):
+                return len(state) < 2
+
+        workflow = InferredFootprintWorkflow(LateChoice())
+        for source in (False, True):
+            with self.subTest(source=source):
+                result = explore_workflow(workflow, ExplorerMode.FIELD_RW_DPOR, experimental_source=source)
+                self.assertEqual(result.signatures, {ViolationSignature("late_choice", "inspection", "A", "inspected")})
+
+    def test_independent_prefix_pruning_respects_the_depth_bound(self):
+        class Independent:
+            name = "independent_actions"
+            max_depth = 2
+
+            def initial_state(self):
+                return frozenset()
+
+            def enabled_actions(self, state):
+                return [(actor, "run") for actor in ("A", "B") if actor not in state]
+
+            def step(self, state, actor, action):
+                bug = ViolationSignature(self.name, "observed", actor, "ran")
+                return state | {actor}, actor, (bug,)
+
+            def has_unfinished_work(self, state):
+                return len(state) < 2
+
+        workflow = InferredFootprintWorkflow(Independent())
+        for depth in (1, 2):
+            with self.subTest(depth=depth):
+                result = explore_workflow(workflow, ExplorerMode.FIELD_RW_DPOR, depth_limit=depth)
+                self.assertEqual(result.tool_calls, 2)
+                self.assertEqual({v.role for v in result.signatures}, {"A", "B"})
+                self.assertEqual(result.schedules_explored, 2 if depth == 1 else 1)
+
+    def test_source_backtracks_past_guards_that_close_before_the_actor_arrives(self):
+        for seed in (493, 752, 1329, 1392, 1901, 2712):
+            wf = RandomMultiAgentWorkflow(seed)
+            truth = enumerate_workflow(wf).signatures
+            self.assertTrue(truth)
+            for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR):
+                with self.subTest(seed=seed, mode=mode):
+                    result = explore_workflow(InferredFootprintWorkflow(wf), mode, experimental_source=True)
+                    self.assertEqual(result.signatures, truth)
+
     def test_audit_rejects_erased_dependencies(self) -> None:
         class Probe:
             name = "mutation_probe"

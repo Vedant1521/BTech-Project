@@ -10,6 +10,7 @@ from typing import Any
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
 
 from .certification import certify_workflow_all_pairs
+from .derived import InferredFootprintWorkflow, reachable_signatures
 from .models import EventFootprint, MatchedWorkflow
 
 
@@ -98,23 +99,14 @@ def are_dependent(
     raise ValueError(f"Unsupported mode {mode!r}")
 
 
-def _compute_happens_before(
-    trace: list[TraceEvent],
-    mode: ExplorerMode,
-    *,
-    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
-) -> list[set[int]]:
-    """Return hb[j] = set of indices i < j such that i happens-before j."""
-    n = len(trace)
-    hb: list[set[int]] = [set() for _ in range(n)]
-    for j in range(n):
-        for i in range(j):
-            if trace[i].actor == trace[j].actor or are_dependent(
-                trace[i], trace[j], mode, certified_action_pairs=certified_action_pairs
-            ):
-                hb[j].add(i)
-                hb[j].update(hb[i])
-    return hb
+def reopen_prefixes(backtrack_sets, awake_at_depth):
+    """Schedule untried awake alternatives when a missing event has no race in the trace."""
+    added = 0
+    for pending, awake in zip(backtrack_sets, awake_at_depth, strict=True):
+        alternatives = [choice for choice in awake if choice not in pending]
+        pending.extend(alternatives)
+        added += len(alternatives)
+    return added
 
 
 def explore_workflow(
@@ -140,6 +132,10 @@ def explore_workflow(
             workflow, depth_limit=bound
         )
 
+    complete_inferred = (
+        isinstance(workflow, InferredFootprintWorkflow) and workflow.complete_horizon
+        and bound >= workflow.max_depth and mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR)
+    )
     schedules_explored = 0
     backtracks = 0
     tool_calls = 0
@@ -203,18 +199,22 @@ def explore_workflow(
 
     # Source-DPOR state structures along the DFS stack.
     trace: list[TraceEvent] = []
-    # Per-depth backtrack set, done set, and enabled snapshot.
+    # Keep each active prefix's candidates while new races can still reach it.
     backtrack_sets: list[list[tuple[str, str]]] = []
-    done_sets: list[set[tuple[str, str]]] = []
+    hb: list[set[int]] = []
     enabled_at_depth: list[set[tuple[str, str]]] = []
     sleep_at_depth: list[list[TraceEvent]] = []
+    awake_at_depth = []
 
     def race_detect_and_schedule(last_idx: int) -> None:
         nonlocal backtracks
-        hb = _compute_happens_before(
-            trace, mode, certified_action_pairs=certified_action_pairs
-        )
         e_last = trace[last_idx]
+        predecessors = set()
+        for i, event in enumerate(trace[:-1]):
+            if are_dependent(event, e_last, mode, certified_action_pairs=certified_action_pairs):
+                predecessors.add(i)
+                predecessors.update(hb[i])
+        hb.append(predecessors)
         for i in range(last_idx):
             e_i = trace[i]
             if e_i.actor == e_last.actor:
@@ -245,7 +245,7 @@ def explore_workflow(
                 continue
 
             sleep_pairs = {(ev.actor, ev.action) for ev in sleep_at_depth[i]}
-            existing = set(backtrack_sets[i]) | done_sets[i]
+            existing = set(backtrack_sets[i])
             if any(p in existing or p in sleep_pairs for p in initials):
                 continue
 
@@ -270,6 +270,10 @@ def explore_workflow(
                 if workflow.has_unfinished_work(state)
                 else TerminalReason.COMPLETED
             )
+            if experimental_source and reason == TerminalReason.DEADLOCK:
+                # A guard can close before its actor even reaches the guarded
+                # step. An event that never runs cannot generate a race.
+                backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[reason] += 1
             schedules_explored += 1
             for sig in acc_viols:
@@ -278,6 +282,8 @@ def explore_workflow(
             return
 
         if len(trace) >= bound:
+            if experimental_source:
+                backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[TerminalReason.BOUND_REACHED] += 1
             schedules_explored += 1
             for sig in acc_viols:
@@ -293,31 +299,39 @@ def explore_workflow(
             return
 
         use_source = experimental_source or mode == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC
-        backtrack_sets.append([candidates[0]] if use_source else candidates.copy())
+        if complete_inferred and not use_source:
+            # Move a globally independent, deterministic next step to the front.
+            # Every maximal path must execute it before this complete horizon.
+            singleton = next((p for p in candidates if workflow.globally_independent(p)), None)
+            if singleton is not None:
+                candidates = [singleton]
+        if experimental_source:
+            awake_at_depth.append(candidates)
+        initial = candidates[:1] if use_source else candidates
+        if experimental_source and (len({actor for actor, _ in enabled}) < len(enabled)
+                                    or isinstance(workflow, InferredFootprintWorkflow)
+                                    and any(workflow.has_actor_alternative(p) for p in candidates)):
+            # Actor-local nondeterminism has no cross-actor race to discover it.
+            initial = candidates
+        backtrack_sets.append(list(initial))
         if not use_source:
             backtracks += len(candidates) - 1
-        done_sets.append(set())
         enabled_at_depth.append(set(enabled))
         sleep_at_depth.append(list(sleep))
 
         local_sleep = list(sleep)
         try:
-            while True:
+            # Race discovery can append new choices during recursion.
+            for next_choice in backtrack_sets[depth]:
                 _check_timeout()
-                # Pick next un-done item in backtrack_sets[depth].
-                next_choice: tuple[str, str] | None = None
-                for cand in backtrack_sets[depth]:
-                    if cand not in done_sets[depth]:
-                        next_choice = cand
-                        break
-                if next_choice is None:
-                    break
-
-                done_sets[depth].add(next_choice)
                 actor, action = next_choice
                 next_state, _obs, new_viols, fp = workflow.step_with_footprint(
                     state, actor, action
                 )
+                if experimental_source:
+                    next_enabled = set(workflow.enabled_actions(next_state))
+                    if any(p != next_choice and p not in next_enabled for p in enabled):
+                        backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
                 tool_calls += 1
                 now_ms = (time.perf_counter() - t0) * 1000.0
                 for sig in new_viols:
@@ -350,12 +364,15 @@ def explore_workflow(
                 finally:
                     action_history.pop()
                     trace.pop()
+                    if use_source:
+                        hb.pop()
 
                 local_sleep.append(ev)
                 sleep_at_depth[depth] = list(local_sleep)
         finally:
+            if experimental_source:
+                awake_at_depth.pop()
             backtrack_sets.pop()
-            done_sets.pop()
             enabled_at_depth.pop()
             sleep_at_depth.pop()
 
@@ -371,8 +388,6 @@ def explore_workflow(
     audit_ms = 0.0
     status = "incomplete" if timed_out else "diagnostic"
     if not timed_out and mode != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
-        from .derived import InferredFootprintWorkflow, reachable_signatures
-
         oracle_workflow = workflow.wf if isinstance(workflow, InferredFootprintWorkflow) else workflow
         expected, _, _, audit_ms = reachable_signatures(oracle_workflow, depth_limit=bound)
         actual = frozenset(witnesses)

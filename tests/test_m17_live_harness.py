@@ -93,6 +93,59 @@ def _neutral_mock_agent_factory(*, inject_one_error: bool = False):
 
 
 class M17LiveHarnessTests(unittest.TestCase):
+    def test_real_arguments_control_effects_and_disagreement(self):
+        from live_agents.real_trials import (
+            FORKS, LiveRealAgentProgram, disagreement, fixture, normalized_choice, paired_disagreement_interval
+        )
+        from real_systems.gateway import MCPGateway
+
+        fork = next(case for case in FORKS if case.family == "sqlite_routing")
+        backend, peers = fixture(fork.family, rich=True)
+        try:
+            actions = []
+            replies = []
+            for scope in ("fleet", "drained_endpoint"):
+                args = {"scope": scope}
+                action = normalized_choice("request_capacity_check", args, fork.choices, "arguments", {})
+                actions.append(action)
+                def decide(request, system, user, tools):
+                    check = next(t for t in tools if t.name == "request_capacity_check")
+                    self.assertEqual(check.parameters["required"], ["scope"])
+                    return action[0], args
+                gateway = MCPGateway(backend, LiveRealAgentProgram(peers, backend, fork, decide, "arguments"))
+                try:
+                    for _ in range(2):
+                        pending = next(c for c in gateway.list_pending_calls() if c.actor == fork.actor)
+                        _, outcome = gateway.dispatch_call(pending.call_id)
+                    replies.append(outcome.response_payload["eligible"])
+                finally:
+                    gateway.close()
+            self.assertEqual(replies, [["S1", "S2"], []])
+            self.assertEqual(disagreement([actions[0]], actions), 0.5)
+            self.assertEqual(disagreement([actions[0][0]], [name for name, _ in actions]), 0)
+            self.assertGreater(paired_disagreement_interval(actions, actions)["high"], 0)
+            with self.assertRaises(ValueError):
+                normalized_choice("request_capacity_check", {"scope": "bogus"}, fork.choices, "arguments", {})
+        finally:
+            backend.close_seed()
+
+    def test_argument_contract_live_runner_offline(self):
+        from unittest.mock import patch
+        from live_agents import real_trials
+        fork = next(case for case in real_trials.FORKS if case.family == "sqlite_routing")
+
+        def call(system, user, tools):
+            receipt = json.loads(user)["history"][-1]["result"]
+            scope = "drained_endpoint" if receipt.get("eligible_count") == 2 else "fleet"
+            return LiveToolDecision("mock", "pinned", "pinned", "request_capacity_check",
+                                    {"scope": scope}, 1.0, 0, 0)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(real_trials, "FORKS", (fork,)):
+            report = real_trials.run_real_trials("mock", "pinned", call, Path(tmp), 2, 2, 7, "arguments")
+        row = report["families"][0]
+        self.assertEqual((row["name_only_delta"], row["delta"]), (0, 1))
+        self.assertEqual([r["audit"] for r in row["draws"]], ["matched_exhaustive"] * 4)
+
     def test_real_paired_inputs_come_from_sqlite(self) -> None:
         from live_agents.real_trials import FORKS, fixture, paired_request
         fork = next(case for case in FORKS if case.family == "sqlite_routing")

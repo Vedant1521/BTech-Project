@@ -278,7 +278,21 @@ class SqliteRoutingBackend:
         elif tool_name in ("request_capacity_check", "acknowledge_drain"):
             handle.mem["maintenance_decision"] = tool_name
             resp = {"recorded": tool_name}
-            fp = TraceDerivedFootprint(frozenset(), frozenset({"mem:maintenance_decision"}))
+            extra_writes.add("mem:maintenance_decision")
+            if tool_name == "request_capacity_check" and "scope" in arguments:
+                scope = arguments["scope"]
+                query = {
+                    "drained_endpoint": "SELECT id FROM endpoints WHERE id = 'S3' AND eligible = 1",
+                    "fleet": "SELECT id FROM endpoints WHERE eligible = 1 ORDER BY id",
+                }[scope]
+
+                def capacity_check(conn):
+                    return {"recorded": tool_name, "scope": scope,
+                            "eligible": [row[0] for row in conn.execute(query)]}
+
+                resp, fp = self._exec_traced(handle, capacity_check)
+            else:
+                fp = TraceDerivedFootprint(frozenset(), frozenset())
 
         elif tool_name == "ready_s4":
             def _op(conn: sqlite3.Connection) -> dict[str, Any]:

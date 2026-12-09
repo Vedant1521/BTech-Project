@@ -28,12 +28,13 @@ def main():
         start = perf_counter()
         reference = enumerate_workflow(wf)
         counts["reference_ms"] += (perf_counter() - start) * 1000
-        truth, _, _, oracle_ms = reachable_signatures(wf)
+        truth, _, oracle_steps, oracle_ms = reachable_signatures(wf)
         if truth != reference.signatures:
             raise AssertionError(f"seed {seed}: DFS/BFS disagreement")
         counts["reference_schedules"] += reference.schedule_count
         counts["buggy_instances"] += bool(truth)
         counts["reference_bfs_ms"] += oracle_ms
+        counts["reference_bfs_transitions"] += oracle_steps
         start = perf_counter()
         inferred = InferredFootprintWorkflow(wf)
         counts["inference_ms"] += (perf_counter() - start) * 1000
@@ -49,6 +50,7 @@ def main():
             counts[f"{mode.value}_total_ms"] += (perf_counter() - start) * 1000
             counts[f"{mode.value}_audit_ms"] += result.audit_ms
             counts[f"{mode.value}_schedules"] += result.schedules_explored
+            counts[f"{mode.value}_search_tool_calls"] += result.tool_calls
     print(json.dumps({"seeds": args.seeds, "experimental_source": args.experimental_source,
                       "totals": counts, "failed_instances": len({f["seed"] for f in failures}),
                       "failures": failures}, indent=2))

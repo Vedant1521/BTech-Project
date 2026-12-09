@@ -112,6 +112,11 @@ class RealSystemsStatelessDPORTests(unittest.TestCase):
             dpor3 = explore_real_system(shards3, prog3, use_dpor=True)
             self.assertEqual(dpor3.schedules_explored, 1)
             self.assertEqual(len(dpor3.signatures), 1)
+            source3 = explore_real_system(shards3, prog3, experimental_source=True)
+            self.assertEqual(source3.signatures, dpor3.signatures)
+            self.assertEqual(source3.schedules_explored, 1)
+            self.assertEqual(source3.tool_calls_executed, 6)
+            self.assertLess(source3.tool_calls_executed, dpor3.tool_calls_executed)
             fp0 = dpor3.sample_footprints[("shard_0", 0, "advance_shard")]
             fp1 = dpor3.sample_footprints[("shard_1", 0, "advance_shard")]
             self.assertFalse(fp0.writes & (fp1.reads | fp1.writes))

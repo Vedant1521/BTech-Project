@@ -289,6 +289,8 @@ class WorkflowReachableDomain:
         self.is_instrumented = True
         self.uninstrumented_reason = "conservative_uninstrumented_effect"
         self._states: list[tuple[Any, int]] = []
+        self._enabled: dict[Any, frozenset] = {}
+        self._edges: dict[tuple[Any, tuple[str, str]], ActionOutcome] = {}
         self._collect()
 
     def _collect(self) -> None:
@@ -307,9 +309,14 @@ class WorkflowReachableDomain:
             collected.append((state, depth))
             if depth >= self.bound:
                 continue
-            for actor, action in self.wf.enabled_actions(state):
-                nxt, _obs, _viols = _step_workflow(self.wf, state, actor, action)
+            enabled = tuple(self.wf.enabled_actions(state))
+            self._enabled[state, depth] = frozenset(enabled)
+            for actor, action in enabled:
+                nxt, obs, violations = _step_workflow(self.wf, state, actor, action)
                 nxt_key = (nxt, depth + 1)
+                self._edges[((state, depth), (actor, action))] = ActionOutcome(
+                    nxt_key, ((actor, obs),), tuple(violations)
+                )
                 if nxt_key not in seen:
                     seen.add(nxt_key)
                     q.append(nxt_key)
@@ -320,22 +327,12 @@ class WorkflowReachableDomain:
         return self._states
 
     def enabled(self, state_and_depth: tuple[Any, int]) -> frozenset[tuple[str, str]]:
-        state, depth = state_and_depth
-        if depth >= self.bound:
-            return frozenset()
-        return frozenset(self.wf.enabled_actions(state))
+        return self._enabled.get(state_and_depth, frozenset())
 
     def execute(
         self, state_and_depth: tuple[Any, int], action_key: tuple[str, str]
     ) -> ActionOutcome:
-        state, depth = state_and_depth
-        actor, action = action_key
-        nxt, obs, viols = _step_workflow(self.wf, state, actor, action)
-        return ActionOutcome(
-            next_state=(nxt, depth + 1),
-            observations=((actor, obs),),
-            monitor_events=tuple(viols),
-        )
+        return self._edges[(state_and_depth, action_key)]
 
     def canonical_state_key(self, state_and_depth: tuple[Any, int]) -> Any:
         state, _depth = state_and_depth

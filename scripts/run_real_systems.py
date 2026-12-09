@@ -1,6 +1,7 @@
 """Run Stateless DPOR over real external systems (SQLite, Git+pytest, HTTP K8s)."""
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -20,6 +21,9 @@ from real_systems.stateless_dpor import explore_real_system
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--scheduler", choices=("sleep", "source"), default="sleep")
+    args = parser.parse_args()
     benchmarks = [
         (
             SqliteRoutingBackend(rich_receipt=False, atomic_guard=False),
@@ -71,6 +75,7 @@ def main() -> None:
         ),
     ]
 
+    print(f"Scheduler: {args.scheduler}", flush=True)
     print(
         "| Real Backend | Exh Sched | DPOR Sched | Red% | Exh Calls | DPOR Calls | Exh Replays | DPOR Replays | Exh(ms) | DPOR(ms) | Sigs | Miss | Unexp |",
         flush=True,
@@ -79,7 +84,7 @@ def main() -> None:
     try:
         for backend, program in benchmarks:
             exh = explore_real_system(backend, program, use_dpor=False)
-            dpor = explore_real_system(backend, program, use_dpor=True)
+            dpor = explore_real_system(backend, program, use_dpor=True, experimental_source=args.scheduler == "source")
             red = (1.0 - dpor.schedules_explored / max(1, exh.schedules_explored)) * 100.0
             miss = len(exh.signatures - dpor.signatures)
             unexp = len(dpor.signatures - exh.signatures)
