@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+import tracemalloc
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -43,6 +44,18 @@ class ExplorationSummary:
     bounded_fallback: bool = False
     swap_probes: int = 0
     swap_cache_hits: int = 0
+    tool_calls: int = 0
+    peak_memory_bytes: int = 0
+    first_witness_ms: dict = field(default_factory=dict)
+    timed_out: bool = False
+    explored_states_at_cutoff: int = 0
+    audit_ms: float = 0.0
+    audit_status: str = "unaudited"
+    algorithm: str = "sleep_sets"
+    recipes: tuple = ()
+    schema_checks: int = 0
+    schema_cache_hits: int = 0
+    probe_tool_calls: int = 0
 
 
 def are_dependent(
@@ -80,6 +93,16 @@ def are_dependent(
     raise ValueError(f"Unsupported mode {mode!r}")
 
 
+def reopen_prefixes(backtrack_sets, awake_at_depth):
+    """Schedule untried awake alternatives when a missing event has no race in the trace."""
+    added = 0
+    for pending, awake in zip(backtrack_sets, awake_at_depth, strict=True):
+        alternatives = [choice for choice in awake if choice not in pending]
+        pending.extend(alternatives)
+        added += len(alternatives)
+    return added
+
+
 def explore_workflow(
     workflow: MatchedWorkflow,
     mode: ExplorerMode,
@@ -87,6 +110,15 @@ def explore_workflow(
     depth_limit: int | None = None,
     certification_enabled: bool = True,
     cache_local_probes: bool = True,
+    timeout_s: float | None = None,
+    measure_memory: bool = False,
+    certified_action_pairs=None,
+    auto_certify: bool = True,
+    experimental_source: bool = False,
+    audit_coverage: bool | None = None,
+    actor_priority: tuple[str, ...] = (),
+    record_recipes: bool = False,
+    schema_cache=None,
 ) -> ExplorationSummary:
     """Explore every awake choice. Sleep a prior sibling only across a checked swap.
 
@@ -94,7 +126,24 @@ def explore_workflow(
     A local certificate expires after this prefix. No reachable-state prepass
     or certification across workflow instances is required.
     """
+    from .derived import InferredFootprintWorkflow, reachable_signatures
+    from .product import LocalProduct
+    from .bitmodel import BitWorkflow
     start = time.perf_counter()
+    deadline = None if timeout_s is None else start + timeout_s
+    if timeout_s is not None and timeout_s < 0:
+        raise ValueError("timeout_s must be nonnegative")
+    if measure_memory and tracemalloc.is_tracing():
+        raise ValueError("measure_memory requires a separate allocation run")
+    inferred = type(workflow) is InferredFootprintWorkflow
+    product = type(workflow) is LocalProduct
+    bit_model = type(workflow) is BitWorkflow
+    if audit_coverage is None:
+        audit_coverage = inferred
+    tool_calls = 0
+    first_seen = {}
+    timed_out = False
+    peak = 0
     bound = workflow.max_depth if depth_limit is None else depth_limit
     if bound < 0:
         raise ValueError("depth_limit must be nonnegative")
@@ -102,20 +151,49 @@ def explore_workflow(
     visited = set()
     witnesses = {}
     history = []
+    schedule = []
+    recipes = []
+    priority = {actor: i for i, actor in enumerate(actor_priority)}
     backtracks = 0
     certification_seconds = 0.0
     certificates = set()
     decisions = {}  # scoped to this configured workflow invocation
     probes = cache_hits = 0
-    fallback = mode not in (ExplorerMode.EXHAUSTIVE, ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC) and bound < workflow.max_depth
+    truncated = bound < workflow.max_depth
+    fallback = truncated and bound < 2 and mode not in (ExplorerMode.EXHAUSTIVE, ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC)
     effective = mode
     if mode == ExplorerMode.CERTIFIED_OBSERVER_DPOR and not certification_enabled:
         effective = ExplorerMode.FIELD_RW_DPOR
 
+    isolated = set()
+    schema_checks = schema_hits = 0
+    probe_counts = {"steps": 0}
+    if product:
+        if effective == ExplorerMode.CERTIFIED_OBSERVER_DPOR and auto_certify and certified_action_pairs is None:
+            from .schema_cache import certify_product
+            tick = time.perf_counter()
+            isolated, schema_checks, schema_hits = certify_product(workflow, schema_cache, probe_counts)
+            certification_seconds += time.perf_counter() - tick
+        elif effective in (ExplorerMode.COARSE_RW_DPOR, ExplorerMode.FIELD_RW_DPOR):
+            # Monitor emission is a shared ordered write. Other effects are actor-private.
+            isolated = {a for a, p in zip(workflow.actors, workflow.programs, strict=True)
+                        if not any(i.violations for i in p)}
+    if product and not workflow.has_violations:
+        fallback = False
+
+    bit_singletons = (workflow.persistent_choices() if bit_model and bound >= len(workflow.operations)
+                      and effective != ExplorerMode.EXHAUSTIVE else ())
+    class BudgetExpired(Exception):
+        pass
+
     def dfs(state, remaining, sleeping, signatures):
-        nonlocal backtracks, certification_seconds
+        nonlocal backtracks, certification_seconds, tool_calls
         visited.add((state, remaining, signatures))
+        if deadline is not None and time.perf_counter() >= deadline:
+            raise BudgetExpired
         enabled = workflow.enabled_actions(state)
+        if actor_priority:
+            enabled = sorted(enabled, key=lambda a: (priority.get(a[0], len(priority)), a))
         if not enabled or remaining == 0:
             if enabled:
                 reason = TerminalReason.BOUND_REACHED
@@ -124,13 +202,17 @@ def explore_workflow(
             else:
                 reason = TerminalReason.COMPLETED
             counts[reason] += 1
+            if record_recipes:
+                recipes.append(tuple(schedule))
             return
 
         # All entries here describe this specific state, even if the sleep
         # obligation was inherited from an ancestor.
         edges = {}
         def edge(choice):
+            nonlocal tool_calls
             if choice not in edges:
+                tool_calls += 1
                 edges[choice] = workflow.step_with_footprint(state, *choice)
             return edges[choice]
 
@@ -141,11 +223,19 @@ def explore_workflow(
             fp, other = edge(first)[3], edge(second)[3]
             if not fp.instrumented or not other.instrumented:
                 return False
+            if effective == ExplorerMode.CERTIFIED_OBSERVER_DPOR and certified_action_pairs is not None:
+                if (first, second) not in certified_action_pairs and (second, first) not in certified_action_pairs:
+                    return False
+            if effective == ExplorerMode.CERTIFIED_OBSERVER_DPOR and not auto_certify and certified_action_pairs is None:
+                return False
             if effective != ExplorerMode.CERTIFIED_OBSERVER_DPOR:
                 if are_dependent(TraceEvent(*first, fp), TraceEvent(*second, other), effective):
                     return False
-                if effective == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
-                    return True
+                # A bare footprint does not promise to capture guards, inbox order
+                # or monitor reads. Unknown contracts retain both siblings.
+                return effective == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC or inferred or product or bit_model or (
+                    type(workflow).__dict__.get("complete_rw_contract") is True
+                )
             key = (state, remaining, tuple(sorted((first, second))))
             if cache_local_probes and key in decisions:
                 cache_hits += 1
@@ -154,6 +244,7 @@ def explore_workflow(
             tick = time.perf_counter()
             domain = certification.LocalSwapDomain(workflow, state, remaining)
             cert = certification.certify_swap(domain, first, second)
+            probe_counts["steps"] += domain.executions
             certification_seconds += time.perf_counter() - tick
             if cache_local_probes:
                 decisions[key] = cert.certified
@@ -163,20 +254,58 @@ def explore_workflow(
 
         local_sleep = set(sleeping)
         awake = [choice for choice in enabled if choice not in local_sleep]
+        if effective not in (ExplorerMode.EXHAUSTIVE, ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC) and (not truncated or (product and not workflow.has_violations)):
+            if bit_singletons:
+                first_isolated = next((a for a in awake if a in bit_singletons), None)
+                if first_isolated is not None:
+                    awake = [first_isolated]
+            if product or (inferred and workflow.complete_horizon):
+                # A forced independent actor can move to the front of every
+                # completion. Only the sealed product also admits a shorter
+                # observation-free prefix with no enabled-choice conflicts.
+                if product or effective in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.COARSE_RW_DPOR):
+                    forced = next((a for a in awake if (a[0] in isolated if product else workflow.globally_independent(a))), None)
+                    if forced is not None:
+                        awake = [forced]
         if effective != ExplorerMode.EXHAUSTIVE:
             backtracks += max(0, len(awake) - 1)
         for choice in awake:
             nxt, _, violations, _ = edge(choice)
             child_sleep = {other for other in local_sleep if other in enabled and commutes(choice, other)}
             history.append(choice[1])
+            if record_recipes:
+                schedule.append(choice)
             for violation in violations:
                 witnesses.setdefault(violation, tuple(history))
+                first_seen.setdefault(violation, (time.perf_counter() - start) * 1000)
             dfs(nxt, remaining - 1, child_sleep, signatures.union(violations))
             history.pop()
+            if record_recipes:
+                schedule.pop()
             if not fallback and effective != ExplorerMode.EXHAUSTIVE:
                 local_sleep.add(choice)
 
-    dfs(workflow.initial_state(), bound, set(), frozenset())
+    if measure_memory:
+        tracemalloc.start()
+    try:
+        dfs(workflow.initial_state(), bound, set(), frozenset())
+    except BudgetExpired:
+        timed_out = True
+    finally:
+        if measure_memory:
+            peak = tracemalloc.get_traced_memory()[1]
+            tracemalloc.stop()
+    elapsed = (time.perf_counter() - start) * 1000
+    audit_ms = 0.0
+    status = "unaudited"
+    if audit_coverage and not timed_out and effective != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
+        expected, _, _, audit_ms = reachable_signatures(workflow.wf if inferred else workflow, depth_limit=bound)
+        if expected != frozenset(witnesses):
+            raise AssertionError(f"{workflow.name} coverage mismatch: {expected ^ frozenset(witnesses)}")
+        status = "matched"
     return ExplorationSummary(workflow.name, mode, sum(counts.values()), len(visited), backtracks,
-                              frozenset(witnesses), witnesses, counts, (time.perf_counter() - start) * 1000,
-                              certification_seconds * 1000, len(certificates), fallback, probes, cache_hits)
+                              frozenset(witnesses), witnesses, counts, elapsed, certification_seconds * 1000,
+                              len(certificates), fallback, probes, cache_hits, tool_calls + probe_counts["steps"], peak, first_seen,
+                              timed_out, len(visited) if timed_out else 0, audit_ms, status,
+                              "exhaustive" if mode == ExplorerMode.EXHAUSTIVE else
+                              "persistent_bit_operations" if bit_singletons else "persistent_product" if product else "sleep_sets", tuple(recipes), schema_checks, schema_hits, probe_counts["steps"])

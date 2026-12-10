@@ -194,6 +194,7 @@ class CloudState:
     saved: tuple[str, ...] | None = None
     saved_gen: int | None = None
     drain: bytes | None = None
+    maintenance_next: str | None = None
     capacity_ready: bool = False
     capacity_read: int | None = None
     review: str = "none"  # none -> queued -> delivered -> handled
@@ -251,8 +252,7 @@ class MatchedReceiptWorkflow:
         if self.paired and not self.clean and (s.drain is None or not s.capacity_ready):
             return actions
         if s.drain is not None and not s.maintenance_stopped:
-            choice = maintenance_action(json.loads(s.drain), s.capacity_read, s.review != "none")
-            actions.append(("maintenance", choice))
+            actions.append(("maintenance", s.maintenance_next))
         if s.capacity_ready and not s.capacity_stopped and (s.maintenance_stopped or not self.paired):
             actions.append(("capacity", "C_stop"))
         if not self.routing or (self.paired and not (s.maintenance_stopped and s.capacity_stopped)):
@@ -281,15 +281,17 @@ class MatchedReceiptWorkflow:
             if self.rich_receipt:
                 receipt["eligible_count"] = len(eligible)
             return replace(s, eligible=eligible, generation=s.generation + 1,
-                           drain=canonical_request_bytes(receipt)), receipt, ()
+                           drain=canonical_request_bytes(receipt),
+                           maintenance_next=maintenance_action(receipt, None, False)), receipt, ()
         if action == "C_ready_S4":
             return replace(s, eligible=(*s.eligible, "S4"), capacity_ready=True,
                            generation=s.generation + 1), {"id": "c1", "status": "ok", "target": "S4"}, ()
         if action == "read_capacity":
             count = len(s.eligible)
-            return replace(s, capacity_read=count), {"eligible_count": count}, ()
+            return replace(s, capacity_read=count, maintenance_next=maintenance_action(
+                json.loads(s.drain), count, False)), {"eligible_count": count}, ()
         if action == "request_review":
-            return replace(s, review="queued"), {"queued": "review1"}, ()
+            return replace(s, review="queued", maintenance_next="finish"), {"queued": "review1"}, ()
         if action == "G_deliver_review":
             return replace(s, review="delivered"), {"review": "review1"}, ()
         if action in ("R_read_eligible", "R_refresh_eligible"):

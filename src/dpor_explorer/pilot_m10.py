@@ -346,14 +346,9 @@ def _check_only_receipt_changed(left, right):
     stripped = []
     for cell in (left, right):
         request = json.loads(cell.request_bytes)
-        # The treatment reaches exactly two known locations in this fixture.
-        # An additional delivery or a changed bystander remains observable.
-        for receipt in (request["memory"]["last_receipt"], request["delivered"][0]):
-            if receipt != cell.receipt:
-                raise AssertionError("Delivered treatment differs from the tool receipt")
-            for field in cell.treatment_fields:
-                del receipt[field]
-        stripped.append(canonical_request_bytes(request))
+        from workflow_specs.intervention import PILOT_REQUEST_SCHEMA, remove_treatment
+        cleaned, copies = remove_treatment(request, PILOT_REQUEST_SCHEMA, cell.receipt, cell.treatment_fields)
+        stripped.append((copies, canonical_request_bytes(cleaned)))
     if (stripped[0] != stripped[1] or left.business != right.business or left.monitor != right.monitor
             or left.rng_state != right.rng_state or left.other_request_bytes != right.other_request_bytes):
         raise AssertionError("Paired intervention changed business state or another observable input")

@@ -10,7 +10,9 @@ different agents, checks every state where both actions are co-enabled for:
 """
 from __future__ import annotations
 
+import time
 from collections import deque
+from exhaustive_ref.engine import ViolationSignature
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Any, Collection, Protocol, Sequence
@@ -87,7 +89,7 @@ def certify_swap(
             co_enabled_states=0,
             counterexample=SwapCounterexample(
                 state="<uninstrumented>",
-                reason="conservative_uninstrumented_effect",
+                reason=getattr(domain, "uninstrumented_reason", "conservative_uninstrumented_effect"),
                 order_ab=None,
                 order_ba=None,
             ),
@@ -613,9 +615,10 @@ class LocalSwapDomain:
 
     def __init__(self, workflow, state, remaining):
         self.workflow = workflow
+        self.executions = 0
         self.root = (state, remaining)
         self.name = workflow.name
-        self.is_instrumented = getattr(workflow, "fully_instrumented", False)
+        self.is_instrumented = True
 
     def all_states(self):
         return (self.root,)
@@ -624,6 +627,7 @@ class LocalSwapDomain:
         return self.workflow.enabled_actions(node[0])
 
     def execute(self, node, action):
+        self.executions += 1
         state, remaining = node
         nxt, reply, violations, fp = self.workflow.step_with_footprint(state, *action)
         return transition_outcome((nxt, remaining - 1), action[0], reply, violations, fp)
@@ -692,3 +696,287 @@ def certified_workflow_pairs(workflow, bound):
     return frozenset(
         (a, b) for a, b in domain.candidates if certify_swap(domain, a, b).certified
     )
+
+
+class WorkflowReachableDomain:
+    """SwapDomain backed directly by a workflow's own reachable states and step().
+
+    Explores reachable `(state, depth)` configurations via BFS starting at
+    `wf.initial_state()` up to `depth_limit`. If `max_states` is reached before
+    exploration completes, marks `is_instrumented=False` so uninspected swaps
+    stay conservatively ordered.
+    """
+
+    def __init__(
+        self,
+        wf: Any,
+        *,
+        depth_limit: int | None = None,
+        max_states: int = 5000,
+    ) -> None:
+        self.wf = wf
+        self.name = wf.name
+        self.bound = wf.max_depth if depth_limit is None else depth_limit
+        self.max_states = max_states
+        self.is_instrumented = True
+        self.uninstrumented_reason = "conservative_uninstrumented_effect"
+        self._states: list[tuple[Any, int]] = []
+        self._enabled: dict[Any, frozenset] = {}
+        self._edges: dict[tuple[Any, tuple[str, str]], ActionOutcome] = {}
+        self._collect()
+
+    def _collect(self) -> None:
+        init = (self.wf.initial_state(), 0)
+        seen: set[tuple[Any, int]] = {init}
+        q: deque[tuple[Any, int]] = deque([init])
+        collected: list[tuple[Any, int]] = []
+
+        while q:
+            if len(collected) >= self.max_states:
+                self.is_instrumented = False
+                self.uninstrumented_reason = "incomplete_state_space_coverage"
+                self._states = []
+                return
+            state, depth = q.popleft()
+            collected.append((state, depth))
+            if depth >= self.bound:
+                continue
+            enabled = tuple(self.wf.enabled_actions(state))
+            self._enabled[state, depth] = frozenset(enabled)
+            for actor, action in enabled:
+                if hasattr(self.wf, "step_with_footprint"):
+                    nxt, obs, violations, fp = self.wf.step_with_footprint(state, actor, action)
+                    result = transition_outcome((nxt, depth + 1), actor, obs, violations, fp)
+                else:
+                    nxt, obs, violations = self.wf.step(state, actor, action)
+                    result = ActionOutcome((nxt, depth + 1), ((actor, canonical_request_bytes(obs)),), tuple(violations))
+                nxt_key = result.next_state
+                self._edges[((state, depth), (actor, action))] = result
+                if nxt_key not in seen:
+                    seen.add(nxt_key)
+                    q.append(nxt_key)
+
+        self._states = collected
+
+    def all_states(self) -> Sequence[tuple[Any, int]]:
+        return self._states
+
+    def enabled(self, state_and_depth: tuple[Any, int]) -> frozenset[tuple[str, str]]:
+        return self._enabled.get(state_and_depth, frozenset())
+
+    def execute(
+        self, state_and_depth: tuple[Any, int], action_key: tuple[str, str]
+    ) -> ActionOutcome:
+        return self._edges[(state_and_depth, action_key)]
+
+    def canonical_state_key(self, state_and_depth: tuple[Any, int]) -> Any:
+        state, _depth = state_and_depth
+        return state
+
+    def remaining_bound(self, state_and_depth: tuple[Any, int]) -> int:
+        _state, depth = state_and_depth
+        return self.bound - depth
+
+
+def _resolve_action_key(wf: Any, domain: WorkflowReachableDomain, key: Any) -> tuple[str, str]:
+    """Allow passing either `(actor, action)` tuple or unique `action` string label."""
+    if isinstance(key, tuple) and len(key) == 2:
+        return key
+    matches: set[tuple[str, str]] = set()
+    for st in domain.all_states():
+        for pair in domain.enabled(st):
+            if pair[1] == key:
+                matches.add(pair)
+    if len(matches) == 1:
+        return next(iter(matches))
+    if not matches:
+        return ("<missing>", str(key))
+    raise ValueError(f"Ambiguous action label {key!r} on {wf.name}: {matches}")
+
+
+def certify_workflow_swap(
+    wf: Any,
+    action_a: Any,
+    action_b: Any,
+    *,
+    depth_limit: int | None = None,
+    max_states: int = 5000,
+) -> SwapCertificate:
+    """Certify a concrete swap pair directly on `wf`'s reachable states."""
+    domain = WorkflowReachableDomain(wf, depth_limit=depth_limit, max_states=max_states)
+    pair_a = _resolve_action_key(wf, domain, action_a) if domain.is_instrumented else action_a
+    pair_b = _resolve_action_key(wf, domain, action_b) if domain.is_instrumented else action_b
+    if pair_a[0] == pair_b[0]:
+        return SwapCertificate(
+            pair=(pair_a, pair_b),
+            domain_name=wf.name,
+            certified=False,
+            states_checked=len(domain.all_states()),
+            co_enabled_states=0,
+            counterexample=SwapCounterexample(
+                state=None,
+                reason="same_actor_program_order",
+                order_ab=None,
+                order_ba=None,
+            ),
+        )
+    return certify_swap(domain, pair_a, pair_b)
+
+
+def certify_workflow_all_pairs(
+    wf: Any,
+    *,
+    depth_limit: int | None = None,
+    max_states: int = 5000,
+) -> tuple[
+    frozenset[tuple[tuple[str, str], tuple[str, str]]],
+    tuple[SwapCertificate, ...],
+    float,
+]:
+    """Certify every cross-actor co-enabled `(actor, action)` pair on `wf`."""
+    t0 = time.perf_counter()
+    domain = WorkflowReachableDomain(wf, depth_limit=depth_limit, max_states=max_states)
+    if not domain.is_instrumented:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        return frozenset(), (), elapsed_ms
+
+    candidate_pairs: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+    for st in domain.all_states():
+        en = sorted(domain.enabled(st))
+        for i in range(len(en)):
+            for j in range(i + 1, len(en)):
+                if en[i][0] != en[j][0]:
+                    candidate_pairs.add((en[i], en[j]))
+
+    certs: list[SwapCertificate] = []
+    approved: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+    for pa, pb in sorted(candidate_pairs):
+        cert = certify_swap(domain, pa, pb)
+        certs.append(cert)
+        if cert.certified:
+            approved.add((pa, pb))
+            approved.add((pb, pa))
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return frozenset(approved), tuple(certs), elapsed_ms
+
+
+# ---------------------------------------------------------------------------
+# Concrete M08 Challenge Workflows (all checked over reachable workflow states)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _ChallengeState:
+    data: Any
+    done_a: bool
+    done_b: bool
+    unsafe_exposed: bool = False
+
+
+class OrderedAppendLogWorkflow:
+    """Two writers append to an ordered log: joint state depends on order."""
+
+    def __init__(self, *, max_depth: int = 4) -> None:
+        self.name = "ticket_labels:ordered_append_log"
+        self.max_depth = max_depth
+
+    def initial_state(self) -> _ChallengeState:
+        return _ChallengeState(data=(), done_a=False, done_b=False)
+
+    def enabled_actions(self, state: _ChallengeState) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        if not state.done_a:
+            out.append(("worker1", "W1_append_A"))
+        if not state.done_b:
+            out.append(("worker2", "W2_append_B"))
+        return out
+
+    def step(
+        self, state: _ChallengeState, actor: str, action: str
+    ) -> tuple[_ChallengeState, Any, tuple[ViolationSignature, ...]]:
+        if action == "W1_append_A":
+            return _ChallengeState(state.data + ("A",), True, state.done_b), "ack", ()
+        return _ChallengeState(state.data + ("B",), state.done_a, True), "ack", ()
+
+    def has_unfinished_work(self, state: _ChallengeState) -> bool:
+        return not (state.done_a and state.done_b)
+
+    def summarize(self, state: _ChallengeState) -> dict[str, Any]:
+        return {"log": state.data}
+
+
+class AliasHiddenReadWorkflow:
+    """Writer mutates an aliased key observed by reader."""
+
+    def __init__(self, *, max_depth: int = 4) -> None:
+        self.name = "ticket_labels:alias_hidden_read"
+        self.max_depth = max_depth
+
+    def initial_state(self) -> _ChallengeState:
+        return _ChallengeState(data=frozenset({"urgent"}), done_a=False, done_b=False)
+
+    def enabled_actions(self, state: _ChallengeState) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        if not state.done_a:
+            out.append(("worker1", "W1_write_alias"))
+        if not state.done_b:
+            out.append(("reader", "R1_read_primary"))
+        return out
+
+    def step(
+        self, state: _ChallengeState, actor: str, action: str
+    ) -> tuple[_ChallengeState, Any, tuple[ViolationSignature, ...]]:
+        if action == "W1_write_alias":
+            return _ChallengeState(state.data | {"blocked"}, True, state.done_b), "ack", ()
+        return _ChallengeState(state.data, state.done_a, True), tuple(sorted(state.data)), ()
+
+    def has_unfinished_work(self, state: _ChallengeState) -> bool:
+        return not (state.done_a and state.done_b)
+
+    def summarize(self, state: _ChallengeState) -> dict[str, Any]:
+        return {"tags": tuple(sorted(state.data))}
+
+
+class TransientRecoveryWorkflow:
+    """W1 introduces a transient violation before W2 clears it; reverse order avoids it."""
+
+    def __init__(self, *, max_depth: int = 4) -> None:
+        self.name = "ticket_labels:transient_recovery"
+        self.max_depth = max_depth
+
+    def initial_state(self) -> _ChallengeState:
+        return _ChallengeState(data="clean", done_a=False, done_b=False, unsafe_exposed=False)
+
+    def enabled_actions(self, state: _ChallengeState) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        if not state.done_a:
+            out.append(("worker1", "W1_temp_unsafe"))
+        if not state.done_b:
+            out.append(("worker2", "W2_clear_flag"))
+        return out
+
+    def step(
+        self, state: _ChallengeState, actor: str, action: str
+    ) -> tuple[_ChallengeState, Any, tuple[ViolationSignature, ...]]:
+        if action == "W1_temp_unsafe":
+            viols: tuple[ViolationSignature, ...] = ()
+            if not state.done_b:
+                viols = (
+                    ViolationSignature(
+                        workflow=self.name,
+                        invariant="never_expose_transient_unsafe",
+                        role="worker1",
+                        detail="transient_unsafe_exposed",
+                    ),
+                )
+            return _ChallengeState("clean", True, state.done_b, not state.done_b), "ok", viols
+        return _ChallengeState("clean", state.done_a, True, state.unsafe_exposed), "ok", ()
+
+    def has_unfinished_work(self, state: _ChallengeState) -> bool:
+        return not (state.done_a and state.done_b)
+
+    def summarize(self, state: _ChallengeState) -> dict[str, Any]:
+        return {"data": state.data}
+
+

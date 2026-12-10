@@ -24,6 +24,7 @@ env/
 # Cloned external repositories and local run artifacts
 PASC/
 runs/
+sieve/
 
 # Large model weights and unpinned archives
 *.gguf

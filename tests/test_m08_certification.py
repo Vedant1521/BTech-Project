@@ -9,7 +9,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from dpor_explorer.models import MatchedTicketWritersReaderWorkflow
 from dpor_explorer.certification import (
+    AliasHiddenReadWorkflow, OrderedAppendLogWorkflow, TransientRecoveryWorkflow,
+    WorkflowReachableDomain, certify_workflow_swap,
     ActionOutcome,
     DispatchClaimDomain,
     FestWorkersDomain,
@@ -86,6 +89,7 @@ class M08SwapCertificationTests(unittest.TestCase):
         self.assertTrue(set_union.certified)
         self.assertFalse(with_reader.certified)
         self.assertEqual(with_reader.counterexample.reason, "recipient_observation_mismatch")
+        self.assertNotEqual(with_reader.counterexample.order_ab, with_reader.counterexample.order_ba)
         self.assertFalse(ordered_log.certified)
         self.assertEqual(ordered_log.counterexample.reason, "joint_state_mismatch")
         self.assertFalse(alias_read.certified)
@@ -123,6 +127,54 @@ class M08SwapCertificationTests(unittest.TestCase):
         self.assertFalse(result.certified)
         self.assertEqual(result.counterexample.reason, "safety_monitor_mismatch")
         self.assertEqual(result.states_checked, 1)
+
+    def test_ticket_label_edge_cases_on_reachable_states(self) -> None:
+        set_union = certify_workflow_swap(
+            MatchedTicketWritersReaderWorkflow(bug_on_partial_read=False),
+            ("writer_1", "W1_add_A"),
+            ("writer_2", "W2_add_B"),
+        )
+        with_reader = certify_workflow_swap(
+            MatchedTicketWritersReaderWorkflow(bug_on_partial_read=True),
+            ("writer_1", "W1_add_A"),
+            ("reader_3", "R3_read_tags"),
+        )
+        ordered_log = certify_workflow_swap(
+            OrderedAppendLogWorkflow(),
+            ("worker1", "W1_append_A"),
+            ("worker2", "W2_append_B"),
+        )
+        alias_read = certify_workflow_swap(
+            AliasHiddenReadWorkflow(),
+            ("worker1", "W1_write_alias"),
+            ("reader", "R1_read_primary"),
+        )
+        transient = certify_workflow_swap(
+            TransientRecoveryWorkflow(),
+            ("worker1", "W1_temp_unsafe"),
+            ("worker2", "W2_clear_flag"),
+        )
+        self.assertTrue(set_union.certified)
+        self.assertFalse(with_reader.certified)
+        self.assertEqual(with_reader.counterexample.reason, "joint_state_mismatch")
+        self.assertNotEqual(with_reader.counterexample.order_ab, with_reader.counterexample.order_ba)
+        self.assertFalse(ordered_log.certified)
+        self.assertEqual(ordered_log.counterexample.reason, "joint_state_mismatch")
+        self.assertFalse(alias_read.certified)
+        self.assertEqual(alias_read.counterexample.reason, "recipient_observation_mismatch")
+        self.assertFalse(transient.certified)
+        self.assertEqual(transient.counterexample.reason, "joint_state_mismatch")
+        self.assertNotEqual(transient.counterexample.order_ab, transient.counterexample.order_ba)
+
+    def test_incomplete_state_coverage_rejects_conservatively(self) -> None:
+        dom = WorkflowReachableDomain(
+            MatchedTicketWritersReaderWorkflow(bug_on_partial_read=True),
+            max_states=2,
+        )
+        self.assertFalse(dom.is_instrumented)
+        res = certify_swap(dom, ("writer_1", "W1_add_A"), ("writer_2", "W2_add_B"))
+        self.assertFalse(res.certified)
+        self.assertEqual(res.counterexample.reason, "incomplete_state_space_coverage")
 
     def test_full_m08_suite_runs(self) -> None:
         certs = run_m08_certification_suite()

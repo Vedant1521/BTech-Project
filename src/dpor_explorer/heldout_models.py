@@ -1,0 +1,598 @@
+"""Matched held-out DPOR models, M08 swap domains, and H3a native Sieve calibration."""
+from __future__ import annotations
+
+import copy
+import json
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from exhaustive_ref.engine import ViolationSignature
+from workflow_specs.heldout import (
+    H1AdvisorySetState,
+    H1AllContendedWorkflow,
+    H1BatchState,
+    H1ContendedState,
+    H1FleetProbeState,
+    H1FleetReceiptWorkflow,
+    H1IndependentBatchWorkflow,
+    H1SeqState,
+    H1SequentialControlWorkflow,
+    H1SharedAdvisorySetWorkflow,
+    H2HandoffApprovalWorkflow,
+    H2HandoffState,
+    H3aSieveOpsState,
+    H3aSieveOpsWorkflow,
+    H3bPascGitState,
+    H3bPascGitWorkflow,
+)
+from external_cases.sieve_qualify import compare_sieve_history_digests
+
+from .certification import (
+    SwapCertificate,
+    certify_workflow_swap,
+)
+from .models import EventFootprint
+
+
+# ---------------------------------------------------------------------------
+# Matched Workflow Adapters (identical state & transitions, adding EventFootprint)
+# ---------------------------------------------------------------------------
+
+
+class MatchedH1SequentialControlWorkflow(H1SequentialControlWorkflow):
+    def __init__(self, *, num_shards: int = 3, max_depth: int = 8) -> None:
+        super().__init__(num_shards=num_shards, max_depth=max_depth)
+
+    def step_with_footprint(
+        self, state: H1SeqState, actor: str, action: str
+    ) -> tuple[H1SeqState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        fp = EventFootprint(
+            coarse_reads=frozenset({"seq_stage"}),
+            coarse_writes=frozenset({"seq_stage"}),
+            field_reads=frozenset({"seq_stage"}),
+            field_writes=frozenset({"seq_stage"}),
+            lossy_final_writes=frozenset({"seq_stage"}),
+            certified_pair_tag=f"H1_seq_{action}",
+        )
+        return nxt, obs, viols, fp
+
+
+class MatchedH1IndependentBatchWorkflow(H1IndependentBatchWorkflow):
+    def __init__(
+        self,
+        *,
+        num_shards: int = 3,
+        steps_per_shard: int = 2,
+        faulty_shard0: bool = False,
+        max_depth: int = 12,
+    ) -> None:
+        super().__init__(
+            num_shards=num_shards,
+            steps_per_shard=steps_per_shard,
+            faulty_shard0=faulty_shard0,
+            max_depth=max_depth,
+        )
+
+    def step_with_footprint(
+        self, state: H1BatchState, actor: str, action: str
+    ) -> tuple[H1BatchState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        idx = int(action.split("_", 1)[0][1:])
+        fp = EventFootprint(
+            coarse_reads=frozenset({"fleet"}),
+            coarse_writes=frozenset({"fleet", f"shard:{idx}"}),
+            field_reads=frozenset({f"shard:{idx}"}),
+            field_writes=frozenset({f"shard:{idx}"}),
+            lossy_final_writes=frozenset({f"shard:{idx}"}),
+            certified_pair_tag=f"H1_shard_{idx}",
+        )
+        return nxt, obs, viols, fp
+
+
+class MatchedH1SharedAdvisorySetWorkflow(H1SharedAdvisorySetWorkflow):
+    """Writers touch the SINGLE shared field `advisories`; only M08 commutes them."""
+
+    def __init__(
+        self,
+        *,
+        num_writers: int = 3,
+        include_reader: bool = True,
+        bug_on_partial_read: bool = True,
+        max_depth: int = 8,
+    ) -> None:
+        super().__init__(
+            num_writers=num_writers,
+            include_reader=include_reader,
+            bug_on_partial_read=bug_on_partial_read,
+            max_depth=max_depth,
+        )
+
+    def step_with_footprint(
+        self, state: H1AdvisorySetState, actor: str, action: str
+    ) -> tuple[H1AdvisorySetState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action == "R_summarize_advisories":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"advisories"}),
+                coarse_writes=frozenset(),
+                field_reads=frozenset({"advisories"}),
+                field_writes=frozenset(),
+                lossy_final_writes=frozenset(),
+                certified_pair_tag="H1_adv_read",
+            )
+        else:
+            fp = EventFootprint(
+                coarse_reads=frozenset({"advisories"}),
+                coarse_writes=frozenset({"advisories"}),
+                field_reads=frozenset(),
+                field_writes=frozenset({"advisories"}),
+                lossy_final_writes=frozenset({"advisories"}),
+                certified_pair_tag="H1_adv_add",
+            )
+        return nxt, obs, viols, fp
+
+
+class MatchedH1AllContendedWorkflow(H1AllContendedWorkflow):
+    def __init__(self, *, num_writers: int = 3, max_depth: int = 8) -> None:
+        super().__init__(num_writers=num_writers, max_depth=max_depth)
+
+    def step_with_footprint(
+        self, state: H1ContendedState, actor: str, action: str
+    ) -> tuple[H1ContendedState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action == "M_audit_log":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"audit_log"}),
+                coarse_writes=frozenset(),
+                field_reads=frozenset({"audit_log"}),
+                field_writes=frozenset(),
+                lossy_final_writes=frozenset(),
+                certified_pair_tag="H1_log_read",
+            )
+        else:
+            fp = EventFootprint(
+                coarse_reads=frozenset({"audit_log"}),
+                coarse_writes=frozenset({"audit_log"}),
+                field_reads=frozenset({"audit_log"}),
+                field_writes=frozenset({"audit_log"}),
+                lossy_final_writes=frozenset({"audit_log"}),
+                certified_pair_tag="H1_log_append",
+            )
+        return nxt, obs, viols, fp
+
+
+class MatchedH1FleetReceiptWorkflow(H1FleetReceiptWorkflow):
+    def __init__(
+        self,
+        *,
+        rich_receipt: bool,
+        probe_only: bool = True,
+        required_refresh: bool = False,
+        reuse_mode: bool = False,
+        max_depth: int = 8,
+    ) -> None:
+        super().__init__(
+            rich_receipt=rich_receipt,
+            probe_only=probe_only,
+            required_refresh=required_refresh,
+            reuse_mode=reuse_mode,
+            max_depth=max_depth,
+        )
+        self.rich_receipt = rich_receipt
+        self.reuse_mode = reuse_mode
+
+    def step_with_footprint(
+        self, state: H1FleetProbeState, actor: str, action: str
+    ) -> tuple[H1FleetProbeState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action == "E1_drain_west_b":
+            f_reads = (
+                frozenset({"west_a", "west_b", "east_c", "east_d"})
+                if (self.rich_receipt and not self.reuse_mode)
+                else frozenset({"west_b"})
+            )
+            fp = EventFootprint(
+                coarse_reads=frozenset({"fleet"}),
+                coarse_writes=frozenset({"fleet", "drain_receipt"}),
+                field_reads=f_reads,
+                field_writes=frozenset({"west_b", "drain_receipt"}),
+                lossy_final_writes=frozenset({"west_b"}),
+                certified_pair_tag="H1_E1_rich" if (self.rich_receipt and not self.reuse_mode) else "H1_E1_min",
+            )
+        elif action == "E2_stage_east_d":
+            f_reads = (
+                frozenset({"east_d", "west_b"})
+                if (self.reuse_mode and self.rich_receipt)
+                else frozenset({"east_d"})
+            )
+            fp = EventFootprint(
+                coarse_reads=frozenset({"fleet"}),
+                coarse_writes=frozenset({"fleet"}),
+                field_reads=f_reads,
+                field_writes=frozenset({"east_d"}),
+                lossy_final_writes=frozenset({"east_d"}),
+                certified_pair_tag="H1_E2_reuse_rich" if (self.reuse_mode and self.rich_receipt) else "H1_E2",
+            )
+        else:
+            fp = EventFootprint(
+                coarse_reads=frozenset({"fleet", "drain_receipt"}),
+                coarse_writes=frozenset({"published_route"}),
+                field_reads=frozenset({"west_a", "west_b", "east_c", "east_d", "drain_receipt"}),
+                field_writes=frozenset({"published_route"}),
+                lossy_final_writes=frozenset({"published_route"}),
+                certified_pair_tag="H1_decide",
+            )
+        return nxt, obs, viols, fp
+
+
+class MatchedH2HandoffApprovalWorkflow(H2HandoffApprovalWorkflow):
+    def __init__(
+        self,
+        *,
+        num_producers: int = 2,
+        revision_bound: bool = False,
+        include_retry: bool = True,
+        required_revalidation: bool = False,
+        reuse_mode: bool = False,
+        max_depth: int = 10,
+    ) -> None:
+        super().__init__(
+            num_producers=num_producers,
+            revision_bound=revision_bound,
+            include_retry=include_retry,
+            required_revalidation=required_revalidation,
+            reuse_mode=reuse_mode,
+            max_depth=max_depth,
+        )
+        self.revision_bound = revision_bound
+        self.reuse_mode = reuse_mode
+
+    def step_with_footprint(
+        self, state: H2HandoffState, actor: str, action: str
+    ) -> tuple[H2HandoffState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action == "V_approve_r1":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline", "artifact"}),
+                coarse_writes=frozenset({"v_receipt"}),
+                field_reads=frozenset({"artifact", "head_rev"}) if self.revision_bound else frozenset({"artifact"}),
+                field_writes=frozenset({"v_receipt"}),
+                lossy_final_writes=frozenset({"v_receipt"}),
+                certified_pair_tag="H2_V_rich" if self.revision_bound else "H2_V_old",
+            )
+        elif action == "V_approve_artifact":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline", "head_rev"}),
+                coarse_writes=frozenset({"v_receipt", "approved_rev"}),
+                field_reads=frozenset({"head_rev"}),
+                field_writes=frozenset({"v_receipt", "approved_rev"}),
+                lossy_final_writes=frozenset({"approved_flag"}),
+                certified_pair_tag="H2_V_approve",
+            )
+        elif action == "P2_push_r2":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline"}),
+                coarse_writes=frozenset({"pipeline", "head_rev"}),
+                field_reads=frozenset({"head_rev"}),
+                field_writes=frozenset({"head_rev"}),
+                lossy_final_writes=frozenset({"head_rev"}),
+                certified_pair_tag="H2_P2",
+            )
+        elif action == "P3_publish_sbom":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline"}),
+                coarse_writes=frozenset({"pipeline", "sbom"}),
+                field_reads=frozenset({"sbom"}),
+                field_writes=frozenset({"sbom"}),
+                lossy_final_writes=frozenset({"sbom"}),
+                certified_pair_tag="H2_P3_sbom",
+            )
+        elif action == "C_consume_receipt":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline", "head_rev", "v_receipt"}),
+                coarse_writes=frozenset({"released"}),
+                field_reads=frozenset({"head_rev", "approved_rev", "v_receipt"}),
+                field_writes=frozenset({"released"}),
+                lossy_final_writes=frozenset({"released"}),
+                certified_pair_tag="H2_C_consume",
+            )
+        else:  # P1_retry_handoff
+            fp = EventFootprint(
+                coarse_reads=frozenset({"pipeline", "released"}),
+                coarse_writes=frozenset({"released"}),
+                field_reads=frozenset({"released", "head_rev", "approved_rev"}),
+                field_writes=frozenset({"released"}),
+                lossy_final_writes=frozenset({"released"}),
+                certified_pair_tag="H2_P1_retry",
+            )
+        return nxt, obs, viols, fp
+
+
+class MatchedH3aSieveOpsWorkflow(H3aSieveOpsWorkflow):
+    def __init__(
+        self,
+        *,
+        scenario: str = "scaleup_scaledown",
+        rich_receipt: bool = False,
+        required_resize_check: bool = False,
+        reuse_mode: bool = False,
+        max_depth: int = 8,
+    ) -> None:
+        super().__init__(
+            scenario=scenario,
+            rich_receipt=rich_receipt,
+            required_resize_check=required_resize_check,
+            reuse_mode=reuse_mode,
+            max_depth=max_depth,
+        )
+        self.rich_receipt = rich_receipt
+        self.reuse_mode = reuse_mode
+
+    def step_with_footprint(
+        self, state: H3aSieveOpsState, actor: str, action: str
+    ) -> tuple[H3aSieveOpsState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action in ("S_scale_replicas", "S_update_sts_spec", "S_scale_or_bump_gen"):
+            fp = EventFootprint(
+                coarse_reads=frozenset({"k8s_cluster"}),
+                coarse_writes=frozenset({"k8s_cluster", "generation", "cluster_ready"}),
+                field_reads=frozenset({"generation"}),
+                field_writes=frozenset({"generation", "cluster_ready"}),
+                lossy_final_writes=frozenset({"generation", "cluster_ready"}),
+                certified_pair_tag="H3a_scaler",
+            )
+        elif action in ("V_provision_standby_pvc", "V_expand_pvc"):
+            fp = EventFootprint(
+                coarse_reads=frozenset({"k8s_cluster"}),
+                coarse_writes=frozenset({"k8s_cluster", "pvc_gi"}),
+                field_reads=frozenset({"pvc_gi"}),
+                field_writes=frozenset({"pvc_gi"}),
+                lossy_final_writes=frozenset({"pvc_gi"}),
+                certified_pair_tag="H3a_storage",
+            )
+        elif action == "V_check_or_expand_pvc":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"k8s_cluster"}),
+                coarse_writes=frozenset({"pvc_gi", "health_receipt"}),
+                field_reads=frozenset({"pvc_gi", "generation"}) if self.rich_receipt else frozenset({"pvc_gi"}),
+                field_writes=frozenset({"pvc_gi", "health_receipt"}),
+                lossy_final_writes=frozenset({"pvc_gi"}),
+                certified_pair_tag="H3a_V_rich" if self.rich_receipt else "H3a_V_old",
+            )
+        elif action == "H_poll_health":
+            reads = (
+                frozenset({"cluster_ready", "generation", "pvc_gi"})
+                if self.rich_receipt
+                else frozenset({"cluster_ready"})
+            )
+            fp = EventFootprint(
+                coarse_reads=frozenset({"k8s_cluster"}),
+                coarse_writes=frozenset({"health_receipt"}),
+                field_reads=reads,
+                field_writes=frozenset({"health_receipt"}),
+                lossy_final_writes=frozenset(),  # Lossy ignores health poll observations!
+                certified_pair_tag="H3a_poll",
+            )
+        else:  # H_decide_reconcile
+            fp = EventFootprint(
+                coarse_reads=frozenset({"k8s_cluster", "health_receipt"}),
+                coarse_writes=frozenset({"reconcile_action"}),
+                field_reads=frozenset({"health_receipt", "generation", "pvc_gi", "cluster_ready"}),
+                field_writes=frozenset({"reconcile_action"}),
+                lossy_final_writes=frozenset({"reconcile_action"}),
+                certified_pair_tag="H3a_decide",
+            )
+        return nxt, obs, viols, fp
+
+
+class MatchedH3bPascGitWorkflow(H3bPascGitWorkflow):
+    def __init__(
+        self,
+        *,
+        repo_tag: str = "ansible",
+        num_writers: int = 2,
+        commit_bound_digest: bool = False,
+        reuse_mode: bool = False,
+        max_depth: int = 10,
+    ) -> None:
+        super().__init__(
+            repo_tag=repo_tag,
+            num_writers=num_writers,
+            commit_bound_digest=commit_bound_digest,
+            reuse_mode=reuse_mode,
+            max_depth=max_depth,
+        )
+        self.commit_bound_digest = commit_bound_digest
+        self.reuse_mode = reuse_mode
+
+    def step_with_footprint(
+        self, state: H3bPascGitState, actor: str, action: str
+    ) -> tuple[H3bPascGitState, Any, tuple[ViolationSignature, ...], EventFootprint]:
+        nxt, obs, viols = super().step(state, actor, action)
+        if action in ("E0_lock_commit_patch", "E0_lock_commit_module"):
+            fp = EventFootprint(
+                coarse_reads=frozenset({"git_tree"}),
+                coarse_writes=frozenset({"git_tree", "git_head"}),
+                field_reads=frozenset({"file:module.py", "git_head"}),
+                field_writes=frozenset({"file:module.py", "git_head"}),
+                lossy_final_writes=frozenset({"file:module.py"}),
+                certified_pair_tag="H3b_commit_mod",
+            )
+        elif action == "E1_lock_commit_config":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"git_tree"}),
+                coarse_writes=frozenset({"git_tree", "git_head"}),
+                field_reads=frozenset({"file:config.py", "git_head"}),
+                field_writes=frozenset({"file:config.py", "git_head"}),
+                lossy_final_writes=frozenset({"file:config.py"}),
+                certified_pair_tag="H3b_commit_cfg",
+            )
+        elif action == "E2_lock_commit_utils":
+            fp = EventFootprint(
+                coarse_reads=frozenset({"git_tree"}),
+                coarse_writes=frozenset({"git_tree", "git_head"}),
+                field_reads=frozenset({"file:utils.py", "git_head"}),
+                field_writes=frozenset({"file:utils.py", "git_head"}),
+                lossy_final_writes=frozenset({"file:utils.py"}),
+                certified_pair_tag="H3b_commit_utl",
+            )
+        elif action == "T_run_l3_pytest":
+            reads = (
+                frozenset({"tests_ok", "git_head"})
+                if (not self.reuse_mode or self.commit_bound_digest)
+                else frozenset({"tests_ok"})
+            )
+            fp = EventFootprint(
+                coarse_reads=frozenset({"git_tree"}),
+                coarse_writes=frozenset({"l3_digest"}),
+                field_reads=reads,
+                field_writes=frozenset({"l3_digest"}),
+                lossy_final_writes=frozenset(),  # Lossy ignores test-run commit observation!
+                certified_pair_tag="H3b_pytest_bound" if (not self.reuse_mode or self.commit_bound_digest) else "H3b_pytest_amb",
+            )
+        else:  # R_review_patch
+            fp = EventFootprint(
+                coarse_reads=frozenset({"git_tree", "l3_digest"}),
+                coarse_writes=frozenset({"review_decision"}),
+                field_reads=frozenset({"git_head", "l3_digest", "tested_sha"}),
+                field_writes=frozenset({"review_decision"}),
+                lossy_final_writes=frozenset({"review_decision"}),
+                certified_pair_tag="H3b_review",
+            )
+        return nxt, obs, viols, fp
+
+
+# ---------------------------------------------------------------------------
+# M08 Held-Out Reachable-State Swap Certification (Directly on Real Workflows)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class HeldoutCertificationBundle:
+    certificates: tuple[SwapCertificate, ...]
+    certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]]
+    certification_ms: float
+    certified_count: int
+    rejected_count: int
+
+
+def certify_heldout_swap_rules() -> HeldoutCertificationBundle:
+    """Run M08 swap certification directly on held-out workflows' reachable states."""
+    t0 = time.perf_counter()
+    checks: list[SwapCertificate] = [
+        certify_workflow_swap(
+            H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+            ("adv_0", "W0_post_advisory"),
+            ("adv_1", "W1_post_advisory"),
+        ),
+        certify_workflow_swap(
+            H1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True),
+            ("adv_0", "W0_post_advisory"),
+            ("planner", "R_summarize_advisories"),
+        ),
+        certify_workflow_swap(
+            H1AllContendedWorkflow(num_writers=3),
+            ("writer_0", "W0_append_global"),
+            ("writer_1", "W1_append_global"),
+        ),
+        certify_workflow_swap(
+            H1FleetReceiptWorkflow(rich_receipt=False, probe_only=True),
+            ("pool_drain", "E1_drain_west_b"),
+            ("pool_scale", "E2_stage_east_d"),
+        ),
+        certify_workflow_swap(
+            H1FleetReceiptWorkflow(rich_receipt=True, probe_only=True),
+            ("pool_drain", "E1_drain_west_b"),
+            ("pool_scale", "E2_stage_east_d"),
+        ),
+        certify_workflow_swap(
+            H3bPascGitWorkflow(repo_tag="ansible", num_writers=2, commit_bound_digest=False),
+            ("agent_0", "E0_lock_commit_module"),
+            ("agent_1", "E1_lock_commit_config"),
+        ),
+    ]
+    cert_ms = (time.perf_counter() - t0) * 1000.0
+
+    approved_pairs: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+    for cert in checks:
+        if cert.certified:
+            pa, pb = cert.pair
+            approved_pairs.add((pa, pb))
+            approved_pairs.add((pb, pa))
+
+    certified_cnt = sum(1 for c in checks if c.certified)
+    rejected_cnt = len(checks) - certified_cnt
+    return HeldoutCertificationBundle(
+        certificates=tuple(checks),
+        certified_action_pairs=frozenset(approved_pairs),
+        certification_ms=cert_ms,
+        certified_count=certified_cnt,
+        rejected_count=rejected_cnt,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Native Sieve Held-Out Oracle Calibration (scaleup-scaledown & resize-pvc)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SieveHeldoutOpCalibration:
+    op_name: str
+    tracked_keys: int
+    controller_family_count: int
+    clean_alarms: tuple[str, ...]
+    perturbed_alarms: tuple[str, ...]
+
+
+def calibrate_sieve_heldout_ops(sieve_root: Path) -> dict[str, SieveHeldoutOpCalibration]:
+    """Calibrate upstream Sieve `scaleup-scaledown` & `resize-pvc` oracles offline."""
+    from external_cases.provenance import verify_inputs, SIEVE
+    verify_inputs(sieve_root, SIEVE, ["config.json", *(
+        f"examples/rabbitmq-operator/oracle/{op}/{name}.json"
+        for op in ("scaleup-scaledown", "resize-pvc") for name in ("event","controller_family")
+    )])
+    common_cfg = json.loads((sieve_root / "config.json").read_text(encoding="utf-8"))
+    masks = tuple(common_cfg.get("state_update_summary_checker_mask", ()))
+    op_dir = sieve_root / "examples" / "rabbitmq-operator" / "oracle"
+
+    specs = {
+        "scaleup-scaledown": (
+            ("pod/default/rabbitmq-cluster-server-1", "DELETED", 1),
+            ("statefulset/default/rabbitmq-cluster-server", "ADDED", 1),
+            ("endpoints/default/rabbitmq-cluster", "ADDED", 1),  # masked check
+        ),
+        "resize-pvc": (
+            ("persistentvolumeclaim/default/persistence-rabbitmq-cluster-server-0", "DELETED", 1),
+            ("pod/default/rabbitmq-cluster-server-0", "DELETED", 1),
+            ("statefulset/default/rabbitmq-cluster-server", "ADDED", 1),
+            ("endpoints/default/rabbitmq-cluster", "DELETED", 1),  # masked check
+        ),
+    }
+
+    results: dict[str, SieveHeldoutOpCalibration] = {}
+    for op_name, deltas in specs.items():
+        oracle_events = json.loads((op_dir / op_name / "event.json").read_text(encoding="utf-8"))
+        ctrl_family = tuple(
+            json.loads((op_dir / op_name / "controller_family.json").read_text(encoding="utf-8"))
+        )
+        clean = compare_sieve_history_digests(
+            oracle_events, oracle_events, controller_family=ctrl_family, checker_masks=masks
+        )
+        perturbed = copy.deepcopy(oracle_events)
+        for key, etype, delta in deltas:
+            perturbed[key][etype] += delta
+        pert_alarms = compare_sieve_history_digests(
+            oracle_events, perturbed, controller_family=ctrl_family, checker_masks=masks
+        )
+        results[op_name] = SieveHeldoutOpCalibration(
+            op_name=op_name,
+            tracked_keys=len(oracle_events),
+            controller_family_count=len(ctrl_family),
+            clean_alarms=clean,
+            perturbed_alarms=pert_alarms,
+        )
+    return results

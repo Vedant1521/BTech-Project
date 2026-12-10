@@ -27,7 +27,7 @@ def record(directory, pasc=None):
     checks["writer_scaling"] = ["scripts/check_writer_scaling.py"]
     if pasc is not None:
         checks["m11_pasc"] = ["scripts/run_m11_pasc_qualification.py", str(pasc.resolve())]
-    env = {**os.environ, "DPOR_STRESS_SEEDS": "3000", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {**os.environ, "DPOR_STRESS_SEEDS": "3000", "PYTHONHASHSEED": "0", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     tracked = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT)
     manifest = {"revision": revision, "tracked_dirty": bool(tracked.strip()), "python": sys.version,

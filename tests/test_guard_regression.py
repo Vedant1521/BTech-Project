@@ -64,9 +64,11 @@ class GuardRegression(unittest.TestCase):
         result = explore_workflow(wf, ExplorerMode.CERTIFIED_OBSERVER_DPOR)
         self.assertEqual(result.certified_pair_count, 1)
         self.assertLess(result.schedules_explored, 6)
-        with patch.object(certification, "certify_swap", side_effect=AssertionError("unused probe")):
-            cut = explore_workflow(wf, ExplorerMode.CERTIFIED_OBSERVER_DPOR, depth_limit=2)
-        self.assertEqual((cut.schedules_explored, cut.certification_ms), (6, 0))
+        cut = explore_workflow(wf, ExplorerMode.CERTIFIED_OBSERVER_DPOR, depth_limit=2)
+        ref = explore_workflow(wf, ExplorerMode.EXHAUSTIVE, depth_limit=2)
+        self.assertEqual(cut.signatures, ref.signatures)
+        self.assertEqual(cut.schedules_explored, 5)
+        self.assertGreater(cut.swap_probes, 0)
 
     def test_second_recipient_exposes_order(self):
         class Broadcast(IndirectDisable):

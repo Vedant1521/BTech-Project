@@ -1,0 +1,84 @@
+"""Cold/warm/cache-off development benchmark for the projected writer schema."""
+import argparse
+import gc
+import json
+import math
+from pathlib import Path
+import random
+from statistics import median
+import subprocess
+import sys
+import tempfile
+import time
+
+import psutil
+from check_writer_scaling import product_writers
+from dpor_explorer.explorer import ExplorerMode, explore_workflow
+from dpor_explorer.schema_cache import PairCache
+
+
+def worker(variant):
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "certificates.db"
+        wf = product_writers(12)
+        mode = ExplorerMode.FIELD_RW_DPOR if variant == "field" else ExplorerMode.CERTIFIED_OBSERVER_DPOR
+        def run(memory=False):
+            if variant == "cold" and path.exists():
+                path.unlink()
+            cache = PairCache(path) if variant in ("cold","warm") else None
+            return explore_workflow(wf,mode,schema_cache=cache,measure_memory=memory)
+        run()
+        n = 1
+        try:
+            gc.disable()
+            while True:
+                start = time.perf_counter_ns()
+                for _ in range(n):
+                    res = run()
+                duration = time.perf_counter_ns()-start
+                if duration >= 50_000_000:
+                    break
+                n *= 2
+        finally:
+            gc.enable()
+        process = psutil.Process()
+        mem = process.memory_info()
+        rss = getattr(mem,"peak_wset",None)
+        result = dict(variant=variant,batch=n,duration_ns=duration,rss_bytes=mem.rss,peak_rss_bytes=rss,
+                      states=res.unique_states_visited,schedules=res.schedules_explored,
+                      checks=res.schema_checks,hits=res.schema_cache_hits)
+        result["traced_peak_bytes"] = run(memory=True).peak_memory_bytes
+        return result
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--worker",choices=["field","off","cold","warm"])
+    parser.add_argument("--out",type=Path)
+    args=parser.parse_args()
+    if args.worker:
+        print(json.dumps(worker(args.worker)))
+        return
+    if args.out is None:
+        parser.error("supply --out for raw rows")
+    rng=random.Random(917)
+    order=["field","off","cold","warm"]
+    rows=[]
+    for rep in range(15):
+        if rep%len(order)==0:
+            rng.shuffle(order)
+        shift=rep%len(order)
+        for variant in order[shift:]+order[:shift]:
+            raw=subprocess.check_output([sys.executable,__file__,"--worker",variant],text=True)
+            rows.append(dict(repeat=rep,**json.loads(raw)))
+    med={v:median(r["duration_ns"]/r["batch"] for r in rows if r["variant"]==v) for v in order}
+    marginal=med["off"]-med["warm"]
+    crossover=max(1,math.ceil((med["cold"]-med["warm"])/marginal)) if marginal>0 else None
+    args.out.parent.mkdir(parents=True,exist_ok=True)
+    with args.out.open("x",encoding="utf-8") as stream:
+        json.dump(dict(seed=917,rows=rows,median_ns=med,break_even_runs=crossover),stream)
+    print(json.dumps(dict(rows=len(rows),median_ns=med,break_even_runs=crossover)))
+
+
+if __name__=="__main__":
+    main()
