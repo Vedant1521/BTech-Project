@@ -109,6 +109,14 @@ def main() -> None:
             f"adaptive_recovered/missed/classes={rr.adaptive_reuse_outcomes}"
         )
     print(f"- Inapplicable recipe control: `{m14.inapplicable_control_status}`")
+    if m14.staged_reuse_patterns:
+        print("\n## Single-Policy Staged `B1 - T01` Reuse Patterns (No Polarity Flips)")
+        for pat in m14.staged_reuse_patterns:
+            print(
+                f"- `{pat['mechanism']}`: |B0|={pat['b0_count']}, |B1|={pat['b1_count']}, "
+                f"|B1-B0|={pat['b1_minus_b0']}, fresh_dpor={pat['fresh_new_schedules']} "
+                f"(missed={pat['fresh_new_missed']}), sweeps={len(pat['sweeps'])}"
+            )
 
 
 if __name__ == "__main__":

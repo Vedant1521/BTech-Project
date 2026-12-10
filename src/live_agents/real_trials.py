@@ -14,6 +14,14 @@ from real_systems.k8s_http_backend import K8sSieveHttpBackend, K8sSieveHttpProgr
 from real_systems.sqlite_backend import SqliteRoutingBackend, SqliteRoutingProgram
 from real_systems.stateless_dpor import explore_real_system
 from .providers import LazyDecisionBank, ToolSpec
+from .statistics import (
+    disagreement,
+    exact_sign_flip_p,
+    net_order_effect,
+    paired_binary,
+    paired_disagreement_interval,
+    summarize_families,
+)
 
 
 @dataclass(frozen=True)
@@ -176,31 +184,6 @@ def paired_request(backend, peers, fork, order, contract="names"):
         gw.close()
 
 
-def disagreement(left, right=None):
-    pairs = combinations(left, 2) if right is None else product(left, right)
-    total = different = 0
-    for a, b in pairs:
-        total += 1
-        different += a != b
-    return different / total if total else None
-
-
-def paired_disagreement_interval(left, right):
-    """Wilson 95% interval using each valid response at most once per contrast."""
-    pairs = list(zip(left, right))
-    if not pairs:
-        return None
-    n = len(pairs)
-    changes = sum(a != b for a, b in pairs)
-    rate = changes / n
-    z = 1.959963984540054
-    scale = 1 + z * z / n
-    center = (rate + z * z / (2 * n)) / scale
-    radius = z * (rate * (1 - rate) / n + z * z / (4 * n * n)) ** 0.5 / scale
-    return {"pairs": n, "discordant": changes, "low": max(0, center - radius),
-            "high": min(1, center + radius)}
-
-
 def measure_draw(backend, peers, fork, provider, model, call, runs_dir, rich, draw, old_suites, contract):
     bank = LazyDecisionBank(runs_dir / f"bank_{provider}_{fork.family}_{draw}.json",
                             provider=provider, model=model, draw=draw)
@@ -303,15 +286,17 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed, contr
         effects = []
         for rich in (False, True):
             a, b = buckets[rich, 0], buckets[rich, 1]
-            effects.append({"between": disagreement(a, b),
-                            "between_names": disagreement([name for name, _ in a], [name for name, _ in b]),
-                            "paired_disagreement_95": paired_disagreement_interval(a, b), "noise_ab": disagreement(a),
-                            "noise_ba": disagreement(b), "valid_calls": [len(a), len(b)]})
-        for row in effects:
-            within=(row["noise_ab"], row["noise_ba"])
-            row["within"]=mean(within) if None not in within else None
-            row["net_order_effect"]=(row["between"]-row["within"]
-                                     if row["within"] is not None and row["between"] is not None else None)
+            net = net_order_effect(a, b) or {"between": None, "within_ab": disagreement(a), "within_ba": disagreement(b), "within": None, "net": None}
+            effects.append({
+                "between": net["between"],
+                "between_names": disagreement([name for name, _ in a], [name for name, _ in b]),
+                "paired_disagreement_95": paired_disagreement_interval(a, b),
+                "noise_ab": net["within_ab"],
+                "noise_ba": net["within_ba"],
+                "within": net["within"],
+                "valid_calls": [len(a), len(b)],
+                "net_order_effect": net["net"],
+            })
         rates = [row["net_order_effect"] for row in effects]
         # Monte Carlo precision conditional on this fixture, resampling original
         # calls within arms. Derived cross-order comparisons share observations.
@@ -336,12 +321,7 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed, contr
     checkpoint(None)
     deltas = [f["delta"] for f in report["families"]]
     if None not in deltas:
-        observed = mean(deltas)
-        # Exact two-sided sign-flip test under exchangeable paired contract labels.
-        null = [mean(s * d for s, d in zip(signs, deltas))
-                for signs in product((-1, 1), repeat=len(deltas))]
-        report["family_permutation"] = {"n": len(deltas), "mean_delta": observed,
-            "p_two_sided": sum(abs(x) >= abs(observed) for x in null) / len(null)}
+        report["family_permutation"] = exact_sign_flip_p(deltas)
     # With one independent task per family, each two-sided family sign test
     # has p=1. Keep all four in the multiplicity adjustment, including nulls.
     valid_rows = [row for row in report["families"] if row["delta"] is not None]
@@ -350,7 +330,6 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed, contr
         p = sum(abs(s * delta) >= abs(delta) for s in (-1, 1)) / 2
         row["p_family"] = p
         row["p_bonferroni"] = min(1.0, len(FORKS) * p)
-    from .statistics import paired_binary, summarize_families
     report["family_effects"] = summarize_families([
         (row["family"], row["family"], row["arms"][1]["net_order_effect"], row["arms"][0]["net_order_effect"])
         for row in report["families"] if row["delta"] is not None
@@ -363,3 +342,86 @@ def run_real_trials(provider, model, call, runs_dir, repeats, draws, seed, contr
             binary.append(tuple(any(d["violations"] for d in groups[arm]) for arm in (True,False)))
     report["family_any_violation_pairs"]=paired_binary(binary)
     return report
+
+
+def run_staged_live_trials(client, *, model: str, runs_dir, rich_receipt: bool = False):
+    """Run multi-actor reactive `StagedWorkflow` live trials using `LiveRealAgentProgram` + Optimal-DPOR.
+
+    Unlike `FixedPeerCalibration` (where peer steps are fixed), ALL actors execute through
+    canonical JSON requests and a persistent per-actor disk cache (`LazyDecisionBank`-compatible),
+    then runs are verified under `FIELD_RW_DPOR` and frozen snapshot replay.
+    """
+    from pathlib import Path
+    from dpor_explorer.explorer import ExplorerMode, explore_workflow
+    from real_systems.staged import ActorConfig, FrozenPolicy, StagedWorkflow, verify_staged_replay
+    from real_systems.staged_backends import K8sStagedBackend, k8s_sieve_monitor
+    from .staged_policy import LiveRealAgentProgram
+
+    base_dir = Path(runs_dir)
+    base_dir.mkdir(parents=True, exist_ok=True)
+    actor_sys = {
+        "storage": "Expand persistent volume pvc/rmq-data to 20 Gi, then stop cleanly.",
+        "hm": "Check cluster health on sts/rmq, then perform reconcile_cutover safely once storage capacity is verified, then stop.",
+    }
+    configs = {
+        a: ActorConfig(system=sys_msg, provider="http_openai", model=model, policy_version="staged-v1", temperature=0.0)
+        for a, sys_msg in actor_sys.items()
+    }
+    captured = {a: [] for a in actor_sys}
+    live_policies = {}
+    for actor in actor_sys:
+        prog = LiveRealAgentProgram(client, cache_path=base_dir / f"staged_cache_{actor}.json")
+
+        def _rec(request, *, _a=actor, _p=prog):
+            calls = _p(request)
+            captured[_a].append((request, calls))
+            return calls
+
+        live_policies[actor] = _rec
+
+    wf = StagedWorkflow(
+        name=f"staged_live_k8s:{'rich' if rich_receipt else 'min'}",
+        configs=configs,
+        policies=live_policies,
+        backend=K8sStagedBackend(rich_receipt=rich_receipt),
+        initial_world=K8sStagedBackend.initial_world(),
+        monitor=k8s_sieve_monitor,
+        monitor_version="sieve-staged/v1",
+        max_depth=16,
+    )
+    dpor = explore_workflow(wf, ExplorerMode.FIELD_RW_DPOR, record_recipes=True)
+    exh = explore_workflow(wf, ExplorerMode.EXHAUSTIVE)
+    if dpor.signatures != exh.signatures:
+        raise AssertionError("Staged live Optimal-DPOR disagreed with exhaustive over multi-actor world")
+
+    # Verify strict frozen replay over recorded multi-actor decisions.
+    frozen_wf = StagedWorkflow(
+        name=wf.name,
+        configs=configs,
+        policies={a: FrozenPolicy(rows) for a, rows in captured.items()},
+        backend=K8sStagedBackend(rich_receipt=rich_receipt),
+        initial_world=K8sStagedBackend.initial_world(),
+        monitor=k8s_sieve_monitor,
+        monitor_version="sieve-staged/v1",
+        max_depth=16,
+    )
+    first_schedule = list(dpor.recipes[0]) if dpor.recipes else []
+    replay = verify_staged_replay(
+        case_name="staged_live_replay",
+        workflow=frozen_wf,
+        schedule=first_schedule,
+        prefix_len=min(2, len(first_schedule)),
+    )
+    # Also verify uninterrupted frozen execution matches live execution state/violations identically.
+    s_live, s_frz = wf.initial_state(), frozen_wf.initial_state()
+    for a, act in first_schedule:
+        s_live = wf.step_with_footprint(s_live, a, act)[0]
+        s_frz = frozen_wf.step_with_footprint(s_frz, a, act)[0]
+    live_frz_parity = (s_live == s_frz)
+    return {
+        "workflow": wf.name,
+        "exhaustive_schedules": exh.schedules_explored,
+        "dpor_schedules": dpor.schedules_explored,
+        "signatures": [asdict(s) for s in sorted(dpor.signatures)],
+        "replay_exact_match": replay.exact_match and live_frz_parity,
+    }

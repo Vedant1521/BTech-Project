@@ -13,6 +13,7 @@ from dpor_explorer.bitmodel import BitWorkflow, BitOp
 
 class SetWriters:
     fully_instrumented = True
+    complete_rw_contract = True
 
     def __init__(self, size):
         self.name = f"set_union_{size}"

@@ -41,7 +41,7 @@ def trace(workflow, recipe):
     return dict(starting_snapshot=initial, steps=steps, first_violated_assertion=first)
 
 
-def collect(directory):
+def collect(directory, *, include_full: bool = False):
     if os.getenv("PYTHONHASHSEED") != "0":
         raise ValueError("Set PYTHONHASHSEED=0 before collecting evidence")
     directory.mkdir(parents=True, exist_ok=False)
@@ -80,11 +80,21 @@ def collect(directory):
         return value
     raw_m14 = encode(jsonable(asdict(m14)))
     (directory / "paired-development.json").write_bytes(raw_m14)
+    full_sha256 = None
+    if include_full:
+        from dpor_explorer.heldout_runner import run_m13_scaling_suite
+        m13 = run_m13_scaling_suite(ROOT / "sieve" if (ROOT / "sieve").exists() else None)
+        raw_full = encode(jsonable({"m13": asdict(m13), "staged_reuse": m14.staged_reuse_patterns}))
+        (directory / "full-suite.json").write_bytes(raw_full)
+        full_sha256 = digest(raw_full)
     inputs = [Path(__file__).resolve(), ROOT / "uv.lock", *sorted((ROOT / "src").rglob("*.py"))]
     sources = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes().replace(b"\r\n",b"\n")) for p in inputs}
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    raw = encode(dict(format=1, python=sys.version, platform=platform.platform(), hashseed=0,
-                      revision=rev, sources=sources, cases=rows, m14_sha256=digest(raw_m14)))
+    manifest_obj = dict(format=1, python=sys.version, platform=platform.platform(), hashseed=0,
+                        revision=rev, sources=sources, cases=rows, m14_sha256=digest(raw_m14))
+    if full_sha256 is not None:
+        manifest_obj["full_suite_sha256"] = full_sha256
+    raw = encode(manifest_obj)
     (directory / "manifest.json").write_bytes(raw)
     return digest(raw)
 
@@ -114,6 +124,10 @@ def regenerate(directory, trusted_digest):
     raw_m14 = (directory / "paired-development.json").read_bytes()
     if digest(raw_m14) != data["m14_sha256"]:
         raise ValueError("Paired-data digest mismatch")
+    if "full_suite_sha256" in data:
+        raw_full = (directory / "full-suite.json").read_bytes()
+        if digest(raw_full) != data["full_suite_sha256"]:
+            raise ValueError("Full-suite digest mismatch")
     m14=json.loads(raw_m14)
     from collections import Counter
     table.extend(["", "| Contract | Action diverged | Safety diverged | Forks |", "|---|---|---|---:|"])
@@ -131,9 +145,10 @@ if __name__ == "__main__":
     group.add_argument("--record", type=Path)
     group.add_argument("--verify", type=Path)
     parser.add_argument("--sha256")
+    parser.add_argument("--full", action="store_true", help="Also snapshot M13/M14 full tables & staged reuse artifacts")
     args = parser.parse_args()
     if args.record:
-        print(collect(args.record))
+        print(collect(args.record, include_full=args.full))
     elif args.sha256:
         print(regenerate(args.verify, args.sha256))
     else:

@@ -375,8 +375,9 @@ class SqliteRoutingBackend:
 class SqliteRoutingProgram:
     """Multi-agent SQLite routing driver for MCPGateway."""
 
-    def __init__(self, *, include_capacity: bool = False) -> None:
+    def __init__(self, *, include_capacity: bool = False, policy_fn: Any = None) -> None:
         self.include_capacity = include_capacity
+        self.policy_fn = policy_fn
         self.actors = (
             ("maintenance", "capacity", "traffic")
             if include_capacity
@@ -386,6 +387,8 @@ class SqliteRoutingProgram:
     def next_request(
         self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
     ) -> tuple[str, dict[str, Any]] | None:
+        if self.policy_fn is not None:
+            return self.policy_fn(actor, history)
         if actor == "maintenance":
             if not history:
                 return ("drain_s3", {})

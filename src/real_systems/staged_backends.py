@@ -1,0 +1,363 @@
+"""Pluggable real-world EffectBackends (Git/PASC, K8s/Sieve, MCP) for StagedWorkflow."""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from typing import Any
+
+from external_cases.sieve_qualify import compare_sieve_history_digests
+from exhaustive_ref.engine import ViolationSignature
+
+
+class GitStagedBackend:
+    """Git working-tree / branch / L3 digest backend pluggable into StagedWorkflow."""
+
+    revision = "git-worktree-staged/1"
+    is_instrumented = True
+    monitor_key_prefix = "world"
+    monitor_key_aliases = {
+        "tested_sha": "tested_sha",
+        "l3_digest": "l3_digest",
+        "world.branches.main": "git:ref:main",
+    }
+
+    def __init__(self, *, commit_bound_digest: bool = False, verify_real_git: bool = False) -> None:
+        self.commit_bound_digest = commit_bound_digest
+        self.verify_real_git = verify_real_git
+        self.tools = [
+            {
+                "name": "commit_patch",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": {"type": "string", "minLength": 1},
+                        "content": {"type": "string"},
+                        "branch": {"type": "string"},
+                    },
+                    "required": ["path", "content"],
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["head", "branch"]},
+            },
+            {
+                "name": "run_tests",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"paths": {"type": "array", "items": {"type": "string"}}},
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["summary", "rc"]},
+            },
+            {
+                "name": "read_review",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"branch": {"type": "string"}},
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["head", "digest"]},
+            },
+            {
+                "name": "approve_merge",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"head": {"type": "string"}, "branch": {"type": "string"}},
+                    "required": ["head"],
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["approved", "head"]},
+            },
+            {
+                "name": "request_retest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"reason": {"type": "string"}},
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["retest_requested"]},
+            },
+        ]
+
+    @staticmethod
+    def initial_world(files: dict[str, str] | None = None) -> dict[str, Any]:
+        init_files = dict(files or {"mod_a.py": "VAL_A = 1\n", "mod_b.py": "VAL_B = 1\n"})
+        init_sha = hashlib.sha1(repr(sorted(init_files.items())).encode("utf-8")).hexdigest()[:12]
+        return {
+            "files": init_files,
+            "branches": {"main": init_sha},
+            "branch_files": {},
+            "tested_sha": init_sha,
+            "l3_digest": None,
+            "approved_sha": None,
+            "retest_requested": False,
+        }
+
+    def lock_group_for(self, name: str, args: dict[str, Any]) -> str | None:
+        if name == "commit_patch" and args.get("branch", "main") == "main":
+            return "pasc_main_step_lock"
+        return None
+
+    def _compute_real_tree_sha(self, files: dict[str, str]) -> str:
+        tmp = Path(tempfile.mkdtemp(prefix="dpor_staged_git_"))
+        try:
+            env = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "DPOR",
+                "GIT_AUTHOR_EMAIL": "dpor@local",
+                "GIT_COMMITTER_NAME": "DPOR",
+                "GIT_COMMITTER_EMAIL": "dpor@local",
+                "GIT_AUTHOR_DATE": "2026-12-08T00:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-08T00:00:00Z",
+            }
+            subprocess.run(["git", "-C", str(tmp), "init", "-q"], env=env, check=True, stdin=subprocess.DEVNULL)
+            for rel, txt in files.items():
+                fp = tmp / rel
+                fp.parent.mkdir(parents=True, exist_ok=True)
+                fp.write_text(txt, encoding="utf-8")
+            subprocess.run(["git", "-C", str(tmp), "add", "-A"], env=env, check=True, stdin=subprocess.DEVNULL)
+            return subprocess.check_output(["git", "-C", str(tmp), "write-tree"], env=env, text=True).strip()[:12]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+        w = deepcopy(world)
+        reads: set[str] = set()
+        writes: set[str] = set()
+        globs: set[str] = set()
+        if name == "commit_patch":
+            path = str(args["path"])
+            branch = str(args.get("branch", "main"))
+            if branch == "main":
+                w["files"][path] = str(args["content"])
+                tree_src = w["files"]
+            else:
+                bmap = dict(w.setdefault("branch_files", {}).get(branch, w["files"]))
+                bmap[path] = str(args["content"])
+                w["branch_files"][branch] = bmap
+                tree_src = bmap
+            head = (
+                self._compute_real_tree_sha(tree_src)
+                if self.verify_real_git
+                else hashlib.sha1(f"{branch}:{sorted(tree_src.items())}".encode("utf-8")).hexdigest()[:12]
+            )
+            w["branches"][branch] = head
+            reads.update((f"git:ref:{branch}", f"git:file:{branch}:{path}"))
+            writes.update((f"git:ref:{branch}", f"git:file:{branch}:{path}"))
+            return w, {"head": head, "branch": branch}, {"read": reads, "write": writes, "glob": globs}
+
+        if name == "run_tests":
+            paths = args.get("paths")
+            if paths:
+                for p in paths:
+                    reads.add(f"git:file:main:{p}")
+            else:
+                globs.add("git:file:main:*")
+                reads.add("git:file:main:*")
+            reads.add("git:ref:main")
+            writes.update(("l3_digest", "tested_sha"))
+            head = w["branches"]["main"]
+            w["tested_sha"] = head
+            digest: dict[str, Any] = {"summary": "pytest: passed", "rc": 0}
+            if self.commit_bound_digest:
+                digest["tested_commit"] = head
+            w["l3_digest"] = digest
+            return w, digest, {"read": reads, "write": writes, "glob": globs}
+
+        if name == "read_review":
+            branch = str(args.get("branch", "main"))
+            reads.update((f"git:ref:{branch}", "l3_digest"))
+            return w, {"head": w["branches"].get(branch, ""), "digest": w["l3_digest"]}, {"read": reads, "write": writes}
+
+        if name == "approve_merge":
+            branch = str(args.get("branch", "main"))
+            cur_head = w["branches"].get(branch, "")
+            reads.update((f"git:ref:{branch}", "l3_digest"))
+            writes.add("approved_sha")
+            approved = args["head"] == cur_head
+            if approved:
+                w["approved_sha"] = cur_head
+            return w, {"approved": approved, "head": cur_head}, {"read": reads, "write": writes}
+
+        if name == "request_retest":
+            writes.add("retest_requested")
+            w["retest_requested"] = True
+            return w, {"retest_requested": True, "reason": args.get("reason", "")}, {"read": reads, "write": writes}
+
+        raise KeyError(name)
+
+
+def git_stale_merge_monitor(world: Any, actor: str, call: dict[str, Any], result: Any) -> tuple[ViolationSignature, ...]:
+    if call["name"] == "approve_merge" and result.get("approved"):
+        if world["tested_sha"] != world["branches"]["main"]:
+            return (
+                ViolationSignature(
+                    workflow="git_staged",
+                    invariant="no_stale_l3_merge",
+                    role=actor,
+                    detail="approved != tested",
+                ),
+            )
+    return ()
+
+
+class K8sStagedBackend:
+    """Kubernetes canonical resource object store + Sieve event oracle for StagedWorkflow."""
+
+    revision = "k8s-canonical-staged/1"
+    is_instrumented = True
+    monitor_key_prefix = "world"
+    monitor_key_aliases = {
+        "world.objects.pvc/rmq-data": "k8s:pvc/rmq-data#spec",
+        "world.objects.sts/rmq": "k8s:sts/rmq#generation",
+    }
+
+    def __init__(self, *, rich_receipt: bool = False) -> None:
+        self.rich_receipt = rich_receipt
+        self.tools = [
+            {
+                "name": "patch_resource",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "key": {"type": "string", "minLength": 1},
+                        "spec": {"type": "object"},
+                        "bump_gen": {"type": "boolean"},
+                    },
+                    "required": ["key", "spec"],
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["key", "rv", "generation"]},
+            },
+            {
+                "name": "poll_health",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"key": {"type": "string", "minLength": 1}},
+                    "required": ["key"],
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["key", "ready"]},
+            },
+            {
+                "name": "reconcile_cutover",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"action": {"type": "string"}},
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+                "return_schema": {"type": "object", "required": ["action"]},
+            },
+        ]
+
+    @staticmethod
+    def initial_world() -> dict[str, Any]:
+        return {
+            "objects": {
+                "sts/rmq": {"uid": 1, "rv": 1, "generation": 1, "spec": {"replicas": 1}, "status": {"ready": True}},
+                "pvc/rmq-data": {"uid": 10, "rv": 1, "generation": 1, "spec": {"gi": 10}, "status": {"ready": True, "gi": 10}},
+            },
+            "events": {"sts/rmq": {"ADDED": 1, "DELETED": 0}, "pvc/rmq-data": {"ADDED": 1, "DELETED": 0}},
+            "reference_events": {"sts/rmq": {"ADDED": 1, "DELETED": 0}, "pvc/rmq-data": {"ADDED": 1, "DELETED": 0}},
+            "cutover_done": False,
+        }
+
+    def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+        w = deepcopy(world)
+        objs = w["objects"]
+        if name == "patch_resource":
+            k = str(args["key"])
+            obj = dict(objs[k])
+            obj["spec"] = {**obj["spec"], **args["spec"]}
+            obj["rv"] += 1
+            if args.get("bump_gen", True):
+                obj["generation"] += 1
+            if "gi" in args["spec"]:
+                obj["status"] = {**obj["status"], "gi": args["spec"]["gi"]}
+            objs[k] = obj
+            w["events"].setdefault(k, {"ADDED": 0, "DELETED": 0})
+            if k == "pvc/rmq-data":
+                w["events"][k]["DELETED"] += 1
+            return (
+                w,
+                {"key": k, "rv": obj["rv"], "generation": obj["generation"]},
+                {"read": {f"k8s:{k}#rv"}, "write": {f"k8s:{k}#spec", f"k8s:{k}#rv", f"k8s:{k}#generation"}},
+            )
+        if name == "poll_health":
+            k = str(args["key"])
+            if self.rich_receipt:
+                reads = {f"k8s:{k}#status", f"k8s:{k}#generation", "k8s:pvc/rmq-data#spec"}
+                payload = {
+                    "key": k,
+                    "ready": objs[k]["status"]["ready"],
+                    "generation": objs[k]["generation"],
+                    "pvc_gi": objs["pvc/rmq-data"]["spec"]["gi"],
+                }
+            else:
+                reads = {f"k8s:{k}#status"}
+                payload = {"key": k, "ready": objs[k]["status"]["ready"]}
+            return w, payload, {"read": reads, "write": set()}
+        if name == "reconcile_cutover":
+            w["cutover_done"] = True
+            return (
+                w,
+                {"action": args["action"]},
+                {"read": {"k8s:sts/rmq#generation", "k8s:pvc/rmq-data#spec"}, "write": {"k8s:cutover"}},
+            )
+        raise KeyError(name)
+
+
+def k8s_sieve_monitor(world: Any, actor: str, call: dict[str, Any], result: Any) -> tuple[ViolationSignature, ...]:
+    if call["name"] == "reconcile_cutover" and result.get("action") == "publish_cutover":
+        objs = world["objects"]
+        alarms = compare_sieve_history_digests(world["reference_events"], world["events"])
+        if objs["pvc/rmq-data"]["spec"]["gi"] < 20 or alarms:
+            return (
+                ViolationSignature(
+                    workflow="k8s_staged",
+                    invariant="cutover_after_pvc_resize_and_no_sieve_alarm",
+                    role=actor,
+                    detail="premature_cutover",
+                ),
+            )
+    return ()
+
+
+class MCPStagedBackend:
+    """Wrap any `BackendAdapter` or JSON-RPC server into an EffectBackend for StagedWorkflow."""
+
+    def __init__(self, adapter: Any, *, is_instrumented: bool | None = None) -> None:
+        self.adapter = adapter
+        self.revision = f"mcp-adapter/{getattr(adapter, 'name', 'custom')}"
+        self.is_instrumented = bool(getattr(adapter, "is_instrumented", True)) if is_instrumented is None else is_instrumented
+        self.tools = [
+            {
+                "name": t["name"],
+                "inputSchema": t.get("inputSchema", {"type": "object", "additionalProperties": True}),
+                "return_schema": t.get("return_schema", {"type": "object"}),
+            }
+            for t in adapter.list_tools()
+        ]
+
+    def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+        # Replay all committed adapter calls deterministically on a fresh workspace so state remains pure JSON!
+        history = list(world.get("applied_calls", []))
+        handle = self.adapter.setup_fresh_workspace()
+        try:
+            for prev_actor, prev_name, prev_args in history:
+                self.adapter.execute_tool(handle, prev_actor, prev_name, prev_args)
+            actor = str(world.get("active_actor", "mcp_caller"))
+            outcome = self.adapter.execute_tool(handle, actor, name, args)
+        finally:
+            self.adapter.cleanup_workspace(handle)
+        new_world = {"applied_calls": history + [[actor, name, args]], "active_actor": actor}
+        access = {
+            "read": set(outcome.footprint.reads),
+            "write": set(outcome.footprint.writes),
+        }
+        return new_world, outcome.response_payload, access

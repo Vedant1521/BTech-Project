@@ -35,6 +35,11 @@ class EventFootprint:
     recipient: str | None = None
     # Explicit deliveries override the single-reply shorthand, including an empty delivery list.
     deliveries: tuple[tuple[str, Any], ...] | None = None
+    guard_reads: frozenset[str] = frozenset()
+    monitor_reads: frozenset[str] = frozenset()
+    globs: frozenset[str] = frozenset()
+    algebraic_ops: tuple[tuple[str, str, Any], ...] = ()
+    complete_rw: bool = False
 
 
 class MatchedWorkflow(Protocol):
@@ -566,6 +571,7 @@ class MatchedTicketWritersReaderWorkflow:
     """
 
     fully_instrumented = True
+    complete_rw_contract = True
 
     def __init__(self, *, bug_on_partial_read: bool = False, max_depth: int = 6) -> None:
         self.bug_on_partial_read = bug_on_partial_read

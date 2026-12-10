@@ -9,9 +9,12 @@ invariants, and delivers the JSON-RPC response back to the caller.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from checkpoint_replay.snapshot import canonical_request_bytes
 
 from exhaustive_ref.engine import ViolationSignature
 
@@ -47,6 +50,14 @@ class PendingToolCall:
     @property
     def call_key(self) -> tuple[str, int, str]:
         return (self.actor, self.step_index, self.tool_name)
+
+    @property
+    def args_digest(self) -> str:
+        return hashlib.sha256(canonical_request_bytes(self.arguments)).hexdigest()[:12]
+
+    @property
+    def full_call_key(self) -> tuple[str, int, str, str]:
+        return (self.actor, self.step_index, self.tool_name, self.args_digest)
 
 
 class BackendAdapter(Protocol):

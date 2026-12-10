@@ -245,9 +245,16 @@ class GitSharedRepoBackend:
 class GitSharedRepoProgram:
     """Multi-agent Git commit + pytest + review driver for MCPGateway."""
 
-    def __init__(self, *, disjoint_branches: bool = False, num_writers: int = 2) -> None:
+    def __init__(
+        self,
+        *,
+        disjoint_branches: bool = False,
+        num_writers: int = 2,
+        policy_fn: Any = None,
+    ) -> None:
         self.disjoint_branches = disjoint_branches
         self.num_writers = num_writers
+        self.policy_fn = policy_fn
         if disjoint_branches:
             self.actors = tuple(f"agent_{i}" for i in range(num_writers))
         else:
@@ -258,6 +265,8 @@ class GitSharedRepoProgram:
     def next_request(
         self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
     ) -> tuple[str, dict[str, Any]] | None:
+        if self.policy_fn is not None:
+            return self.policy_fn(actor, history)
         if actor.startswith("agent_"):
             if history:
                 return None

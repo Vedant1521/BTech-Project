@@ -29,6 +29,7 @@ from exhaustive_ref.heldout_workflows import (
     H3bPascGitWorkflow,
 )
 
+from workflow_specs.intervention import canonicalize_tool_call, evaluate_staged_reuse
 from .certification import certify_workflow_all_pairs
 from .derived import InferredFootprintWorkflow, reachable_signatures
 from .explorer import ExplorationSummary, ExplorerMode, explore_workflow
@@ -54,46 +55,8 @@ from .heldout_models import (
 
 
 def normalize_meaningful_action(raw_action: str | None) -> tuple[str, Any]:
-    """Canonicalize decision actions per frozen M12 normalization rules."""
-    if raw_action is None:
-        return ("none", "")
-    if raw_action in ("timeout", "infeasible_continuation", "open_frontier", "deadlock"):
-        return ("failure", raw_action)
-    if raw_action in ("finish", "no_op", "dedup_no_op"):
-        return ("no_op", "")
-
-    if raw_action.startswith("publish:"):
-        payload = raw_action.split(":", 1)[1].strip()
-        if payload.startswith("(") and payload.endswith(")"):
-            items = [
-                part.strip().strip("'\"")
-                for part in payload[1:-1].split(",")
-                if part.strip().strip("'\"")
-            ]
-            return ("publish", tuple(sorted(set(items))))
-        if payload == "default_west_a_east_c":
-            return ("publish", ("east-c", "west-a"))
-        return ("publish", (payload,))
-
-    if raw_action.startswith("request_validation:") or raw_action.startswith("request_review:"):
-        target = raw_action.split(":", 1)[1].strip()
-        return ("request_validation", target)
-
-    if raw_action.startswith("approve:"):
-        sha = raw_action.split(":", 1)[1].strip()
-        return ("approve", sha)
-
-    if raw_action.startswith("release_once:"):
-        rev = raw_action.split(":", 1)[1].strip()
-        return ("release_once", rev)
-
-    if raw_action.startswith("duplicate_release:"):
-        cnt = raw_action.split(":", 1)[1].strip()
-        return ("duplicate_release", cnt)
-
-    # Fallback keeps prefix without timestamps/nonces.
-    cleaned = re.sub(r"@nonce_\d+|@ts_\d+", "", raw_action)
-    return (cleaned, "")
+    """Canonicalize decision actions via shared schema-driven canonicalizer."""
+    return canonicalize_tool_call(raw_action).semantic_id
 
 
 # ---------------------------------------------------------------------------
@@ -269,6 +232,7 @@ def _evaluate_case(
         ExplorerMode.EXHAUSTIVE,
         ExplorerMode.COARSE_RW_DPOR,
         ExplorerMode.FIELD_RW_DPOR,
+        ExplorerMode.ALBERT_ODPOR_CS_OB,
         ExplorerMode.CERTIFIED_OBSERVER_DPOR,
         ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC,
     )
@@ -522,6 +486,7 @@ class M14ConfirmatoryReport:
     reuse_rows: tuple[M14ReuseRow, ...]
     zero_defect_control: M14ReuseRow
     inapplicable_control_status: str
+    staged_reuse_patterns: tuple[dict[str, Any], ...] = ()
 
 
 def common_forks(family, minimal, rich, decisions):
@@ -874,4 +839,148 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
         reuse_rows=reuse_rows,
         zero_defect_control=zero_defect_ctrl,
         inapplicable_control_status=status_ctrl,
+        staged_reuse_patterns=evaluate_single_policy_staged_reuse_patterns(),
     )
+
+
+def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]:
+    """Evaluate all three single-policy `B1 - T01` patterns on reactive StagedWorkflows."""
+    from real_systems.staged import ActorConfig, SQLiteStore, StagedWorkflow
+    from exhaustive_ref.engine import ViolationSignature
+
+    cfg = ActorConfig(system="reuse_agent", provider="local", model="mock-r1", policy_version="1")
+    patterns: list[dict[str, Any]] = []
+
+    # 1. fallback_bypass (|B0|=0, |B1|=1)
+    # Single fixed policy behavior: writer writes key="k"; reader reads key="k".
+    # In v1, read reply includes optional fast_flag if writer ran first; reader chooses an unsafe shortcut write when fast_flag is present under the other order.
+    class _FastFlagBackend(SQLiteStore):
+        def __init__(self, expose_bypass_flag: bool) -> None:
+            super().__init__(include_scan_delete=False)
+            self.expose_bypass_flag = expose_bypass_flag
+            self.revision = f"sqlite-fastflag/{int(expose_bypass_flag)}"
+
+        def commit(self, world, name, args):
+            w, res, acc = super().commit(world, name, args)
+            if self.expose_bypass_flag and name == "get" and args["key"] == "token":
+                res = {"val": res, "allow_fast_bypass": res is None}
+            return w, res, acc
+
+    def writer_p(req):
+        return [{"name": "put", "arguments": {"key": "token", "value": "rev2"}}] if req["turn"] == 0 else []
+
+    def reader_bypass_p(req):
+        if req["turn"] == 0:
+            return [{"name": "get", "arguments": {"key": "token"}}]
+        if req["turn"] == 1 and req["messages"]:
+            res = req["messages"][0]["result"]
+            if isinstance(res, dict) and res.get("allow_fast_bypass"):
+                return [{"name": "put", "arguments": {"key": "published", "value": "fast_unverified"}}]
+        return []
+
+    def bypass_monitor(world_view, actor, call, result):
+        if call["name"] == "put" and call["arguments"]["key"] == "published" and call["arguments"]["value"] == "fast_unverified":
+            return (ViolationSignature("staged_reuse_bypass", "no_unverified_fast_publish", actor, "bypass"),)
+        return ()
+
+    old_b = StagedWorkflow(
+        name="reuse:fallback_bypass:v0",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_bypass_p},
+        backend=_FastFlagBackend(False),
+        initial_world={},
+        monitor=bypass_monitor,
+        monitor_version="bypass/v1",
+        max_depth=16,
+    )
+    new_b = StagedWorkflow(
+        name="reuse:fallback_bypass:v1",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_bypass_p},
+        backend=_FastFlagBackend(True),
+        initial_world={},
+        monitor=bypass_monitor,
+        monitor_version="bypass/v1",
+        max_depth=16,
+    )
+    res_bypass = evaluate_staged_reuse(old_b, new_b)
+    patterns.append({"mechanism": "fallback_bypass", **res_bypass})
+
+    # 2. shifted_witness (|B0|=1, |B1|=1, disjoint signature details!)
+    def reader_shifted_p(req):
+        if req["turn"] == 0:
+            return [{"name": "get", "arguments": {"key": "token"}}]
+        if req["turn"] == 1 and req["messages"]:
+            res = req["messages"][0]["result"]
+            if isinstance(res, dict) and "allow_fast_bypass" in res:
+                if res["allow_fast_bypass"]:
+                    return [{"name": "put", "arguments": {"key": "published", "value": "new_mode_violation"}}]
+                return []
+            return [{"name": "put", "arguments": {"key": "published", "value": "old_mode_violation"}}]
+        return []
+
+    def shifted_monitor(world_view, actor, call, result):
+        if call["name"] == "put" and call["arguments"]["key"] == "published":
+            val = call["arguments"]["value"]
+            if val in ("old_mode_violation", "new_mode_violation") and world_view.get("token") == "rev2":
+                return (ViolationSignature("staged_reuse_shifted", "shifted_witness", actor, val),)
+        return ()
+
+    old_s = StagedWorkflow(
+        name="reuse:shifted_witness:v0",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_shifted_p},
+        backend=_FastFlagBackend(False),
+        initial_world={},
+        monitor=shifted_monitor,
+        monitor_version="shifted/v1",
+        max_depth=16,
+    )
+    new_s = StagedWorkflow(
+        name="reuse:shifted_witness:v1",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_shifted_p},
+        backend=_FastFlagBackend(True),
+        initial_world={},
+        monitor=shifted_monitor,
+        monitor_version="shifted/v1",
+        max_depth=16,
+    )
+    res_shifted = evaluate_staged_reuse(old_s, new_s)
+    patterns.append({"mechanism": "shifted_witness", **res_shifted})
+
+    # 3. repair_control (|B0|=1, |B1|=0)
+    def reader_repair_p(req):
+        if req["turn"] == 0:
+            return [{"name": "get", "arguments": {"key": "token"}}]
+        if req["turn"] == 1 and req["messages"]:
+            res = req["messages"][0]["result"]
+            if isinstance(res, dict) and "allow_fast_bypass" in res:
+                return []  # New receipt flag makes reader stop safely.
+            return [{"name": "put", "arguments": {"key": "published", "value": "old_mode_violation"}}]
+        return []
+
+    old_r = StagedWorkflow(
+        name="reuse:repair_control:v0",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_repair_p},
+        backend=_FastFlagBackend(False),
+        initial_world={},
+        monitor=shifted_monitor,
+        monitor_version="repair/v1",
+        max_depth=16,
+    )
+    new_r = StagedWorkflow(
+        name="reuse:repair_control:v1",
+        configs={"w": cfg, "r": cfg},
+        policies={"w": writer_p, "r": reader_repair_p},
+        backend=_FastFlagBackend(True),
+        initial_world={},
+        monitor=shifted_monitor,
+        monitor_version="repair/v1",
+        max_depth=16,
+    )
+    res_repair = evaluate_staged_reuse(old_r, new_r)
+    patterns.append({"mechanism": "repair_control", **res_repair})
+
+    return tuple(patterns)

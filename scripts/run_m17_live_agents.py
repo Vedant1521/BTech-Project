@@ -19,6 +19,7 @@ from live_agents import (
     LazyDecisionBank,
     call_gemini_tool,
     call_groq_tool,
+    call_openai_compat_tool,
     load_dotenv_quietly,
 )
 from live_agents.real_trials import run_real_trials
@@ -84,8 +85,11 @@ def main() -> None:
     parser.add_argument("--forks", type=int, default=3)
     parser.add_argument("--gemini-model", type=str, default="gemini-2.5-flash")
     parser.add_argument("--groq-model", type=str, default="openai/gpt-oss-120b")
+    parser.add_argument("--openai-base-url", type=str, default="http://127.0.0.1:11434/v1")
+    parser.add_argument("--openai-model", type=str, default="llama3.2")
+    parser.add_argument("--openai-key-env", type=str, default="")
     parser.add_argument("--providers", nargs="+", default=["groq", "gemini"])
-    parser.add_argument("--track", choices=["real", "template"], default="real")
+    parser.add_argument("--track", choices=["real", "template", "staged"], default="real")
     parser.add_argument("--decision-contract", choices=("names", "arguments"), default="names")
     parser.add_argument("--draws", type=int, default=3)
     parser.add_argument("--seed", type=int, default=20261208)
@@ -124,14 +128,42 @@ def main() -> None:
 
         configs.append(("gemini", args.gemini_model, _gemini_paced))
 
+    if "http_openai" in args.providers:
+        api_k = os.environ.get(args.openai_key_env) if args.openai_key_env else None
+
+        def _http_openai(sys_p: str, usr_p: str, tools: list[Any]) -> Any:
+            return call_openai_compat_tool(
+                base_url=args.openai_base_url,
+                model=args.openai_model,
+                system_prompt=sys_p,
+                user_prompt=usr_p,
+                tools=tools,
+                api_key=api_k,
+                temperature=0.2,
+            )
+
+        configs.append(("http_openai", args.openai_model, _http_openai))
+
     if not configs:
-        raise SystemExit("No requested GROQ_API_KEY or GEMINI_API_KEY found in .env or environment.")
+        raise SystemExit("No requested GROQ_API_KEY, GEMINI_API_KEY, or http_openai provider configured.")
 
     all_reports: list[dict[str, Any]] = []
     out_path = runs_dir / "m17_live_report.json"
     if {config[0] for config in configs} != set(args.providers):
         raise SystemExit("Each requested provider needs a configured API key")
     for provider, model, fn in configs:
+        if args.track == "staged":
+            import httpx
+            from live_agents.real_trials import run_staged_live_trials
+
+            key_h = {"Authorization": f"Bearer {os.environ[args.openai_key_env]}"} if args.openai_key_env else {}
+            base = args.openai_base_url if provider == "http_openai" else os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:11434/v1")
+            with httpx.Client(base_url=base, headers=key_h, timeout=30.0) as client:
+                staged_rep = run_staged_live_trials(client, model=model, runs_dir=runs_dir / provider)
+            all_reports.append(staged_rep)
+            out_path.write_text(json.dumps(all_reports, indent=2), encoding="utf-8")
+            print(f"Saved {provider} multi-actor staged trials to {out_path}", flush=True)
+            continue
         if args.track == "real":
             result = run_real_trials(provider, model, fn, runs_dir, args.repeats, args.draws, args.seed, args.decision_contract)
             all_reports.append(result)

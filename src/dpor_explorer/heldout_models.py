@@ -61,6 +61,8 @@ class MatchedH1SequentialControlWorkflow(H1SequentialControlWorkflow):
 
 
 class MatchedH1IndependentBatchWorkflow(H1IndependentBatchWorkflow):
+    complete_rw_contract = True
+
     def __init__(
         self,
         *,

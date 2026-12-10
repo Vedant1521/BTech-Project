@@ -1,8 +1,52 @@
-"""Conditional M18 evaluator for labeled, pre-fork examples. No collection of labels here."""
+"""Conditional M18 evaluator + strictly pre-fork feature extractor (no post-fork leakage)."""
+from __future__ import annotations
+
+import json
 import random
 from time import perf_counter_ns
+from typing import Any
 
 FEATURES = ("enabled_actors", "queue_depth", "shared_read_keys", "shared_write_keys", "remaining_depth")
+
+
+def extract_prefork_features(workflow: Any, state: Any, remaining_depth: int) -> dict[str, Any]:
+    """Compute purely pre-fork allowlisted features from `state` without inspecting future outcomes."""
+    enabled = workflow.enabled_actions(state)
+    enabled_actors = len({a for a, _ in enabled})
+    queue_depth = 0
+    if isinstance(state, (bytes, str)):
+        try:
+            parsed = json.loads(state)
+            actors_map = parsed.get("actors", {})
+            queue_depth = sum(len(v.get("inbox", ())) + len(v.get("jobs", ())) for v in actors_map.values())
+        except Exception:
+            queue_depth = 0
+    elif hasattr(state, "pending_requests"):
+        queue_depth = len(getattr(state, "pending_requests", ()))
+    elif isinstance(state, dict) and "inbox" in state:
+        queue_depth = len(state["inbox"])
+
+    reads: set[str] = set()
+    writes: set[str] = set()
+    if hasattr(workflow, "step_with_footprint") and not hasattr(workflow, "policies"):
+        # Only inspect purely deterministic side-effect-free step footprints on static finite models.
+        for actor, action in enabled:
+            try:
+                _nxt, _obs, _v, fp = workflow.step_with_footprint(state, actor, action)
+                reads.update(fp.field_reads | fp.guard_reads)
+                writes.update(fp.field_writes)
+            except Exception:
+                pass
+    return {
+        "before_fork": True,
+        "features": {
+            "enabled_actors": enabled_actors,
+            "queue_depth": queue_depth,
+            "shared_read_keys": len(reads),
+            "shared_write_keys": len(writes),
+            "remaining_depth": int(remaining_depth),
+        },
+    }
 
 
 def connected_groups(rows):

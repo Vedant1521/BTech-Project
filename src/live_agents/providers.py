@@ -413,3 +413,101 @@ def call_gemini_tool(
         completion_tokens=0,
         error=last_err,
     )
+
+
+def call_openai_compat_tool(
+    *,
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    tools: list[ToolSpec],
+    api_key: str | None = None,
+    provider_name: str = "http_openai",
+    temperature: float = 0.2,
+    timeout_s: float = 30.0,
+    seed: int | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> LiveToolDecision:
+    """Execute one OpenAI-compatible HTTP chat/completions required tool call (Ollama, llama.cpp, vLLM, etc.)."""
+    url = base_url.rstrip("/") + "/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "tools": _to_groq_tools(tools),
+        "tool_choice": "required",
+        "temperature": temperature,
+    }
+    if seed is not None:
+        payload["seed"] = seed
+
+    t0 = time.perf_counter()
+    try:
+        with httpx.Client(timeout=timeout_s, transport=transport) as client:
+            resp = client.post(url, headers=headers, json=payload)
+        lat = (time.perf_counter() - t0) * 1000.0
+        if resp.status_code == 429 or resp.status_code >= 500:
+            return LiveToolDecision(
+                provider=provider_name,
+                requested_model=model,
+                model=model,
+                tool_name="api_error",
+                arguments={},
+                latency_ms=lat,
+                prompt_tokens=0,
+                completion_tokens=0,
+                error=f"HTTP {resp.status_code}: {resp.text[:200]}",
+            )
+        resp.raise_for_status()
+        data = resp.json()
+        usage = data.get("usage") or {}
+        ptoks = int(usage.get("prompt_tokens", 0) or 0)
+        ctoks = int(usage.get("completion_tokens", 0) or 0)
+        resolved = str(data.get("model") or model)
+        choices = data.get("choices") or []
+        msg = choices[0].get("message", {}) if choices else {}
+        tcalls = msg.get("tool_calls") or []
+        if not tcalls:
+            return LiveToolDecision(
+                provider=provider_name,
+                requested_model=model,
+                model=resolved,
+                tool_name="no_tool_call",
+                arguments={},
+                latency_ms=lat,
+                prompt_tokens=ptoks,
+                completion_tokens=ctoks,
+                raw_content=json.dumps(msg),
+                error="no_function_call_returned",
+            )
+        fn = tcalls[0]["function"]
+        raw_args = fn.get("arguments", "{}")
+        args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args or {})
+        return LiveToolDecision(
+            provider=provider_name,
+            requested_model=model,
+            model=resolved,
+            tool_name=str(fn.get("name", "unknown")),
+            arguments=args,
+            latency_ms=lat,
+            prompt_tokens=ptoks,
+            completion_tokens=ctoks,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return LiveToolDecision(
+            provider=provider_name,
+            requested_model=model,
+            model=model,
+            tool_name="api_error",
+            arguments={},
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            prompt_tokens=0,
+            completion_tokens=0,
+            error=f"{type(exc).__name__}: {exc}",
+        )

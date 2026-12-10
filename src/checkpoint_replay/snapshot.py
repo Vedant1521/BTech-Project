@@ -47,44 +47,51 @@ def canonical_request_bytes(request_payload: dict[str, Any]) -> bytes:
 
 
 class DecisionBank:
-    """Frozen observation-dependent decision table keyed by full request bytes."""
+    """Frozen observation-dependent decision table keyed by full request bytes (+ optional sample index)."""
 
     def __init__(self) -> None:
         self._entries: dict[str, tuple[bytes, str]] = {}
 
-    def put(self, request_payload: dict[str, Any], action: str) -> str:
+    @staticmethod
+    def _storage_key(digest: str, sample_index: int = 0) -> str:
+        return digest if sample_index == 0 else f"{digest}#{sample_index}"
+
+    def put(self, request_payload: dict[str, Any], action: str, *, sample_index: int = 0) -> str:
         raw = canonical_request_bytes(request_payload)
         digest = hashlib.sha256(raw).hexdigest()
-        existing = self._entries.get(digest)
+        skey = self._storage_key(digest, sample_index)
+        existing = self._entries.get(skey)
         if existing is not None and existing[0] != raw:
             raise RequestByteMismatchError(digest)
         if existing is not None and existing[1] != action:
-            raise ValueError(f"Conflicting actions for the same frozen request {digest}")
-        self._entries[digest] = (raw, action)
+            raise ValueError(f"Conflicting actions for the same frozen request {skey}")
+        self._entries[skey] = (raw, action)
         return digest
 
     def records(self) -> tuple[tuple[str, bytes, str], ...]:
-        return tuple((digest, *self._entries[digest]) for digest in sorted(self._entries))
+        return tuple((skey, *self._entries[skey]) for skey in sorted(self._entries))
 
     @classmethod
     def from_records(cls, records: tuple[tuple[str, bytes, str], ...]) -> DecisionBank:
         bank = cls()
-        for digest, request, action in records:
-            if hashlib.sha256(request).hexdigest() != digest:
-                raise RequestByteMismatchError(digest)
-            if digest in bank._entries:
-                raise ValueError(f"Duplicate decision bank key {digest}")
-            bank._entries[digest] = (request, action)
+        for skey, request, action in records:
+            base_digest = skey.split("#", 1)[0]
+            if hashlib.sha256(request).hexdigest() != base_digest:
+                raise RequestByteMismatchError(base_digest)
+            if skey in bank._entries:
+                raise ValueError(f"Duplicate decision bank key {skey}")
+            bank._entries[skey] = (request, action)
         return bank
 
-    def put_raw_for_test(self, digest: str, raw_bytes: bytes, action: str) -> None:
+    def put_raw_for_test(self, digest: str, raw_bytes: bytes, action: str, *, sample_index: int = 0) -> None:
         """Register an explicit (hash, bytes, action) pair for collision tests."""
-        self._entries[digest] = (raw_bytes, action)
+        self._entries[self._storage_key(digest, sample_index)] = (raw_bytes, action)
 
-    def lookup(self, request_payload: dict[str, Any]) -> tuple[str, bytes, str]:
+    def lookup(self, request_payload: dict[str, Any], *, sample_index: int = 0) -> tuple[str, bytes, str]:
         raw = canonical_request_bytes(request_payload)
         digest = hashlib.sha256(raw).hexdigest()
-        entry = self._entries.get(digest)
+        skey = self._storage_key(digest, sample_index)
+        entry = self._entries.get(skey)
         if entry is None:
             raise OpenFrontierError(digest, raw)
         stored_raw, action = entry
@@ -110,6 +117,11 @@ class AgentSnapshot:
     ordered_inboxes: dict[str, tuple[dict[str, Any], ...]]
     delivered_history: dict[str, tuple[dict[str, Any], ...]]
     pending_requests: tuple[dict[str, Any], ...]
+    pending_tool_batches: dict[str, tuple[dict[str, Any], ...]] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.pending_tool_batches is None:
+            object.__setattr__(self, "pending_tool_batches", {})
 
 
 @dataclass(frozen=True)
@@ -174,6 +186,7 @@ def compare_snapshots(
         ("agent_memory", expected.agents.private_memory, actual.agents.private_memory),
         ("agent_control_points", expected.agents.control_points, actual.agents.control_points),
         ("pending_requests", expected.agents.pending_requests, actual.agents.pending_requests),
+        ("pending_tool_batches", expected.agents.pending_tool_batches, actual.agents.pending_tool_batches),
         ("per_agent_request_bytes", expected.per_agent_request_bytes, actual.per_agent_request_bytes),
         ("logical_clock", expected.inputs.logical_clock, actual.inputs.logical_clock),
         ("rng_state", expected.inputs.rng_state, actual.inputs.rng_state),

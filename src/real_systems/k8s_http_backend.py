@@ -389,8 +389,9 @@ class K8sSieveHttpBackend:
 
 
 class K8sSieveHttpProgram:
-    def __init__(self, *, scenario: str = "resize_pvc") -> None:
+    def __init__(self, *, scenario: str = "resize_pvc", policy_fn: Any = None) -> None:
         self.scenario = scenario
+        self.policy_fn = policy_fn
         self.actors = (
             ("scaler", "storage", "health_monitor")
             if scenario == "resize_pvc"
@@ -400,6 +401,8 @@ class K8sSieveHttpProgram:
     def next_request(
         self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
     ) -> tuple[str, dict[str, Any]] | None:
+        if self.policy_fn is not None:
+            return self.policy_fn(actor, history)
         if self.scenario == "resize_pvc":
             if actor == "scaler":
                 return ("patch_sts_spec", {}) if not history else None

@@ -1,6 +1,9 @@
 """File-backed peer handoff adapted from the recorded PASC Open Library trajectory."""
+from __future__ import annotations
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from exhaustive_ref.engine import ViolationSignature
 from external_cases.pasc_qualify import parse_pasc_trajectory_bundle
@@ -68,7 +71,12 @@ class PeerHandoffBackend:
 class PeerHandoffProgram:
     actors = ("producer", "consumer")
 
+    def __init__(self, *, policy_fn: Any = None) -> None:
+        self.policy_fn = policy_fn
+
     def next_request(self, actor, history):
+        if self.policy_fn is not None:
+            return self.policy_fn(actor, history)
         if actor == "producer" and not history:
             return "post_peer_commit", {}
         return None

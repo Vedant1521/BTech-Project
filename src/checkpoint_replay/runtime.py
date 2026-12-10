@@ -33,6 +33,8 @@ class RunStatus(str, Enum):
     OPEN_FRONTIER = "open_frontier"
     INFEASIBLE_CONTINUATION = "infeasible_continuation"
     BOUND_REACHED = "bound_reached"
+    MALFORMED_MODEL_OUTPUT = "malformed_model_output"
+    DEADLOCK = "deadlock"
 
 
 class InfeasibleChoice(ValueError):
@@ -48,6 +50,7 @@ class FaultySnapshotOptions:
     omit_rng_state: bool = False
     omit_underlying_resource: bool = False
     omit_pending_requests: bool = False
+    omit_pending_tool_batch: bool = False
 
 
 @dataclass(frozen=True)
@@ -246,7 +249,10 @@ class PilotRuntime:
             delivered_history={
                 aid: tuple(copy.deepcopy(msgs)) for aid, msgs in self._delivered_history.items()
             },
-            pending_requests=() if opts.omit_pending_requests else tuple(copy.deepcopy(self._pending_requests)),
+            pending_requests=() if (opts.omit_pending_requests or opts.omit_pending_tool_batch) else tuple(copy.deepcopy(self._pending_requests)),
+            pending_tool_batches={} if opts.omit_pending_tool_batch else {
+                aid: tuple(copy.deepcopy(msgs)) for aid, msgs in getattr(self, "_pending_tool_batches", {}).items()
+            },
         )
         inputs = ExecutionInputsSnapshot(
             policy_mode=self.mode.value,

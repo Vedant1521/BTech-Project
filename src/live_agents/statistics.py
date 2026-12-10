@@ -1,8 +1,54 @@
 """Inference over independent paired family summaries or independent binary pairs."""
 from collections import Counter, defaultdict
+from itertools import combinations, product
 from math import comb, sqrt
 import random
 from statistics import NormalDist, mean
+
+
+def disagreement(left, right=None):
+    """Pairwise disagreement rate within `left` (W_v) or between `left` and `right` (B_v)."""
+    pairs = combinations(left, 2) if right is None else product(left, right)
+    total = different = 0
+    for a, b in pairs:
+        total += 1
+        different += a != b
+    return different / total if total else None
+
+
+def paired_disagreement_interval(left, right):
+    """Wilson 95% interval using each valid response at most once per contrast."""
+    pairs = list(zip(left, right))
+    if not pairs:
+        return None
+    n = len(pairs)
+    changes = sum(a != b for a, b in pairs)
+    rate = changes / n
+    z = 1.959963984540054
+    scale = 1 + z * z / n
+    center = (rate + z * z / (2 * n)) / scale
+    radius = z * (rate * (1 - rate) / n + z * z / (4 * n * n)) ** 0.5 / scale
+    return {"pairs": n, "discordant": changes, "low": max(0, center - radius), "high": min(1, center + radius)}
+
+
+def net_order_effect(order_ab, order_ba):
+    """Compute within-noise-corrected order sensitivity: Delta = B_v - mean(W_AB, W_BA)."""
+    between = disagreement(order_ab, order_ba)
+    w_a = disagreement(order_ab)
+    w_b = disagreement(order_ba)
+    if between is None or w_a is None or w_b is None:
+        return None
+    within = (w_a + w_b) / 2.0
+    return {"between": between, "within_ab": w_a, "within_ba": w_b, "within": within, "net": between - within}
+
+
+def exact_sign_flip_p(deltas):
+    """Exact two-sided paired permutation p-value over cluster-level paired deltas."""
+    if not deltas:
+        return None
+    obs = mean(deltas)
+    null = [mean(s * d for s, d in zip(signs, deltas)) for signs in product((-1, 1), repeat=len(deltas))]
+    return {"n": len(deltas), "mean_delta": obs, "p_two_sided": sum(abs(x) >= abs(obs) for x in null) / len(null)}
 
 
 def paired_binary(pairs):
