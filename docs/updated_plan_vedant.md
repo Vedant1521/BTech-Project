@@ -170,6 +170,86 @@ Freeze **Protocol v2.1** SHA-256 **before** running any confirmatory suite. Ever
 
 ---
 
+## §7 Concrete Step-by-Step Execution Playbook (Immediate Action Plan: Step 1 to Step 9)
+
+Execute these **9 sequential steps in strict order**—do not run prospective benchmarks or live LLM API sweeps until Steps 1–6 pass their acceptance gates. Never commit directly onto `main` mid-sprint; work on a clean integration branch (`codex/unified-research` or a fresh branch cut from `a3bf31a`) and fast-forward / PR into `main` at verified checkpoints.
+
+### Owner Matrix (Who Does What)
+
+| Step Range | Primary Owner | Support / Verification | Parallelizable? |
+| :--- | :--- | :--- | :--- |
+| **Steps 1–5** (Repo hygiene, generalized DPOR/M15, real backends, M17 `ForkExtractor`, M18 search integration) | **Vedant + Coding Agent (Codex)** | Run tests + differential checks after every step | Steps 2 & 3 can proceed in parallel after Step 1; Step 6 can run concurrently by humans |
+| **Step 6** (Primary paper/artifact inspection: `RECONTEST`, `ConTesa`, `CONDIFF` Zenodo, `AIR`, `PASC` Zenodo) | **Vedant + Virat + Utkarsh** | Log `[VERIFIED-PRIMARY]` excerpts into `docs/m02-challenge-matrix.md` | Yes — start immediately alongside Steps 1–3 |
+| **Step 7** (Protocol v2.1 SHA freeze + Unseen Confirmatory & Multi-Model Live LLM runs) | **Vedant + Coding Agent** | Automated manifest verification via `reproduce_from_manifests.py` | **No** — strictly after Steps 1–6 |
+| **Step 8–9** (`M19` Venue Gate, `M20` clean-clone reproduction, `M21` manuscript) | **All Team (Virat/Utkarsh for `M20` clean-clone audit)** | Cross-machine SHA parity check against `runs/` | Final sequential release gate |
+
+---
+
+### Step-by-Step Instructions & Acceptance Gates
+
+#### Step 1 — Unify Git State, Rescue Untracked Files & Eliminate Silent Footguns (`P0`)
+1. Cut an integration branch from `codex/unified-research` (`a3bf31a`) and merge `origin/main` (`6061868`+) cleanly so `docs/findings.md` and `docs/updated_plan_vedant.md` sit together with all `src/` modules.
+2. Copy untracked `docs/research-paper-checklist.md` from `codex/verified-findings` (`C:\Projects Placements\btp`) into version control on that branch.
+3. Reconcile docs once: restore `a137c1b`'s dropped M11–M17 history into `docs/research-log.md`, consolidate root `findings.md` vs `docs/findings.md` (archive superseded pilot notes rather than maintaining two contradicting files), update `current_state.md` cleanly beyond Dec 6, and fix `README.md`'s false statement that Albert et al. lacks an implemented comparator.
+4. Fix the two immediate silent correctness traps:
+   - Wire `explorer.py:167`'s dead `experimental_source` flag to `a137c1b`'s verified Source-DPOR (`source_dpor` + `reopen_prefixes`) or delete the flag and route `scripts/run_soundness_stress.py` cleanly through `_WakeupNode` Optimal-DPOR.
+   - Fix `LiveFleetMatchedWorkflow`'s `"west-a"` property trigger (`m17_workflows.py:618-626`) and change `stateless_dpor.py:146-150` from silent `mode="opaque_exhaustive"` fallback to raising `InstrumentationRequiredError` unless `--allow-opaque-fallback` is explicitly requested.
+- **Done when:** `git status` shows zero stray untracked checklist files, `run_real_systems.py` raises loudly on uninstrumented legacy paths, and existing tests pass cleanly.
+
+#### Step 2 — Replace Scale-Bound `N` Pre-BFS with Operation-Template $\phi$ Certification & Run Real TLC/Nidhugg (`P1`)
+1. Refactor `certification.py` + `schema_cache.py` so operations declare bounded parameterized **micro-domains** ($\le 32$ states) + symbolic commutativity guards $\phi(s, a_1, a_2)$ rather than enumerating concrete $N$-entity `WorkflowReachableDomain(max_states=5000)` graphs. Remove `and not truncated` (`explorer.py:238`) so cached schema certificates also accelerate bounded runs.
+2. Expand M15 experiments beyond the single `H1SharedAdvisorySetWorkflow` run in `runs/a3bf31a-shared-state.json`: benchmark across entity scales $N \in \{4,6,8,10,12\}$ and multi-actor graphs measuring cold vs warm break-even, end-to-end runtime (including probe/cert cost), IQR, BCa CIs, $\hat{A}_{12}$, and `psutil` RSS across `EXHAUSTIVE`, `FIELD_RW_DPOR`, `ALBERT_ODPOR_CS_OB`, and `CERTIFIED_OBSERVER_DPOR`.
+3. Generalize `nidhugg_export.py` and `scripts/check_tlc_subset.py` from 4-way `isinstance` switches and 1 5-boolean TLA+ template into generic compilers over `BitWorkflow` / tabular transition systems (preserving intra-actor order, concurrency, and `assert(...)` invariants). Fetch `tla2tools.jar` cleanly, run real `java -cp tla2tools.jar tlc2.TLC` verification using installed JDK 21, run `nidhugg` inside a minimal Linux/Docker container (pruning intermediate build layers to protect local disk), and construct a genuine case hitting `timed_out=true` at `30.0s` (`m13.timeout_control`).
+- **Done when:** Certificates earned at $N=4$ accelerate $N=12$ runs cleanly with 0 soundness regressions, `nidhugg` & TLC trace counts empirically match `EXHAUSTIVE` outputs, and a genuine timeout control reaches `timed_out=true`.
+
+#### Step 3 — Strip Every Mock from `src/real_systems/` & Enforce True M06 Independence (`P2`)
+1. In `staged_backends.py` & `staged.py`:
+   - Pass active actor IDs accurately into `MCPStagedBackend` (`staged.py:424`, eliminating `"mcp_caller"` fallback) and replace $O(L^2)$ replay with incremental state snapshots/rollback.
+   - Switch `GitStagedBackend` confirmatory runs (`verify_real_git=True`) to execute real temp `git worktree` ops + scoped real `pytest` runs (eliminating fabricated `{"summary": "pytest: passed", "rc": 0}`).
+   - Replace `K8sStagedBackend`'s hardcoded `if k == "pvc/rmq-data"` (`staged_backends.py:284-285`) with generic K8s `uid`/`resourceVersion`/`generation`/`deletionTimestamp` + Sieve `compare_history_digests()`.
+   - Make `timeout_after_commit` an explicit scheduler nondeterministic branch (`IMMEDIATE_ACK` vs `TIMEOUT_AFTER_COMMIT`) alongside matching/fresh `idempotency_key` retries.
+2. Upgrade `langgraph_adapter.py` from a single `START -> tools -> END` `ToolNode` stub to multi-step `Send()` fan-out + conditional review/publish graphs backed by SQLite checkpointing, and wire a live HTTP/stdio MCP test server benchmark.
+3. Refactor `src/exhaustive_ref/heldout_workflows.py` so it stops subclassing `world.H*Workflow` directly, enforced via AST zero-cross-import guards and $\ge 10,000$-seed differential testing against `dpor_explorer`.
+- **Done when:** `rg` audits over `src/real_systems/` show zero fake `"pytest: passed"`, `"mcp_caller"`, or `"pvc/rmq-data"` shortcuts, and `exhaustive_ref` shares zero transition classes with SUT backends.
+
+#### Step 4 — Author Unseen Confirmatory Families, Automated `ForkExtractor` & Multi-Actor M17 (`P3a`)
+1. Create **unseen prospective benchmark tasks** (completely outside inspected `H1–H3`/`Routing` cases) across all 3 multi-mechanism axes (K8s Sieve+crash, Git/CI PASC+async review, LangGraph+SQLite/MCP handoffs), deliberately ensuring non-empty `|B0|>0, |B1|>0` (shifted witness) and `|B0|=0, |B1|>0` (fallback bypass) behaviors rather than `|B1|=0`.
+2. Delete `[:forks_per_family]` 1-item truncations (`m17_workflows.py:1530-1588`) and hardcoded `FORKS` (`real_trials.py:37-50`); replace with an automated **`ForkExtractor`** enumerating **$\ge 6$–$8$ discordant forks per family** evaluated over all $k!$ (or 24 fixed) v0 tie-break permutations $\Pi$.
+3. Clean up `staged_policy.py` prompts so agents receive strictly `CanonicalRequest` messages + `tool_schemas` (zero `{world_rng, policy_rng, sample_index}` leaks), switch peers from Python bots to multi-actor `LiveLLMPolicy` instances backed by `DecisionBankV2` across $K \ge 5$ draws, add HTTP 429/5xx retries, wire `ALBERT_ODPOR_CS_OB` into `_run_all_explorers_on_live_workflow`, and count `D_action`, `D_prose`, `MALFORMED_MODEL_OUTPUT`, and `TIMEOUT_OR_429` without hiding failures via `excluded_from_metrics=True`.
+- **Done when:** Every confirmatory family exposes $N \ge 6$ independent forks, mock-transport + single-task live smoke checks verify zero prompt leakage, and both `CERTIFIED_OBSERVER_DPOR` and `ALBERT_ODPOR_CS_OB` execute across all live workflows.
+
+#### Step 5 — Connect `M18` Learning Directly Into `_WakeupNode` & Benchmark TTFB (`P3b`)
+1. Pass a leakage-free `WakeupRanker` hook directly into `explore_workflow`'s `_WakeupNode` ordering using purely causal pre-fork features (`extract_prefork_features` + permutation negative controls verifying zero post-fork label/response access).
+2. Evaluate **Time-to-First-Bug (TTFB)** and witness discovery curves on unseen families comparing FIFO, conflict-count, `Jev`-style heuristics, learned rankers (logistic/GBDT), and 20-seed random orderings.
+- **Done when:** M18 ranker integration inside `explorer.py` is exercised on real multi-family bug searches and achieves verified TTFB / permutation-control reporting.
+
+#### Step 6 — Close M02 Primary Literature & Artifact Verification (`P4a` — Human Reading Task)
+1. Download/open the open primary sources flagged in `docs/m02-challenge-matrix.md` and `docs/research-paper-checklist.md`:
+   - `RECONTEST` archive + `§V-F` / `Table II`,
+   - `ConTesa` (`tingting703/ConTesa`),
+   - `CONDIFF` Zenodo (`10.5281/zenodo.14722292`) + `§III Fig. 2` / `Table I`,
+   - `AIR` ICML PDF,
+   - `PASC` Zenodo (`10.5281/zenodo.20276750`) parity + `Albert et al. §5 Table 3` + `Khan §§IV-J/V-L`.
+2. Upgrade every `[UNVERIFIED / REPO-SUMMARY]` cell in `docs/m02-challenge-matrix.md` to `[VERIFIED-PRIMARY]` with exact artifact/table quotes.
+- **Done when:** Zero unverified precedent claims remain before Protocol v2.1 freeze.
+
+#### Step 7 — Freeze Protocol v2.1, Run Full Prospective + Live LLM Campaign & Archive Manifests (`P4b`)
+1. Update timing loops in `heldout_runner.py` & `real_systems` harnesses to match `scripts/measure_product.py` (`>= 50 ms` batching, $\ge 15$ interleaved repeats, `gc.disable()`, `psutil` RSS, IQR, BCa 95% CIs, Wilcoxon / Mann-Whitney $U$, $\hat{A}_{12}$, BH FDR).
+2. Tag and **freeze Protocol v2.1 (`docs/protocol.md`)** in git **before** launching confirmatory execution on the unseen families.
+3. Supply pinned live model API credentials in gitignored `.env` covering **at least 2 distinct model families/revisions** (`DecisionBankV2` caching every response digest), execute the full confirmatory + live LLM + M15 + M18 suites once under the frozen protocol, commit manifests/traces (keeping secrets and large binary dumps out of git), and run `python scripts/reproduce_from_manifests.py --verify`.
+- **Done when:** All tables, figures, CIs, RSS numbers, and bug witness traces regenerate deterministically from committed `runs/` manifests in one command.
+
+#### Step 8 — Pass `docs/research-paper-checklist.md` (25/25), Execute `M20` & Apply `M19` Venue Gate (`P5a`)
+1. Complete all `25` checks in `docs/research-paper-checklist.md`. Have **Virat or Utkarsh** clone the frozen commit fresh on an independent machine (**M20**), run `reproduce_from_manifests.py --verify` + core test suites, and sign off SHA parity.
+2. Apply **M19 Claim Lock** honestly using only verified confirmatory numbers:
+   - **High-bar Systems/SE (`ISSTA` / `FSE` / `ICSE` / `STVR` / `EMSE`):** Requires verified end-to-end speedup & cache amortization over `ALBERT_ODPOR_CS_OB` on multi-actor unstubbed backends, statistically significant unseen reuse miss (`|B1 - T01| > 0` across tie-break sweeps) or BH-adjusted live-LLM $D_{\text{action}}$ sensitivity ($N \ge 6$/family), AND verified M18 TTFB gain.
+   - **Scoped Empirical / Benchmark / Replication Fallback (`EMSE` Empirical / `ICST` / `FMSD` / Honors BTech Thesis):** If `ALBERT_ODPOR_CS_OB` ties end-to-end cost or unseen `|B1 - T01|` disappears under tie-break controls, honor M02's pre-committed retreat rule without spinning: frame the contribution around sound cross-backend instrumentation, causal reply-field sensitivity, and honest null/tie-break findings.
+
+#### Step 9 — Draft Manuscript Strictly from Verified Manifests (`M21` / `P5b`)
+1. Follow `docs/research-writing-guide.md`: write every metric directly from verified `runs/` manifests, strictly separate `fixed_calls`, `observation_policy`, and `live_continuation` tables as well as `Native` vs `Adapted` vs `Synthetic` labels, and include explicit Construct, Internal, External, and Conclusion **Threats to Validity**.
+
+---
+
 ## References (Existing Repository Anchors on `main`)
 - [M01–M21 Milestones](milestones.md)
 - [Technical Plan](plan.md)
