@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Sequence
 
 from dpor_explorer.explorer import reopen_prefixes
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
@@ -33,9 +33,23 @@ class StatelessTraceEvent:
 
 
 @dataclass(frozen=True)
+class StatelessActionStep:
+    """One executed MCP call + response + trace footprint along a schedule."""
+
+    actor: str
+    step_index: int
+    tool_name: str
+    arguments: dict[str, Any]
+    response_payload: dict[str, Any]
+    reads: frozenset[str]
+    writes: frozenset[str]
+    violations: tuple[ViolationSignature, ...]
+
+
+@dataclass(frozen=True)
 class StatelessExplorationSummary:
     backend_name: str
-    mode: str  # "stateless_exhaustive" | "stateless_dpor"
+    mode: str  # "stateless_exhaustive" | "stateless_sleep_sets" | "experimental_source"
     schedules_explored: int
     prefix_replays: int
     tool_calls_executed: int
@@ -46,9 +60,11 @@ class StatelessExplorationSummary:
     elapsed_ms: float
     actor_recipes: tuple[tuple[str, ...], ...] = ()
     audit_status: str = "unaudited"
+    timed_out: bool = False
     sample_footprints: dict[tuple[str, int, str], TraceDerivedFootprint] = field(
         default_factory=dict
     )
+    traces: tuple[tuple[StatelessActionStep, ...], ...] = ()
 
 
 def _trace_dependent(e1: StatelessTraceEvent, e2: StatelessTraceEvent) -> bool:
@@ -76,18 +92,22 @@ def _run_prefix_from_snapshot(
     backend: BackendAdapter,
     program: RealAgentProgram,
     prefix: list[tuple[str, int, str]],
+    *,
+    monitors: Sequence[Any] = (),
 ) -> tuple[
     MCPGateway,
     list[StatelessTraceEvent],
     list[ViolationSignature],
     dict[tuple[str, int, str], TraceDerivedFootprint],
     int,
+    list[StatelessActionStep],
 ]:
     """Restore a clean snapshot on disk and replay `prefix` through the MCP gateway."""
-    gw = MCPGateway(backend, program)
+    gw = MCPGateway(backend, program, monitors=monitors)
     events: list[StatelessTraceEvent] = []
     viols: list[ViolationSignature] = []
     footprints: dict[tuple[str, int, str], TraceDerivedFootprint] = {}
+    action_steps: list[StatelessActionStep] = []
     calls = 0
 
     for target_key in prefix:
@@ -108,11 +128,40 @@ def _run_prefix_from_snapshot(
                 footprint=outcome.footprint,
             )
         )
+        action_steps.append(
+            StatelessActionStep(
+                actor=call.actor,
+                step_index=call.step_index,
+                tool_name=call.tool_name,
+                arguments=dict(call.arguments),
+                response_payload=dict(outcome.response_payload),
+                reads=outcome.footprint.reads,
+                writes=outcome.footprint.writes,
+                violations=outcome.violations,
+            )
+        )
         for v in outcome.violations:
             if v not in viols:
                 viols.append(v)
 
-    return gw, events, viols, footprints, calls
+    return gw, events, viols, footprints, calls, action_steps
+
+
+class _StatelessBudgetStop(Exception):
+    """Raised internally when max_schedules or timeout_s is reached."""
+
+
+def _make_action_step(call: PendingToolCall, outcome: Any) -> StatelessActionStep:
+    return StatelessActionStep(
+        actor=call.actor,
+        step_index=call.step_index,
+        tool_name=call.tool_name,
+        arguments=dict(call.arguments),
+        response_payload=dict(outcome.response_payload),
+        reads=outcome.footprint.reads,
+        writes=outcome.footprint.writes,
+        violations=outcome.violations,
+    )
 
 
 def explore_real_system(
@@ -123,6 +172,10 @@ def explore_real_system(
     depth_limit: int | None = None,
     experimental_source: bool = False,
     record_recipes: bool = False,
+    record_traces: bool = False,
+    monitors: Sequence[Any] = (),
+    timeout_s: float | None = None,
+    max_schedules: int | None = None,
 ) -> StatelessExplorationSummary:
     """Explore all equivalence classes (or all schedules) via stateless prefix replay."""
     bound = backend.max_depth if depth_limit is None else depth_limit
@@ -132,23 +185,54 @@ def explore_real_system(
     prefix_replays = 0
     tool_calls_executed = 0
     backtracks = 0
+    timed_out = False
     witnesses: dict[ViolationSignature, tuple[tuple[str, int, str], ...]] = {}
     sample_footprints: dict[tuple[str, int, str], TraceDerivedFootprint] = {}
+    recorded_traces: list[tuple[StatelessActionStep, ...]] = []
     terminal_counts: dict[TerminalReason, int] = {
         TerminalReason.COMPLETED: 0,
         TerminalReason.DEADLOCK: 0,
         TerminalReason.BOUND_REACHED: 0,
     }
 
+    def _check_budget() -> None:
+        if timeout_s is not None and (time.perf_counter() - t0) >= timeout_s:
+            raise _StatelessBudgetStop
+        if max_schedules is not None and schedules_explored >= max_schedules:
+            raise _StatelessBudgetStop
+
+    def _finalize_terminal(
+        gw: MCPGateway,
+        prefix: list[tuple[str, int, str]],
+        acc_viols: list[ViolationSignature],
+        reason: TerminalReason,
+        step_trace: list[StatelessActionStep],
+    ) -> None:
+        nonlocal schedules_explored
+        term_viols = gw.check_terminal_invariants()
+        all_viols = list(acc_viols)
+        for tv in term_viols:
+            if tv not in all_viols:
+                all_viols.append(tv)
+        terminal_counts[reason] += 1
+        schedules_explored += 1
+        if record_traces:
+            recorded_traces.append(tuple(step_trace))
+        for sig in all_viols:
+            if sig not in witnesses:
+                witnesses[sig] = tuple(prefix)
+
     if not use_dpor:
         def dfs_exhaustive(
             gw: MCPGateway,
             prefix: list[tuple[str, int, str]],
             acc_viols: list[ViolationSignature],
+            step_trace: list[StatelessActionStep],
             *,
             owns_gw: bool,
         ) -> None:
-            nonlocal schedules_explored, prefix_replays, tool_calls_executed
+            nonlocal prefix_replays, tool_calls_executed
+            _check_budget()
             pending = gw.list_pending_calls()
             if not pending:
                 reason = (
@@ -156,35 +240,34 @@ def explore_real_system(
                     if gw.has_unfinished_work()
                     else TerminalReason.COMPLETED
                 )
-                terminal_counts[reason] += 1
-                schedules_explored += 1
-                for sig in acc_viols:
-                    if sig not in witnesses:
-                        witnesses[sig] = tuple(prefix)
-                if owns_gw:
-                    gw.close()
+                try:
+                    _finalize_terminal(gw, prefix, acc_viols, reason, step_trace)
+                finally:
+                    if owns_gw:
+                        gw.close()
                 return
 
             if len(prefix) >= bound:
-                terminal_counts[TerminalReason.BOUND_REACHED] += 1
-                schedules_explored += 1
-                for sig in acc_viols:
-                    if sig not in witnesses:
-                        witnesses[sig] = tuple(prefix)
-                if owns_gw:
-                    gw.close()
+                try:
+                    _finalize_terminal(
+                        gw, prefix, acc_viols, TerminalReason.BOUND_REACHED, step_trace
+                    )
+                finally:
+                    if owns_gw:
+                        gw.close()
                 return
 
             next_keys = [c.call_key for c in pending]
             first_branch = True
             try:
                 for key in next_keys:
+                    _check_budget()
                     if first_branch and owns_gw:
                         branch_gw = gw
                         first_branch = False
                     else:
-                        branch_gw, _ev, _rv, _fps, rcalls = _run_prefix_from_snapshot(
-                            backend, program, prefix
+                        branch_gw, _ev, _rv, _fps, rcalls, _rsteps = _run_prefix_from_snapshot(
+                            backend, program, prefix, monitors=monitors
                         )
                         prefix_replays += 1
                         tool_calls_executed += rcalls
@@ -200,17 +283,22 @@ def explore_real_system(
                             next_viols.append(v)
 
                     prefix.append(key)
+                    step_trace.append(_make_action_step(call, outcome))
                     try:
-                        dfs_exhaustive(branch_gw, prefix, next_viols, owns_gw=True)
+                        dfs_exhaustive(branch_gw, prefix, next_viols, step_trace, owns_gw=True)
                     finally:
+                        step_trace.pop()
                         prefix.pop()
             finally:
                 if first_branch and owns_gw:
                     gw.close()
 
-        root_gw = MCPGateway(backend, program)
+        root_gw = MCPGateway(backend, program, monitors=monitors)
         prefix_replays += 1
-        dfs_exhaustive(root_gw, [], [], owns_gw=True)
+        try:
+            dfs_exhaustive(root_gw, [], [], [], owns_gw=True)
+        except _StatelessBudgetStop:
+            timed_out = True
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return StatelessExplorationSummary(
             backend_name=backend.name,
@@ -223,11 +311,13 @@ def explore_real_system(
             witnesses=witnesses,
             terminal_counts=terminal_counts,
             elapsed_ms=elapsed_ms,
+            timed_out=timed_out,
             sample_footprints=sample_footprints,
+            traces=tuple(recorded_traces),
         )
 
-    # Stateless Source-DPOR + sleep sets with prefix re-execution at forks.
-    awake_at_depth = []
+    # Stateless sleep sets (default) or experimental Source-DPOR with prefix re-execution.
+    awake_at_depth: list[list[tuple[str, int, str]]] = []
     recipes: list[tuple[str, ...]] = []
     trace: list[StatelessTraceEvent] = []
     backtrack_sets: list[list[tuple[str, int, str]]] = []
@@ -272,10 +362,12 @@ def explore_real_system(
         prefix: list[tuple[str, int, str]],
         sleep: list[StatelessTraceEvent],
         acc_viols: list[ViolationSignature],
+        step_trace: list[StatelessActionStep],
         *,
         owns_gw: bool,
     ) -> None:
-        nonlocal schedules_explored, prefix_replays, tool_calls_executed, backtracks
+        nonlocal prefix_replays, tool_calls_executed, backtracks
+        _check_budget()
         pending = gw.list_pending_calls()
         if not pending:
             reason = (
@@ -285,29 +377,27 @@ def explore_real_system(
             )
             if experimental_source and reason == TerminalReason.DEADLOCK:
                 backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
-            terminal_counts[reason] += 1
-            schedules_explored += 1
             if record_recipes:
                 recipes.append(tuple(actor for actor, _, _ in prefix))
-            for sig in acc_viols:
-                if sig not in witnesses:
-                    witnesses[sig] = tuple(prefix)
-            if owns_gw:
-                gw.close()
+            try:
+                _finalize_terminal(gw, prefix, acc_viols, reason, step_trace)
+            finally:
+                if owns_gw:
+                    gw.close()
             return
 
         if len(prefix) >= bound:
             if experimental_source:
                 backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
-            terminal_counts[TerminalReason.BOUND_REACHED] += 1
-            schedules_explored += 1
             if record_recipes:
                 recipes.append(tuple(actor for actor, _, _ in prefix))
-            for sig in acc_viols:
-                if sig not in witnesses:
-                    witnesses[sig] = tuple(prefix)
-            if owns_gw:
-                gw.close()
+            try:
+                _finalize_terminal(
+                    gw, prefix, acc_viols, TerminalReason.BOUND_REACHED, step_trace
+                )
+            finally:
+                if owns_gw:
+                    gw.close()
             return
 
         depth = len(prefix)
@@ -321,7 +411,10 @@ def explore_real_system(
 
         if experimental_source:
             awake_at_depth.append(candidates)
-        backtrack_sets.append([candidates[0]] if experimental_source else candidates.copy())
+        initial = candidates[:1] if experimental_source else candidates.copy()
+        if experimental_source and len({k[0] for k in enabled_keys}) < len(enabled_keys):
+            initial = candidates.copy()
+        backtrack_sets.append(initial)
         if not experimental_source:
             backtracks += len(candidates) - 1
         done_sets.append(set())
@@ -332,6 +425,7 @@ def explore_real_system(
 
         try:
             while True:
+                _check_budget()
                 next_key: tuple[str, int, str] | None = None
                 for cand in backtrack_sets[depth]:
                     if cand not in done_sets[depth]:
@@ -348,8 +442,8 @@ def explore_real_system(
                     first_branch = False
                 else:
                     # Backtracked branch re-executes `prefix` from a fresh disk snapshot.
-                    branch_gw, _ev, _rv, _fps, rcalls = _run_prefix_from_snapshot(
-                        backend, program, prefix
+                    branch_gw, _ev, _rv, _fps, rcalls, _rsteps = _run_prefix_from_snapshot(
+                        backend, program, prefix, monitors=monitors
                     )
                     prefix_replays += 1
                     tool_calls_executed += rcalls
@@ -357,6 +451,10 @@ def explore_real_system(
 
                 pending_map = {c.call_key: c for c in branch_gw.list_pending_calls()}
                 call, outcome = branch_gw.dispatch_call(pending_map[next_key].call_id)
+                if experimental_source:
+                    next_enabled = {c.call_key for c in branch_gw.list_pending_calls()}
+                    if any(k[0] != next_key[0] and k not in next_enabled for k in enabled_keys):
+                        backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
                 tool_calls_executed += 1
                 sample_footprints[call.call_key] = outcome.footprint
 
@@ -379,9 +477,11 @@ def explore_real_system(
 
                 next_sleep = [sev for sev in local_sleep if not _trace_dependent(ev, sev)]
                 prefix.append(next_key)
+                step_trace.append(_make_action_step(call, outcome))
                 try:
-                    dfs_dpor(branch_gw, prefix, next_sleep, next_viols, owns_gw=branch_owns)
+                    dfs_dpor(branch_gw, prefix, next_sleep, next_viols, step_trace, owns_gw=branch_owns)
                 finally:
+                    step_trace.pop()
                     prefix.pop()
                     trace.pop()
 
@@ -397,9 +497,12 @@ def explore_real_system(
             if first_branch and owns_gw:
                 gw.close()
 
-    root_gw = MCPGateway(backend, program)
+    root_gw = MCPGateway(backend, program, monitors=monitors)
     prefix_replays += 1
-    dfs_dpor(root_gw, [], [], [], owns_gw=True)
+    try:
+        dfs_dpor(root_gw, [], [], [], [], owns_gw=True)
+    except _StatelessBudgetStop:
+        timed_out = True
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return StatelessExplorationSummary(
         backend_name=backend.name,
@@ -413,18 +516,63 @@ def explore_real_system(
         witnesses=witnesses,
         terminal_counts=terminal_counts,
         elapsed_ms=elapsed_ms,
+        timed_out=timed_out,
         sample_footprints=sample_footprints,
+        traces=tuple(recorded_traces),
     )
+
+
+def replay_actor_recipes(
+    backend: BackendAdapter,
+    program: RealAgentProgram,
+    recipes: Sequence[tuple[str, ...]],
+    *,
+    monitors: Sequence[Any] = (),
+    depth_limit: int | None = None,
+) -> tuple[frozenset[ViolationSignature], int]:
+    """Strictly replay saved actor schedules on a (possibly updated) backend."""
+    bound = backend.max_depth if depth_limit is None else depth_limit
+    recovered: set[ViolationSignature] = set()
+    inapplicable = 0
+    for recipe in recipes:
+        gw = MCPGateway(backend, program, monitors=monitors)
+        try:
+            steps = 0
+            for actor in recipe:
+                if steps >= bound:
+                    inapplicable += 1
+                    break
+                pending = next((c for c in gw.list_pending_calls() if c.actor == actor), None)
+                if pending is None:
+                    inapplicable += 1
+                    break
+                _, outcome = gw.dispatch_call(pending.call_id)
+                steps += 1
+                recovered.update(outcome.violations)
+            else:
+                if gw.list_pending_calls():
+                    inapplicable += 1
+                else:
+                    recovered.update(gw.check_terminal_invariants())
+        finally:
+            gw.close()
+    return frozenset(recovered), inapplicable
 
 
 def verify_real_prefix_determinism(
     backend: BackendAdapter,
     program: RealAgentProgram,
     schedule: list[tuple[str, int, str]],
+    *,
+    monitors: Sequence[Any] = (),
 ) -> bool:
     """Replay the same schedule twice from fresh base snapshots and check identical traces."""
-    gw1, ev1, v1, _fp1, _c1 = _run_prefix_from_snapshot(backend, program, schedule)
+    gw1, ev1, v1, _fp1, _c1, _s1 = _run_prefix_from_snapshot(
+        backend, program, schedule, monitors=monitors
+    )
     gw1.close()
-    gw2, ev2, v2, _fp2, _c2 = _run_prefix_from_snapshot(backend, program, schedule)
+    gw2, ev2, v2, _fp2, _c2, _s2 = _run_prefix_from_snapshot(
+        backend, program, schedule, monitors=monitors
+    )
     gw2.close()
     return ev1 == ev2 and v1 == v2

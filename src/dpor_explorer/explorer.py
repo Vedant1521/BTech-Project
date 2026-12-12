@@ -48,6 +48,7 @@ class ExplorationSummary:
     audit_ms: float = 0.0
     audit_status: str = "unaudited"
     algorithm: str = "exhaustive"
+    actor_recipes: tuple[tuple[str, ...], ...] = ()
 
 
 class _ExplorationTimeout(Exception):
@@ -119,6 +120,7 @@ def explore_workflow(
     certified_action_pairs: frozenset[tuple[tuple[str, str], tuple[str, str]]] | None = None,
     auto_certify: bool = True,
     experimental_source: bool = False,
+    record_recipes: bool = False,
 ) -> ExplorationSummary:
     """Explore a bounded workflow and audit completed reductions against reachable signatures."""
     bound = workflow.max_depth if depth_limit is None else depth_limit
@@ -199,6 +201,7 @@ def explore_workflow(
 
     # Source-DPOR state structures along the DFS stack.
     trace: list[TraceEvent] = []
+    actor_recipes: list[tuple[str, ...]] = []
     # Keep each active prefix's candidates while new races can still reach it.
     backtrack_sets: list[list[tuple[str, str]]] = []
     hb: list[set[int]] = []
@@ -276,6 +279,8 @@ def explore_workflow(
                 backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[reason] += 1
             schedules_explored += 1
+            if record_recipes:
+                actor_recipes.append(tuple(ev.actor for ev in trace))
             for sig in acc_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(action_history)
@@ -286,6 +291,8 @@ def explore_workflow(
                 backtracks += reopen_prefixes(backtrack_sets, awake_at_depth)
             terminal_counts[TerminalReason.BOUND_REACHED] += 1
             schedules_explored += 1
+            if record_recipes:
+                actor_recipes.append(tuple(ev.actor for ev in trace))
             for sig in acc_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(action_history)
@@ -416,6 +423,7 @@ def explore_workflow(
         first_witness_ms=first_witness_ms,
         timed_out=timed_out,
         explored_states_at_cutoff=len(visited_states) if timed_out else 0,
+        actor_recipes=tuple(actor_recipes),
     )
 
 

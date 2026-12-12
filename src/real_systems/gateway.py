@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, Sequence
 
 from exhaustive_ref.engine import ViolationSignature
 
@@ -98,15 +98,26 @@ class RealAgentProgram(Protocol):
 class MCPGateway:
     """Stateful JSON-RPC 2.0 MCP proxy controlling scheduling over one live workspace."""
 
-    def __init__(self, backend: BackendAdapter, agent_program: RealAgentProgram) -> None:
+    def __init__(
+        self,
+        backend: BackendAdapter,
+        agent_program: RealAgentProgram,
+        *,
+        monitors: Sequence[Any] = (),
+    ) -> None:
         self.backend = backend
         self.agent_program = agent_program
+        backend_monitors = tuple(getattr(backend, "monitors", ()))
+        self._monitors = backend_monitors + tuple(m for m in monitors if m not in backend_monitors)
         self.handle: Any = backend.setup_fresh_workspace()
         self._closed = False
         self._actor_step_counts: dict[str, int] = {a: 0 for a in agent_program.actors}
         self._actor_histories: dict[str, list[tuple[PendingToolCall, dict[str, Any]]]] = {
             a: [] for a in agent_program.actors
         }
+        self._inboxes: dict[str, list[dict[str, Any]]] = {a: [] for a in agent_program.actors}
+        self._delivered: dict[str, list[dict[str, Any]]] = {a: [] for a in agent_program.actors}
+        self._trace_records: list[dict[str, Any]] = []
         self._pending: dict[str, PendingToolCall] = {}
         self._seq = 0
         try:
@@ -120,13 +131,39 @@ class MCPGateway:
             self.backend.cleanup_workspace(self.handle)
             self._closed = True
 
+    def enqueue_message(self, recipient: str, payload: dict[str, Any]) -> None:
+        """Queue an asynchronous message for delivery to `recipient`."""
+        self._inboxes.setdefault(recipient, []).append(dict(payload))
+
+    def delivered_messages(self, actor: str) -> list[dict[str, Any]]:
+        return list(self._delivered.get(actor, ()))
+
     def _refresh_pending(self) -> None:
-        """Collect any ready MCP `tools/call` submissions from idle actors."""
+        """Collect any ready MCP `tools/call` or async message-delivery submissions."""
         active_actors = {p.actor for p in self._pending.values()}
+        for recipient, msgs in self._inboxes.items():
+            transport_actor = f"transport:{recipient}"
+            if msgs and transport_actor not in active_actors:
+                self._seq += 1
+                call_id = f"deliver_{self._seq}_{recipient}"
+                step_idx = self._actor_step_counts.get(transport_actor, 0)
+                self._pending[call_id] = PendingToolCall(
+                    call_id=call_id,
+                    actor=transport_actor,
+                    step_index=step_idx,
+                    tool_name="__deliver__",
+                    arguments={"recipient": recipient, "payload": dict(msgs[0])},
+                )
         for actor in self.agent_program.actors:
             if actor in active_actors:
                 continue
-            req = self.agent_program.next_request(actor, list(self._actor_histories[actor]))
+            hist = list(self._actor_histories[actor])
+            if hasattr(self.agent_program, "next_request_with_messages"):
+                req = self.agent_program.next_request_with_messages(
+                    actor, hist, self.delivered_messages(actor)
+                )
+            else:
+                req = self.agent_program.next_request(actor, hist)
             if req is None:
                 continue
             tool_name, args = req
@@ -186,17 +223,69 @@ class MCPGateway:
     def dispatch_call(self, call_id: str) -> tuple[PendingToolCall, GatewayCallOutcome]:
         """Execute one interposed MCP tool call on the real backend and return JSON-RPC output."""
         call = self._pending.pop(call_id)
+        is_delivery = call.tool_name == "__deliver__"
         try:
-            outcome = self.backend.execute_tool(
-                self.handle, call.actor, call.tool_name, call.arguments
-            )
-            post_viols = self.backend.check_invariants(self.handle)
+            if is_delivery:
+                recipient = str(call.arguments["recipient"])
+                delivered = self._inboxes[recipient].pop(0)
+                self._delivered.setdefault(recipient, []).append(delivered)
+                outcome = GatewayCallOutcome(
+                    response_payload={"delivered": delivered, "recipient": recipient},
+                    footprint=TraceDerivedFootprint(
+                        reads=frozenset({f"transport:inbox:{recipient}"}),
+                        writes=frozenset(
+                            {f"transport:inbox:{recipient}", f"transport:delivered:{recipient}"}
+                        ),
+                        details=(f"deliver->{recipient}",),
+                    ),
+                    violations=(),
+                )
+                post_viols: tuple[ViolationSignature, ...] = ()
+            else:
+                outcome = self.backend.execute_tool(
+                    self.handle, call.actor, call.tool_name, call.arguments
+                )
+                if hasattr(self.handle, "drain_outbox"):
+                    out_msgs = self.handle.drain_outbox()
+                    extra_w: set[str] = set()
+                    for rec_actor, msg_payload in out_msgs:
+                        self.enqueue_message(rec_actor, msg_payload)
+                        extra_w.add(f"transport:inbox:{rec_actor}")
+                    if extra_w:
+                        outcome = GatewayCallOutcome(
+                            response_payload=outcome.response_payload,
+                            footprint=TraceDerivedFootprint(
+                                reads=outcome.footprint.reads,
+                                writes=outcome.footprint.writes | frozenset(extra_w),
+                                details=outcome.footprint.details,
+                            ),
+                            violations=outcome.violations,
+                        )
+                post_viols = self.backend.check_invariants(self.handle)
         except BaseException:
             self.close()
             raise
-        all_viols = tuple(outcome.violations) + tuple(
-            v for v in post_viols if v not in outcome.violations
-        )
+        combined_viols: list[ViolationSignature] = list(outcome.violations)
+        for v in post_viols:
+            if v not in combined_viols:
+                combined_viols.append(v)
+
+        trace_entry = {
+            "actor": call.actor,
+            "step_index": call.step_index,
+            "tool_name": call.tool_name,
+            "arguments": call.arguments,
+            "response": outcome.response_payload,
+            "reads": outcome.footprint.reads,
+            "writes": outcome.footprint.writes,
+        }
+        self._trace_records.append(trace_entry)
+        for mon in self._monitors:
+            for v in mon.check_step(self.handle, call, outcome, list(self._trace_records)):
+                if v not in combined_viols:
+                    combined_viols.append(v)
+
+        all_viols = tuple(combined_viols)
         rpc_response = {
             "jsonrpc": "2.0",
             "id": call.call_id,
@@ -212,7 +301,8 @@ class MCPGateway:
             violations=all_viols,
         )
         self._actor_step_counts[call.actor] = self._actor_step_counts.get(call.actor, 0) + 1
-        self._actor_histories.setdefault(call.actor, []).append((call, rpc_response["result"]))
+        if not is_delivery:
+            self._actor_histories.setdefault(call.actor, []).append((call, rpc_response["result"]))
         try:
             self._refresh_pending()
         except BaseException:
@@ -220,9 +310,31 @@ class MCPGateway:
             raise
         return call, full_outcome
 
+    def check_terminal_invariants(self) -> tuple[ViolationSignature, ...]:
+        """Run attached terminal monitors once no further steps execute."""
+        unfinished = self.has_unfinished_work()
+        out: list[ViolationSignature] = []
+        for mon in self._monitors:
+            for v in mon.check_terminal(self.handle, list(self._trace_records), unfinished):
+                if v not in out:
+                    out.append(v)
+        return tuple(out)
+
     def has_unfinished_work(self) -> bool:
+        if any(self._inboxes.values()):
+            return True
         for actor in self.agent_program.actors:
-            if self.agent_program.has_unfinished_work(self._actor_histories[actor]):
+            if hasattr(self.agent_program, "has_unfinished_work_for_actor"):
+                if self.agent_program.has_unfinished_work_for_actor(
+                    actor, self._actor_histories[actor], self.delivered_messages(actor)
+                ):
+                    return True
+            elif hasattr(self.agent_program, "has_unfinished_work_with_messages"):
+                if self.agent_program.has_unfinished_work_with_messages(
+                    self._actor_histories[actor], self.delivered_messages(actor)
+                ):
+                    return True
+            elif self.agent_program.has_unfinished_work(self._actor_histories[actor]):
                 return True
         return False
 
