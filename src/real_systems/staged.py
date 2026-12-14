@@ -26,6 +26,7 @@ from checkpoint_replay.snapshot import (
 from dpor_explorer.models import EventFootprint
 from dpor_explorer.tracer import TraceRecorder, TrackedMapping
 from exhaustive_ref.engine import ViolationSignature
+from .tracing import TracedSqliteConnection, attach_sqlite_tracer
 
 
 def pack(value: Any) -> bytes:
@@ -150,54 +151,66 @@ class SQLiteStore:
             ])
 
     def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
-        keys: dict[str, Any] = {"read": set(), "write": set(), "glob": set(), "coarse_read": set(), "coarse_write": set()}
-        db = sqlite3.connect(":memory:")
+        keys: dict[str, Any] = {
+            "read": set(),
+            "write": set(),
+            "glob": set(),
+            "coarse_read": set(),
+            "coarse_write": set(),
+        }
+        db = sqlite3.connect(":memory:", cached_statements=0, factory=TracedSqliteConnection)
         try:
             db.execute("CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             db.executemany("INSERT INTO kv VALUES (?,?)", ((k, pack(v).decode()) for k, v in world.items()))
-            point_key = args.get("key")
+            prefix_filter: str | None = None
+            with attach_sqlite_tracer(db) as tracer:
+                if name == "get":
+                    row = db.execute("SELECT value FROM kv WHERE key=?", (args["key"],)).fetchone()
+                    result = None if row is None else json.loads(row[0])
+                elif name == "put":
+                    idem = args.get("idempotency_key")
+                    if idem is not None:
+                        keys["read"].add(f"idem:{idem}")
+                        keys["write"].add(f"idem:{idem}")
+                    db.execute(
+                        "INSERT OR REPLACE INTO kv VALUES (?,?)",
+                        (args["key"], pack(args["value"]).decode()),
+                    )
+                    result = {"stored": args["key"]}
+                elif name == "delete" and self.include_scan_delete:
+                    cur = db.execute("DELETE FROM kv WHERE key=?", (args["key"],))
+                    result = {"deleted": cur.rowcount > 0, "key": args["key"]}
+                elif name == "scan" and self.include_scan_delete:
+                    prefix_filter = str(args.get("prefix", ""))
+                    rows = db.execute("SELECT key FROM kv ORDER BY key").fetchall()
+                    matched = [r[0] for r in rows if r[0].startswith(prefix_filter)]
+                    result = {"keys": matched}
+                else:
+                    raise KeyError(name)
 
-            def observe(op, table, column, db_name, trigger):
-                if op == sqlite3.SQLITE_READ:
-                    keys["coarse_read"].add(f"{table}.{column}")
-                    if point_key is not None and name in ("get", "put", "delete"):
-                        keys["read"].add(f"{table}.row:{point_key}")
-                    else:
-                        keys["read"].add(f"{table}.*")
-                        keys["glob"].add(f"{table}.*")
-                elif op in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE):
-                    keys["coarse_write"].add(f"{table}.{column or '*'}")
-                    if point_key is not None and name in ("put", "delete"):
-                        keys["write"].add(f"{table}.row:{point_key}")
-                    else:
-                        keys["write"].add(f"{table}.*")
-                return sqlite3.SQLITE_OK
-
-            db.set_authorizer(observe)
-            if name == "get":
-                row = db.execute("SELECT value FROM kv WHERE key=?", (args["key"],)).fetchone()
-                result = None if row is None else json.loads(row[0])
-            elif name == "put":
-                idem = args.get("idempotency_key")
-                if idem is not None:
-                    keys["read"].add(f"idem:{idem}")
-                    keys["write"].add(f"idem:{idem}")
-                db.execute("INSERT OR REPLACE INTO kv VALUES (?,?)", (args["key"], pack(args["value"]).decode()))
-                result = {"stored": args["key"]}
-            elif name == "delete" and self.include_scan_delete:
-                cur = db.execute("DELETE FROM kv WHERE key=?", (args["key"],))
-                keys["write"].add(f"kv.row:{args['key']}")
-                result = {"deleted": cur.rowcount > 0, "key": args["key"]}
-            elif name == "scan" and self.include_scan_delete:
-                prefix = str(args.get("prefix", ""))
-                rows = db.execute("SELECT key FROM kv ORDER BY key").fetchall()
-                matched = [r[0] for r in rows if r[0].startswith(prefix)]
-                keys["glob"].add(f"kv.row:{prefix}*" if prefix else "kv.row:*")
-                keys["read"].add(f"kv.row:{prefix}*" if prefix else "kv.row:*")
-                result = {"keys": matched}
+            fp = tracer.to_footprint()
+            keys["read"].update(fp.reads)
+            keys["write"].update(fp.writes)
+            keys["coarse_read"].update(fp.coarse_reads)
+            keys["coarse_write"].update(fp.coarse_writes)
+            for tok in fp.reads:
+                if "#row=" in tok:
+                    keys["read"].add(f"kv.row:{tok.split('#row=', 1)[1]}")
+            for tok in fp.writes:
+                if "#row=" in tok:
+                    keys["write"].add(f"kv.row:{tok.split('#row=', 1)[1]}")
+            if prefix_filter is not None:
+                glob_tok = f"kv.row:{prefix_filter}*" if prefix_filter else "kv.row:*"
+                keys["glob"].add(glob_tok)
+                keys["read"].add(glob_tok)
+                if not prefix_filter:
+                    keys["glob"].update(fp.globs)
+                else:
+                    # Drop un-scoped sql:kv.* so disjoint prefix scans commute cleanly.
+                    keys["read"].difference_update({"sql:kv.*", "sql:kv.#table", "sql:kv.#table_unparsed_barrier", "sql:kv.#unparsed_write"})
+                    keys["read"] = {tok for tok in keys["read"] if "#row=" not in tok or tok.split("#row=", 1)[1].startswith(prefix_filter)}
             else:
-                raise KeyError(name)
-            db.set_authorizer(None)
+                keys["glob"].update(fp.globs)
             updated = {k: json.loads(v) for k, v in db.execute("SELECT key,value FROM kv")}
             return updated, result, keys
         finally:
@@ -422,6 +435,9 @@ class StagedWorkflow:
                         data["committed"][identity] = result
                     else:
                         world, result, access = self.backend.commit(data["world"], call["name"], call["arguments"])
+                        if not bool(access.get("instrumented", True)):
+                            step_instrumented = False
+                            rec.mark_uninstrumented()
                         validate(result, self.schemas[call["name"]]["return_schema"])
                         data["world"] = world
                         data["committed"][identity] = result
@@ -436,6 +452,9 @@ class StagedWorkflow:
                             rec.record_glob(str(g))
                         for cg in access.get("guard_read", ()):
                             rec.guard_reads.add(str(cg))
+                        for deliv_rec in access.get("deliveries", ()):
+                            if isinstance(deliv_rec, (tuple, list)) and len(deliv_rec) == 2:
+                                deliveries.append((str(deliv_rec[0]), deliv_rec[1]))
                         coarse_reads.update(str(x) for x in access.get("coarse_read", access.get("read", ())))
                         coarse_writes.update(str(x) for x in access.get("coarse_write", access.get("write", ())))
 

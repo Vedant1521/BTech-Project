@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import copy
 import hashlib
 import os
 from pathlib import Path
@@ -338,8 +339,12 @@ class MCPStagedBackend:
         self.tools = [
             {
                 "name": t["name"],
-                "inputSchema": t.get("inputSchema", {"type": "object", "additionalProperties": True}),
-                "return_schema": t.get("return_schema", {"type": "object"}),
+                "inputSchema": copy.deepcopy(
+                    t.get("inputSchema")
+                    or t.get("parameters")
+                    or {"type": "object", "additionalProperties": True}
+                ),
+                "return_schema": copy.deepcopy(t.get("return_schema") or {"type": "object"}),
             }
             for t in adapter.list_tools()
         ]
@@ -356,8 +361,15 @@ class MCPStagedBackend:
         finally:
             self.adapter.cleanup_workspace(handle)
         new_world = {"applied_calls": history + [[actor, name, args]], "active_actor": actor}
+        fp = outcome.footprint
         access = {
-            "read": set(outcome.footprint.reads),
-            "write": set(outcome.footprint.writes),
+            "read": set(fp.reads),
+            "write": set(fp.writes),
+            "glob": set(fp.globs),
+            "guard_read": set(fp.guard_reads),
+            "coarse_read": set(fp.coarse_reads or fp.reads | fp.globs),
+            "coarse_write": set(fp.coarse_writes or fp.writes),
+            "deliveries": list(fp.deliveries),
+            "instrumented": bool(fp.instrumented),
         }
         return new_world, outcome.response_payload, access

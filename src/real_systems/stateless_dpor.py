@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Sequence
 
-from dpor_explorer.explorer import reopen_prefixes
+from dpor_explorer.explorer import _globs_overlap, reopen_prefixes
 from exhaustive_ref.engine import TerminalReason, ViolationSignature
 
 from .gateway import (
@@ -55,9 +55,18 @@ def _trace_dependent(e1: StatelessTraceEvent, e2: StatelessTraceEvent) -> bool:
     if e1.actor == e2.actor:
         return True
     fp1, fp2 = e1.footprint, e2.footprint
+    if not (fp1.instrumented and fp2.instrumented):
+        return True
+    if fp1.deliveries and fp2.deliveries:
+        if {r for r, _ in fp1.deliveries} & {r for r, _ in fp2.deliveries}:
+            return True
+    r1 = fp1.reads | fp1.guard_reads | fp1.monitor_reads
+    r2 = fp2.reads | fp2.guard_reads | fp2.monitor_reads
     return bool(
-        (fp1.writes & (fp2.reads | fp2.writes))
-        or (fp2.writes & (fp1.reads | fp1.writes))
+        (fp1.writes & (r2 | fp2.writes))
+        or (fp2.writes & (r1 | fp1.writes))
+        or _globs_overlap(fp1.globs, fp2.writes)
+        or _globs_overlap(fp2.globs, fp1.writes)
     )
 
 
@@ -76,6 +85,8 @@ def _run_prefix_from_snapshot(
     backend: BackendAdapter,
     program: RealAgentProgram,
     prefix: list[tuple[str, int, str]],
+    *,
+    monitors: Sequence[Any] = (),
 ) -> tuple[
     MCPGateway,
     list[StatelessTraceEvent],
@@ -84,7 +95,7 @@ def _run_prefix_from_snapshot(
     int,
 ]:
     """Restore a clean snapshot on disk and replay `prefix` through the MCP gateway."""
-    gw = MCPGateway(backend, program)
+    gw = MCPGateway(backend, program, monitors=monitors)
     events: list[StatelessTraceEvent] = []
     viols: list[ViolationSignature] = []
     footprints: dict[tuple[str, int, str], TraceDerivedFootprint] = {}
@@ -123,6 +134,7 @@ def explore_real_system(
     depth_limit: int | None = None,
     experimental_source: bool = False,
     record_recipes: bool = False,
+    monitors: Sequence[Any] = (),
 ) -> StatelessExplorationSummary:
     """Explore all equivalence classes (or all schedules) via stateless prefix replay."""
     bound = backend.max_depth if depth_limit is None else depth_limit
@@ -167,7 +179,11 @@ def explore_real_system(
                 schedules_explored += 1
                 if record_recipes:
                     exhaustive_recipes.append(tuple(actor for actor, _, _ in prefix))
-                for sig in acc_viols:
+                final_viols = list(acc_viols)
+                for tv in gw.check_terminal_invariants():
+                    if tv not in final_viols:
+                        final_viols.append(tv)
+                for sig in final_viols:
                     if sig not in witnesses:
                         witnesses[sig] = tuple(prefix)
                 if owns_gw:
@@ -179,7 +195,11 @@ def explore_real_system(
                 schedules_explored += 1
                 if record_recipes:
                     exhaustive_recipes.append(tuple(actor for actor, _, _ in prefix))
-                for sig in acc_viols:
+                final_viols = list(acc_viols)
+                for tv in gw.check_terminal_invariants():
+                    if tv not in final_viols:
+                        final_viols.append(tv)
+                for sig in final_viols:
                     if sig not in witnesses:
                         witnesses[sig] = tuple(prefix)
                 if owns_gw:
@@ -195,7 +215,7 @@ def explore_real_system(
                         first_branch = False
                     else:
                         branch_gw, _ev, _rv, _fps, rcalls = _run_prefix_from_snapshot(
-                            backend, program, prefix
+                            backend, program, prefix, monitors=monitors
                         )
                         prefix_replays += 1
                         tool_calls_executed += rcalls
@@ -219,7 +239,7 @@ def explore_real_system(
                 if first_branch and owns_gw:
                     gw.close()
 
-        root_gw = MCPGateway(backend, program)
+        root_gw = MCPGateway(backend, program, monitors=monitors)
         prefix_replays += 1
         dfs_exhaustive(root_gw, [], [], owns_gw=True)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -303,7 +323,11 @@ def explore_real_system(
             schedules_explored += 1
             if record_recipes:
                 recipes.append(tuple(actor for actor, _, _ in prefix))
-            for sig in acc_viols:
+            final_viols = list(acc_viols)
+            for tv in gw.check_terminal_invariants():
+                if tv not in final_viols:
+                    final_viols.append(tv)
+            for sig in final_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(prefix)
             if owns_gw:
@@ -317,7 +341,11 @@ def explore_real_system(
             schedules_explored += 1
             if record_recipes:
                 recipes.append(tuple(actor for actor, _, _ in prefix))
-            for sig in acc_viols:
+            final_viols = list(acc_viols)
+            for tv in gw.check_terminal_invariants():
+                if tv not in final_viols:
+                    final_viols.append(tv)
+            for sig in final_viols:
                 if sig not in witnesses:
                     witnesses[sig] = tuple(prefix)
             if owns_gw:
@@ -363,7 +391,7 @@ def explore_real_system(
                 else:
                     # Backtracked branch re-executes `prefix` from a fresh disk snapshot.
                     branch_gw, _ev, _rv, _fps, rcalls = _run_prefix_from_snapshot(
-                        backend, program, prefix
+                        backend, program, prefix, monitors=monitors
                     )
                     prefix_replays += 1
                     tool_calls_executed += rcalls
@@ -423,7 +451,7 @@ def explore_real_system(
             if first_branch and owns_gw:
                 gw.close()
 
-    root_gw = MCPGateway(backend, program)
+    root_gw = MCPGateway(backend, program, monitors=monitors)
     prefix_replays += 1
     dfs_dpor(root_gw, [], [], [], owns_gw=True)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -447,10 +475,16 @@ def verify_real_prefix_determinism(
     backend: BackendAdapter,
     program: RealAgentProgram,
     schedule: list[tuple[str, int, str]],
+    *,
+    monitors: Sequence[Any] = (),
 ) -> bool:
     """Replay the same schedule twice from fresh base snapshots and check identical traces."""
-    gw1, ev1, v1, _fp1, _c1 = _run_prefix_from_snapshot(backend, program, schedule)
+    gw1, ev1, v1, _fp1, _c1 = _run_prefix_from_snapshot(
+        backend, program, schedule, monitors=monitors
+    )
     gw1.close()
-    gw2, ev2, v2, _fp2, _c2 = _run_prefix_from_snapshot(backend, program, schedule)
+    gw2, ev2, v2, _fp2, _c2 = _run_prefix_from_snapshot(
+        backend, program, schedule, monitors=monitors
+    )
     gw2.close()
     return ev1 == ev2 and v1 == v2

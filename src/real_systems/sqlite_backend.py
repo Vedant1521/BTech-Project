@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import sqlite3
 import tempfile
@@ -13,129 +12,11 @@ from typing import Any
 from exhaustive_ref.engine import ViolationSignature
 
 from .gateway import GatewayCallOutcome, PendingToolCall, TraceDerivedFootprint
-
-_WHERE_EQ_RE = re.compile(
-    r"\bWHERE\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*'([^']*)'\s*(?:;|$)",
-    re.IGNORECASE,
+from .tracing import (
+    GeneralSqliteTracer as _SqliteTracer,
+    TracedSqliteConnection as _TracedConnection,
+    run_traced_sqlite as _run_traced_sqlite,
 )
-
-
-class _SqliteTracer:
-    """Derives exact SQL read/write tokens from SQLite's own authorizer & trace hooks."""
-
-    def __init__(self, conn: sqlite3.Connection) -> None:
-        self.conn = conn
-        self.reads: set[str] = set()
-        self.writes: set[str] = set()
-        self.details: list[str] = []
-        self._current_sql: str = ""
-        self._current_row_pk: tuple[str, str] | None = None
-        self._expanding: bool = False
-
-    def _inspect_row_scope(self, sql: str) -> tuple[str, str] | None:
-        upper = sql.upper()
-        if " OR " in upper or " JOIN " in upper or "COUNT(" in upper or "GROUP BY" in upper:
-            return None
-        m = _WHERE_EQ_RE.search(sql.strip())
-        if m:
-            return m.group(1).lower(), m.group(2)
-        return None
-
-    def _expand_table_rows(self, table: str) -> list[str]:
-        # Map known PK values in `table` so table-wide scans conflict with any row update.
-        self._expanding = True
-        try:
-            cols = [r[1] for r in sqlite3.Connection.execute(self.conn, f"PRAGMA table_info({table})").fetchall()]
-            if not cols:
-                return []
-            pk_col = cols[0]
-            rows = sqlite3.Connection.execute(self.conn, f"SELECT {pk_col} FROM {table}").fetchall()
-            return [str(r[0]) for r in rows]
-        except sqlite3.Error:
-            return []
-        finally:
-            self._expanding = False
-
-    def begin_sql(self, sql: str, parameters=()) -> None:
-        self._current_sql = sql
-        self._current_row_pk = self._inspect_row_scope(sql)
-        if (self._current_row_pk is None and isinstance(parameters, (list, tuple)) and len(parameters)==1
-                and sql.count("?")==1 and re.fullmatch(
-                    r"(?:SELECT [a-z_]+ FROM [a-z_]+|UPDATE [a-z_]+ SET [a-z_]+ = [a-z_]+ \+ 1) WHERE id = \?",
-                    sql.strip(), re.IGNORECASE)):
-            self._current_row_pk = ("id", str(parameters[0]))
-        self.details.append(sql.strip())
-
-    def end_sql(self) -> None:
-        self._current_sql = ""
-        self._current_row_pk = None
-
-    def authorize(
-        self, action: int, arg1: str | None, arg2: str | None, db_name: str | None, _trigger: str | None
-    ) -> int:
-        if self._expanding:
-            return sqlite3.SQLITE_OK
-        if arg1 and arg1.startswith("sqlite_"):
-            return sqlite3.SQLITE_OK
-
-        if action == sqlite3.SQLITE_READ and arg1 and arg2:
-            table, col = arg1, arg2
-            if self._current_row_pk is not None and self._current_row_pk[0] == "id":
-                self.reads.add(f"sql:{table}.{col}#row={self._current_row_pk[1]}")
-            else:
-                self.reads.add(f"sql:{table}.#table")
-                for pk in self._expand_table_rows(table):
-                    self.reads.add(f"sql:{table}.{col}#row={pk}")
-        elif action == sqlite3.SQLITE_UPDATE and arg1 and arg2:
-            table, col = arg1, arg2
-            if self._current_row_pk is not None and self._current_row_pk[0] == "id":
-                self.writes.add(f"sql:{table}.{col}#row={self._current_row_pk[1]}")
-            else:
-                self.writes.add(f"sql:{table}.#table")
-                for pk in self._expand_table_rows(table):
-                    self.writes.add(f"sql:{table}.{col}#row={pk}")
-        elif action in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_DELETE) and arg1:
-            table = arg1
-            self.writes.add(f"sql:{table}.#table")
-            for pk in self._expand_table_rows(table):
-                self.writes.add(f"sql:{table}.*#row={pk}")
-
-        return sqlite3.SQLITE_OK
-
-
-class _TracedConnection(sqlite3.Connection):
-    """Captures SQL before `prepare()` so `set_authorizer` always sees the exact current query."""
-
-    _tracer: _SqliteTracer | None = None
-
-    def execute(self, sql: str, parameters: Any = ()) -> sqlite3.Cursor:
-        if self._tracer is not None:
-            self._tracer.begin_sql(sql, parameters)
-            try:
-                return super().execute(sql, parameters)
-            finally:
-                self._tracer.end_sql()
-        return super().execute(sql, parameters)
-
-
-def _run_traced_sqlite(db_path: Path, fn: Any) -> tuple[Any, TraceDerivedFootprint]:
-    """Execute `fn(conn)` on a real SQLite DB with statement caching off and authorizer tracing."""
-    conn = sqlite3.connect(db_path, cached_statements=0, factory=_TracedConnection)
-    tracer = _SqliteTracer(conn)
-    conn._tracer = tracer
-    conn.set_authorizer(tracer.authorize)
-    try:
-        result = fn(conn)
-        conn.commit()
-    finally:
-        conn.set_authorizer(None)
-        conn._tracer = None
-        conn.close()
-    return result, TraceDerivedFootprint(
-        reads=frozenset(tracer.reads),
-        writes=frozenset(tracer.writes),
-        details=tuple(tracer.details),
-    )
 
 
 @dataclass
@@ -361,6 +242,14 @@ class SqliteRoutingBackend:
             reads=fp.reads | extra_reads,
             writes=fp.writes | extra_writes,
             details=fp.details,
+            globs=fp.globs,
+            guard_reads=fp.guard_reads,
+            monitor_reads=fp.monitor_reads,
+            coarse_reads=fp.coarse_reads,
+            coarse_writes=fp.coarse_writes,
+            algebraic_ops=fp.algebraic_ops,
+            deliveries=fp.deliveries,
+            instrumented=fp.instrumented,
         )
         return GatewayCallOutcome(
             response_payload=resp,
