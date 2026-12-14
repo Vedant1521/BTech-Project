@@ -14,6 +14,13 @@ from typing import Any
 from exhaustive_ref.engine import ViolationSignature
 
 from .gateway import GatewayCallOutcome, PendingToolCall, TraceDerivedFootprint
+from .policies import (
+    ActorPolicy,
+    CallableActorPolicy,
+    GitReviewerPolicy,
+    OneShotPolicy,
+    PolicyProgram,
+)
 
 # Fixed commit timestamps keep git SHAs deterministic across identical prefix replays.
 _FIXED_GIT_ENV = {
@@ -242,8 +249,8 @@ class GitSharedRepoBackend:
         return ()
 
 
-class GitSharedRepoProgram:
-    """Multi-agent Git commit + pytest + review driver for MCPGateway."""
+class GitSharedRepoProgram(PolicyProgram):
+    """Multi-agent Git commit + pytest + review driver backed by explicit `ActorPolicy` objects."""
 
     def __init__(
         self,
@@ -251,44 +258,30 @@ class GitSharedRepoProgram:
         disjoint_branches: bool = False,
         num_writers: int = 2,
         policy_fn: Any = None,
+        policies: dict[str, ActorPolicy] | None = None,
     ) -> None:
         self.disjoint_branches = disjoint_branches
         self.num_writers = num_writers
         self.policy_fn = policy_fn
-        if disjoint_branches:
-            self.actors = tuple(f"agent_{i}" for i in range(num_writers))
-        else:
-            self.actors = tuple(f"agent_{i}" for i in range(num_writers)) + ("tester", "reviewer")
         self._files = ("mod_a.py", "mod_b.py", "mod_c.py")
         self._vars = ("VAL_A", "VAL_B", "VAL_C")
-
-    def next_request(
-        self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> tuple[str, dict[str, Any]] | None:
-        if self.policy_fn is not None:
-            return self.policy_fn(actor, history)
-        if actor.startswith("agent_"):
-            if history:
-                return None
-            idx = int(actor.split("_")[1])
-            fname = self._files[idx]
-            var = self._vars[idx]
-            branch = f"feat_{idx}" if self.disjoint_branches else "main"
-            return ("commit_patch", {"filename": fname, "content": f"{var} = {idx + 2}\n", "branch": branch})
-        if actor == "tester":
-            return ("run_pytest", {}) if not history else None
-        if actor == "reviewer":
-            if not history:
-                return "read_review", {}
-            if len(history) == 1:
-                receipt = history[0][1]["structuredContent"]
-                digest = receipt["digest"] or {}
-                if not digest or ("tested_commit" in digest and digest["tested_commit"] != receipt["head"]):
-                    return "request_retest", {}
-                return "approve", {"head": receipt["head"]}
-        return None
-
-    def has_unfinished_work(
-        self, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> bool:
-        return not history
+        if policies is not None:
+            chosen = dict(policies)
+        elif policy_fn is not None:
+            names = tuple(f"agent_{i}" for i in range(num_writers)) + (() if disjoint_branches else ("tester", "reviewer"))
+            adapter = CallableActorPolicy(policy_fn)
+            chosen = {name: adapter for name in names}
+        else:
+            chosen: dict[str, ActorPolicy] = {}
+            for idx in range(num_writers):
+                fname = self._files[idx]
+                var = self._vars[idx]
+                branch = f"feat_{idx}" if disjoint_branches else "main"
+                chosen[f"agent_{idx}"] = OneShotPolicy(
+                    "commit_patch",
+                    {"filename": fname, "content": f"{var} = {idx + 2}\n", "branch": branch},
+                )
+            if not disjoint_branches:
+                chosen["tester"] = OneShotPolicy("run_pytest")
+                chosen["reviewer"] = GitReviewerPolicy()
+        super().__init__(policies=chosen)

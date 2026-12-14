@@ -351,7 +351,6 @@ class StagedWorkflow:
             private_memory=deepcopy(lane.get("private_memory", {})),
             tool_bundle_version=self.tool_bundle_version,
             turn=lane["turn"],
-            policy_rng=deepcopy(lane["policy_rng"]),
             messages=deepcopy(lane["inbox"]),
             tool_schemas=list(deepcopy(self.schemas).values()),
         )
@@ -434,7 +433,15 @@ class StagedWorkflow:
                         result = idem_map[str(idem_key)]
                         data["committed"][identity] = result
                     else:
-                        world, result, access = self.backend.commit(data["world"], call["name"], call["arguments"])
+                        commit_for_actor = getattr(self.backend, "commit_for_actor", None)
+                        if commit_for_actor is not None:
+                            world, result, access = commit_for_actor(
+                                data["world"], actor, call["name"], call["arguments"]
+                            )
+                        else:
+                            world, result, access = self.backend.commit(
+                                data["world"], call["name"], call["arguments"]
+                            )
                         if not bool(access.get("instrumented", True)):
                             step_instrumented = False
                             rec.mark_uninstrumented()

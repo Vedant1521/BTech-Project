@@ -12,6 +12,15 @@ from exhaustive_ref.engine import ViolationSignature
 from external_cases.sieve_qualify import compare_sieve_history_digests
 
 from .gateway import GatewayCallOutcome, PendingToolCall, TraceDerivedFootprint
+from .policies import (
+    ActorPolicy,
+    CallableActorPolicy,
+    K8sHealthMonitorPolicy,
+    K8sReconcilerPolicy,
+    K8sTrafficPolicy,
+    OneShotPolicy,
+    PolicyProgram,
+)
 
 
 @dataclass
@@ -388,55 +397,34 @@ class K8sSieveHttpBackend:
         return ()
 
 
-class K8sSieveHttpProgram:
-    def __init__(self, *, scenario: str = "resize_pvc", policy_fn: Any = None) -> None:
+class K8sSieveHttpProgram(PolicyProgram):
+    """K8s Sieve driver backed by explicit `ActorPolicy` objects."""
+
+    def __init__(
+        self,
+        *,
+        scenario: str = "resize_pvc",
+        policy_fn: Any = None,
+        policies: dict[str, ActorPolicy] | None = None,
+    ) -> None:
         self.scenario = scenario
         self.policy_fn = policy_fn
-        self.actors = (
-            ("scaler", "storage", "health_monitor")
-            if scenario == "resize_pvc"
-            else ("lifecycle", "reconciler", "traffic")
-        )
-
-    def next_request(
-        self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> tuple[str, dict[str, Any]] | None:
-        if self.policy_fn is not None:
-            return self.policy_fn(actor, history)
-        if self.scenario == "resize_pvc":
-            if actor == "scaler":
-                return ("patch_sts_spec", {}) if not history else None
-            if actor == "storage":
-                return ("patch_pvc_size", {}) if not history else None
-            if actor == "health_monitor":
-                if len(history) == 0:
-                    return ("poll_health", {})
-                if len(history) == 1:
-                    receipt = history[0][1]["structuredContent"]
-                    if receipt["ready"] and receipt.get("pvc_gi", 20) >= 20:
-                        return "publish_cutover", {}
-                    return "request_validation", {}
-                return None
+        if policies is not None:
+            chosen = dict(policies)
+        elif policy_fn is not None:
+            names = ("scaler", "storage", "health_monitor") if scenario == "resize_pvc" else ("lifecycle", "reconciler", "traffic")
+            adapter = CallableActorPolicy(policy_fn)
+            chosen = {name: adapter for name in names}
+        elif scenario == "resize_pvc":
+            chosen = {
+                "scaler": OneShotPolicy("patch_sts_spec"),
+                "storage": OneShotPolicy("patch_pvc_size"),
+                "health_monitor": K8sHealthMonitorPolicy(),
+            }
         else:
-            if actor == "lifecycle":
-                return ("recreate_cluster", {}) if not history else None
-            if actor == "reconciler":
-                if not history:
-                    return "read_deletion_target", {}
-                if len(history) == 1:
-                    candidate = history[0][1]["structuredContent"]
-                    if candidate["exists"] and candidate.get("observed_uid",candidate["target_uid"]) == candidate["target_uid"]:
-                        return "delete_statefulset", ({"uid": candidate["target_uid"]} if "observed_uid" in candidate else {})
-                return None
-            if actor == "traffic":
-                if len(history) == 0:
-                    return ("read_endpoints", {})
-                if len(history) == 1:
-                    return ("publish_endpoints", {})
-                return None
-        return None
-
-    def has_unfinished_work(
-        self, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> bool:
-        return not history
+            chosen = {
+                "lifecycle": OneShotPolicy("recreate_cluster"),
+                "reconciler": K8sReconcilerPolicy(),
+                "traffic": K8sTrafficPolicy(),
+            }
+        super().__init__(policies=chosen)

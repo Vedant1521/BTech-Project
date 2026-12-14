@@ -13,8 +13,9 @@ from real_systems.staged import MalformedOutput
 class LiveRealAgentProgram:
     """Calls an OpenAI-compatible HTTP endpoint on AgentDecide, with optional canonical request cache."""
 
-    def __init__(self, client: Any, *, cache_path: Path | None = None) -> None:
+    def __init__(self, client: Any, *, cache_path: Path | None = None, base_seed: int = 0) -> None:
         self.client = client
+        self.base_seed = base_seed
         self.cache_path = Path(cache_path) if cache_path is not None else None
         self._cache: dict[str, tuple[bytes, list[dict[str, Any]]]] = {}
         self.cache_hits = 0
@@ -64,7 +65,7 @@ class LiveRealAgentProgram:
                 "model": request["model"],
                 "messages": messages,
                 "temperature": request["temperature"],
-                "seed": request["policy_rng"][0] + request["policy_rng"][1] + request["sample_index"],
+                "seed": self.base_seed + int(request.get("turn", 0)) + int(request.get("sample_index", 0)),
                 "tools": [*tools, {"type": "function", "function": stop}],
                 "tool_choice": "required",
             },

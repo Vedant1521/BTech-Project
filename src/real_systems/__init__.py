@@ -19,6 +19,17 @@ from .generic_backend import (
     ToolDefinition,
     TracePredicateMonitor,
 )
+from .policies import (
+    ActorPolicy,
+    CallableActorPolicy,
+    GitReviewerPolicy,
+    K8sHealthMonitorPolicy,
+    K8sReconcilerPolicy,
+    K8sTrafficPolicy,
+    OneShotPolicy,
+    PolicyProgram,
+    RoutingTrafficPolicy,
+)
 from .stateless_dpor import (
     StatelessExplorationSummary,
     explore_real_system,
@@ -38,7 +49,9 @@ from .tracing import (
 
 __all__ = [
     "AccessRecorder",
+    "ActorPolicy",
     "BackendAdapter",
+    "CallableActorPolicy",
     "ComposableAgentProgram",
     "FreshEvidenceMonitor",
     "GatewayCallOutcome",
@@ -46,10 +59,17 @@ __all__ = [
     "GeneralSqliteTracer",
     "GenericMCPBackend",
     "GenericWorkspace",
+    "GitReviewerPolicy",
     "InvariantMonitor",
+    "K8sHealthMonitorPolicy",
+    "K8sReconcilerPolicy",
+    "K8sTrafficPolicy",
     "MCPGateway",
+    "OneShotPolicy",
     "PendingToolCall",
+    "PolicyProgram",
     "RealAgentProgram",
+    "RoutingTrafficPolicy",
     "StatePredicateMonitor",
     "StatelessExplorationSummary",
     "ToolDefinition",

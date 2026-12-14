@@ -615,7 +615,7 @@ class LiveFleetMatchedWorkflow:
                             "published_drained_pool",
                         )
                     )
-                if state.west_a_degraded:
+                if state.west_a_degraded and "west-a" in pub_pools:
                     viols.append(
                         ViolationSignature(
                             self.name,

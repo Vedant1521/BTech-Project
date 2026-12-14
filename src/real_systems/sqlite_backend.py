@@ -12,6 +12,13 @@ from typing import Any
 from exhaustive_ref.engine import ViolationSignature
 
 from .gateway import GatewayCallOutcome, PendingToolCall, TraceDerivedFootprint
+from .policies import (
+    ActorPolicy,
+    CallableActorPolicy,
+    OneShotPolicy,
+    PolicyProgram,
+    RoutingTrafficPolicy,
+)
 from .tracing import (
     GeneralSqliteTracer as _SqliteTracer,
     TracedSqliteConnection as _TracedConnection,
@@ -261,47 +268,31 @@ class SqliteRoutingBackend:
         return ()
 
 
-class SqliteRoutingProgram:
-    """Multi-agent SQLite routing driver for MCPGateway."""
+class SqliteRoutingProgram(PolicyProgram):
+    """Multi-agent SQLite routing driver backed by explicit `ActorPolicy` objects."""
 
-    def __init__(self, *, include_capacity: bool = False, policy_fn: Any = None) -> None:
+    def __init__(
+        self,
+        *,
+        include_capacity: bool = False,
+        policy_fn: Any = None,
+        policies: dict[str, ActorPolicy] | None = None,
+    ) -> None:
         self.include_capacity = include_capacity
         self.policy_fn = policy_fn
-        self.actors = (
-            ("maintenance", "capacity", "traffic")
-            if include_capacity
-            else ("maintenance", "traffic")
-        )
-
-    def next_request(
-        self, actor: str, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> tuple[str, dict[str, Any]] | None:
-        if self.policy_fn is not None:
-            return self.policy_fn(actor, history)
-        if actor == "maintenance":
-            if not history:
-                return ("drain_s3", {})
-            return None
-        if actor == "capacity":
-            if not history:
-                return ("ready_s4", {})
-            return None
-        if actor == "traffic":
-            if not history:
-                return ("read_eligible", {})
-            if len(history) == 1:
-                return ("publish_route", {})
-            if len(history) == 2:
-                last_struct = history[-1][1].get("structuredContent", {})
-                if last_struct.get("accepted") is False:
-                    return ("refresh_and_retry", {})
-            return None
-        return None
-
-    def has_unfinished_work(
-        self, history: list[tuple[PendingToolCall, dict[str, Any]]]
-    ) -> bool:
-        return not history
+        if policies is not None:
+            chosen = dict(policies)
+        elif policy_fn is not None:
+            names = ("maintenance", "capacity", "traffic") if include_capacity else ("maintenance", "traffic")
+            adapter = CallableActorPolicy(policy_fn)
+            chosen = {name: adapter for name in names}
+        else:
+            chosen = {
+                "maintenance": OneShotPolicy("drain_s3"),
+                **({"capacity": OneShotPolicy("ready_s4")} if include_capacity else {}),
+                "traffic": RoutingTrafficPolicy(),
+            }
+        super().__init__(policies=chosen)
 
 
 class SqliteShardBatchBackend:

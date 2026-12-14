@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import ast
 import copy
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
@@ -125,6 +128,76 @@ class GitStagedBackend:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def _run_staged_workspace_tests(
+        self, files: dict[str, str], *, branch: str = "main", paths: list[str] | None = None
+    ) -> tuple[dict[str, Any], set[str]]:
+        target_paths = sorted(paths) if paths else sorted(p for p in files if p.endswith(".py"))
+        checked_reads: set[str] = set()
+        for p in target_paths:
+            if p not in files:
+                return {"summary": f"missing target {p}", "rc": 1}, {f"git:file:{branch}:{p}"}
+
+        if "test_suite.py" in files:
+            tmp = Path(tempfile.mkdtemp(prefix="dpor_staged_pytest_"))
+            try:
+                for rel, content in files.items():
+                    fp = tmp / rel
+                    fp.parent.mkdir(parents=True, exist_ok=True)
+                    fp.write_text(content, encoding="utf-8")
+                runner = (
+                    "import json, pathlib, sys, pytest\n"
+                    "repo = pathlib.Path(sys.argv[1]).resolve()\n"
+                    "rc = pytest.main(['-q', '-p', 'no:cacheprovider', str(repo / 'test_suite.py')])\n"
+                    "loaded = sorted(\n"
+                    "    str(pathlib.Path(m.__file__).resolve().relative_to(repo)).replace('\\\\', '/')\n"
+                    "    for m in list(sys.modules.values())\n"
+                    "    if getattr(m, '__file__', None) and repo in pathlib.Path(m.__file__).resolve().parents\n"
+                    ")\n"
+                    "print('DPOR_PYTEST_TRACE=' + json.dumps({'rc': rc, 'loaded': loaded}))\n"
+                )
+                proc = subprocess.run(
+                    [sys.executable, "-c", runner, str(tmp)],
+                    cwd=str(tmp),
+                    capture_output=True,
+                    text=True,
+                    env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
+                    stdin=subprocess.DEVNULL,
+                    timeout=30,
+                )
+                rc = int(proc.returncode)
+                loaded_files: list[str] = []
+                for line in proc.stdout.splitlines():
+                    if line.startswith("DPOR_PYTEST_TRACE="):
+                        info = json.loads(line.split("=", 1)[1])
+                        rc = int(info["rc"])
+                        loaded_files = list(info["loaded"])
+                for lf in loaded_files:
+                    checked_reads.add(f"git:file:{branch}:{lf}")
+                checked_reads.add(f"git:file:{branch}:test_suite.py")
+                summary = f"pytest rc={rc}"
+                return {"summary": summary, "rc": rc}, checked_reads
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+
+        # Without a test_suite.py, compile & AST-evaluate every target module rather than faking passed=0!
+        failed: list[str] = []
+        for fname in target_paths:
+            checked_reads.add(f"git:file:{branch}:{fname}")
+            src_txt = files[fname]
+            try:
+                compile(src_txt, fname, "exec")
+                tree = ast.parse(src_txt, filename=fname)
+                for node in tree.body:
+                    if isinstance(node, ast.Assert):
+                        ns: dict[str, Any] = {}
+                        exec(compile(src_txt, fname, "exec"), ns, ns)
+                        break
+            except Exception as exc:  # noqa: BLE001
+                failed.append(f"{fname}:{type(exc).__name__}")
+        rc = 1 if failed else 0
+        summary = f"pytest: failed ({', '.join(failed)})" if failed else "pytest: passed"
+        return {"summary": summary, "rc": rc}, checked_reads
+
     def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
         w = deepcopy(world)
         reads: set[str] = set()
@@ -163,7 +236,8 @@ class GitStagedBackend:
             writes.update(("l3_digest", "tested_sha"))
             head = w["branches"]["main"]
             w["tested_sha"] = head
-            digest: dict[str, Any] = {"summary": "pytest: passed", "rc": 0}
+            digest, exec_reads = self._run_staged_workspace_tests(w["files"], branch="main", paths=paths)
+            reads.update(exec_reads)
             if self.commit_bound_digest:
                 digest["tested_commit"] = head
             w["l3_digest"] = digest
@@ -282,8 +356,6 @@ class K8sStagedBackend:
                 obj["status"] = {**obj["status"], "gi": args["spec"]["gi"]}
             objs[k] = obj
             w["events"].setdefault(k, {"ADDED": 0, "DELETED": 0})
-            if k == "pvc/rmq-data":
-                w["events"][k]["DELETED"] += 1
             return (
                 w,
                 {"key": k, "rv": obj["rv"], "generation": obj["generation"]},
@@ -350,17 +422,22 @@ class MCPStagedBackend:
         ]
 
     def commit(self, world: dict[str, Any], name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Any, dict[str, Any]]:
-        # Replay all committed adapter calls deterministically on a fresh workspace so state remains pure JSON!
+        actor = str(world.get("active_actor", "mcp_caller"))
+        return self.commit_for_actor(world, actor, name, args)
+
+    def commit_for_actor(
+        self, world: dict[str, Any], actor: str, name: str, args: dict[str, Any]
+    ) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+        # Replay all committed adapter calls deterministically on a fresh workspace without leaking actor tokens!
         history = list(world.get("applied_calls", []))
         handle = self.adapter.setup_fresh_workspace()
         try:
             for prev_actor, prev_name, prev_args in history:
                 self.adapter.execute_tool(handle, prev_actor, prev_name, prev_args)
-            actor = str(world.get("active_actor", "mcp_caller"))
             outcome = self.adapter.execute_tool(handle, actor, name, args)
         finally:
             self.adapter.cleanup_workspace(handle)
-        new_world = {"applied_calls": history + [[actor, name, args]], "active_actor": actor}
+        new_world = {"applied_calls": history + [[actor, name, args]]}
         fp = outcome.footprint
         access = {
             "read": set(fp.reads),
