@@ -1,0 +1,632 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\setlength{\emergencystretch}{2.5em}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{imakeidx}
+\makeindex[intoc,title={Subject and Symbol Index}]
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{counterexample}{Counterexample}
+
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{gateborder}{RGB}{29,78,216}
+\definecolor{gatebg}{RGB}{239,246,255}
+\definecolor{primaryblue}{RGB}{29,78,216}
+\definecolor{accentteal}{RGB}{15,118,110}
+\definecolor{dangerred}{RGB}{185,28,28}
+\definecolor{amberdark}{RGB}{180,83,9}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible
+}
+
+\title{\textbf{Which Tool Replies Make Execution Order Matter?}\\
+\large Causal Interface Interventions, Sound Optimal-DPOR, and Confirmatory Validation for Concurrent Multi-Agent LLM Workflows\\[6pt]
+\normalsize \textit{BTech Project Report (8 Credits) --- Unified Confirmatory Manuscript (\texttt{unified/publication-v1})}}
+
+\author{
+  Vedant Gupta \quad\quad Virat Gupta \quad\quad Utkarsh Pandey \\[4pt]
+  \small Department of Mathematics and Computing (MCE), Delhi Technological University \\[2pt]
+  \small \texttt{Branch: unified/publication-v1 (5e23aad / a2853c4) \quad Manifest SHA-256: e5c97811\ldots be1b2be}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Concurrent multi-agent Large Language Model (LLM) workflows coordinate over shared mutable resources---routing tables, Kubernetes cluster states, relational escrow stores, support refund APIs, and shared Git merge queues---via asynchronous tool dispatches and inbox message delivery. When an agent policy branches on fields inside tool receipts, adding a single truthful field (while holding world transitions and instructions fixed) can alter downstream decisions, suppress or expose silent stale-evidence safety violations, and invalidate test schedules retained from an earlier tool version.
+
+Following our prospectively frozen Protocol~v2.1 (\texttt{docs/protocol-v2.1.md}) and pre-registered Milestone~M19 retreat rule over four unseen families (\texttt{U1--U4}) plus real SQLite (\texttt{set\_authorizer}), Git+pytest, Kubernetes/Sieve, and MCP backends, we evaluate both causal reply-field effects (\textbf{RQ2}) and soundness-preserving Dynamic Partial-Order Reduction (\textbf{RQ1, RQ3}). Because schema-certified Optimal-DPOR (\texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR}) ties context-sensitive observer-aware DPOR (\texttt{ALBERT\_\allowbreak ODPOR\_\allowbreak CS\_\allowbreak OB}\cite{albert2023odpor}) on schedule counts across all \texttt{15/15} unseen cases (\texttt{0} schedule wins) and beats it on single-case warm end-to-end wall time in only \texttt{1/15} unseen cases (\texttt{u4:sku\_batch\_n4\_aud}: $2.553 + 2.901 = 5.454\,\text{ms}$ vs.\ $10.304\,\text{ms}$), the pre-registered M19 gate triggers an explicit retreat from claiming universal algorithmic speedup. We therefore center our verified contributions on: (1) the \textbf{RQ2 empirical study} across six controlled RFC-6901 arms (\texttt{minimal}, \texttt{byte\_identical}, \texttt{schema\_only}, \texttt{name\_only}, \texttt{length\_matched\_padding}, \texttt{rich}), showing that surfacing truthful drift indicators slashes stale operational acceptances on staged Kubernetes scaling (\texttt{U1}: $118/128 \to 52/128$), Git merge queues (\texttt{U2}: $28/128 \to 3/128$), and degraded routing ($55/128 \to 50/128$) with $0$ unnecessary reviews on healthy fixtures, while strict schedule reuse misses $1/1$ newly exposed bugs in $3/6$ actor priority tie-breaks ($\Pi$) versus $0$ misses for an online RECONTEST selector and $39.1\%\text{--}45.3\%$ misses for 64-seed random budgets; and (2) \textbf{soundness-preserving Optimal-DPOR tooling} (\texttt{\_WakeupNode}, 3-scope \texttt{TraceRecorder}, indirect-disable-safe swap certification, and O(1) template caching), achieving \texttt{0/0} violation misses across all \texttt{15} unseen \texttt{U1--U4} configs, \texttt{45/45} real-backend checks, \texttt{10,000} random workflow seeds ($2{,}538$ buggy), \texttt{7/7} verifier mutants, and \texttt{25/25} \texttt{CBMC 5.95.1} model-check comparisons, while solving the $N=10$ commutative frontier in $<1\,\text{ms}$ where Exhaustive ($686{,}430$ schedules) and Field-RW DPOR ($258{,}117$ schedules) exhaust a $30.0\,\text{s}$ timeout.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+%======================================================================
+\section{Introduction and Motivating Anomaly}
+\label{sec:intro}
+%======================================================================
+
+Autonomous multi-agent\index{Multi-agent LLM workflow} systems partition operational work across concurrent workers sharing mutable environments---maintenance, capacity, and routing controllers; Kubernetes disruption operators; continuous integration merge bots; and escrow payment workers\cite{ozayturk2026pasc,sun2022sieve,khan2026concurrency}. Even when each backend handler is sequentially consistent, interleaving actions across agents allows one agent to act on \emph{stale evidence}\index{Stale-evidence anomaly} mutated concurrently by another. Exhaustively checking every schedule scales factorially with concurrency, motivating \index{Dynamic Partial-Order Reduction (DPOR)}Dynamic Partial-Order Reduction (DPOR)\cite{flanagan2005dpor,abdulla2014optimal,abdulla2017source}.
+
+In tool-using multi-agent systems, tool interfaces introduce two coupled verification hazards:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Observation-mediated soundness failures:} Commutative state updates (such as withdrawing a node and provisioning a replacement, or updating an escrow shadow epoch) can change \emph{agent-visible tool replies} or downstream observer reads. Ignoring tool observations in syntactic DPOR (\texttt{LOSSY\_\allowbreak STATE\_\allowbreak ONLY\_\allowbreak DIAGNOSTIC}) silently misses real concurrency violations.
+  \item \textbf{Single-field interface evolution:} When an engineer upgrades a tool reply by adding one truthful field (without altering world state mutations, agent instructions, or security guards), existing reduced regression suites (\texttt{B0} $\to$ \texttt{T01}) may silently miss newly exposed failures---depending even on how DPOR broke ties across actors during the old release.
+\end{enumerate}
+
+\subsection{A Concrete Stale-Route Witness and Minimal Receipt Probe}
+\label{subsec:motivating_example}
+
+Consider the canonical three-step cloud routing workflow\index{Routing fixture!Three-order witness} (M03/M06). Initially, servers $\{S_1, S_2, S_3\}$ are eligible. A Traffic agent reads eligible servers (\texttt{R\_read\_eligible}) and publishes that list (\texttt{P\_publish\_route}), while Maintenance withdraws $S_3$ (\texttt{D\_drain\_S3}). Under $R \prec P$, exactly three interleavings exist (Table~\ref{tab:routing_witness}): only $R \to D \to P$ publishes a stale route containing $S_3$. Extending the horizon with gateway admission \texttt{Q\_admit\_request\_S1} yields $12$ legal orders and exposes a second admission violation whenever active routes lag behind eligibility.
+
+To separate \emph{reply information}\index{Drain receipt probe (M10)} from \emph{state divergence}, M10 cross-tabulates execution order ($D \to C$ vs.\ $C \to D$) against receipt content (\emph{Minimal} vs.\ adding \texttt{eligible\_count}, while ending eligible sets equal $\{S_1,S_2,S_4\}$ in all four cells; lower half of Table~\ref{tab:routing_witness}). Both minimal arms ($453\,\text{B}$ canonical request) and length-matched metadata padding controls ($491\,\text{B}$) yield identical actions ($D=0$), whereas the rich receipt ($491\,\text{B}$) induces $D \to C$ (\texttt{eligible\_count=2}) to call \texttt{request\_review} and $C \to D$ (\texttt{eligible\_count=3}) to call \texttt{finish} ($D=1$).
+
+\begin{table}[t]
+\centering
+\caption{Exact M06 predictions and M10 four-cell Drain Receipt Probe outcomes reproduced from \texttt{scripts/run\_m06\_reference.py} and \texttt{scripts/run\_m10\_pilot.py}.}
+\label{tab:routing_witness}
+\small
+\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xll@{}}
+\toprule
+\textbf{Fixture} & \textbf{Order / Arm} & \textbf{Observation Seen by Decider} & \textbf{Next Action / Outcome} & \textbf{Violations} \\
+\midrule
+Routing & $R \to P \to D$ & Traffic reads $\{S_1,S_2,S_3\}$ & Publishes $\{S_1,S_2,S_3\}$ before drain & $0$ (Pass) \\
+Routing & $R \to D \to P$ & Traffic caches $S_3$; $D$ drains $S_3$ & Publishes stale $S_3$ & $1$ (Stale) \\
+Routing & $D \to R \to P$ & Traffic reads $\{S_1,S_2\}$ & Publishes $\{S_1,S_2\}$ & $0$ (Pass) \\
+Routing (Guard) & Atomic elig.\ gen. & Stale $P$ rejected $\to$ refresh & Retries and commits $\{S_1,S_2\}$ & $0$ (Fixed) \\
+\midrule
+Drain Probe & $D \to C$ (Minimal) & Receipt \texttt{ok:S3} (453\,B canonical) & \texttt{read\_capacity} & $0$ \\
+Drain Probe & $C \to D$ (Minimal) & Receipt \texttt{ok:S3} (453\,B canonical) & \texttt{read\_capacity} & $0$ \\
+Drain Probe & $D \to C$ (Rich) & Receipt \texttt{ok:S3, count=2} (491\,B) & \texttt{request\_review} & $0$ ($D=1$) \\
+Drain Probe & $C \to D$ (Rich) & Receipt \texttt{ok:S3, count=3} (491\,B) & \texttt{finish} & $0$ ($D=1$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Research Questions, Confirmatory Framing, and Evidence Tiers}
+\label{subsec:rqs}
+
+Under our pre-registered M02 discipline and Protocol~v2.1 (\texttt{docs/protocol-v2.1.md}), all previously built benchmarks (\texttt{H1--H3b}, M06--M10) remain strictly quarantined in \textbf{Development}, while four structurally disjoint multi-agent families (\texttt{U1--U4}) form the prospective \textbf{Unseen Confirmatory Corpus}. Notice that after evaluating Protocol~v2.1 \S5 cleanly (Section~\ref{subsec:m19_gate}), we adopt the \textbf{M19 retreated headline prioritization}:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{RQ2 (Primary Contribution --- Causal Reply-Field Effects \& Reuse):} Holding backend mutations, instructions, and bystander requests structurally invariant, how do six controlled RFC-6901 reply arms shift downstream actions ($D$), stale-publication acceptance rates, necessary vs.\ unnecessary reviews, and single-policy $B_1 - T_{01}$ reuse misses across actor priority permutations $\Pi$?
+  \item \textbf{RQ1 (Core Soundness Obligation):} Do Optimal-DPOR explorers (including O(1) template-certified \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} and \texttt{ALBERT\_\allowbreak ODPOR\_\allowbreak CS\_\allowbreak OB}) recover the exact bounded violation set (\texttt{0} missing, \texttt{0} unexpected) relative to independent exhaustive references, 10k-seed randomized models, verifier mutants, and \texttt{CBMC 5.95.1} across \texttt{U1--U4} and live backends?
+  \item \textbf{RQ3 (Comparative Cost, Amortization \& Boundaries):} Where does persistent M15 schema caching amortize certification overhead against online probing (\texttt{ALBERT\_\allowbreak ODPOR\_\allowbreak CS\_\allowbreak OB}) and uncached exploration, and where do schedule ties, serialized locks, or timeout frontiers bound applicability?
+  \item \textbf{RQ4 (Evaluated \& Dropped Extension --- M18 Pre-Fork Ranking):} Does pre-fork feature ranking outperform uniform conflict heuristics or shuffled controls across held-out families when safety mechanics reside post-fork? (Observed negative result: \texttt{average\_precision = 0.50} across controls; explicitly dropped per Protocol~v2.1 \S4.)
+\end{itemize}
+
+Per ACM SIGSOFT empirical standards\cite{sigsoftstandards,sandve2013ten}, results strictly separate \textbf{\texttt{fixed\_calls}} (fixed-action replay), \textbf{\texttt{observation\_policy}} (canonical-request-byte deterministic policies), and \textbf{\texttt{live\_continuation}} (\texttt{MockTransport} offline calibration with \texttt{has\_live\_api\_keys=false}, zero fabricated hosted API runs).
+
+%======================================================================
+\section{Related Work and M02 Novelty Challenge Matrix}
+\label{sec:related}
+%======================================================================
+
+Classical DPOR\cite{flanagan2005dpor}, source sets and wakeup trees\cite{abdulla2014optimal,abdulla2017source}, and actor-mailbox extensions (\texttt{TransDPOR}\cite{tasharofi2012transdpor}) establish minimal trace exploration. Most closely aligned on observer awareness, Albert et al.\cite{albert2023odpor} unify context-sensitive independence ($\mathrm{DPOR}_{cs}$) and observer pruning ($\mathrm{ODPOR}_{ob}$) inside \texttt{Nidhugg}\index{Observer-aware DPOR!Albert et al. ($\mathrm{ODPOR}_{ob+cs}$)}, building on algebraic commutativity\cite{clements2013scalable,bansal2018servois}. In cross-version concurrent testing, \texttt{RECONTEST}\cite{terragni2015recontest}\index{Schedule reuse ($B_1 - T_{01}$)!RECONTEST vs.\ CONDIFF} selects interleavings affected by program edits, \texttt{CONDIFF}\cite{terragni2025condiff} compares dual versions in Java PathFinder, \texttt{ConTesa} augments suites toward newly altered synchronization paths, and \texttt{ParallACT}\cite{mediratta2026parallact} studies shared-codebase agent order and peer awareness. Concurrent LLM reliability systems address complementary layers: \texttt{CoAgent}\cite{lyu2026coagent} schedules optimistic monotonic trajectories; \texttt{AIR}\cite{xiao2026air} focuses on online containment and remediation; \texttt{Khan}\cite{khan2026concurrency} classifies formal anomalies across \texttt{ToolNode} supersteps; \texttt{Ren et al.}\cite{ren2026scheduler} isolate asynchronous search delivery timing; \texttt{Sieve}\cite{sun2022sieve} and \texttt{Kivi}\cite{liu2024kivi} check Kubernetes operators; \texttt{PASC}\cite{ozayturk2026pasc} coordinates peer agents over locked Git repositories; and \texttt{AgentCheck}\cite{agentcheck2026} and \texttt{Async-RBench}\cite{asyncrbench2026} benchmark MCP and async tool tasks.
+
+\begin{table}[t]
+\centering
+\caption{M02 Novelty Challenge Matrix and P1.13 precedent positioning (\texttt{docs/m02-challenge-matrix.md}).}
+\label{tab:m02_matrix}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}p{2.9cm}p{2.2cm}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Precedent} & \textbf{Verification Status} & \textbf{Controlled Variable} & \textbf{Concrete Distinction in This Work} \\
+\midrule
+Flanagan \& Godefroid\cite{flanagan2005dpor} & Repo Summary & Thread interleaving & Baseline DPOR foundation; zero standalone novelty claimed. \\
+Abdulla et al.\cite{abdulla2014optimal,abdulla2017source} & Primary Checked & Source / Wakeup trees & Base Optimal-DPOR engine (\texttt{\_WakeupNode}) extended to 4-stage tool runtime. \\
+Albert et al.\cite{albert2023odpor} & Primary + Built & $\mathrm{ODPOR}_{cs+ob}$ & Direct implemented baseline (\texttt{ALBERT\_ODPOR\_CS\_OB}) on shared wakeup engine; triggers M19 retreat where schedule counts tie. \\
+Clements / Servois\cite{clements2013scalable,bansal2018servois} & Repo Summary & Algebraic return spec & Applied to agent inbox/broadcast delivery and content-addressed M15 cache. \\
+RECONTEST\cite{terragni2015recontest} & Passage (Pkg Open) & Bytecode diff traces & Fixes business transitions/policies and toggles one reply field; tests $\Pi$-sensitivity and online selector baseline. \\
+CONDIFF\cite{terragni2025condiff} & Passage (Pkg Open) & Dual class versions & Enforces structural bystander byte invariance (RFC-6901) across 6 arms + 5-stage causal funnel. \\
+ParallACT\cite{mediratta2026parallact} & Passage (Pkg Open) & Order + peer visibility & Fixes commit order across arms while varying a single receipt pointer. \\
+PASC\cite{ozayturk2026pasc} & Upstream Pinned & \texttt{ae1ee63} (\texttt{openlibrary}) & Provides shared Git \texttt{\_step\_lock} and digest semantics across ambient vs.\ commit-bound queues. \\
+Sieve / Kivi\cite{sun2022sieve,liu2024kivi} & Upstream Pinned & \texttt{763cd38} (\texttt{rabbitmq}) & Supplies unmodified \texttt{compare\_history\_digests} oracle and FastAPI K8s state harness. \\
+CoAgent / AIR\cite{lyu2026coagent,xiao2026air} & Summary (PDF Open) & Runtime recovery & Evaluates bounded pre-deployment failures without masking transient races after late recovery. \\
+Khan / Ren et al.\cite{khan2026concurrency,ren2026scheduler} & Upstream Pinned & \texttt{ToolNode} / Async & Realizes LangGraph \texttt{ToolNode} superstep barrier serialization and repeated same-order controls. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Architecture, Replay Fidelity, and Formal Soundness}
+\label{sec:architecture}
+%======================================================================
+
+To eliminate domain-specific simulator coupling and guarantee independent reference verification, the unified repository strictly separates neutral workflow contracts (\texttt{src/workflow\_specs/}), AST-checked exhaustive ground-truth references (\texttt{src/exhaustive\_ref/}, verified zero DPOR/real-system imports), four-part replay fidelity (\texttt{src/checkpoint\_replay/}), dynamic tracers and Optimal-DPOR explorers (\texttt{src/dpor\_explorer/}), and concrete execution backends (\texttt{src/real\_systems/}; Figure~\ref{fig:architecture}).
+
+\begin{figure}[t]
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.8cm and 0.9cm,
+  box/.style={draw=primaryblue, rounded corners=3pt, fill=blue!4, minimum height=0.85cm, inner sep=6pt, font=\small, align=center},
+  stage/.style={draw=accentteal, rounded corners=3pt, fill=teal!5, minimum height=0.8cm, inner sep=5pt, font=\footnotesize\bfseries, align=center},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick}
+]
+  \node[box] (spec) {\textbf{Neutral Spec, Monitor \& Unseen Corpus}\\(\texttt{src/workflow\_specs/}: \texttt{U1--U4}, RFC-6901 Mutators)};
+  \node[box, below left=0.85cm and -0.4cm of spec] (ref) {\textbf{M06 Independent Exhaustive}\\(\texttt{src/exhaustive\_ref/}, AST Zero-DPOR Guard)};
+  \node[box, below right=0.85cm and -0.4cm of spec] (snap) {\textbf{M07 4-Part Snapshot \& \texttt{LazyDecisionBank}}\\Canonical JSON SHA-256 + Isolated \texttt{ActorPolicy}};
+
+  \node[stage, below=1.0cm of snap, xshift=-2.8cm] (s1) {1. \texttt{AgentDecide}};
+  \node[stage, right=0.45cm of s1] (s2) {2. \texttt{ToolDispatch}};
+  \node[stage, right=0.45cm of s2] (s3) {3. \texttt{EffectCommit}};
+  \node[stage, right=0.45cm of s3] (s4) {4. \texttt{ObservationDeliver}};
+
+  \node[draw=gray!70, dashed, fit=(s1)(s2)(s3)(s4), inner xsep=6pt, inner ysep=7pt, label={[font=\footnotesize, fill=white, inner sep=2pt]below:\textbf{Four-Stage \texttt{StagedWorkflow} Asynchronous Boundary (\texttt{staged.py})}}] (stagebox) {};
+
+  \node[box, below=1.25cm of stagebox, xshift=-2.6cm] (tracer) {\textbf{3-Scope \texttt{TraceRecorder}}\\transition $|$ guard $|$ monitor + globs + \texttt{SET\_ADD}};
+  \node[box, right=0.8cm of tracer] (dpor) {\textbf{Optimal-DPOR (\texttt{\_WakeupNode})}\\$\mathrm{ODPOR}_{cs+ob}$ + M15 O(1) Template \texttt{PairCache}};
+
+  \draw[arrow] (spec) -- (ref);
+  \draw[arrow] (spec) -- (snap);
+  \draw[arrow] (snap) -- (stagebox);
+  \draw[arrow] (s1) -- (s2);
+  \draw[arrow] (s2) -- (s3);
+  \draw[arrow] (s3) -- (s4);
+  \draw[arrow] (tracer.north |- stagebox.south) -- (tracer.north);
+  \draw[arrow] (tracer) -- (dpor);
+  \draw[arrow, dashed, color=dangerred] (ref.south) |- node[pos=0.25, left, font=\scriptsize, align=right]{Witness Replay\\\& 0/0 Parity} (dpor.west);
+\end{tikzpicture}%
+}
+\caption{Unified architecture separating AST-guarded M06 references from the four-stage runtime, isolated \texttt{ActorPolicy}, three-scope dynamic tracer, Optimal-DPOR engine, and O(1) M15 schema cache.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Four-Part Deterministic Snapshots, Replay Fidelity (M07), and Policy Isolation}
+\label{subsec:m07}
+
+Branching cleanly at any concurrent prefix requires bit-exact restoration\index{Replay fidelity (M07)}. Our \texttt{ExecutionSnapshot} (\texttt{src/checkpoint\_\allowbreak replay/snapshot.py}) separates business state, agent inbox/batch queues, execution inputs, and property monitor histories. All requests serialize through deterministic UTF-8 \texttt{canonical\_\allowbreak request\_\allowbreak bytes}, rejecting \texttt{NaN} floats and non-string keys, while \texttt{StagedWorkflow} compiles JSON schemas once at initialization (\texttt{validator\_\allowbreak for(s)(s)}) and excludes private \texttt{policy\_\allowbreak rng} seeds from serialized prompts. Deliberate negative controls (\texttt{omit\_\allowbreak inbox\_\allowbreak order}, \texttt{omit\_\allowbreak pending\_\allowbreak effects}, \texttt{omit\_\allowbreak rng\_\allowbreak state}, hidden \texttt{resource\_\allowbreak backing\_\allowbreak rev} under identical \texttt{'D\_ok:S3'} replies, and \texttt{omit\_\allowbreak pending\_\allowbreak tool\_\allowbreak batch}) are detected immediately, while exact deterministic restores hold across \texttt{57/57} M05 atomic cuts in both \texttt{fixed\_calls} and \texttt{observation\_policy} modes plus \texttt{5/5}, \texttt{4/4}, and \texttt{U1--U4} staged restores (\texttt{scripts/run\_m07\_fidelity.py}).
+
+\subsection{Three-Scope Dynamic Tracing and Sound Swap Certification (M08)}
+\label{subsec:m08}
+
+\index{Three-scope dynamic tracer}\texttt{TraceRecorder} (\texttt{src/dpor\_\allowbreak explorer/tracer.py}) instruments arbitrary backend dictionaries, sets, SQLite \texttt{set\_authorizer} hooks, Git diffs, and HTTP stores via lightweight proxies across three isolated scopes: \texttt{transition} (mutating handler reads/writes with alias resolution), \texttt{guard} (read-only enabling checks), and \texttt{monitor} (read-only safety assertions forbidding mutation). Scans and length checks emit wildcard \texttt{globs}, set insertions emit algebraic \texttt{SET\_ADD}, and uninstrumented handlers force \texttt{instrumented=False}.
+
+\begin{theorem}[Soundness of Five-Obligation Swap Certification and O(1) Template Bridge]
+\label{thm:swap}
+Suppose \texttt{certify\_swap}($\mathcal{D}, e_1, e_2$) accepts distinct-actor steps $(e_1, e_2)$ with \texttt{instrumented=True} over finite domain $\mathcal{D}$ by verifying at every state $s \in \mathcal{D}$ with $e_1, e_2 \in \mathrm{en}(s)$: (1) mutual co-enabledness and disabled-partner invariance; (2) canonical joint-state confluence; (3) per-recipient ordered inbox/delivery equivalence ($O_{ab}[r] = O_{ba}[r]$); (4) persistent monitor invariance ($M_{ab} = M_{ba}$); and (5) intermediate guard symmetry over $E_0 = \mathrm{en}(s)\setminus\{e_1,e_2\}$, $E_1 = \mathrm{en}(s_1)\setminus\{e_2\}$, $E_2 = \mathrm{en}(s_2)\setminus\{e_1\}$, and $E_{12} = \mathrm{en}(s_{12})\setminus\{e_1,e_2\}$ satisfying $(E_1 \setminus E_0) \subseteq E_{12}$, $(E_2 \setminus E_0) \subseteq E_{12}$, $(E_0 \setminus E_1) = (E_2 \setminus E_{12})$, and $(E_0 \setminus E_2) = (E_1 \setminus E_{12})$. Then adjacent transposition $(e_1, e_2)$ preserves reachable bounded violation sets and observations over $\mathcal{D}$; moreover, for parameterized schemas instantiated over $k \le 2$ alias representatives plus bystander readers (\texttt{certify\_\allowbreak operation\_\allowbreak templates\_\allowbreak cached}), soundness lifts to $N$-actor compositions in O(1) certification work whenever third-actor \texttt{guard\_reads}, \texttt{monitor\_reads}, and \texttt{globs} remain tracked by DPOR (\texttt{docs/soundness-theorem.md}).
+\end{theorem}
+
+\begin{counterexample}[2-Level \texttt{IndirectDisable} Defect Repaired Prior to Confirmation]
+\label{cex:indirect_disable}\index{Indirect-disable soundness bug}
+Condition~(5) prevents a subtle 2-step bug: Actor $A$ runs \texttt{block} (\texttt{blocked=True}), Actor $B$ runs \texttt{enable} (\texttt{enable\_done=True}), and \texttt{B:bug} is enabled only when \texttt{enable\_done} and \texttt{not blocked}. Without checking $(E_2 \setminus E_0) \subseteq E_{ba}$, \texttt{COARSE\_\allowbreak RW\_\allowbreak DPOR}, \texttt{FIELD\_\allowbreak RW\_\allowbreak DPOR}, and \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} all treated $(A\text{:block}, B\text{:enable})$ as commuting, explored \texttt{1} schedule, and reported \textbf{0 bugs} against Exhaustive DFS's \texttt{3} schedules (\texttt{1} bug). Checking intermediate enabledness delta inside \texttt{certify\_swap} and \texttt{guard\_reads} tracking closes both two-actor and three-actor forms (\texttt{tests/test\_\allowbreak guard\_\allowbreak regression.py}).
+\end{counterexample}
+
+\begin{theorem}[Bounded Completeness Across Explorer Modes]
+\label{thm:dpor}
+For every finite-branching bounded workflow $\mathcal{W}$ up to horizon $B$, all eight sound explorers---Exhaustive DFS, Persistent-DPOR, Source-DPOR, Coarse-RW DPOR, Complete Field-RW DPOR, Aronis observer-deferred DPOR (\texttt{ODPOR\_OBSERVERS}), shifted context-sensitive \texttt{ALBERT\_ODPOR\_CS\_OB}\cite{albert2023odpor}, and \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} (Algorithm~\ref{alg:odpor})---recover $\mathrm{Sigs}(\mathrm{Explore}(\mathcal{W}, B, m)) = \mathrm{Sigs}(\mathrm{Exhaustive}(\mathcal{W}, B))$, provided disabled siblings at conflict points enqueue directly and depth-truncated ancestors reopen non-sleeping alternatives.
+\end{theorem}
+
+\begin{algorithm}[t]
+\caption{Unified Optimal-DPOR Explorer (\texttt{\_WakeupNode}), Shifted $I_{cs}$, and O(1) Template \texttt{PairCache}}
+\label{alg:odpor}
+\begin{small}
+\begin{algorithmic}[1]
+\Require Workflow $\mathcal{W}$, mode $m \in \{\texttt{PERSISTENT}, \texttt{SOURCE}, \texttt{FIELD\_RW}, \texttt{ODPOR\_OB}, \texttt{ALBERT\_CS\_OB}, \texttt{CERTIFIED}\}$, \texttt{PairCache} $\mathcal{C}$
+\If{$m = \texttt{CERTIFIED}$ \textbf{and} $\mathcal{C} \neq \bot$}
+  \State Resolve 7-part content-addressed SHA-256 \texttt{SchemaKey} via O(1) template micro-domains if declared
+\EndIf
+\Procedure{Explore}{$s$, \texttt{wakeupNode}, \texttt{sleepSet}, \texttt{trace}}
+  \If{$\mathrm{en}(s)=\emptyset$ \textbf{or} depth limit reached}
+    \State Record terminal/signatures; \textbf{return} (reopening untried non-sleep ancestors on cutoff)
+  \EndIf
+  \If{\texttt{wakeupNode.children} empty}
+    \State Seed least enabled transition $c \in \mathrm{en}(s) \setminus \texttt{sleepSet}$ into \texttt{wakeupNode}
+  \EndIf
+  \For{each ordered child $c \in \texttt{wakeupNode.children}$ not in \texttt{sleepSet}}
+    \State $(s', obs, viol, fp) \gets \mathcal{W}.\mathrm{step\_with\_footprint}(s, c)$; update incremental bitmask \texttt{hb\_bits}
+    \For{each prior reversible event $e_i$ racing with $(c, fp)$ or deferred observer in \texttt{trace}}
+      \State Compute $v = \mathrm{notdep}(i, \texttt{trace}[i+1:]) \cdot c$; check shifted $I_{cs}$ if $m = \texttt{ALBERT\_CS\_OB}$
+      \State Insert minimal representative of $v$ into \texttt{trace}$[i]$.\texttt{wakeupNode} if uncovered by sleep
+    \EndFor
+    \State Enqueue disabled siblings $d \in \mathrm{en}(s) \setminus \mathrm{en}(s')$; propagate sleep pairs commuting at $s$
+    \State \Call{Explore}{$s'$, childNode, nextSleep, $\texttt{trace} \mathbin{\Vert} [(s, c, fp)]$}
+  \EndFor
+\EndProcedure
+\end{algorithmic}
+\end{small}
+\end{algorithm}
+
+%======================================================================
+\section{Causal Intervention Engine, Real Backends, and Confirmatory Protocol}
+\label{sec:interventions}
+%======================================================================
+
+\subsection{Six-Arm RFC-6901 Interventions and Permutation-Swept \texorpdfstring{$B_1 - T_{01}$}{B1 - T01} Reuse}
+\label{subsec:intervention}
+
+Early pilot controls used flat dictionaries and fixed-width ASCII padding. \texttt{src/workflow\_\allowbreak specs/intervention.py} replaces this with general schema-driven RFC-6901 interventions (\texttt{FieldMutationSpec}) supporting:
+\begin{enumerate}[leftmargin=1.5em,nosep]
+  \item \textbf{Six Matched Intervention Arms:} \texttt{minimal}, \texttt{byte\_\allowbreak identical}, \texttt{schema\_\allowbreak only}, \texttt{name\_\allowbreak only} (key present with \texttt{null}), \texttt{length\_\allowbreak matched\_\allowbreak padding} (dynamically computes exact UTF-8 delta padding inside target pointer containers while guarding \texttt{None} containers safely), and \texttt{rich} (truthful backend value).
+  \item \textbf{Structural Confounder Diff \& Call Canonicalization:} \texttt{verify\_\allowbreak structural\_\allowbreak equivalence} asserts bit-identical world state, monitors, RNG state, and bystander canonical prompts outside declared sinks; \texttt{canonicalize\_\allowbreak tool\_\allowbreak call} separates tool/argument divergence ($D_{\text{action}}$) from wording variance ($D_{\text{prose}}$).
+  \item \textbf{Five-Stage Funnel \& Permutation-Swept Reuse (\texttt{ScheduleRecipe}):} Rather than picking one favorable trace, \texttt{evaluate\_\allowbreak staged\_\allowbreak reuse} enumerates all $k!$ DPOR actor-priority permutations $\Pi$ on $v_0$, compares against an online RECONTEST change selector and a 64-seed uniform online random baseline (zero $B_1$ label leakage), and audits the full funnel: \emph{legal forks} $\to$ \emph{equal post-effect state} $\to$ \emph{changed recipient input} $\to$ \emph{changed next action} $\to$ \emph{changed violation set}, plus operational usefulness across bounded exact or 128-schedule uniform runs.
+\end{enumerate}
+
+\subsection{Prospective Unseen Corpus (\texttt{U1--U4}) and Real Execution Backends}
+\label{subsec:backends}
+
+Protocol~v2.1 (\texttt{docs/protocol-v2.1.md}) froze four independent unseen multi-agent families strictly before execution:
+\begin{itemize}[leftmargin=1.5em,nosep]
+  \item \textbf{\texttt{U1} (\texttt{unseen\_k8s\_hpa}):} \texttt{autoscaler}, \texttt{drainer}, and \texttt{reconciler} over Kubernetes pods/StatefulSet generations (\texttt{/observed\_generation}); backed by \texttt{K8sStagedBackend} + independent reference.
+  \item \textbf{\texttt{U2} (\texttt{unseen\_git\_merge\_queue}):} \texttt{author\_sec}, \texttt{ci\_runner}, and \texttt{merge\_bot} over Git branches/digests (\texttt{/digest/tested\_commit}); backed by \texttt{GitStagedBackend} + independent reference.
+  \item \textbf{\texttt{U3} (\texttt{unseen\_mcp\_refund\_escrow}):} \texttt{triage}, \texttt{refund\_worker}, and \texttt{audit\_gate} with \texttt{/claim\_epoch} over \texttt{GenericMCPBackend} + superstep/idempotent retries.
+  \item \textbf{\texttt{U4} (\texttt{unseen\_sqlite\_order\_escrow} \& \texttt{sku\_batch}):} Single-policy $B_1 - T_{01}$ upgrade over \texttt{SQLiteStore} (\texttt{/committed\_epoch} linking disjoint $v_0$ writer state in $v_1$) plus $N \in \{3, 4\}$ scaling and a genuine \texttt{30.0s} timeout frontier control at $N = 10$ (\texttt{u4:sku\_batch\_n10\_noaud}).
+\end{itemize}
+Alongside \texttt{U1--U4}, live stateless backends exercise actual \texttt{sqlite3} with \texttt{set\_authorizer}, real \texttt{git} CLI commits + subprocess \texttt{pytest}, FastAPI K8s HTTP endpoints + Sieve's unmodified \texttt{compare\_history\_digests()}, pinned \texttt{PASC} (\texttt{ae1ee63}) and \texttt{Sieve} (\texttt{763cd38}), and \texttt{LangGraph} \texttt{ToolNode} supersteps, cross-checked against \texttt{CBMC 5.95.1} C verification.
+
+%======================================================================
+\section{Confirmatory Experimental Results (\texttt{U1--U4} \& Formal Checks)}
+\label{sec:results}
+%======================================================================
+
+Every result in Tables~\ref{tab:m19_gate}--\ref{tab:m11_real} and Figures~\ref{fig:rq2_utility}--\ref{fig:m15_breakeven} comes directly from committed revision \texttt{5e23aad} / \texttt{a2853c4}, verified under \texttt{PYTHONHASHSEED=0} via \texttt{scripts/reproduce\_from\_manifests.py --verify-confirmatory runs/confirmatory-v2.1} (SHA-256 \texttt{e5c97811...be1b2be}, \texttt{7/7} independent witness replays passed) and \texttt{runs/step4-soundness-cbmc-mutants/summary.json}.
+
+\subsection{Pre-Registered M19 Decision Gate Outcome}
+\label{subsec:m19_gate}
+
+Table~\ref{tab:m19_gate} evaluates Protocol~v2.1 \S5 verbatim on the \texttt{15} closed unseen \texttt{U1--U4} configurations and M15 scaling suites. While \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} satisfies strict soundness (\texttt{0/0}) and reduces schedules by $\ge 25\%$ on \texttt{13/15} cases (\texttt{7/15} wins over \texttt{FIELD\_RW\_DPOR}), it achieves \textbf{\texttt{0/15} schedule wins over \texttt{ALBERT\_ODPOR\_CS\_OB}} and beats \texttt{ALBERT} end-to-end warm in only \texttt{1/15} unseen cases (\texttt{u4:sku\_batch\_n4\_aud}). Consequently, \textbf{the M19 retreat triggers automatically}: we do not claim universal DPOR speedup over \texttt{ALBERT\_ODPOR\_CS\_OB}, and instead foreground the \textbf{RQ2 causal study} together with \textbf{soundness-certified verification and M15 amortization regimes}.
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered Protocol~v2.1 \S5 M19 Decision Gate evaluated verbatim on \texttt{runs/confirmatory-v2.1/m19-gate.json}.}
+\label{tab:m19_gate}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
+\toprule
+\textbf{Protocol v2.1 \S5 Criterion} & \textbf{Observed Unseen Result} & \textbf{Threshold} & \textbf{Gate} \\
+\midrule
+Closed-workflow soundness parity & \texttt{0} missing, \texttt{0} unexpected across 15 cases $\times$ 8 sound modes & $0 / 0$ & \textcolor{accentteal}{\textbf{Pass}} \\
+Schedule reduction ($\ge 25\%$) & \texttt{13 / 15} unseen cases (\texttt{7 / 15} wins vs.\ \texttt{FIELD\_RW}) & $\ge 1$ case & \textcolor{accentteal}{\textbf{Pass}} \\
+Schedule count wins vs.\ \texttt{ALBERT\_ODPOR\_CS\_OB} & \textbf{\texttt{0 / 15}} unseen cases (exact schedule tie across \texttt{U1--U4}) & $\ge 1$ win & \textcolor{dangerred}{\textbf{Fail}} \\
+Warm end-to-end time wins vs.\ \texttt{ALBERT} / M15 & \texttt{1 / 15} unseen wins (\texttt{u4:sku\_batch\_n4\_aud}); M15 break-even \texttt{35} / \texttt{34} vs.\ \texttt{off} & Warm win or $\le 5$ runs & \textcolor{amberdark}{\textbf{Partial}} \\
+\midrule
+\multicolumn{4}{@{}p{\linewidth}@{}}{{\textbf{Disposition (\texttt{retreat\_triggered = true}):} Retreat algorithmic speedup headline; foreground RQ2 causal reply-field/reuse study + sound M08/M15 verification tooling.}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{RQ2: Six-Arm Causal Interventions, Five-Stage Funnel, Utility, and \texorpdfstring{$B_1 - T_{01}$}{B1 - T01} Reuse}
+\label{subsec:rq2}
+
+\textbf{Six-Arm Funnel \& Operational Utility.} Table~\ref{tab:rq2_funnel} and Figure~\ref{fig:rq2_utility} summarize all six matched RFC-6901 arms across degraded staged routing, healthy staged routing, \texttt{U1}, \texttt{U2}, and \texttt{U3} (zero structural confounder failures across all checks; exact byte lengths matched on every \texttt{length\_matched\_padding} arm). On \texttt{staged\_routing\_degraded}, all five non-informative controls (\texttt{minimal}, \texttt{byte\_identical}, \texttt{schema\_only}, \texttt{name\_only}, \texttt{length\_matched\_padding}) leave \texttt{changed\_recipient\_input=0}, \texttt{changed\_next\_action=0}, and \texttt{55/128} stale publications accepted; switching solely to \texttt{rich} flips \texttt{2} forks and trims stale publications ($55 \to 50$, \texttt{fresh\_completions}: $73 \to 78$). Crucially, on \texttt{staged\_routing\_healthy}, \texttt{rich} alters \texttt{2} recipient inputs yet produces \texttt{0} unnecessary action shifts and \texttt{0} unnecessary reviews (\texttt{128/128} fresh completions). On unseen Kubernetes scaling (\texttt{U1\_k8s\_hpa}), surfacing \texttt{/observed\_generation} transforms operations: stale pod deletions drop from \texttt{118/128} across all five control arms to \texttt{52/128} under \texttt{rich} (\texttt{fresh\_completions}: \texttt{10} $\to$ \texttt{76/128}, \texttt{66} required reviews, \texttt{0} unnecessary reviews). On unseen Git merge queues (\texttt{U2\_git\_merge\_queue}), adding \texttt{/digest/tested\_commit} eliminates \texttt{changed\_violation\_set\_forks} ($2 \to 0$) and cuts stale merges from \texttt{28/128} to \texttt{3/128} (\texttt{fresh\_completions}: \texttt{100} $\to$ \texttt{125/128}). Conversely, on \texttt{U3\_mcp\_refund\_escrow} (where default staged triage triggers atomic epoch gating), all six arms cleanly complete \texttt{128/128} tasks, establishing an honest invariant null bound.
+
+\begin{table}[t]
+\centering
+\caption{RQ2 six-arm five-stage causal funnel and operational utility across staged workflows (\texttt{runs/confirmatory-v2.1/staged-6arm-reuse.json}).}
+\label{tab:rq2_funnel}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Staged Workflow} & \textbf{Arm Group} & \textbf{Forks (Input$\Delta$ / Act$\Delta$ / Viol$\Delta$)} & \textbf{Fresh Comp.} & \textbf{Stale Pubs.} & \textbf{Req. Rev.} & \textbf{Unnec. Rev.} \\
+\midrule
+\texttt{routing\_degraded} & 5 Controls (\texttt{min/byte/sch/name/pad}) & 134 (\texttt{0 / 0 / 2}) & 73 / 128 & 55 / 128 & 0 & 0 \\
+\texttt{routing\_degraded} & \textbf{\texttt{rich}} (\texttt{/eligible\_count}) & 134 (\texttt{2 / 2 / 2}) & \textbf{78 / 128} & \textbf{50 / 128} & 62 & 0 \\
+\texttt{routing\_healthy} & 5 Controls / \texttt{rich} & 134 (\texttt{0/0/0} vs.\ \texttt{2/0/0}) & 128 / 128 & 0 / 128 & 0 & \textbf{0} \\
+\midrule
+\texttt{U1\_k8s\_hpa} & 5 Controls (\texttt{min/byte/sch/name/pad}) & 133 (\texttt{2 / 0 / 0}) & 10 / 128 & 118 / 128 & 0 & 0 \\
+\texttt{U1\_k8s\_hpa} & \textbf{\texttt{rich}} (\texttt{/observed\_generation}) & 133 (\texttt{4 / 2 / 2}) & \textbf{76 / 128} & \textbf{52 / 128} & 66 & 0 \\
+\midrule
+\texttt{U2\_git\_merge\_queue} & 5 Controls (\texttt{min/byte/sch/name/pad}) & 133 (\texttt{4 / 2 / 2}) & 100 / 128 & 28 / 128 & 128 & 0 \\
+\texttt{U2\_git\_merge\_queue} & \textbf{\texttt{rich}} (\texttt{/digest/tested\_commit}) & 133 (\texttt{5 / 3 / 0}) & \textbf{125 / 128} & \textbf{3 / 128} & 153 & 0 \\
+\midrule
+\texttt{U3\_mcp\_refund\_escrow} & All 6 Arms (Guarded invariant null) & 136 (\texttt{0 / 0 / 0}) & 128 / 128 & 0 / 128 & 0 & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=0.86\linewidth,
+  height=5.4cm,
+  bar width=9pt,
+  ylabel={Count out of 128 Uniform Schedules},
+  symbolic x coords={RouteDeg, U1-K8s, U2-Git, RouteHlth, U3-MCP},
+  xtick=data,
+  xticklabels={\texttt{routing\_deg}, \texttt{U1\_k8s\_hpa}, \texttt{U2\_git\_queue}, \texttt{routing\_hlth}, \texttt{U3\_mcp}},
+  x tick label style={font=\small},
+  ymin=0, ymax=140,
+  legend style={at={(0.5,1.06)}, anchor=south, legend columns=2, font=\scriptsize, /tikz/every even column/.append style={column sep=6pt}},
+  grid=major
+]
+\addplot[fill=dangerred!70] coordinates {(RouteDeg,55) (U1-K8s,118) (U2-Git,28) (RouteHlth,0) (U3-MCP,0)};
+\addplot[fill=accentteal!75] coordinates {(RouteDeg,50) (U1-K8s,52) (U2-Git,3) (RouteHlth,0) (U3-MCP,0)};
+\addplot[fill=gray!55] coordinates {(RouteDeg,73) (U1-K8s,10) (U2-Git,100) (RouteHlth,128) (U3-MCP,128)};
+\addplot[fill=primaryblue!75] coordinates {(RouteDeg,78) (U1-K8s,76) (U2-Git,125) (RouteHlth,128) (U3-MCP,128)};
+\legend{Stale Acc. (5 Controls), Stale Acc. (Rich Arm), Fresh Comp. (5 Controls), Fresh Comp. (Rich Arm)}
+\end{axis}
+\end{tikzpicture}
+\caption{Operational utility impact of surfacing one truthful observation field across five non-rich controls vs.\ the \texttt{rich} arm (\texttt{uniform\_sampled\_128+dpor}, \texttt{runs/confirmatory-v2.1/staged-6arm-reuse.json}).}
+\label{fig:rq2_utility}
+\end{figure}
+
+\textbf{Single-Policy $B_1 - T_{01}$ Schedule Reuse Across Actor Tie-Break Permutations.} Table~\ref{tab:reuse_4cell} evaluates all four outcome mechanisms plus \texttt{git\_commit\_bound\_reuse} and unseen \texttt{unseen\_u4\_escrow\_bypass} across all $k! = 6$ actor-priority permutations $\Pi$, strictly separating DPOR tie-break sensitivity from the M10 synthetic fixture. Under both bypass upgrades (\texttt{fallback\_bypass} and \texttt{u4\_staged\_escrow}, where $v_0$ has disjoint state reads $|B_0|=0$ so DPOR prunes to $1$ old schedule, and $v_1$ adds \texttt{/committed\_epoch} exposing $|B_1|=1$), reusing $v_0$'s single representative misses \textbf{\texttt{1/1} reachable violations under \texttt{3/6} actor tie-break orderings} (\texttt{worst\_missed = 1, best\_missed = 0, median\_missed = 0.5}). Equal-budget 64-seed uniform random scheduling misses \texttt{25/64} (\texttt{39.06\%}) and \texttt{29/64} (\texttt{45.31\%}), whereas online \texttt{RECONTEST} change selection detects \texttt{1/1} (\texttt{0} misses) in \texttt{1} schedule on both bypass families (while \texttt{shifted\_witness} flags \texttt{inapplicable\_recipe} on all \texttt{6/6} sweeps cleanly and \texttt{repair\_control}/\texttt{git\_commit\_bound\_reuse} confirm \texttt{0} false negatives).
+
+\begin{table}[t]
+\centering
+\caption{Single-policy $B_1 - T_{01}$ schedule reuse across all $3! = 6$ DPOR actor priority permutations $\Pi$, RECONTEST, and 64-seed random budgets (\texttt{staged-6arm-reuse.json}).}
+\label{tab:reuse_4cell}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Reuse Pattern / Domain} & \textbf{$|B_0| \to |B_1|$} & \textbf{Old / Fresh Sch.} & \textbf{DPOR Reuse Miss (Best / Med / Worst)} & \textbf{RECONTEST Miss} & \textbf{Random-64 Miss Rate} \\
+\midrule
+\texttt{fallback\_bypass} (\texttt{sqlite\_3actor}) & $0 \to 1$ & 1 / 2 & \textbf{0 / 0.5 / 1} (3/6 miss!) & \textbf{0} & 25 / 64 (39.06\%) \\
+\texttt{unseen\_u4\_escrow\_bypass} (\textbf{Unseen U4}) & $0 \to 1$ & 1 / 2 & \textbf{0 / 0.5 / 1} (3/6 miss!) & \textbf{0} & 29 / 64 (45.31\%) \\
+\texttt{shifted\_witness} (\texttt{sqlite\_3actor}) & $1 \to 1$ & 3 / 3 & 0 / 0.0 / 0 (\texttt{6/6 inapp.}) & 0 & 14 / 64 (21.88\%) \\
+\texttt{invariant\_null} (\texttt{sqlite\_3actor}) & $1 \to 1$ & 3 / 3 & 0 / 0.0 / 0 & 0 & 0 / 64 (0.00\%) \\
+\texttt{repair\_control} (\texttt{sqlite\_3actor}) & $1 \to 0$ & 3 / 2 & 0 / 0.0 / 0 (\texttt{N/A}) & 0 & 0 / 64 (0.00\%) \\
+\texttt{git\_commit\_bound\_reuse} (\texttt{git\_3actor}) & $1 \to 0$ & 7 / 7 & 0 / 0.0 / 0 (\texttt{N/A}) & 0 & 0 / 64 (0.00\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{RQ1: Exact Bounded Soundness Across Unseen Corpus, 10k Seeds, Mutants \& CBMC}
+\label{subsec:rq1}
+
+Table~\ref{tab:rq1_coverage} consolidates bounded verification soundness across pilot (\texttt{run\_m09\_baselines.py}), the \texttt{IndirectDisable} regression, \texttt{10,000} random workflow seeds ($2{,}538$ buggy instances across $115{,}379$ exhaustive schedules), \texttt{7/7} adversarial explorer/certifier mutants, \texttt{25/25} independent \texttt{CBMC 5.95.1} C bounded model-checking instances, and all \texttt{15} prospective unseen \texttt{U1--U4} configurations (plus \texttt{30} \texttt{InferredFootprintWorkflow} sweeps). Across all sound modes, \textbf{\texttt{sound\_missing\_total = 0}} and \textbf{\texttt{sound\_unexpected\_total = 0}}. Meanwhile, \texttt{LOSSY\_\allowbreak STATE\_\allowbreak ONLY\_\allowbreak DIAGNOSTIC} silently missed failures in \texttt{4/13} M09 pilot workflows and \texttt{2/15} unseen cases (\texttt{u2:git\_merge\_queue:ambient} and \texttt{u4:sqlite\_escrow:rich}), demonstrating that dropping agent-visible observations breaks soundness.
+
+\begin{table}[t]
+\centering
+\caption{RQ1 Exact bounded fault preservation across pilot, 10k random seeds, 7 verifier mutants, 25 CBMC models, real systems, and prospective unseen \texttt{U1--U4}.}
+\label{tab:rq1_coverage}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Evaluation Suite / Oracle} & \textbf{Scope} & \textbf{Sound Miss / Unexp} & \textbf{Verification Bound / Detail} & \textbf{Lossy / Mutant Check} \\
+\midrule
+M09 Pilot (\texttt{run\_m09\_baselines.py}) & 13 cases $\times$ 4 sound & \textbf{0 / 0} & Matched M06 (2--12 orders) + Horizon-13 & Lossy missed \textbf{4/13} cases \\
+Step 4 10k Random Workflows & 10,000 seeds & \textbf{0 / 0} (2,538 buggy) & 115,379 exh.\ schedules; 95\% UB $\le 0.118\%$ & \texttt{albert}/\texttt{cert}: 28,807 sch. \\
+Step 4 Explorer/Certifier Mutants & 7 mutants & \textbf{7 / 7 Killed} & Each killed on seed 1 (\texttt{M1--M7}) & --- \\
+Step 4 \texttt{CBMC 5.95.1} Parity & 25 models & \textbf{25 / 25 Agree} & Routing, Dispatch, Ticket, Batch, Bitset C & Independent C SAT check \\
+Unseen Confirmatory (\texttt{U1--U4}) & 15 cases $\times$ 8 sound & \textbf{0 / 0} (135 rows) & + 30 \texttt{InferredFootprint} rows (\texttt{0/0}) & Lossy missed \textbf{2} (\texttt{u2}, \texttt{u4}) \\
+Stateless Real Backends & 9 configs $\times$ 5 DPOR & \textbf{0 / 0} (45 rows) & SQLite (\texttt{set\_authorizer}), Git+pytest, K8s HTTP & Exact \texttt{EXHAUSTIVE} match \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{RQ3 \& M15: Scaling, \texorpdfstring{$30.0\,\text{s}$}{30.0s} Timeout Frontier, Baseline Comparison \& Schema Caching}
+\label{subsec:rq3}
+
+\textbf{Eliminating $O(2^N)$ Sleep-Set Probe Explosion.} Figure~\ref{fig:writer_scaling} reproduces the exact comparison between checked sleep sets (\texttt{runs/findings-clean-7480ff9/writer\_scaling.txt}) and Optimal-DPOR wakeup trees (\texttt{scripts/check\_writer\_scaling.py}) on \texttt{SetWriters(N)} for $N \in \{4, 8, 12\}$. Checked sleep sets blow up exponentially ($17 \to 769 \to 20{,}481$ swap probes; $1.100 \to 47.886 \to 1{,}611.675\,\text{ms}$), whereas \texttt{\_WakeupNode} Optimal-DPOR runs in $0.175 \to 0.194 \to 0.326\,\text{ms}$ with $0$ probes ($4{,}944\times$ faster at $N=12$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\linewidth,
+  height=5.1cm,
+  ymode=log,
+  xlabel={Number of Concurrent Commuting Shared-Set Writers ($N$)},
+  ylabel={Execution Time (ms, log scale)},
+  xtick={4,8,12},
+  legend pos=north west,
+  grid=major,
+  tick label style={font=\small},
+  label style={font=\small}
+]
+\addplot[color=dangerred, mark=square*, thick] coordinates {(4, 1.100) (8, 47.886) (12, 1611.675)};
+\addlegendentry{Sleep-Set \texttt{certified\_observer\_dpor} (\texttt{7480ff9}: 17--20,481 probes)}
+
+\addplot[color=primaryblue, mark=*, thick] coordinates {(4, 0.175) (8, 0.194) (12, 0.326)};
+\addlegendentry{Optimal-DPOR \texttt{\_WakeupNode} certified (\texttt{a2853c4}: 0 probes)}
+
+\addplot[color=accentteal, dashed, mark=triangle*, thick] coordinates {(4, 0.182) (8, 0.333) (12, 0.354)};
+\addlegendentry{Optimal-DPOR \texttt{\_WakeupNode} \texttt{field\_rw\_dpor} (\texttt{a2853c4}: 0 probes)}
+\end{axis}
+\end{tikzpicture}
+\caption{Eliminating $O(2^N)$ sleep-set probe explosion on \texttt{SetWriters(N)}: checked sleep sets (\texttt{runs/findings-clean-7480ff9/writer\_scaling.txt}) vs.\ Optimal-DPOR wakeup trees (\texttt{check\_writer\_scaling.py}).}
+\label{fig:writer_scaling}
+\end{figure}
+
+\textbf{Unseen Confirmatory \texttt{U1--U4} Table (15-Repeat Medians/IQR) \& Real \texttt{30.0s} Timeout Frontier.} Table~\ref{tab:unseen_rq3} reports 15-repeat block-randomized median timings across all \texttt{15} unseen configurations (\texttt{unseen-confirmatory.json}). On \texttt{u4:sku\_batch\_n4\_aud} ($120$ exhaustive schedules), syntactic \texttt{FIELD\_RW\_DPOR} explores all $120$ schedules ($13.41\,\text{ms}$), whereas \texttt{ALBERT\_ODPOR\_CS\_OB} and \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} both prune to $16$ schedules ($86.7\%$ reduction). However, runtime $I_{cs}$ probing forces \texttt{ALBERT} to execute $204$ extra probe calls ($10.30\,\text{ms}$), while warm schema-certified search takes $2.553\,\text{ms}$ search ($+2.901\,\text{ms}$ disk-reloaded \texttt{PairCache} lookup = $5.454\,\text{ms}$ total, paying $20.80\,\text{ms}$ on cold run). At $N=10$ writers (\texttt{u4:sku\_batch\_n10\_noaud}), both \texttt{EXHAUSTIVE} ($686{,}430$ schedules, $30{,}000.05\,\text{ms}$) and \texttt{FIELD\_RW\_DPOR} ($258{,}117$ schedules, $30{,}000.09\,\text{ms}$) hit the \texttt{30.0s} timeout cutoff, while \texttt{ODPOR\_OBSERVERS} ($0.861\,\text{ms}$), \texttt{ALBERT\_ODPOR\_CS\_OB} ($0.795\,\text{ms}$), and \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} ($0.440\,\text{ms}$ search + $0.284\,\text{ms}$ cert) complete in \texttt{1} schedule. Across small \texttt{U1--U3} cases ($3\text{--}12$ exhaustive schedules), \texttt{CERTIFIED\_\allowbreak OBSERVER\_\allowbreak DPOR} ties \texttt{ALBERT} on schedule counts and incurs cold micro-domain setup overhead ($19.45\text{--}24.51\,\text{ms}$), confirming why M19 rejected a universal speedup claim.
+
+\begin{table}[t]
+\centering
+\caption[Unseen Confirmatory U1--U4 15-repeat comparison]{Complete 15-configuration Unseen Confirmatory (\texttt{U1--U4}) comparison (\texttt{15} block-randomized repeats; \texttt{0} missing/unexpected across all sound modes; \texttt{runs/\allowbreak confirmatory-v2.1/\allowbreak unseen-confirmatory.json}).}
+\label{tab:unseen_rq3}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{Unseen Case (\texttt{Sigs})} & \textbf{Exh} & \textbf{Field} & \textbf{OdpOb} & \textbf{Albert} & \textbf{Cert} & \textbf{Exh ms} & \textbf{Field ms} & \textbf{Alb ms (Pr.)} & \textbf{Cert ms (Warm/Cold)} & \textbf{Lossy Miss} \\
+\midrule
+\texttt{u1:k8s\_hpa:min} (1) & 12 & 6 & 6 & 4 & 4 & 0.55 & 0.88 & 1.50 (24) & 0.72 (2.96 / 20.9) & 0 \\
+\texttt{u1:k8s\_hpa:rich} (0) & 12 & 9 & 9 & 6 & 6 & 0.54 & 1.09 & 2.03 (40) & 0.65 (2.81 / 22.0) & 0 \\
+\texttt{u1:k8s\_hpa:rich:grd} (0) & 12 & 9 & 9 & 4 & 4 & 0.58 & 1.11 & 2.00 (41) & 0.51 (2.76 / 21.4) & 0 \\
+\texttt{u2:git\_queue:ambient} (1) & 6 & 4 & 4 & 4 & 4 & 0.34 & 0.66 & 1.25 (16) & 0.61 (2.94 / 22.6) & \textbf{1} \\
+\texttt{u2:git\_queue:c\_bound} (0) & 6 & 6 & 6 & 5 & 6 & 0.34 & 0.77 & 1.77 (24) & 0.69 (3.15 / 20.0) & 0 \\
+\texttt{u2:git\_queue:c\_bnd:grd} (0) & 6 & 6 & 6 & 5 & 6 & 0.32 & 0.81 & 1.64 (24) & 0.66 (2.92 / 20.8) & 0 \\
+\texttt{u3:mcp\_refund:min} (1) & 3 & 1 & 1 & 1 & 1 & 0.20 & 0.27 & 0.29 (0) & 0.24 (2.79 / 20.8) & 0 \\
+\texttt{u3:mcp\_refund:rich} (1) & 3 & 2 & 2 & 2 & 2 & 0.19 & 0.31 & 0.45 (4) & 0.28 (2.67 / 21.5) & 0 \\
+\texttt{u3:mcp\_refund:rich:grd} (0) & 3 & 2 & 2 & 2 & 2 & 0.24 & 0.30 & 0.44 (4) & 0.27 (2.70 / 24.5) & 0 \\
+\texttt{u4:sqlite\_escrow:min} (0) & 6 & 1 & 1 & 1 & 1 & 0.28 & 0.31 & 0.36 (0) & 0.25 (2.85 / 20.7) & 0 \\
+\texttt{u4:sqlite\_escrow:rich} (1) & 6 & 2 & 2 & 2 & 2 & 0.31 & 0.54 & 0.78 (8) & 0.41 (2.72 / 20.2) & \textbf{1} \\
+\texttt{u4:sku\_batch\_n3\_noaud} (0) & 6 & 6 & 1 & 1 & 1 & 0.26 & 0.60 & 0.17 (0) & 0.14 (2.81 / 21.2) & 0 \\
+\texttt{u4:sku\_batch\_n3\_aud} (1) & 24 & 24 & 16 & 8 & 8 & 0.93 & 2.51 & 3.47 (69) & 1.03 (2.78 / 22.0) & 0 \\
+\texttt{u4:sku\_batch\_n4\_noaud} (0) & 24 & 24 & 1 & 1 & 1 & 0.93 & 2.39 & 0.23 (0) & 0.17 (3.30 / 19.5) & 0 \\
+\texttt{u4:sku\_batch\_n4\_aud} (1) & 120 & 120 & 65 & 16 & 16 & 4.43 & 13.41 & 10.30 (204) & \textbf{2.55} (2.90 / 20.8) & 0 \\
+\midrule
+\multicolumn{11}{@{}p{\linewidth}@{}}{{\textbf{30.0\,s Timeout Frontier (\texttt{u4:sku\_batch\_n10\_noaud}):} \texttt{EXHAUSTIVE} (686,430 sch., 30,000.05\,ms) and \texttt{FIELD\_RW} (258,117 sch., 30,000.09\,ms) \textbf{timed out}; \texttt{ODPOR\_OBSERVERS} (0.861\,ms), \texttt{ALBERT} (0.795\,ms), and \texttt{CERTIFIED} (0.440 + 0.284\,ms) finished in \textbf{1} schedule.}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{M15 Persistent Schema-Cache Amortization.} Table~\ref{tab:m15_cache} and Figure~\ref{fig:m15_breakeven} evaluate 15 child-process block-randomized repeats via \texttt{scripts/measure\_product.py} across three suites (\texttt{product}, \texttt{shared\_state}, \texttt{unseen\_sku}). On \texttt{unseen\_sku} ($N=4$ SKUs + auditor), warm SQLite lookup runs in $2.4769\,\text{ms}$ ($0$ probes) vs.\ $8.8208\,\text{ms}$ for online \texttt{ALBERT\_ODPOR\_CS\_OB} ($204$ probes) and $3.4294\,\text{ms}$ uncached \texttt{off}, breaking even at \textbf{5 runs vs.\ \texttt{ALBERT}} and \textbf{34 runs vs.\ \texttt{off}}. On \texttt{shared\_state}, warm hits take $1.0406\,\text{ms}$ vs.\ $3.5142\,\text{ms}$ \texttt{ALBERT} and $1.8711\,\text{ms}$ \texttt{off} (\textbf{35 runs vs.\ \texttt{off}}; \textbf{12 runs vs.\ \texttt{ALBERT}}). On tiny \texttt{LocalProduct}, uncached probing is $0.3914\,\text{ms}$ vs.\ $0.3980\,\text{ms}$ warm (\texttt{break\_even = null}). All \texttt{15/15} single-bit mutations across all 7 fields of \texttt{SchemaKey} plus config variants produced immediate cache misses (\texttt{m15-cache-summary.json}).
+
+\begin{table}[t]
+\centering
+\caption[M15 batched cache amortization (15 repeats)]{M15 child-process batched cache amortization (15 interleaved repeats, \texttt{runs/\allowbreak confirmatory-v2.1/\allowbreak m15-cache-summary.json}).}
+\label{tab:m15_cache}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Suite} & \textbf{Variant / Explorer} & \textbf{Median (ms)} & \textbf{Max RSS (MB)} & \textbf{Traced Peak (KB)} & \textbf{Probes / Hits} \\
+\midrule
+\texttt{product} & \texttt{off} / \texttt{warm} (\texttt{break\_even=null}) & 0.3914 / 0.3980 & 41.65 / 42.43 & 31.1 / 31.1 & 4 / 0 vs.\ 0 / 1 \\
+\midrule
+\texttt{shared\_state} & \texttt{field} (\texttt{ALBERT\_ODPOR\_CS\_OB}) & 3.5142 & 36.17 & 72.6 & 98 / 0 \\
+\texttt{shared\_state} & \texttt{off} (Uncached template) & 1.8711 & 36.88 & 39.3 & 0 / 0 \\
+\texttt{shared\_state} & \texttt{cold} / \textbf{\texttt{warm}} (\texttt{BE=35 vs. off}) & 29.9807 / \textbf{1.0406} & 40.42 / 40.46 & 39.4 / 39.3 & 0 / 0 vs.\ \textbf{0 / 1} \\
+\midrule
+\texttt{unseen\_sku} & \texttt{field} (\texttt{ALBERT\_ODPOR\_CS\_OB}) & 8.8208 & 36.03 & 99.6 & 204 / 0 \\
+\texttt{unseen\_sku} & \texttt{off} (Uncached template) & 3.4294 & 36.38 & 69.0 & 0 / 0 \\
+\texttt{unseen\_sku} & \texttt{cold} / \textbf{\texttt{warm}} (\texttt{BE=34 vs. off}) & 33.9711 / \textbf{2.4769} & 40.80 / 40.83 & 69.0 / 69.0 & 0 / 0 vs.\ \textbf{0 / 1} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\linewidth,
+  height=5.0cm,
+  xlabel={Repeated Verification Runs ($r$)},
+  ylabel={Cumulative Verification Time (ms)},
+  xmin=1, xmax=40,
+  legend pos=north west,
+  grid=major,
+  tick label style={font=\small},
+  label style={font=\small}
+]
+\addplot[color=dangerred, dashed, thick, domain=1:40] {8.8208 * x};
+\addlegendentry{\texttt{ALBERT\_ODPOR\_CS\_OB} (8.821 ms/run, 204 probes)}
+
+\addplot[color=accentteal, dotted, thick, domain=1:40] {3.4294 * x};
+\addlegendentry{Uncached \texttt{off} (3.429 ms/run)}
+
+\addplot[color=primaryblue, thick, domain=1:40] {33.9711 + 2.4769 * (x - 1)};
+\addlegendentry{\texttt{PairCache} (33.971 + (r-1)*2.477 ms)}
+
+\addplot[only marks, mark=*, mark size=2.8pt, color=amberdark] coordinates {(5, 43.8787) (34, 115.7088)};
+\node[pin={[font=\scriptsize, pin edge={amberdark,thick}]-35:vs.\ Albert $r=5$}] at (axis cs:5,43.8787) {};
+\node[pin={[font=\scriptsize, pin edge={amberdark,thick}]140:vs.\ off $r=34$}] at (axis cs:34,115.7088) {};
+\end{axis}
+\end{tikzpicture}
+\caption[M15 cumulative verification cost on unseen\_sku]{M15 cumulative verification cost on \texttt{unseen\_sku} (\texttt{runs/\allowbreak confirmatory-v2.1/\allowbreak m15\_unseen\_sku.json}), reaching amortization against \texttt{ALBERT\_ODPOR\_CS\_OB} at $r=5$ runs ($43.88\,\text{ms} < 44.10\,\text{ms}$) and uncached \texttt{off} at $r=34$ runs ($115.71\,\text{ms} < 116.60\,\text{ms}$).}
+\label{fig:m15_breakeven}
+\end{figure}
+
+\subsection{Real Execution Backends, Offline M17 Calibration, and Honest Null M18}
+\label{subsec:m11_real}
+
+Table~\ref{tab:m11_real} reports live execution over real \texttt{sqlite3} (\texttt{set\_authorizer}), real \texttt{git} CLI commits + subprocess \texttt{pytest}, and FastAPI Kubernetes HTTP handlers (\texttt{runs/confirmatory-v2.1/real-systems.json}). Every one of the \texttt{45} combinations (\texttt{9} real workloads $\times$ \texttt{5} sound DPOR modes) matched \texttt{EXHAUSTIVE} with \texttt{0} missing and \texttt{0} unexpected signatures. On \texttt{sqlite:shard\_k3}, all 5 DPOR modes pruned $90 \to 1$ schedule and accelerated wall time from $3{,}979.7\,\text{ms}$ to $42.2\text{--}42.9\,\text{ms}$ ($>92\times$ faster). Across dynamic reactive \texttt{routing}, \texttt{git:shared\_*}, and \texttt{k8s:*}, \texttt{stateless\_dpor.py} transparently engages \texttt{bounded\_fallback=True} (\texttt{missing\_isolated\_program\_length\_contract}) rather than pretending partial pruning. Offline M17 calibration via \texttt{MockTransport} (\texttt{has\_live\_api\_keys=false}, \texttt{total\_calls=115}, \texttt{0} excluded parse/API errors) confirmed end-to-end transport parity on \texttt{H1--H3b}, while M18 pre-fork ranking across $12$ rows / \texttt{6} held-out repository groups yielded \texttt{average\_precision = 0.50} across ranker, shuffled, and conflict baselines (\texttt{m18-ranking.json}), confirming \texttt{RQ4}'s negative null result.
+
+\begin{table}[t]
+\centering
+\caption[Stateless real-backend parity across 45 runs and M17/M18 checks]{Stateless real-backend parity across 45 runs (\texttt{runs/\allowbreak confirmatory-v2.1/\allowbreak real-systems.json}) plus offline M17/M18 checks.}
+\label{tab:m11_real}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Backend Workload} & \textbf{Runtime Instrumentation} & \textbf{Exh Sch.\ (ms)} & \textbf{Field / Albert Sch.\ (ms)} & \textbf{Sigs} & \textbf{Fallback / Diff} \\
+\midrule
+\texttt{sqlite:routing\_min / rich} & Live \texttt{sqlite3} + \texttt{set\_authorizer} & 12 (351 / 362) & 12 (336--354) & 1 / 1 & \texttt{True} (\textbf{0/0}) \\
+\texttt{sqlite:shard\_k3} & Live \texttt{sqlite3} + \texttt{set\_authorizer} & 90 (3,979.7) & \textbf{1 (42.9 / 42.2)} & 1 & \texttt{False} (\textbf{0/0}) \\
+\texttt{git:shared\_ambient\_w1 / bound\_w1} & Real \texttt{git} CLI + \texttt{pytest} & 12 (28,787 / 28,147) & 12 (28,330--29,886) & 1 / 0 & \texttt{True} (\textbf{0/0}) \\
+\texttt{k8s:resize\_pvc\_min / rich} & FastAPI HTTP + Sieve digest & 12 (948 / 710) & 12 (596--746) & 1 / 0 & \texttt{True} (\textbf{0/0}) \\
+\texttt{k8s:recreate\_min / rich} & FastAPI HTTP + Sieve digest & 30 / 26 (2,836 / 2,404) & 30 / 26 (2,489--3,147) & 2 / 1 & \texttt{True} (\textbf{0/0}) \\
+\midrule
+\multicolumn{6}{@{}p{\linewidth}@{}}{{\textbf{Offline M17 \& M18 Gates:} M17 \texttt{MockTransport} (\texttt{has\_live\_api\_keys=false}): 115 calls, 0 errors, $\Delta_D=1.0$ on \texttt{H1/H2/H3a}, $0.0$ on \texttt{H3b}. M18 \texttt{GroupKFold}: \texttt{AP=0.50} across ranker/shuffled/conflict (\texttt{RQ4} dropped).}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+%======================================================================
+\section{Threats to Validity, Negative Results, and AI Disclosure}
+\label{sec:threats}
+%======================================================================
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Internal Validity:} All finite and staged experiments pin Python 3.12.13 (\texttt{uv.lock}), \texttt{PYTHONHASHSEED=0}, recursive structural equivalence checks, and witness replay. Live API trials remain unexecuted offline (\texttt{has\_live\_api\_keys=false}) and are quarantined strictly under \texttt{calibrated\_offline\_pipeline\_mock\_no\_api\_keys}; no mock result is presented as hosted model evaluation.
+  \item \textbf{External Validity:} Closed finite workflows evaluate bounded depths ($D \le 24$); scaling claims outside micro-domain commutative operations require \texttt{bounded\_fallback} for dynamic reactive \texttt{stateless\_dpor.py} programs unless staged under \texttt{StagedWorkflow}. External upstream packages (\texttt{PASC}, \texttt{Sieve}) are exercised natively via pinned offline commits (\texttt{ae1ee63}, \texttt{763cd38}) without running multi-node Kind clusters.
+  \item \textbf{Conclusion Validity \& Negative Results:} Following Protocol~v2.1 \S4--\S5 without adjustment, we report three genuine negative findings: (1) \texttt{CERTIFIED\_OBSERVER\_DPOR} ties \texttt{ALBERT\_ODPOR\_CS\_OB} on schedule count (\texttt{0/15} wins) and incurs cold certification overhead ($\sim 20\text{--}25\,\text{ms}$), triggering the M19 retreat; (2) serialized Git heads prevent DPOR pruning (\texttt{git:shared\_*}); and (3) pre-fork ranking (\texttt{M18}) yields \texttt{AP=0.50} when guard vulnerabilities hinge on post-fork execution.
+\end{itemize}
+
+\textbf{Substantive AI-Assistance Disclosure:} Under \texttt{docs/research-log.md} and provenance guidelines\cite{sandve2013ten}, AI coding and research assistants (Codex and Antigravity) supported cross-branch reconciliation, DPOR explorer/certification engineering, \texttt{U1--U4} test authoring, manifest verification automation, and LaTeX manuscript drafting under direct researcher supervision. All empirical measurements, \texttt{CBMC 5.95.1} parity outcomes, witness replays, and SHA-256 digests were generated directly from disk-verified runs on this machine.
+
+%======================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%======================================================================
+
+By uniting multi-branch engineering onto \texttt{unified/publication-v1} (\texttt{5e23aad} / \texttt{a2853c4}) under a pre-registered M19 retreat gate, this thesis delivers two rigor-checked results for concurrent multi-agent workflow testing. Empirically (\textbf{RQ2}), surfacing a single truthful observation field across controlled RFC-6901 interventions slashes stale operational failures in staged Kubernetes, Git, and routing pipelines without inducing false alarms on healthy worlds, while single-policy schedule reuse remains fragile across actor priority tie-breaks unless paired with change-aware selection. Methodologically (\textbf{RQ1, RQ3}), Optimal-DPOR wakeup trees, three-scope tracing, and O(1) template schema certification eliminate exponential sleep-set blowups, preserve \texttt{100\%} bounded violation parity across unseen models, real backends, 10,000 random seeds, 7 mutants, and 25 \texttt{CBMC} checks, and break even past persistent caching amortization frontiers on multi-writer workflows.
+
+%======================================================================
+\appendix
+\section{Clean-Checkout Reproduction (M20) and Verified Witness Trace}
+\label{app:repro}
+%======================================================================
+
+To reproduce all confirmatory artifacts and tables cleanly on revision \texttt{unified/publication-v1} (\texttt{a2853c4}):
+\begin{lstlisting}[language=bash]
+$env:PYTHONHASHSEED="0"; $env:PYTHONUTF8="1"; $env:PYTHONDONTWRITEBYTECODE="1"
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q -rs
+.\.venv\Scripts\python.exe scripts/reproduce_from_manifests.py `
+  --verify-confirmatory runs/confirmatory-v2.1 `
+  --sha256 e5c97811f464edaabfcd05f549ec713b83f26f9bc35781ac58f5d4641be1b2be
+.\.venv\Scripts\python.exe scripts/check_writer_scaling.py
+.\.venv\Scripts\python.exe scripts/stress_guarded_workflows.py
+\end{lstlisting}
+
+\noindent\textbf{Verified Unseen Witness Trace (\texttt{runs/witnesses/ae7f9dd2...json}, \texttt{u1:k8s\_hpa:minimal}):}
+\begin{enumerate}[leftmargin=1.5em,nosep]
+  \item \texttt{autoscaler.HPA\_bump\_replicas\_gen} $\to$ returns \texttt{\{"sts\_gen": 2\}}.
+  \item \texttt{drainer.PDB\_evict\_web2} $\to$ returns \texttt{\{"evicted": "web-2"\}}.
+  \item \texttt{reconciler.R\_read\_cluster\_state} $\to$ reads \texttt{\{"pods": ["web-0", "web-1"]\}} without \texttt{observed\_generation}.
+  \item \texttt{reconciler.R\_cutover\_or\_wait} $\to$ executes \texttt{\{"decision": "delete\_standby\_pod"\}}, triggering \texttt{no\_generation\_skew\_pod\_delete} (\texttt{stale\_gen\_delete}).
+\end{enumerate}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\printindex
+
+\end{document}

@@ -1,0 +1,298 @@
+{
+  "git_sha": "188f850413a113eecfdaecef01d092835d712861",
+  "python_version": "3.12.13",
+  "cbmc_version": "5.95.1 (cbmc-5.95.1)",
+  "stress_10k": {
+    "seeds": 10000,
+    "buggy_instances": 2538,
+    "reference_schedules": 115379,
+    "rule_of_three_buggy_95pct_ub": 0.001182,
+    "failed_instances": 0,
+    "modes": {
+      "persistent_dpor": 29611,
+      "source_dpor": 29611,
+      "field_rw_dpor": 29611,
+      "odpor_observers": 29611,
+      "albert_odpor_cs_ob": 28807,
+      "certified_observer_dpor": 28807
+    }
+  },
+  "mutants": [
+    {
+      "mutant_id": "M1_drop_race_backtrack",
+      "description": "Drops second wakeup backtrack branch",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "ticket_writers_with_reader",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M2_ignore_rw_conflict",
+      "description": "Treats conflicting read-write pair as independent",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "ticket_writers_with_reader",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M3_stale_sleep_ignore_reads",
+      "description": "Ignores globs/guard_reads/monitor_reads in sleep & race checks",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "m3_glob_bug",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M4_ignore_observer_wakeup",
+      "description": "Disables Aronis observer wakeup on JoinObserver",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "m4_join_obs",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M5_certify_non_commuting_state",
+      "description": "Ignores Check 2 joint state equality in certify_swap",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "m5_ordered_log_join",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M6_skip_disabling_check",
+      "description": "Skips intermediate guard/disabling check in certify_swap",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "m6_indirect_disable",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    },
+    {
+      "mutant_id": "M7_ignore_shifted_context",
+      "description": "Evaluates Albert I_cs only at root without shifted context",
+      "killed": true,
+      "instances_checked": 1,
+      "first_kill_instance": "m7_context_shift",
+      "seeds_to_first_kill": 1,
+      "expected_count": 1,
+      "observed_count": 0
+    }
+  ],
+  "cbmc_parity": {
+    "total": 25,
+    "agreed": 25,
+    "rows": [
+      {
+        "case_id": "routing_unchecked",
+        "fragment": "routing_state_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "routing_atomic_guard",
+        "fragment": "routing_state_pthread_mutex",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "routing_post_drain_admission",
+        "fragment": "routing_state_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "dispatch_faulty",
+        "fragment": "dispatch_claim_decide_pthread_mutex",
+        "threads": 2,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "dispatch_safe",
+        "fragment": "dispatch_claim_decide_pthread_mutex",
+        "threads": 2,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "ticket_faulty",
+        "fragment": "ticket_writers_reader_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "ticket_safe",
+        "fragment": "ticket_writers_reader_pthread_mutex",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "receipt_min_ext",
+        "fragment": "receipt_probe_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "receipt_rich_ext",
+        "fragment": "receipt_probe_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "receipt_min_noext",
+        "fragment": "receipt_probe_pthread_mutex",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "receipt_rich_noext",
+        "fragment": "receipt_probe_pthread_mutex",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_2x1_safe",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 2,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_2x1_faulty",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 2,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_3x2_safe",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_3x2_faulty",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_4x1_safe",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 4,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "batch_4x1_faulty",
+        "fragment": "independent_shard_batch_pthread",
+        "threads": 4,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_2_safe",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 2,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_2_reach_all",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 2,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_3_safe",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 3,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_3_reach_all",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 3,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_4_safe",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 4,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_writers_4_reach_all",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 4,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_two_stage_pipeline_safe",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 2,
+        "python_bug": false,
+        "cbmc_bug": false,
+        "agreement": true
+      },
+      {
+        "case_id": "bit_two_stage_pipeline_reach",
+        "fragment": "bitset_guarded_ops_pthread_mutex",
+        "threads": 2,
+        "python_bug": true,
+        "cbmc_bug": true,
+        "agreement": true
+      }
+    ]
+  }
+}
