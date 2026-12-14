@@ -1,8 +1,9 @@
 # Comprehensive Audit Findings, M02 Research Contract & Generalization Blueprint
 
-- **Audit date:** 9 December 2026
-- **Target audience:** Researcher & Codex implementation agents
-- **Mandate:** Preserve the entire research context (`M01–M21` contracts, M02 novelty boundaries, verified multi-branch findings, exact algorithmic/statistical equations, and local hardware constraints) so Codex can evaluate root causes without losing nuance, eliminate every hardcoded/circular construct, generalize to arbitrary multi-agent LLM workflows, and **scan the entire repository (`src/`, `scripts/`, `tests/`, `docs/`) for any structurally similar defects** using Section 6 after fixes land.
+- **Audit date:** 9 December 2026 (Updated 14 December 2026 for Step 1 unification on `unified/publication-v1`)
+- **Canonical status:** Root [`findings.md`](../findings.md) has been archived as a pointer here. See [`baseline-2026-12.md`](baseline-2026-12.md) for the exact 8-branch baseline (`a3bf31a` + `7480ff9` + `9b9e0c6` + `2ed11e0`) and [`revision-evidence-map.md`](revision-evidence-map.md) for verified `35503c4 -> a3bf31a` repairs.
+- **Target audience:** Researcher & implementation agents
+- **Mandate:** Preserve the entire research context (`M01–M21` contracts, M02 novelty boundaries, verified multi-branch findings, exact algorithmic/statistical equations, and local hardware constraints) so implementation cleanly closes Steps 2–7 across `src/`, `scripts/`, `tests/`, and `docs/`.
 
 ---
 
