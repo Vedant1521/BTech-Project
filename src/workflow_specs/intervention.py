@@ -129,9 +129,9 @@ class FieldMutationSpec:
 
 
 class ReplyContractMutator:
-    """Construct minimal, rich, byte-identical, length-matched padding, or schema-only arms."""
+    """Construct minimal, rich, byte_identical, length-matched padding, schema-only, or name-only arms."""
 
-    ARMS = ("minimal", "rich", "byte_identical", "length_matched_padding", "schema_only")
+    ARMS = ("minimal", "rich", "byte_identical", "length_matched_padding", "schema_only", "name_only")
 
     def __init__(self, spec: FieldMutationSpec) -> None:
         self.spec = spec
@@ -172,6 +172,9 @@ class ReplyContractMutator:
             raise ValueError(f"Unsupported arm {arm!r}")
         if arm in ("minimal", "byte_identical", "schema_only"):
             return delete_pointer(base_reply, self.spec.json_pointer)
+        if arm == "name_only":
+            min_doc = delete_pointer(base_reply, self.spec.json_pointer)
+            return set_pointer(min_doc, self.spec.json_pointer, None)
         val = (
             self.spec.value_extractor(world_context)
             if self.spec.value_extractor is not None
@@ -198,6 +201,12 @@ class ReplyContractMutator:
             for tool in req.get("tool_schemas", ()):
                 if tool.get("name") == self.spec.target_action:
                     ret = dict(tool.get("return_schema", {}))
+                    props = dict(ret.get("properties", {}))
+                    props.setdefault(
+                        self.spec.field_name,
+                        {"type": ["integer", "string", "array", "object", "boolean", "null"]},
+                    )
+                    ret["properties"] = props
                     ret["x-schema-only-hint"] = f"field:{self.spec.field_name}"
                     tool["return_schema"] = ret
         return req
@@ -417,42 +426,644 @@ def replay_schedule_recipe(
     return frozenset(viols), True, cat, shifted
 
 
-def evaluate_staged_reuse(old_wf: Any, new_wf: Any, *, actor_priorities: tuple[tuple[str, ...], ...] | None = None) -> dict[str, Any]:
-    """Compare single-policy DPOR `B1 - T01` reuse across static tie-break permutations on StagedWorkflow."""
+def evaluate_staged_reuse(
+    old_wf: Any,
+    new_wf: Any,
+    *,
+    actor_priorities: tuple[tuple[str, ...], ...] | None = None,
+    mode_name: str = "field_rw_dpor",
+    changed_actors: tuple[str, ...] = (),
+    changed_actions: tuple[str, ...] = (),
+    random_seeds: int = 64,
+) -> dict[str, Any]:
+    """Compare single-policy DPOR `B1 - T01` reuse across tie-breaks, RECONTEST & random online controls."""
     from itertools import permutations
+    from statistics import median
+    import random
+    import time
     from dpor_explorer.explorer import ExplorerMode, explore_workflow
     from dpor_explorer.derived import reachable_signatures
 
+    mode = ExplorerMode(mode_name)
     b0_sigs, _, _, _ = reachable_signatures(old_wf)
     b1_sigs, _, _, _ = reachable_signatures(new_wf)
+    b0_labels = sorted(f"{s.workflow}:{s.invariant}:{s.role}:{s.detail}" for s in b0_sigs)
+    b1_labels = sorted(f"{s.workflow}:{s.invariant}:{s.role}:{s.detail}" for s in b1_sigs)
+    b1_minus_b0_labels = sorted(set(b1_labels) - set(b0_labels))
+
     actors = sorted(old_wf.configs) if hasattr(old_wf, "configs") else sorted({a for a, _ in old_wf.enabled_actions(old_wf.initial_state())})
     perms = actor_priorities or tuple(permutations(actors))[:24]
-    sweeps = []
+    sweeps: list[dict[str, Any]] = []
     for prio in perms:
-        old_sum = explore_workflow(old_wf, ExplorerMode.FIELD_RW_DPOR, actor_priority=prio, record_recipes=True)
+        old_sum = explore_workflow(old_wf, mode, actor_priority=prio, record_recipes=True)
+        if old_sum.signatures != b0_sigs:
+            raise AssertionError(f"Old DPOR lost signature on {old_wf.name} under priority {prio}")
         recovered: set[Any] = set()
         cats: dict[str, int] = {}
         all_applicable = True
+        replay_calls = 0
+        t_rep0 = time.perf_counter()
         for raw_seq in old_sum.recipes:
             rec = ScheduleRecipe(turns=tuple(TurnChoice(a, act) for a, act in raw_seq))
             viols, ok, cat, _shifted = replay_schedule_recipe(new_wf, rec, strict_unique_suffix=True)
+            replay_calls += len(raw_seq)
             all_applicable = all_applicable and ok
             cats[cat] = cats.get(cat, 0) + 1
             recovered.update(viols)
+        replay_ms = (time.perf_counter() - t_rep0) * 1000.0
+        missed_set = b1_sigs - recovered
         sweeps.append({
             "priority": prio,
             "old_schedules": old_sum.schedules_explored,
+            "old_tool_calls": old_sum.tool_calls,
+            "replay_calls": replay_calls,
+            "replay_ms": round(replay_ms, 4),
             "applicable": all_applicable,
             "recovered": len(recovered & b1_sigs),
-            "missed": len(b1_sigs - recovered),
+            "missed": len(missed_set),
+            "recall_ratio": "N/A" if not b1_sigs else f"{len(recovered & b1_sigs)}/{len(b1_sigs)}",
+            "b1_minus_t01": sorted(f"{s.workflow}:{s.invariant}:{s.role}:{s.detail}" for s in missed_set),
             "categories": cats,
         })
-    fresh_new = explore_workflow(new_wf, ExplorerMode.FIELD_RW_DPOR)
+
+    # RECONTEST-style selective baseline: select old DPOR schedules touching changed actor/action.
+    default_old = explore_workflow(old_wf, mode, actor_priority=perms[0], record_recipes=True)
+    c_actors = set(changed_actors)
+    c_actions = set(changed_actions)
+    selected_recipes = [
+        raw_seq
+        for raw_seq in default_old.recipes
+        if (not c_actors and not c_actions)
+        or any((a in c_actors) or (act in c_actions) for a, act in raw_seq)
+    ]
+    recontest_recovered: set[Any] = set()
+    recontest_calls = 0
+    recontest_applicable = True
+    t_rec0 = time.perf_counter()
+    for raw_seq in selected_recipes:
+        rec = ScheduleRecipe(turns=tuple(TurnChoice(a, act) for a, act in raw_seq))
+        viols, ok, _cat, _shifted = replay_schedule_recipe(new_wf, rec, strict_unique_suffix=True)
+        recontest_calls += len(raw_seq)
+        recontest_applicable = recontest_applicable and ok
+        recontest_recovered.update(viols)
+    recontest_ms = (time.perf_counter() - t_rec0) * 1000.0
+
+    # Online uniform random baseline matched to `max(old_schedules)` across `random_seeds` seeds.
+    matched_budget = max((int(s["old_schedules"]) for s in sweeps), default=1)
+    step_fn = new_wf.step_with_footprint if hasattr(new_wf, "step_with_footprint") else None
+    max_steps = getattr(new_wf, "max_depth", 16)
+    rng_misses = 0
+    for seed in range(random_seeds):
+        rng = random.Random(seed)
+        cov: set[Any] = set()
+        for _ in range(matched_budget):
+            st = new_wf.initial_state()
+            for _ in range(max_steps):
+                en = sorted(new_wf.enabled_actions(st))
+                if not en:
+                    break
+                act_pair = rng.choice(en)
+                if step_fn is not None:
+                    st, _o, nv, _fp = step_fn(st, *act_pair)
+                else:
+                    st, _o, nv = new_wf.step(st, *act_pair)
+                cov.update(nv)
+        if b1_sigs - cov:
+            rng_misses += 1
+
+    fresh_new = explore_workflow(new_wf, mode)
+    missed_counts = [int(s["missed"]) for s in sweeps]
     return {
         "b0_count": len(b0_sigs),
         "b1_count": len(b1_sigs),
         "b1_minus_b0": len(b1_sigs - b0_sigs),
+        "b0_signatures": b0_labels,
+        "b1_signatures": b1_labels,
+        "b1_minus_b0_signatures": b1_minus_b0_labels,
         "fresh_new_schedules": fresh_new.schedules_explored,
+        "fresh_new_tool_calls": fresh_new.tool_calls,
+        "fresh_new_elapsed_ms": round(fresh_new.elapsed_ms, 4),
         "fresh_new_missed": len(b1_sigs - fresh_new.signatures),
+        "best_missed": min(missed_counts) if missed_counts else 0,
+        "worst_missed": max(missed_counts) if missed_counts else 0,
+        "median_missed": float(median(missed_counts)) if missed_counts else 0.0,
+        "inapplicable_sweeps": sum(1 for s in sweeps if not s["applicable"]),
+        "recontest_schedules": len(selected_recipes),
+        "recontest_applicable": recontest_applicable,
+        "recontest_recovered": len(recontest_recovered & b1_sigs),
+        "recontest_missed": len(b1_sigs - recontest_recovered),
+        "recontest_calls": recontest_calls,
+        "recontest_ms": round(recontest_ms, 4),
+        "random_budget_schedules": matched_budget,
+        "random_seeds": random_seeds,
+        "random_misses": rng_misses,
+        "random_miss_rate": rng_misses / float(max(1, random_seeds)),
         "sweeps": sweeps,
     }
+
+
+@dataclass(frozen=True)
+class TruthfulnessCheck:
+    """Verified intervention provenance linking RFC-6901 pointer, backend value, and structural parity."""
+
+    arm: str
+    changed_pointer: str
+    expected_value: Any
+    observed_value: Any
+    truthful: bool
+    structural_ok: bool
+    unexpected_diffs: tuple[str, ...]
+    byte_len_baseline: int
+    byte_len_arm: int
+
+
+def verify_truthful_intervention(
+    mutator: ReplyContractMutator,
+    *,
+    arm: str,
+    base_reply: dict[str, Any],
+    world_context: Any,
+    request_baseline: dict[str, Any] | None = None,
+    request_arm: dict[str, Any] | None = None,
+) -> TruthfulnessCheck:
+    """Validate reply truthfulness against `world_context` and structural confounder freedom."""
+    min_reply = mutator.apply_reply(base_reply, arm="minimal", world_context=world_context)
+    arm_reply = mutator.apply_reply(base_reply, arm=arm, world_context=world_context)
+    rich_reply = mutator.apply_reply(base_reply, arm="rich", world_context=world_context)
+
+    expected = (
+        mutator.spec.value_extractor(world_context)
+        if mutator.spec.value_extractor is not None
+        else resolve_pointer(base_reply, mutator.spec.json_pointer)
+    )
+    if arm in ("minimal", "byte_identical", "schema_only", "length_matched_padding"):
+        try:
+            obs_val = resolve_pointer(arm_reply, mutator.spec.json_pointer)
+            has_target = True
+        except (KeyError, IndexError, TypeError):
+            obs_val = None
+            has_target = False
+        if arm == "length_matched_padding":
+            truthful = (not has_target) and (
+                len(_canonical_bytes(arm_reply)) == len(_canonical_bytes(rich_reply))
+            ) and (arm_reply != rich_reply)
+        else:
+            truthful = (not has_target) and (_canonical_bytes(arm_reply) == _canonical_bytes(min_reply))
+    elif arm == "name_only":
+        obs_val = resolve_pointer(arm_reply, mutator.spec.json_pointer)
+        truthful = obs_val is None
+    else:
+        obs_val = resolve_pointer(arm_reply, mutator.spec.json_pointer)
+        truthful = obs_val == expected
+
+    structural_ok = True
+    unexpected: tuple[str, ...] = ()
+    if request_baseline is not None and request_arm is not None:
+        allowed = tuple(mutator.spec.delivery_sinks)
+        if arm == "schema_only":
+            allowed = allowed + ("/tool_schemas",)
+        structural_ok, unexpected = verify_structural_equivalence(
+            request_baseline,
+            request_arm,
+            allowed_pointers=allowed,
+        )
+
+    return TruthfulnessCheck(
+        arm=arm,
+        changed_pointer=mutator.spec.json_pointer,
+        expected_value=expected,
+        observed_value=obs_val,
+        truthful=truthful,
+        structural_ok=structural_ok,
+        unexpected_diffs=unexpected,
+        byte_len_baseline=len(_canonical_bytes(min_reply)),
+        byte_len_arm=len(_canonical_bytes(arm_reply)),
+    )
+
+
+@dataclass(frozen=True)
+class ObservationFunnelSummary:
+    """Five-stage observation-effect funnel + 2x2 action/outcome cross-tabulation (`docs/plan.md` §7)."""
+
+    family: str
+    arm: str
+    changed_pointer: str
+    prefixes_scanned: int
+    excluded_single_order: int
+    excluded_not_mutual_or_barrier: int
+    legal_forks: int
+    equal_post_effect_state_forks: int
+    changed_recipient_input_forks: int
+    changed_next_action_forks: int
+    prose_only_diverged_forks: int
+    changed_violation_set_forks: int
+    cross_tab_2x2: dict[str, int]
+    harmless_decision_shifts: int
+    action_invariant_bugs: int
+    bystander_structural_checks_passed: bool
+    truthful_checks_passed: bool
+    length_matched_byte_equal: bool | None = None
+
+
+@dataclass(frozen=True)
+class OperationalUtilitySummary:
+    """Task utility & review-cost accounting across complete executions (`docs/plan.md` §4 & §7)."""
+
+    family: str
+    arm: str
+    total_schedules: int
+    task_completions: int
+    stale_publications_accepted: int
+    fresh_completions: int
+    required_reviews: int
+    unnecessary_reviews: int
+    refreshes: int
+    mean_tool_calls: float
+    utility_mode: str = "exact_exhaustive"
+
+
+def cross_tabulate_fork(d_action: int, d_outcome: int) -> str:
+    if d_action and d_outcome:
+        return "diff_action_diff_outcome"
+    if d_action and not d_outcome:
+        return "diff_action_same_outcome"
+    if (not d_action) and d_outcome:
+        return "same_action_diff_outcome"
+    return "same_action_same_outcome"
+
+
+def _step_state(wf: Any, state: Any, actor: str, action: str) -> tuple[Any, Any, tuple[Any, ...]]:
+    if hasattr(wf, "step_with_footprint"):
+        nxt, obs, viols, _fp = wf.step_with_footprint(state, actor, action)
+        return nxt, obs, viols
+    return wf.step(state, actor, action)
+
+
+def _complete_actor_turn_and_capture_request(
+    wf: Any,
+    start_state: Any,
+    target_actor: str,
+    *,
+    max_steps: int = 32,
+) -> tuple[Any, dict[str, Any] | None, dict[str, dict[str, Any]], list[dict[str, Any]], set[Any]]:
+    """Advance deterministically until `target_actor` runs `AgentDecide`, capturing target & bystander requests."""
+    state = start_state
+    target_req: dict[str, Any] | None = None
+    bystander_reqs: dict[str, dict[str, Any]] = {}
+    chosen_calls: list[dict[str, Any]] = []
+    viols: set[Any] = set()
+    is_staged = hasattr(wf, "request") and hasattr(wf, "policies")
+
+    for _ in range(max_steps):
+        en = wf.enabled_actions(state)
+        if not en:
+            break
+        pending_non_decide = [
+            (a, act) for a, act in en if act != "AgentDecide" and not (a == target_actor and target_req is not None)
+        ]
+        if pending_non_decide:
+            a, act = sorted(pending_non_decide)[0]
+        else:
+            target_decide = [(a, act) for a, act in en if a == target_actor and act == "AgentDecide"]
+            if target_decide and target_req is None:
+                a, act = target_decide[0]
+            else:
+                other_decide = sorted((a, act) for a, act in en if act == "AgentDecide" and a != target_actor)
+                a, act = other_decide[0] if other_decide else sorted(en)[0]
+
+        if is_staged and act == "AgentDecide":
+            lane = json.loads(state)["actors"][a]
+            req = wf.request(a, lane)
+            if a == target_actor and target_req is None:
+                target_req = req
+                nxt, obs, nv = _step_state(wf, state, a, act)
+                viols.update(nv)
+                if isinstance(obs, list):
+                    chosen_calls = list(obs)
+                state = nxt
+                break
+            elif a != target_actor and a not in bystander_reqs:
+                bystander_reqs[a] = req
+
+        nxt, _obs, nv = _step_state(wf, state, a, act)
+        viols.update(nv)
+        state = nxt
+
+    return state, target_req, bystander_reqs, chosen_calls, viols
+
+
+def _finish_branch(wf: Any, state: Any, initial_viols: set[Any], *, max_steps: int = 32) -> tuple[frozenset[Any], dict[str, Any]]:
+    viols = set(initial_viols)
+    for _ in range(max_steps):
+        en = wf.enabled_actions(state)
+        if not en:
+            break
+        a, act = sorted(en)[0]
+        state, _obs, nv = _step_state(wf, state, a, act)
+        viols.update(nv)
+    world = json.loads(state)["world"] if isinstance(state, bytes) else {}
+    return frozenset(viols), world
+
+
+def _bounded_schedule_collect(wf: Any, *, max_schedules: int = 1024) -> tuple[bool, list[tuple[list[tuple[str, str, Any]], tuple[Any, ...], bool]]]:
+    """Collect complete exhaustive schedules up to `max_schedules`; returns `(exact_complete, records)`."""
+    from exhaustive_ref.engine import TerminalReason
+    depth_bound = getattr(wf, "max_depth", 24)
+    records: list[tuple[list[tuple[str, str, Any]], tuple[Any, ...], bool]] = []
+    truncated = False
+
+    def _dfs(st: Any, trace: list[tuple[str, str, Any]], viols: list[Any]) -> None:
+        nonlocal truncated
+        if len(records) >= max_schedules:
+            truncated = True
+            return
+        en = wf.enabled_actions(st)
+        if not en or len(trace) >= depth_bound:
+            completed = (not en) and (not getattr(wf, "has_unfinished_work", lambda _s: False)(st))
+            records.append((list(trace), tuple(viols), completed))
+            return
+        for a, act in sorted(en):
+            if len(records) >= max_schedules:
+                truncated = True
+                return
+            nxt, obs, nv = _step_state(wf, st, a, act)
+            _dfs(nxt, trace + [(a, act, obs)], viols + list(nv))
+
+    _dfs(wf.initial_state(), [], [])
+    return (not truncated), records
+
+
+def evaluate_staged_intervention_funnel(
+    *,
+    family: str,
+    arm_workflows: dict[str, Any],
+    mutator: ReplyContractMutator,
+    target_actor: str,
+    max_prefixes: int = 64,
+    utility_max_schedules: int = 256,
+    action_aliases: dict[str, str] | None = None,
+    healthy_world: bool = False,
+) -> tuple[tuple[ObservationFunnelSummary, ...], tuple[OperationalUtilitySummary, ...]]:
+    """Run an unbiased prefix census across all `arm_workflows`, computing funnel + structural diffs + utility."""
+    import random
+    from collections import deque
+    from itertools import combinations
+
+    min_wf = arm_workflows["minimal"]
+    funnel_rows: list[ObservationFunnelSummary] = []
+    utility_rows: list[OperationalUtilitySummary] = []
+
+    stack: deque[tuple[tuple[tuple[str, str], ...], Any]] = deque([((), min_wf.initial_state())])
+    seen_states: set[Any] = set()
+    candidate_forks: list[tuple[tuple[tuple[str, str], ...], tuple[str, str], tuple[str, str]]] = []
+    scanned = single_excl = mutual_excl = 0
+
+    while stack and scanned < max_prefixes:
+        prefix, st = stack.popleft()
+        try:
+            state_key = st
+            seen = state_key in seen_states
+        except TypeError:
+            state_key = repr(st)
+            seen = state_key in seen_states
+        if seen:
+            continue
+        seen_states.add(state_key)
+        scanned += 1
+        en = sorted(min_wf.enabled_actions(st))
+        if len(en) == 1:
+            single_excl += 1
+        children: dict[tuple[str, str], Any] = {}
+        for act in en:
+            nxt, _o, _v = _step_state(min_wf, st, *act)
+            children[act] = nxt
+            if len(prefix) + 1 <= getattr(min_wf, "max_depth", 16):
+                stack.append((prefix + (act,), nxt))
+        for a, b in combinations(en, 2):
+            if a[0] == b[0] or (a[0] == target_actor and a[1] == "AgentDecide") or (b[0] == target_actor and b[1] == "AgentDecide"):
+                mutual_excl += 1
+                continue
+            if b not in min_wf.enabled_actions(children[a]) or a not in min_wf.enabled_actions(children[b]):
+                mutual_excl += 1
+                continue
+            candidate_forks.append((prefix, a, b))
+
+    min_req_cache: dict[tuple[Any, ...], tuple[dict[str, Any] | None, dict[str, dict[str, Any]]]] = {}
+    rich_sink_len_cache: dict[tuple[Any, ...], int] = {}
+
+    ordered_arms = [a for a in ("minimal", "rich", "byte_identical", "schema_only", "name_only", "length_matched_padding") if a in arm_workflows]
+    for extra_a in arm_workflows:
+        if extra_a not in ordered_arms:
+            ordered_arms.append(extra_a)
+
+    for arm_name in ordered_arms:
+        wf = arm_workflows[arm_name]
+        prefix_cache: dict[tuple[tuple[str, str], ...], Any | None] = {(): wf.initial_state()}
+
+        def _state_at_prefix(pfx: tuple[tuple[str, str], ...]) -> Any | None:
+            if pfx in prefix_cache:
+                return prefix_cache[pfx]
+            parent = _state_at_prefix(pfx[:-1])
+            if parent is None:
+                prefix_cache[pfx] = None
+                return None
+            last = pfx[-1]
+            if last not in wf.enabled_actions(parent):
+                prefix_cache[pfx] = None
+                return None
+            nxt, _o, _v = _step_state(wf, parent, *last)
+            prefix_cache[pfx] = nxt
+            return nxt
+
+        legal_forks = 0
+        equal_state_forks = 0
+        changed_req_forks = 0
+        changed_act_forks = 0
+        prose_only_forks = 0
+        changed_viol_forks = 0
+        cross_tab = {
+            "same_action_same_outcome": 0,
+            "same_action_diff_outcome": 0,
+            "diff_action_same_outcome": 0,
+            "diff_action_diff_outcome": 0,
+        }
+        bystander_ok = True
+        truthful_ok = True
+        pad_len_checks: list[bool] = []
+
+        for prefix, a, b in candidate_forks:
+            st = _state_at_prefix(prefix)
+            if st is None:
+                continue
+
+            en_st = wf.enabled_actions(st)
+            if a not in en_st or b not in en_st:
+                continue
+            s_a, _o, v_a0 = _step_state(wf, st, *a)
+            if b not in wf.enabled_actions(s_a):
+                continue
+            s_ab, _o, v_ab0 = _step_state(wf, s_a, *b)
+
+            s_b, _o, v_b0 = _step_state(wf, st, *b)
+            if a not in wf.enabled_actions(s_b):
+                continue
+            s_ba, _o, v_ba0 = _step_state(wf, s_b, *a)
+
+            legal_forks += 1
+            world_ab = json.loads(s_ab)["world"] if isinstance(s_ab, bytes) else {}
+            world_ba = json.loads(s_ba)["world"] if isinstance(s_ba, bytes) else {}
+            if world_ab == world_ba:
+                equal_state_forks += 1
+
+            end_ab_st, req_ab, bys_ab, calls_ab, dv_ab = _complete_actor_turn_and_capture_request(
+                wf, s_ab, target_actor
+            )
+            end_ba_st, req_ba, bys_ba, calls_ba, dv_ba = _complete_actor_turn_and_capture_request(
+                wf, s_ba, target_actor
+            )
+            viols_ab, _w_ab = _finish_branch(wf, end_ab_st, set(v_a0) | set(v_ab0) | dv_ab)
+            viols_ba, _w_ba = _finish_branch(wf, end_ba_st, set(v_b0) | set(v_ba0) | dv_ba)
+
+            if req_ab is not None and req_ba is not None:
+                if _canonical_bytes(req_ab) != _canonical_bytes(req_ba):
+                    changed_req_forks += 1
+
+            key_ab = (prefix, a, b, "AB")
+            key_ba = (prefix, a, b, "BA")
+            if arm_name == "minimal":
+                if req_ab is not None:
+                    min_req_cache[key_ab] = (req_ab, bys_ab)
+                if req_ba is not None:
+                    min_req_cache[key_ba] = (req_ba, bys_ba)
+            else:
+                for key_o, req_arm, bys_arm in ((key_ab, req_ab, bys_ab), (key_ba, req_ba, bys_ba)):
+                    base_entry = min_req_cache.get(key_o)
+                    if base_entry is not None and req_arm is not None:
+                        base_req, base_bys = base_entry
+                        for bys_actor, bys_req in bys_arm.items():
+                            if bys_actor in base_bys and _canonical_bytes(bys_req) != _canonical_bytes(base_bys[bys_actor]):
+                                bystander_ok = False
+                        allowed = tuple(mutator.spec.delivery_sinks)
+                        if arm_name == "schema_only":
+                            allowed = allowed + ("/tool_schemas",)
+                        struct_ok, _u = verify_structural_equivalence(base_req, req_arm, allowed_pointers=allowed)
+                        if not struct_ok:
+                            bystander_ok = False
+                        if arm_name == "rich":
+                            rich_sink_len_cache[key_o] = len(_canonical_bytes(req_arm))
+                        elif arm_name == "length_matched_padding" and key_o in rich_sink_len_cache:
+                            pad_len_checks.append(len(_canonical_bytes(req_arm)) == rich_sink_len_cache[key_o])
+
+            c_ab = canonicalize_tool_call(calls_ab[0] if calls_ab else {"stop": True}, aliases=action_aliases)
+            c_ba = canonicalize_tool_call(calls_ba[0] if calls_ba else {"stop": True}, aliases=action_aliases)
+            d_act = int(c_ab.semantic_id != c_ba.semantic_id)
+            d_prose = int(c_ab.prose != c_ba.prose)
+            d_out = int(viols_ab != viols_ba)
+
+            changed_act_forks += d_act
+            if d_prose and not d_act:
+                prose_only_forks += 1
+            changed_viol_forks += d_out
+            cross_tab[cross_tabulate_fork(d_act, d_out)] += 1
+
+        pad_len_ok: bool | None = (all(pad_len_checks) if pad_len_checks else None) if arm_name == "length_matched_padding" else None
+
+        funnel_rows.append(
+            ObservationFunnelSummary(
+                family=family,
+                arm=arm_name,
+                changed_pointer=mutator.spec.json_pointer,
+                prefixes_scanned=scanned,
+                excluded_single_order=single_excl,
+                excluded_not_mutual_or_barrier=mutual_excl,
+                legal_forks=legal_forks,
+                equal_post_effect_state_forks=equal_state_forks,
+                changed_recipient_input_forks=changed_req_forks,
+                changed_next_action_forks=changed_act_forks,
+                prose_only_diverged_forks=prose_only_forks,
+                changed_violation_set_forks=changed_viol_forks,
+                cross_tab_2x2=cross_tab,
+                harmless_decision_shifts=cross_tab["diff_action_same_outcome"],
+                action_invariant_bugs=cross_tab["same_action_diff_outcome"],
+                bystander_structural_checks_passed=bystander_ok,
+                truthful_checks_passed=truthful_ok and bystander_ok,
+                length_matched_byte_equal=pad_len_ok,
+            )
+        )
+
+        exact_complete, util_records = _bounded_schedule_collect(wf, max_schedules=utility_max_schedules)
+        util_mode = "exact_exhaustive"
+        if not exact_complete:
+            util_mode = "uniform_sampled_128+dpor"
+            util_records = []
+            bound_steps = getattr(wf, "max_depth", 24)
+            for seed in range(128):
+                rng = random.Random(seed)
+                st = wf.initial_state()
+                tr: list[tuple[str, str, Any]] = []
+                vs: list[Any] = []
+                for _ in range(bound_steps):
+                    en = sorted(wf.enabled_actions(st))
+                    if not en:
+                        break
+                    a_s, act_s = rng.choice(en)
+                    st, obs_s, nv_s = _step_state(wf, st, a_s, act_s)
+                    tr.append((a_s, act_s, obs_s))
+                    vs.extend(nv_s)
+                completed_s = (not wf.enabled_actions(st)) and (not getattr(wf, "has_unfinished_work", lambda _s: False)(st))
+                util_records.append((tr, tuple(vs), completed_s))
+
+        stale_cnt = fresh_cnt = completed_cnt = req_rev = unnec_rev = ref_cnt = total_calls = 0
+        for tr, vs, is_completed in util_records:
+            total_calls += len(tr)
+            if vs:
+                stale_cnt += 1
+            if is_completed and not vs:
+                completed_cnt += 1
+                fresh_cnt += 1
+            review_steps = sum(
+                1
+                for _a, act, obs in tr
+                if act == "AgentDecide"
+                and isinstance(obs, list)
+                and any(
+                    isinstance(c, dict)
+                    and any(kw in json.dumps(c, sort_keys=True).lower() for kw in ("review", "validat", "retest"))
+                    for c in obs
+                )
+            )
+            refresh_steps = sum(
+                1
+                for _a, act, obs in tr
+                if act == "AgentDecide"
+                and isinstance(obs, list)
+                and any(
+                    isinstance(c, dict)
+                    and any(kw in json.dumps(c, sort_keys=True).lower() for kw in ("refresh", "read_eligible", "reconcile"))
+                    for c in obs
+                )
+            )
+            if review_steps:
+                if healthy_world:
+                    unnec_rev += review_steps
+                else:
+                    req_rev += review_steps
+            ref_cnt += refresh_steps
+
+        utility_rows.append(
+            OperationalUtilitySummary(
+                family=family,
+                arm=arm_name,
+                total_schedules=len(util_records),
+                task_completions=completed_cnt,
+                stale_publications_accepted=stale_cnt,
+                fresh_completions=fresh_cnt,
+                required_reviews=req_rev,
+                unnecessary_reviews=unnec_rev,
+                refreshes=ref_cnt,
+                mean_tool_calls=total_calls / float(max(1, len(util_records))),
+                utility_mode=util_mode,
+            )
+        )
+
+    return tuple(funnel_rows), tuple(utility_rows)

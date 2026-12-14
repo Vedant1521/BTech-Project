@@ -11,12 +11,16 @@ if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from checkpoint_replay.snapshot import canonical_request_bytes
-from dpor_explorer.heldout_runner import evaluate_single_policy_staged_reuse_patterns
+from dpor_explorer.heldout_runner import (
+    evaluate_single_policy_staged_reuse_patterns,
+    run_staged_six_arm_funnel_and_utility_suite,
+)
 from workflow_specs.intervention import (
     FieldMutationSpec,
     ReplyContractMutator,
     canonicalize_tool_call,
     verify_structural_equivalence,
+    verify_truthful_intervention,
 )
 
 
@@ -80,6 +84,30 @@ class ModuleDInterventionTests(unittest.TestCase):
         self.assertEqual(req_schema["messages"], req["messages"])
         self.assertIn("x-schema-only-hint", req_schema["tool_schemas"][0]["return_schema"])
 
+        # Name-only arm injects None key slot; truthfulness checker validates all 6 arms cleanly.
+        name_r = mut.apply_reply(base_reply, arm="name_only", world_context={"eligible_count": 2})
+        self.assertIn("eligible_count", name_r["receipt"])
+        self.assertIsNone(name_r["receipt"]["eligible_count"])
+        for arm_name in ReplyContractMutator.ARMS:
+            chk = verify_truthful_intervention(
+                mut,
+                arm=arm_name,
+                base_reply=base_reply,
+                world_context={"eligible_count": 2},
+                request_baseline=req,
+                request_arm=(
+                    req_schema
+                    if arm_name == "schema_only"
+                    else {
+                        **req,
+                        "messages": [{"result": {"receipt": mut.apply_reply(base_reply, arm=arm_name, world_context={"eligible_count": 2})["receipt"]}}],
+                        "memory": {"last_receipt": mut.apply_reply(base_reply, arm=arm_name, world_context={"eligible_count": 2})["receipt"]},
+                    }
+                ),
+            )
+            self.assertTrue(chk.truthful, msg=f"Truthfulness check failed for {arm_name}: {chk}")
+            self.assertTrue(chk.structural_ok, msg=f"Structural check failed for {arm_name}: {chk}")
+
     def test_canonicalize_tool_call_separates_semantic_action_and_d_prose(self) -> None:
         d1 = canonicalize_tool_call(
             {
@@ -111,21 +139,78 @@ class ModuleDInterventionTests(unittest.TestCase):
 
     def test_single_policy_staged_reuse_patterns_all_three_mechanisms(self) -> None:
         patterns = {p["mechanism"]: p for p in evaluate_single_policy_staged_reuse_patterns()}
-        self.assertEqual(set(patterns), {"fallback_bypass", "shifted_witness", "repair_control"})
+        self.assertEqual(
+            set(patterns),
+            {"fallback_bypass", "shifted_witness", "invariant_null", "repair_control", "git_commit_bound_reuse"},
+        )
 
-        # 1. fallback_bypass: |B0|=0, |B1|=1
-        self.assertEqual((patterns["fallback_bypass"]["b0_count"], patterns["fallback_bypass"]["b1_count"]), (0, 1))
-        self.assertEqual(patterns["fallback_bypass"]["b1_minus_b0"], 1)
-        self.assertEqual(patterns["fallback_bypass"]["fresh_new_missed"], 0)
+        # 1. fallback_bypass: |B0|=0, |B1|=1 across 3 actors (6 permutations)
+        fb = patterns["fallback_bypass"]
+        self.assertEqual((fb["b0_count"], fb["b1_count"]), (0, 1))
+        self.assertEqual(fb["b1_minus_b0"], 1)
+        self.assertEqual(fb["fresh_new_missed"], 0)
+        self.assertEqual(len(fb["sweeps"]), 6)
+        self.assertGreaterEqual(fb["worst_missed"], 1)
+        self.assertEqual(fb["random_seeds"], 64)
 
         # 2. shifted_witness: |B0|=1, |B1|=1, |B1 - B0|=1 (different bug witness detail!)
-        self.assertEqual((patterns["shifted_witness"]["b0_count"], patterns["shifted_witness"]["b1_count"]), (1, 1))
-        self.assertEqual(patterns["shifted_witness"]["b1_minus_b0"], 1)
-        self.assertEqual(patterns["shifted_witness"]["fresh_new_missed"], 0)
+        sw = patterns["shifted_witness"]
+        self.assertEqual((sw["b0_count"], sw["b1_count"]), (1, 1))
+        self.assertEqual(sw["b1_minus_b0"], 1)
+        self.assertEqual(sw["fresh_new_missed"], 0)
+        self.assertEqual(len(sw["sweeps"]), 6)
 
-        # 3. repair_control: |B0|=1, |B1|=0
-        self.assertEqual((patterns["repair_control"]["b0_count"], patterns["repair_control"]["b1_count"]), (1, 0))
-        self.assertEqual(patterns["repair_control"]["fresh_new_missed"], 0)
+        # 3. invariant_null: |B0|=1, |B1|=1, |B1 - B0|=0
+        inv = patterns["invariant_null"]
+        self.assertEqual((inv["b0_count"], inv["b1_count"]), (1, 1))
+        self.assertEqual(inv["b1_minus_b0"], 0)
+        self.assertEqual(inv["fresh_new_missed"], 0)
+
+        # 4. repair_control: |B0|=1, |B1|=0 (N/A ratio preserved)
+        rep = patterns["repair_control"]
+        self.assertEqual((rep["b0_count"], rep["b1_count"]), (1, 0))
+        self.assertEqual(rep["fresh_new_missed"], 0)
+        self.assertTrue(all(s["recall_ratio"] == "N/A" for s in rep["sweeps"]))
+
+        # 5. Git cross-domain 3-actor reuse pattern (|B0|>=1)
+        git_p = patterns["git_commit_bound_reuse"]
+        self.assertEqual(git_p["fresh_new_missed"], 0)
+        self.assertGreaterEqual(len(git_p["sweeps"]), 6)
+        self.assertIn("recontest_missed", git_p)
+
+    def test_six_arm_funnel_utility_and_structural_controls(self) -> None:
+        res = run_staged_six_arm_funnel_and_utility_suite(include_reuse=False)
+        deg_f = {r.arm: r for r in res["degraded_funnel"]}
+        hlth_f = {r.arm: r for r in res["healthy_funnel"]}
+        deg_u = {r.arm: r for r in res["degraded_utility"]}
+        hlth_u = {r.arm: r for r in res["healthy_utility"]}
+
+        expected_arms = {"minimal", "rich", "byte_identical", "schema_only", "name_only", "length_matched_padding"}
+        self.assertEqual(set(deg_f), expected_arms)
+        self.assertEqual(set(hlth_f), expected_arms)
+
+        for arm_name, f_row in deg_f.items():
+            self.assertTrue(f_row.bystander_structural_checks_passed, msg=arm_name)
+            self.assertTrue(f_row.truthful_checks_passed, msg=arm_name)
+            self.assertGreater(f_row.legal_forks, 0, msg=arm_name)
+        self.assertTrue(deg_f["length_matched_padding"].length_matched_byte_equal)
+
+        # Minimal, byte_identical, schema_only, name_only, and padding keep action divergence at 0;
+        # rich exposes action + outcome divergence cleanly!
+        self.assertEqual(deg_f["minimal"].changed_next_action_forks, 0)
+        self.assertEqual(deg_f["byte_identical"].changed_next_action_forks, 0)
+        self.assertEqual(deg_f["schema_only"].changed_next_action_forks, 0)
+        self.assertEqual(deg_f["name_only"].changed_next_action_forks, 0)
+        self.assertEqual(deg_f["length_matched_padding"].changed_next_action_forks, 0)
+        self.assertGreater(deg_f["rich"].changed_recipient_input_forks, 0)
+        self.assertGreater(deg_f["rich"].changed_next_action_forks, 0)
+        self.assertGreater(deg_f["rich"].changed_violation_set_forks, 0)
+
+        # Operational utility controls: degraded needs reviews, healthy tracks unnecessary reviews if any.
+        self.assertGreater(deg_u["rich"].required_reviews, 0)
+        self.assertLess(deg_u["rich"].stale_publications_accepted, deg_u["minimal"].stale_publications_accepted)
+        self.assertGreater(hlth_u["rich"].fresh_completions, 0)
+        self.assertEqual(hlth_u["rich"].stale_publications_accepted, 0)
 
 
 if __name__ == "__main__":

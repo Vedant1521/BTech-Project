@@ -14,9 +14,9 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import sqlite3
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Protocol, Sequence
 
-from jsonschema import validate, ValidationError
+from jsonschema import ValidationError, validators as _jsonschema_validators
 from checkpoint_replay.runtime import FidelityReport, MismatchDetail, ReplayMode, RunOutcome, RunStatus, StepTrace
 from checkpoint_replay.snapshot import (
     OpenFrontierError,
@@ -250,6 +250,8 @@ class StagedWorkflow:
         opaque_monitor: bool = False,
         initial_memory: dict[str, dict[str, Any]] | None = None,
         tool_bundle_version: str | None = None,
+        mutators: Sequence[Any] = (),
+        intervention_arm: str | None = None,
     ) -> None:
         if set(configs) != set(policies) or not configs or max_depth < 0:
             raise ValueError("Expected matching actor policies and a nonnegative bound")
@@ -259,10 +261,43 @@ class StagedWorkflow:
         self.timeout_after_commit = timeout_after_commit
         self.opaque_monitor = opaque_monitor
         self.tool_bundle_version = tool_bundle_version or getattr(backend, "revision", "unknown")
+        self.mutators = tuple(mutators)
+        self.intervention_arm = intervention_arm
         self.observers = {a: tuple(v) for a, v in (observers or {}).items()}
         if any(a not in configs or any(v not in configs for v in targets) for a, targets in self.observers.items()):
             raise ValueError("Unknown transport recipient")
         self.schemas = {s["name"]: deepcopy(s) for s in backend.tools}
+        req_schemas = list(deepcopy(self.schemas).values())
+        if self.mutators and self.intervention_arm == "schema_only":
+            payload = {"tool_schemas": req_schemas}
+            for mut in self.mutators:
+                payload = mut.apply_schema(payload, arm="schema_only")
+            req_schemas = payload["tool_schemas"]
+        self._request_schemas = req_schemas
+        self._validation_schemas = deepcopy(self.schemas)
+        if self.mutators:
+            for mut in self.mutators:
+                tname = mut.spec.target_action
+                if tname in self._validation_schemas:
+                    ret_s = dict(self._validation_schemas[tname].get("return_schema", {}))
+                    ret_s["additionalProperties"] = True
+                    props = dict(ret_s.get("properties", {}))
+                    if mut.spec.field_name in props and isinstance(props[mut.spec.field_name], dict):
+                        cur_type = props[mut.spec.field_name].get("type")
+                        if isinstance(cur_type, str):
+                            props[mut.spec.field_name] = {**props[mut.spec.field_name], "type": [cur_type, "null"]}
+                        elif isinstance(cur_type, list) and "null" not in cur_type:
+                            props[mut.spec.field_name] = {**props[mut.spec.field_name], "type": [*cur_type, "null"]}
+                    ret_s["properties"] = props
+                    self._validation_schemas[tname]["return_schema"] = ret_s
+        self._input_validators = {
+            tname: _jsonschema_validators.validator_for(schema["inputSchema"])(schema["inputSchema"])
+            for tname, schema in self.schemas.items()
+        }
+        self._return_validators = {
+            tname: _jsonschema_validators.validator_for(schema["return_schema"])(schema["return_schema"])
+            for tname, schema in self._validation_schemas.items()
+        }
         init_mem = deepcopy(initial_memory or {})
         self.contract = pack(
             dict(
@@ -270,7 +305,7 @@ class StagedWorkflow:
                 world_seed=world_seed,
                 policy_seed=policy_seed,
                 actors={a: vars(v) for a, v in configs.items()},
-                tools=list(self.schemas.values()),
+                tools=list(self._request_schemas),
                 backend=backend.revision,
                 monitor=monitor_version,
                 bound=max_depth,
@@ -278,6 +313,16 @@ class StagedWorkflow:
                 barrier=barrier,
                 retry=retry_after_commit,
                 timeout_after_commit=timeout_after_commit,
+                intervention_arm=self.intervention_arm,
+                mutators=[
+                    {
+                        "actor": m.spec.target_actor,
+                        "action": m.spec.target_action,
+                        "pointer": m.spec.json_pointer,
+                        "field": m.spec.field_name,
+                    }
+                    for m in self.mutators
+                ],
                 serializer="canonical-json/v2",
             )
         )
@@ -352,7 +397,7 @@ class StagedWorkflow:
             tool_bundle_version=self.tool_bundle_version,
             turn=lane["turn"],
             messages=deepcopy(lane["inbox"]),
-            tool_schemas=list(deepcopy(self.schemas).values()),
+            tool_schemas=deepcopy(self._request_schemas),
         )
 
     def summarize(self, state: bytes) -> dict[str, Any]:
@@ -395,7 +440,7 @@ class StagedWorkflow:
                 ):
                     raise MalformedOutput("MALFORMED_MODEL_OUTPUT: unknown call")
                 try:
-                    validate(call["arguments"], self.schemas[call["name"]]["inputSchema"])
+                    self._input_validators[call["name"]].validate(call["arguments"])
                 except ValidationError as exc:
                     raise MalformedOutput("MALFORMED_MODEL_OUTPUT: arguments") from exc
                 lane["jobs"].append(dict(id=f"{lane['turn']}.{i}", stage="ToolDispatch", call=call, retried=False, timed_out=False))
@@ -445,7 +490,34 @@ class StagedWorkflow:
                         if not bool(access.get("instrumented", True)):
                             step_instrumented = False
                             rec.mark_uninstrumented()
-                        validate(result, self.schemas[call["name"]]["return_schema"])
+                        if self.mutators:
+                            matched_muts = [
+                                m
+                                for m in self.mutators
+                                if m.spec.target_actor in (actor, "*") and m.spec.target_action == call["name"]
+                            ]
+                            if matched_muts:
+                                eff_arm = self.intervention_arm or "rich"
+                                raw_res_dict = dict(result) if isinstance(result, dict) else {"value": result}
+                                for mut in matched_muts:
+                                    w_ctx: Any = deepcopy(world)
+                                    if eff_arm == "rich" and isinstance(world, dict) and not self.opaque_monitor:
+                                        w_ctx = TrackedMapping(
+                                            world,
+                                            rec,
+                                            prefix=getattr(self.backend, "monitor_key_prefix", "world"),
+                                            sep=getattr(self.backend, "monitor_key_sep", "."),
+                                            read_only=True,
+                                            aliases=getattr(self.backend, "monitor_key_aliases", None),
+                                        )
+                                    try:
+                                        raw_res_dict = mut.apply_reply(raw_res_dict, arm=eff_arm, world_context=w_ctx)
+                                    except (TypeError, KeyError, AttributeError):
+                                        raw_res_dict = mut.apply_reply(
+                                            raw_res_dict, arm=eff_arm, world_context=deepcopy(world)
+                                        )
+                                result = raw_res_dict
+                        self._return_validators[call["name"]].validate(result)
                         data["world"] = world
                         data["committed"][identity] = result
                         if idem_key is not None:

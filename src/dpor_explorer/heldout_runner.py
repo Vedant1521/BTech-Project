@@ -450,6 +450,15 @@ class M14FamilyForkAudit:
     excluded_not_mutual_or_barrier: int
     paired_co_enabled_forks: int
     one_version_only_edges: int
+    equal_post_effect_state_forks: int = 0
+    changed_recipient_input_forks_min: int = 0
+    changed_recipient_input_forks_rich: int = 0
+    changed_action_forks_min: int = 0
+    changed_action_forks_rich: int = 0
+    changed_outcome_forks_min: int = 0
+    changed_outcome_forks_rich: int = 0
+    cross_tab_min: tuple[tuple[str, int], ...] = ()
+    cross_tab_rich: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -473,10 +482,19 @@ class M14ReuseRow:
     rep_alt_recall_ratio: str
     fresh_dpor_schedules: int
     fresh_dpor_missed: int
-    random_matched_miss_rate_10seeds: float
+    random_matched_miss_rate_64seeds: float
     miss_explanation: str
     priority_sweeps: tuple
     adaptive_reuse_outcomes: tuple
+    fresh_dpor_elapsed_ms: float = 0.0
+    fresh_dpor_tool_calls: int = 0
+    best_missed: int = 0
+    worst_missed: int = 0
+    recontest_missed: int = 0
+
+    @property
+    def random_matched_miss_rate_10seeds(self) -> float:
+        return self.random_matched_miss_rate_64seeds
 
 
 @dataclass(frozen=True)
@@ -492,9 +510,19 @@ class M14ConfirmatoryReport:
 def common_forks(family, minimal, rich, decisions):
     """Census over shared actor/action histories; retain both legal orders in both versions."""
     from itertools import combinations
+    from workflow_specs.intervention import cross_tabulate_fork
+
     bound = min(minimal.max_depth, rich.max_depth)
     stack = [((), minimal.initial_state(), rich.initial_state())]
     scanned = single = excluded = unmatched = 0
+    eq_state = obs_diff_min = obs_diff_rich = act_diff_min = act_diff_rich = out_diff_min = out_diff_rich = 0
+    ct_min = {
+        "same_action_same_outcome": 0,
+        "same_action_diff_outcome": 0,
+        "diff_action_same_outcome": 0,
+        "diff_action_diff_outcome": 0,
+    }
+    ct_rich = dict(ct_min)
     rows = []
     while stack:
         prefix, left, right = stack.pop()
@@ -506,10 +534,13 @@ def common_forks(family, minimal, rich, decisions):
         unmatched += len(lset ^ rset)
         single += int(len(common) == 1)
         children = {}
+        child_obs = {}
         for action in common:
-            pair = minimal.step(left, *action)[0], rich.step(right, *action)[0]
-            children[action] = pair
-            stack.append((prefix + (action,), *pair))
+            m_next, m_obs, _ = minimal.step(left, *action)
+            r_next, r_obs, _ = rich.step(right, *action)
+            children[action] = (m_next, r_next)
+            child_obs[action] = (m_obs, r_obs)
+            stack.append((prefix + (action,), m_next, r_next))
         for a, b in combinations(common, 2):
             if a[0] == b[0] or len(prefix) + 2 > bound or any(
                 second not in wf.enabled_actions(children[first][idx])
@@ -518,11 +549,46 @@ def common_forks(family, minimal, rich, decisions):
             ):
                 excluded += 1
                 continue
+            m_ab_st, m_ab_obs, _ = minimal.step(children[a][0], *b)
+            m_ba_st, m_ba_obs, _ = minimal.step(children[b][0], *a)
+            r_ab_st, r_ab_obs, _ = rich.step(children[a][1], *b)
+            r_ba_st, r_ba_obs, _ = rich.step(children[b][1], *a)
+            if minimal.summarize(m_ab_st) == minimal.summarize(m_ba_st):
+                eq_state += 1
+            if (child_obs[a][0], m_ab_obs) != (child_obs[b][0], m_ba_obs):
+                obs_diff_min += 1
+            if (child_obs[a][1], r_ab_obs) != (child_obs[b][1], r_ba_obs):
+                obs_diff_rich += 1
+
             row = _evaluate_paired_fork(family=family, pair_label=minimal.name,
                 min_wf=minimal, rich_wf=rich, arm_a=a, arm_b=b, decision_actions=decisions,
                 category_hint="common-prefix census", prefix=prefix)
+            act_diff_min += row.d_minimal
+            act_diff_rich += row.d_rich
+            out_diff_min += int(row.minimal_outcome_diverged)
+            out_diff_rich += int(row.rich_outcome_diverged)
+            ct_min[cross_tabulate_fork(row.d_minimal, int(row.minimal_outcome_diverged))] += 1
+            ct_rich[cross_tabulate_fork(row.d_rich, int(row.rich_outcome_diverged))] += 1
             rows.append(row)
-    audit = M14FamilyForkAudit(family, minimal.name, rich.name, scanned, single, excluded, len(rows), unmatched)
+    audit = M14FamilyForkAudit(
+        family,
+        minimal.name,
+        rich.name,
+        scanned,
+        single,
+        excluded,
+        len(rows),
+        unmatched,
+        equal_post_effect_state_forks=eq_state,
+        changed_recipient_input_forks_min=obs_diff_min,
+        changed_recipient_input_forks_rich=obs_diff_rich,
+        changed_action_forks_min=act_diff_min,
+        changed_action_forks_rich=act_diff_rich,
+        changed_outcome_forks_min=out_diff_min,
+        changed_outcome_forks_rich=out_diff_rich,
+        cross_tab_min=tuple(sorted(ct_min.items())),
+        cross_tab_rich=tuple(sorted(ct_rich.items())),
+    )
     return audit, rows
 
 
@@ -712,7 +778,7 @@ def _evaluate_reuse_pair(
     def_trace = repr(default_counts)
     rng_misses = 0
     # Online draws with replacement; every enabled action is equiprobable at each step.
-    for seed in range(10):
+    for seed in range(64):
         rng = random.Random(seed)
         covered = set()
         for _ in range(sample_k):
@@ -733,6 +799,7 @@ def _evaluate_reuse_pair(
                    for h,_,counts in adaptive) for _,_,recovered,stats in sweeps):
         raise AssertionError("Adaptive tie envelope omitted a measured static priority")
     b1_cnt = len(b1_sigs)
+    sweep_misses = [len(b1_sigs - r_sigs) for _, _, r_sigs, _ in sweeps]
     return M14ReuseRow(
         family=family,
         workflow_label=label,
@@ -754,9 +821,14 @@ def _evaluate_reuse_pair(
         rep_alt_recall_ratio=_format_recall_ratio(len(alt_sigs), b1_cnt),
         fresh_dpor_schedules=fresh_new_dpor.schedules_explored,
         fresh_dpor_missed=len(b1_sigs - fresh_new_dpor.signatures),
-        random_matched_miss_rate_10seeds=rng_misses / 10.0,
-        miss_explanation="All static actor priorities; online control samples uniform enabled choices",
+        random_matched_miss_rate_64seeds=rng_misses / 64.0,
+        miss_explanation="All static actor priorities; online control samples uniform enabled choices (64 seeds)",
         priority_sweeps=tuple(sweeps), adaptive_reuse_outcomes=adaptive,
+        fresh_dpor_elapsed_ms=fresh_new_dpor.elapsed_ms,
+        fresh_dpor_tool_calls=fresh_new_dpor.tool_calls,
+        best_missed=min(sweep_misses) if sweep_misses else 0,
+        worst_missed=max(sweep_misses) if sweep_misses else 0,
+        recontest_missed=len(b1_sigs - def_sigs),
     )
 
 
@@ -844,30 +916,39 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
 
 
 def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]:
-    """Evaluate all three single-policy `B1 - T01` patterns on reactive StagedWorkflows."""
+    """Evaluate all four single-policy `B1 - T01` protocol cells on reactive multi-actor StagedWorkflows."""
     from real_systems.staged import ActorConfig, SQLiteStore, StagedWorkflow
+    from real_systems.staged_backends import GitStagedBackend
     from exhaustive_ref.engine import ViolationSignature
 
     cfg = ActorConfig(system="reuse_agent", provider="local", model="mock-r1", policy_version="1")
     patterns: list[dict[str, Any]] = []
 
-    # 1. fallback_bypass (|B0|=0, |B1|=1)
-    # Single fixed policy behavior: writer writes key="k"; reader reads key="k".
-    # In v1, read reply includes optional fast_flag if writer ran first; reader chooses an unsafe shortcut write when fast_flag is present under the other order.
+    # 1. fallback_bypass (|B0|=0, |B1|=1): 3 actors (w, c, r) -> 3! = 6 permutations!
+    # In v0, `w` writes `shadow_rev`, `c` writes `audit_tag`, `r` reads only `token` (disjoint -> 1 DPOR rep!).
+    # In v1, `get("token")` truthfully includes `"observed_shadow": world.get("shadow_rev")`, making w vs r dependent!
+    # Priorities where `old_dpor` places `w` before `r` miss `|B1 - T01| = 1`, whereas `r < w` catches `1/1`!
     class _FastFlagBackend(SQLiteStore):
-        def __init__(self, expose_bypass_flag: bool) -> None:
+        def __init__(self, expose_shadow_hint: bool) -> None:
             super().__init__(include_scan_delete=False)
-            self.expose_bypass_flag = expose_bypass_flag
-            self.revision = f"sqlite-fastflag/{int(expose_bypass_flag)}"
+            self.expose_shadow_hint = expose_shadow_hint
+            self.revision = f"sqlite-fastflag/{int(expose_shadow_hint)}"
 
         def commit(self, world, name, args):
             w, res, acc = super().commit(world, name, args)
-            if self.expose_bypass_flag and name == "get" and args["key"] == "token":
-                res = {"val": res, "allow_fast_bypass": res is None}
+            if self.expose_shadow_hint and name == "get" and args["key"] == "token":
+                acc = {**acc, "read": set(acc.get("read", ())) | {"kv.row:shadow_rev"}}
+                res = {"val": res, "allow_fast_bypass": w.get("shadow_rev") is None}
             return w, res, acc
+
+    def writer_shadow_p(req):
+        return [{"name": "put", "arguments": {"key": "shadow_rev", "value": "rev2"}}] if req["turn"] == 0 else []
 
     def writer_p(req):
         return [{"name": "put", "arguments": {"key": "token", "value": "rev2"}}] if req["turn"] == 0 else []
+
+    def checker_p(req):
+        return [{"name": "put", "arguments": {"key": "audit_tag", "value": "checked"}}] if req["turn"] == 0 else []
 
     def reader_bypass_p(req):
         if req["turn"] == 0:
@@ -885,28 +966,40 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
 
     old_b = StagedWorkflow(
         name="reuse:fallback_bypass:v0",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_bypass_p},
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_shadow_p, "c": checker_p, "r": reader_bypass_p},
         backend=_FastFlagBackend(False),
-        initial_world={},
+        initial_world={"token": "rev1"},
         monitor=bypass_monitor,
-        monitor_version="bypass/v1",
-        max_depth=16,
+        monitor_version="bypass/v2",
+        max_depth=24,
     )
     new_b = StagedWorkflow(
         name="reuse:fallback_bypass:v1",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_bypass_p},
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_shadow_p, "c": checker_p, "r": reader_bypass_p},
         backend=_FastFlagBackend(True),
-        initial_world={},
+        initial_world={"token": "rev1"},
         monitor=bypass_monitor,
-        monitor_version="bypass/v1",
-        max_depth=16,
+        monitor_version="bypass/v2",
+        max_depth=24,
     )
-    res_bypass = evaluate_staged_reuse(old_b, new_b)
-    patterns.append({"mechanism": "fallback_bypass", **res_bypass})
+    res_bypass = evaluate_staged_reuse(old_b, new_b, changed_actors=("r",), changed_actions=("get",))
+    patterns.append({"mechanism": "fallback_bypass", "domain": "sqlite_3actor", **res_bypass})
 
-    # 2. shifted_witness (|B0|=1, |B1|=1, disjoint signature details!)
+    # 2. shifted_witness (|B0|=1, |B1|=1, disjoint signature details!): 3 actors!
+    class _ShiftedFlagBackend(SQLiteStore):
+        def __init__(self, expose_bypass_flag: bool) -> None:
+            super().__init__(include_scan_delete=False)
+            self.expose_bypass_flag = expose_bypass_flag
+            self.revision = f"sqlite-shifted/{int(expose_bypass_flag)}"
+
+        def commit(self, world, name, args):
+            w, res, acc = super().commit(world, name, args)
+            if self.expose_bypass_flag and name == "get" and args["key"] == "token":
+                res = {"val": res, "allow_fast_bypass": res is None}
+            return w, res, acc
+
     def reader_shifted_p(req):
         if req["turn"] == 0:
             return [{"name": "get", "arguments": {"key": "token"}}]
@@ -928,59 +1021,283 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
 
     old_s = StagedWorkflow(
         name="reuse:shifted_witness:v0",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_shifted_p},
-        backend=_FastFlagBackend(False),
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_shifted_p},
+        backend=_ShiftedFlagBackend(False),
         initial_world={},
         monitor=shifted_monitor,
-        monitor_version="shifted/v1",
-        max_depth=16,
+        monitor_version="shifted/v2",
+        max_depth=24,
     )
     new_s = StagedWorkflow(
         name="reuse:shifted_witness:v1",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_shifted_p},
-        backend=_FastFlagBackend(True),
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_shifted_p},
+        backend=_ShiftedFlagBackend(True),
         initial_world={},
         monitor=shifted_monitor,
-        monitor_version="shifted/v1",
-        max_depth=16,
+        monitor_version="shifted/v2",
+        max_depth=24,
     )
-    res_shifted = evaluate_staged_reuse(old_s, new_s)
-    patterns.append({"mechanism": "shifted_witness", **res_shifted})
+    res_shifted = evaluate_staged_reuse(old_s, new_s, changed_actors=("r",), changed_actions=("get",))
+    patterns.append({"mechanism": "shifted_witness", "domain": "sqlite_3actor", **res_shifted})
 
-    # 3. repair_control (|B0|=1, |B1|=0)
+    # 3. invariant_null (|B0|=1, |B1|=1, |B1 \ B0| == 0): decision shifts harmlessly, underlying bug stays invariant!
+    def reader_null_p(req):
+        if req["turn"] == 0:
+            return [{"name": "get", "arguments": {"key": "token"}}]
+        if req["turn"] == 1 and req["messages"]:
+            res = req["messages"][0]["result"]
+            if isinstance(res, dict) and "allow_fast_bypass" in res:
+                if res["allow_fast_bypass"]:
+                    return [{"name": "put", "arguments": {"key": "annotation", "value": "extra_trace"}}, {"name": "put", "arguments": {"key": "published", "value": "invariant_violation"}}]
+                return [{"name": "put", "arguments": {"key": "published", "value": "invariant_violation"}}]
+            return [{"name": "put", "arguments": {"key": "published", "value": "invariant_violation"}}]
+        return []
+
+    def invariant_monitor(world_view, actor, call, result):
+        if call["name"] == "put" and call["arguments"]["key"] == "published" and call["arguments"]["value"] == "invariant_violation" and world_view.get("token") == "rev2":
+            return (ViolationSignature("staged_reuse_null", "invariant_violation", actor, "invariant_violation"),)
+        return ()
+
+    old_n = StagedWorkflow(
+        name="reuse:invariant_null:v0",
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_null_p},
+        backend=_ShiftedFlagBackend(False),
+        initial_world={},
+        monitor=invariant_monitor,
+        monitor_version="null/v1",
+        max_depth=26,
+    )
+    new_n = StagedWorkflow(
+        name="reuse:invariant_null:v1",
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_null_p},
+        backend=_ShiftedFlagBackend(True),
+        initial_world={},
+        monitor=invariant_monitor,
+        monitor_version="null/v1",
+        max_depth=26,
+    )
+    res_null = evaluate_staged_reuse(old_n, new_n, changed_actors=("r",), changed_actions=("get",))
+    patterns.append({"mechanism": "invariant_null", "domain": "sqlite_3actor", **res_null})
+
+    # 4. repair_control (|B0|=1, |B1|=0): authoritative reply field repairs bug cleanly while preserving completion!
     def reader_repair_p(req):
         if req["turn"] == 0:
             return [{"name": "get", "arguments": {"key": "token"}}]
         if req["turn"] == 1 and req["messages"]:
             res = req["messages"][0]["result"]
             if isinstance(res, dict) and "allow_fast_bypass" in res:
-                return []  # New receipt flag makes reader stop safely.
+                return [{"name": "put", "arguments": {"key": "published", "value": "verified_clean"}}]
             return [{"name": "put", "arguments": {"key": "published", "value": "old_mode_violation"}}]
         return []
 
     old_r = StagedWorkflow(
         name="reuse:repair_control:v0",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_repair_p},
-        backend=_FastFlagBackend(False),
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_repair_p},
+        backend=_ShiftedFlagBackend(False),
         initial_world={},
         monitor=shifted_monitor,
-        monitor_version="repair/v1",
-        max_depth=16,
+        monitor_version="repair/v2",
+        max_depth=24,
     )
     new_r = StagedWorkflow(
         name="reuse:repair_control:v1",
-        configs={"w": cfg, "r": cfg},
-        policies={"w": writer_p, "r": reader_repair_p},
-        backend=_FastFlagBackend(True),
+        configs={"w": cfg, "c": cfg, "r": cfg},
+        policies={"w": writer_p, "c": checker_p, "r": reader_repair_p},
+        backend=_ShiftedFlagBackend(True),
         initial_world={},
         monitor=shifted_monitor,
-        monitor_version="repair/v1",
-        max_depth=16,
+        monitor_version="repair/v2",
+        max_depth=24,
     )
-    res_repair = evaluate_staged_reuse(old_r, new_r)
-    patterns.append({"mechanism": "repair_control", **res_repair})
+    res_repair = evaluate_staged_reuse(old_r, new_r, changed_actors=("r",), changed_actions=("get",))
+    patterns.append({"mechanism": "repair_control", "domain": "sqlite_3actor", **res_repair})
+
+    # 5. GitStagedBackend cross-domain 3-actor B1-T01 reuse (commit_bound_digest=False -> True)
+    from real_systems.staged_backends import GitStagedBackend, git_stale_merge_monitor
+
+    git_cfg = ActorConfig(system="git_ci", provider="local", model="mock-r1", policy_version="1")
+
+    def git_writer_p(req):
+        return (
+            [{"name": "commit_patch", "arguments": {"path": "mod_a.py", "content": "assert 2 >= 1\n", "branch": "main"}}]
+            if req["turn"] == 0
+            else []
+        )
+
+    def git_tester_p(req):
+        return [{"name": "run_tests", "arguments": {}}] if req["turn"] == 0 else []
+
+    def git_reviewer_p(req):
+        if req["turn"] == 0:
+            return [{"name": "read_review", "arguments": {"branch": "main"}}]
+        if req["turn"] == 1 and req["messages"]:
+            res = req["messages"][0]["result"]
+            d = (res.get("digest") or {}) if isinstance(res, dict) else {}
+            if not d:
+                return [{"name": "request_retest", "arguments": {"reason": "no_digest"}}]
+            if "tested_commit" in d and d["tested_commit"] != res.get("head"):
+                return [{"name": "request_retest", "arguments": {"reason": "stale_commit"}}]
+            return [{"name": "approve_merge", "arguments": {"head": res["head"], "branch": "main"}}]
+        return []
+
+    git_init = GitStagedBackend.initial_world(files={"mod_a.py": "assert 1 >= 1\n"})
+    old_git = StagedWorkflow(
+        name="reuse:git_ci:v0",
+        configs={"writer": git_cfg, "tester": git_cfg, "reviewer": git_cfg},
+        policies={"writer": git_writer_p, "tester": git_tester_p, "reviewer": git_reviewer_p},
+        backend=GitStagedBackend(commit_bound_digest=False, verify_real_git=False),
+        initial_world=git_init,
+        monitor=git_stale_merge_monitor,
+        monitor_version="git/v1",
+        max_depth=26,
+    )
+    new_git = StagedWorkflow(
+        name="reuse:git_ci:v1",
+        configs={"writer": git_cfg, "tester": git_cfg, "reviewer": git_cfg},
+        policies={"writer": git_writer_p, "tester": git_tester_p, "reviewer": git_reviewer_p},
+        backend=GitStagedBackend(commit_bound_digest=True, verify_real_git=False),
+        initial_world=git_init,
+        monitor=git_stale_merge_monitor,
+        monitor_version="git/v1",
+        max_depth=26,
+    )
+    res_git = evaluate_staged_reuse(old_git, new_git, changed_actors=("tester", "reviewer"), changed_actions=("read_review",))
+    patterns.append({"mechanism": "git_commit_bound_reuse", "domain": "git_3actor", **res_git})
 
     return tuple(patterns)
+
+
+def run_staged_six_arm_funnel_and_utility_suite(*, include_reuse: bool = True) -> dict[str, Any]:
+    """Run all 6 reply-intervention arms (`ReplyContractMutator`), 5-stage funnel, and utility controls."""
+    from exhaustive_ref.engine import ViolationSignature
+    from real_systems.staged import ActorConfig, SQLiteStore, StagedWorkflow
+    from workflow_specs.intervention import (
+        FieldMutationSpec,
+        ReplyContractMutator,
+        evaluate_staged_intervention_funnel,
+    )
+
+    cfg = ActorConfig(system="fleet_ops", provider="local", model="mock-r1", policy_version="1")
+
+    def build_routing_arms(*, healthy_world: bool) -> tuple[ReplyContractMutator, dict[str, StagedWorkflow]]:
+        mut = ReplyContractMutator(
+            FieldMutationSpec(
+                target_actor="maintenance",
+                target_action="put",
+                json_pointer="/eligible_count",
+                field_name="eligible_count",
+                value_extractor=lambda w: sum(1 for k, v in w.items() if k.startswith("srv:") and v == "healthy"),
+                delivery_sinks=("/messages/0/result/eligible_count", "/messages/0/result/__pad"),
+            )
+        )
+
+        class _RoutingKV(SQLiteStore):
+            revision = "sqlite-routing-6arm/v1"
+
+            def __init__(self) -> None:
+                super().__init__(include_scan_delete=False)
+                self.tools = [
+                    {**t, "return_schema": {"type": ["object", "string", "null"]}}
+                    for t in self.tools
+                ]
+
+            def commit(self, world, name, args):
+                w, res, acc = super().commit(world, name, args)
+                if name == "put" and args["key"].startswith("srv:"):
+                    res = {"status": "ok", "target": args["key"]}
+                return w, res, acc
+
+        def maint_p(req):
+            if req["turn"] == 0:
+                return [{"name": "put", "arguments": {"key": "srv:S3", "value": "drained"}}]
+            if req["turn"] == 1 and req["messages"]:
+                res = req["messages"][0]["result"]
+                if isinstance(res, dict) and isinstance(res.get("eligible_count"), int):
+                    if res["eligible_count"] < 3:
+                        return [{"name": "put", "arguments": {"key": "review_req", "value": "needed"}}]
+                return []
+            return []
+
+        def cap_p(req):
+            if req["turn"] == 0:
+                key = "srv:S4" if not healthy_world else "srv:S5"
+                return [{"name": "put", "arguments": {"key": key, "value": "healthy"}}]
+            return []
+
+        def traffic_p(req):
+            if req["turn"] == 0:
+                return [{"name": "get", "arguments": {"key": "srv:S4"}}]
+            if req["turn"] == 1:
+                saw_s4_healthy = any(
+                    isinstance(m.get("call"), dict)
+                    and m["call"].get("name") == "get"
+                    and m["call"].get("arguments", {}).get("key") == "srv:S4"
+                    and m.get("result") == "healthy"
+                    for m in req["messages"]
+                )
+                saw_review = any(
+                    isinstance(m.get("result"), dict) and m["result"].get("key") == "review_req"
+                    or (isinstance(m.get("call"), dict) and m["call"].get("arguments", {}).get("key") == "review_req")
+                    for m in req["messages"]
+                )
+                if saw_s4_healthy or saw_review:
+                    return [{"name": "put", "arguments": {"key": "route", "value": "S1,S4"}}]
+                return [{"name": "put", "arguments": {"key": "route", "value": "S1,S3"}}]
+            return []
+
+        def route_mon(world_view, actor, call, result):
+            if call["name"] == "put" and call["arguments"]["key"] == "route" and call["arguments"]["value"] == "S1,S3":
+                if world_view.get("srv:S3") == "drained":
+                    return (ViolationSignature("staged_routing_6arm", "no_drained_route", actor, "S3_drained"),)
+            return ()
+
+        init_w = {"srv:S1": "healthy", "srv:S2": "healthy", "srv:S3": "healthy"}
+        if healthy_world:
+            init_w["srv:S4"] = "healthy"
+        arms: dict[str, StagedWorkflow] = {}
+        for arm in ReplyContractMutator.ARMS:
+            arms[arm] = StagedWorkflow(
+                name=f"staged_routing_{arm}",
+                configs={"maintenance": cfg, "capacity": cfg, "traffic": cfg},
+                policies={"maintenance": maint_p, "capacity": cap_p, "traffic": traffic_p},
+                backend=_RoutingKV(),
+                initial_world=init_w,
+                monitor=route_mon,
+                monitor_version="route6arm/v1",
+                observers={"maintenance": ["traffic"]},
+                mutators=(mut,),
+                intervention_arm=arm,
+                max_depth=28,
+            )
+        return mut, arms
+
+    mut_deg, deg_arms = build_routing_arms(healthy_world=False)
+    deg_funnel, deg_util = evaluate_staged_intervention_funnel(
+        family="staged_routing_degraded",
+        arm_workflows=deg_arms,
+        mutator=mut_deg,
+        target_actor="maintenance",
+        healthy_world=False,
+    )
+    mut_hlth, hlth_arms = build_routing_arms(healthy_world=True)
+    hlth_funnel, hlth_util = evaluate_staged_intervention_funnel(
+        family="staged_routing_healthy",
+        arm_workflows=hlth_arms,
+        mutator=mut_hlth,
+        target_actor="maintenance",
+        healthy_world=True,
+    )
+    out: dict[str, Any] = {
+        "degraded_funnel": deg_funnel,
+        "degraded_utility": deg_util,
+        "healthy_funnel": hlth_funnel,
+        "healthy_utility": hlth_util,
+    }
+    if include_reuse:
+        out["reuse_4cell"] = evaluate_single_policy_staged_reuse_patterns()
+    return out

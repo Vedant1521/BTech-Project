@@ -79,12 +79,15 @@ def main() -> None:
         f"({tc.note})"
     )
 
-    print("\n## M14 · Independent M06 Fork Audit")
+    print("\n## M14 · Independent M06 Fork Audit & Observation Funnel")
     for fa in m14.fork_audits:
         print(
             f"- `{fa.family}` (`{fa.minimal_name}` vs `{fa.rich_name}`): "
-            f"prefixes={fa.total_prefixes_scanned}, paired_co_enabled={fa.paired_co_enabled_forks}, "
-            f"excl_single={fa.excluded_single_order}, excl_barrier_or_not_mutual={fa.excluded_not_mutual_or_barrier}"
+            f"prefixes={fa.total_prefixes_scanned}, legal={fa.paired_co_enabled_forks}, "
+            f"eq_state={fa.equal_post_effect_state_forks}, "
+            f"obs_diff(min/rich)={fa.changed_recipient_input_forks_min}/{fa.changed_recipient_input_forks_rich}, "
+            f"act_diff(min/rich)={fa.changed_action_forks_min}/{fa.changed_action_forks_rich}, "
+            f"viol_diff(min/rich)={fa.changed_outcome_forks_min}/{fa.changed_outcome_forks_rich}"
         )
 
     print("\n## M14 · Paired Decision Divergence `D(rich) - D(minimal)`")
