@@ -22,8 +22,21 @@ from real_systems.stateless_dpor import explore_real_system
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scheduler", choices=("sleep", "source"), default="sleep")
+    parser.add_argument(
+        "--scheduler",
+        choices=("optimal", "sleep", "source", "persistent", "odpor_observers", "albert"),
+        default="optimal",
+    )
     args = parser.parse_args()
+    mode_map = {
+        "optimal": "field_rw_dpor",
+        "sleep": "field_rw_dpor",
+        "source": "source_dpor",
+        "persistent": "persistent_dpor",
+        "odpor_observers": "odpor_observers",
+        "albert": "albert_odpor_cs_ob",
+    }
+    chosen_mode = mode_map[args.scheduler]
     benchmarks = [
         (
             SqliteRoutingBackend(rich_receipt=False, atomic_guard=False),
@@ -84,7 +97,7 @@ def main() -> None:
     try:
         for backend, program in benchmarks:
             exh = explore_real_system(backend, program, use_dpor=False)
-            dpor = explore_real_system(backend, program, use_dpor=True, experimental_source=args.scheduler == "source")
+            dpor = explore_real_system(backend, program, use_dpor=True, mode=chosen_mode)
             red = (1.0 - dpor.schedules_explored / max(1, exh.schedules_explored)) * 100.0
             miss = len(exh.signatures - dpor.signatures)
             unexp = len(dpor.signatures - exh.signatures)

@@ -92,7 +92,7 @@ def workflow_schema_key(
     workflow: Any,
     *,
     depth_limit: int | None = None,
-    max_states: int = 5000,
+    max_states: int = 1024,
 ) -> SchemaKey:
     """Build a 7-part content-addressed key for any finite/shared-state workflow."""
     cls = type(workflow)
@@ -104,10 +104,15 @@ def workflow_schema_key(
     step_fn = getattr(cls, "step_with_footprint", None) or getattr(cls, "step", None)
     enabled_fn = getattr(cls, "enabled_actions", None)
     unfinished_fn = getattr(cls, "has_unfinished_work", None)
+    domain_cls = (
+        certification.WorkflowReachableDomain
+        if not hasattr(workflow, "declared_operation_signatures")
+        else getattr(cls, "build_micro_domain", certification.WorkflowReachableDomain)
+    )
     return SchemaKey(
         implementation=_class_hierarchy_source(cls)
         + source(certification.certify_swap)
-        + source(certification.WorkflowReachableDomain),
+        + source(domain_cls),
         schema=canonical_request_bytes(cfg),
         reply_contract=source(certification.transition_outcome) + source(step_fn),
         serializer=source(canonical_request_bytes),
@@ -124,6 +129,50 @@ def workflow_schema_key(
             },
             sort_keys=True,
         ).encode("utf-8"),
+    )
+
+
+def workflow_template_bundle_key(
+    workflow: Any,
+    signatures: dict[Any, Any],
+) -> SchemaKey:
+    """7-part content-addressed key over a workflow's operation templates and micro-domains."""
+    cls = type(workflow)
+    step_fn = getattr(cls, "step_with_footprint", None) or getattr(cls, "step", None)
+    enabled_fn = getattr(cls, "enabled_actions", None)
+    unfinished_fn = getattr(cls, "has_unfinished_work", None)
+    cfg = {
+        k: _stable_config_repr(v)
+        for k, v in vars(workflow).items()
+        if not k.startswith("_")
+        and not callable(v)
+        and k not in ("num_writers", "num_shards", "name", "max_depth")
+    }
+    return SchemaKey(
+        implementation=_class_hierarchy_source(cls)
+        + source(certification.certify_swap)
+        + source(certification.OperationTemplateSpec),
+        schema=canonical_request_bytes(
+            {
+                "cfg": cfg,
+                "signatures": sorted(
+                    [[list(sa), list(sb), rel] for (sa, sb, rel) in signatures.values()]
+                ),
+            }
+        ),
+        reply_contract=source(certification.transition_outcome) + source(step_fn),
+        serializer=source(canonical_request_bytes),
+        monitor=source(certification.ActionOutcome)
+        + source(certification._merge_recipient_obs)
+        + source(ViolationSignature),
+        guards=source(enabled_fn) + source(unfinished_fn),
+        slice_spec=canonical_request_bytes(
+            {
+                "class": f"{cls.__module__}.{cls.__qualname__}",
+                "template_bundle": True,
+                "bound": getattr(workflow, "max_depth", None),
+            }
+        ),
     )
 
 
@@ -277,12 +326,65 @@ def certify_product(workflow, cache=None, telemetry=None):
     return isolated, checks, hits
 
 
+def certify_operation_templates_cached(
+    workflow: Any,
+    cache: PairCache | None = None,
+    *,
+    depth_limit: int | None = None,
+) -> tuple[
+    frozenset[tuple[tuple[str, str], tuple[str, str]]],
+    tuple[certification.SwapCertificate, ...],
+    float,
+    int,
+    int,
+    int,
+]:
+    """Certify N-actor workflows via O(1) parameterized micro-domains (never O(2^N) BFS)."""
+    t0 = time.perf_counter()
+    sig_map: dict[
+        tuple[tuple[str, str], tuple[str, str]],
+        tuple[tuple[str, str], tuple[str, str], str],
+    ] = workflow.declared_operation_signatures()
+    if not sig_map:
+        return frozenset(), (), (time.perf_counter() - t0) * 1000.0, 0, 0, 0
+
+    certs_box: list[tuple[certification.SwapCertificate, ...]] = [()]
+    micro_states = [0]
+
+    def _compute() -> frozenset[tuple[tuple[str, str], tuple[str, str]]]:
+        verdict_by_sig: dict[tuple[tuple[str, str], tuple[str, str], str], bool] = {}
+        certs: list[certification.SwapCertificate] = []
+        for sig in sorted(set(sig_map.values())):
+            micro_wf, micro_a, micro_b = workflow.build_micro_domain(sig, depth_limit=depth_limit)
+            dom = certification.WorkflowReachableDomain(micro_wf, depth_limit=micro_wf.max_depth, max_states=512)
+            micro_states[0] += len(dom.all_states())
+            cert = certification.certify_swap(dom, micro_a, micro_b)
+            certs.append(cert)
+            verdict_by_sig[sig] = cert.certified
+        approved: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+        for (pa, pb), sig in sig_map.items():
+            if verdict_by_sig.get(sig, False):
+                approved.add((pa, pb))
+                approved.add((pb, pa))
+        certs_box[0] = tuple(certs)
+        return frozenset(approved)
+
+    if cache is None:
+        pairs = _compute()
+        return pairs, certs_box[0], (time.perf_counter() - t0) * 1000.0, 1, 0, micro_states[0]
+
+    key = workflow_template_bundle_key(workflow, sig_map).digest()
+    pairs, hit = cache.resolve_pairs(key, _compute)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return pairs, certs_box[0], elapsed_ms, int(not hit), int(hit), micro_states[0]
+
+
 def certify_workflow_all_pairs_cached(
     workflow: Any,
     cache: PairCache | None = None,
     *,
     depth_limit: int | None = None,
-    max_states: int = 5000,
+    max_states: int = 1024,
 ) -> tuple[
     frozenset[tuple[tuple[str, str], tuple[str, str]]],
     tuple[certification.SwapCertificate, ...],
@@ -290,7 +392,12 @@ def certify_workflow_all_pairs_cached(
     int,
     int,
 ]:
-    """Certify shared-state workflow pairs with optional persistent M15 schema caching."""
+    """Certify shared-state workflow pairs via micro-domains (if supported) or bounded BFS."""
+    if hasattr(workflow, "declared_operation_signatures") and hasattr(workflow, "build_micro_domain"):
+        pairs, certs, elapsed_ms, checks, hits, _ms = certify_operation_templates_cached(
+            workflow, cache, depth_limit=depth_limit
+        )
+        return pairs, certs, elapsed_ms, checks, hits
     t0 = time.perf_counter()
     if cache is None:
         pairs, certs, _ = certification.certify_workflow_all_pairs(

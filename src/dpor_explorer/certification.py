@@ -23,6 +23,22 @@ ActionLabel = str | tuple[str, str]
 
 
 @dataclass(frozen=True)
+class OperationTemplateSpec:
+    """Maps a concrete workflow transition onto a reusable parameterized schema."""
+
+    op_schema: str
+    entity_args: tuple[Any, ...]
+    schema_version: str = "v1"
+
+
+def relation_for_template_args(args_a: tuple[Any, ...], args_b: tuple[Any, ...]) -> str:
+    """Return canonical structural relation (`disjoint` vs `same`) between two template calls."""
+    if not args_a or not args_b:
+        return "disjoint" if args_a != args_b else "same"
+    return "same" if set(args_a) & set(args_b) else "disjoint"
+
+
+@dataclass(frozen=True)
 class ActionOutcome:
     """Complete observable outcome of executing one action in a domain."""
 
@@ -111,11 +127,26 @@ def certify_swap(
             # Independence must also preserve a disabled partner. A later race
             # may otherwise disappear from the backtracking relation.
             for chosen, partner in ((action_a, action_b), (action_b, action_a)):
-                if chosen in en0 and partner in domain.enabled(domain.execute(st, chosen).next_state):
-                    return SwapCertificate(
-                        (action_a, action_b), domain.name, False, checked, co_enabled,
-                        SwapCounterexample(st, "disabled_partner_became_enabled", chosen, partner),
-                    )
+                if chosen in en0:
+                    step_out = domain.execute(st, chosen)
+                    if not step_out.instrumented:
+                        return SwapCertificate(
+                            (action_a, action_b),
+                            domain.name,
+                            False,
+                            checked,
+                            co_enabled,
+                            SwapCounterexample(st, "opaque_transition", chosen, partner),
+                        )
+                    if partner in domain.enabled(step_out.next_state):
+                        return SwapCertificate(
+                            (action_a, action_b),
+                            domain.name,
+                            False,
+                            checked,
+                            co_enabled,
+                            SwapCounterexample(st, "disabled_partner_became_enabled", chosen, partner),
+                        )
             continue
         co_enabled += 1
 

@@ -210,9 +210,9 @@ class RandomizedDPORSoundnessTests(unittest.TestCase):
                 return len(state) < 2
 
         workflow = InferredFootprintWorkflow(LateChoice())
-        for source in (False, True):
-            with self.subTest(source=source):
-                result = explore_workflow(workflow, ExplorerMode.FIELD_RW_DPOR, experimental_source=source)
+        for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.SOURCE_DPOR, ExplorerMode.PERSISTENT_DPOR):
+            with self.subTest(mode=mode.value):
+                result = explore_workflow(workflow, mode)
                 self.assertEqual(result.signatures, {ViolationSignature("late_choice", "inspection", "A", "inspected")})
 
     def test_independent_prefix_pruning_respects_the_depth_bound(self):
@@ -246,9 +246,16 @@ class RandomizedDPORSoundnessTests(unittest.TestCase):
             wf = RandomMultiAgentWorkflow(seed)
             truth = enumerate_workflow(wf).signatures
             self.assertTrue(truth)
-            for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR):
+            for mode in (
+                ExplorerMode.PERSISTENT_DPOR,
+                ExplorerMode.SOURCE_DPOR,
+                ExplorerMode.FIELD_RW_DPOR,
+                ExplorerMode.ODPOR_OBSERVERS,
+                ExplorerMode.ALBERT_ODPOR_CS_OB,
+                ExplorerMode.CERTIFIED_OBSERVER_DPOR,
+            ):
                 with self.subTest(seed=seed, mode=mode):
-                    result = explore_workflow(InferredFootprintWorkflow(wf), mode, experimental_source=True)
+                    result = explore_workflow(InferredFootprintWorkflow(wf), mode)
                     self.assertEqual(result.signatures, truth)
 
     def test_audit_rejects_erased_dependencies(self) -> None:

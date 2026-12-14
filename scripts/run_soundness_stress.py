@@ -17,10 +17,20 @@ from exhaustive_ref.engine import enumerate_workflow
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, default=3000)
-    parser.add_argument("--experimental-source", action="store_true")
+    parser.add_argument("--include-baselines", action="store_true")
     args = parser.parse_args()
     if args.seeds < 1:
         parser.error("--seeds must be positive")
+    modes = [ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR]
+    if args.include_baselines:
+        modes = [
+            ExplorerMode.PERSISTENT_DPOR,
+            ExplorerMode.SOURCE_DPOR,
+            ExplorerMode.FIELD_RW_DPOR,
+            ExplorerMode.ODPOR_OBSERVERS,
+            ExplorerMode.ALBERT_ODPOR_CS_OB,
+            ExplorerMode.CERTIFIED_OBSERVER_DPOR,
+        ]
     counts = Counter()
     failures = []
     for seed in range(args.seeds):
@@ -38,10 +48,10 @@ def main():
         start = perf_counter()
         inferred = InferredFootprintWorkflow(wf)
         counts["inference_ms"] += (perf_counter() - start) * 1000
-        for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR):
+        for mode in modes:
             start = perf_counter()
             try:
-                result = explore_workflow(inferred, mode, experimental_source=args.experimental_source)
+                result = explore_workflow(inferred, mode)
                 if result.signatures != truth:
                     raise AssertionError("independent DFS mismatch")
             except AssertionError as exc:
@@ -51,7 +61,7 @@ def main():
             counts[f"{mode.value}_audit_ms"] += result.audit_ms
             counts[f"{mode.value}_schedules"] += result.schedules_explored
             counts[f"{mode.value}_search_tool_calls"] += result.tool_calls
-    print(json.dumps({"seeds": args.seeds, "experimental_source": args.experimental_source,
+    print(json.dumps({"seeds": args.seeds, "modes": [m.value for m in modes],
                       "totals": counts, "failed_instances": len({f["seed"] for f in failures}),
                       "failures": failures}, indent=2))
     return int(bool(failures))

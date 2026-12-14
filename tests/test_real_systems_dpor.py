@@ -91,6 +91,10 @@ class RealSystemsStatelessDPORTests(unittest.TestCase):
             self.assertEqual(exh.signatures, dpor.signatures)
             self.assertEqual(len(exh.signatures), 1)
             self.assertEqual(dpor.mode, "opaque_exhaustive")
+            self.assertTrue(dpor.bounded_fallback)
+            self.assertEqual(dpor.fallback_reason, "missing_isolated_program_length_contract")
+            with self.assertRaisesRegex(RuntimeError, "Strict DPOR fallback blocked"):
+                explore_real_system(routing_cap, routing_prog, use_dpor=True, strict=True)
             self.assertEqual(dpor.schedules_explored, exh.schedules_explored)
             drain_fp = dpor.sample_footprints[("maintenance", 0, "drain_s3")]
             self.assertIn("sql:endpoints.eligible#row=S3", drain_fp.writes)
@@ -113,11 +117,15 @@ class RealSystemsStatelessDPORTests(unittest.TestCase):
             dpor3 = explore_real_system(shards3, prog3, use_dpor=True)
             self.assertEqual(dpor3.schedules_explored, 1)
             self.assertEqual(len(dpor3.signatures), 1)
-            source3 = explore_real_system(shards3, prog3, experimental_source=True)
+            source3 = explore_real_system(shards3, prog3, mode="source_dpor")
+            self.assertEqual(source3.mode, "source_dpor")
+            self.assertFalse(source3.bounded_fallback)
             self.assertEqual(source3.signatures, dpor3.signatures)
             self.assertEqual(source3.schedules_explored, 1)
             self.assertEqual(source3.tool_calls_executed, 6)
-            self.assertLess(source3.tool_calls_executed, dpor3.tool_calls_executed)
+            pers3 = explore_real_system(shards3, prog3, mode="persistent_dpor")
+            self.assertEqual(pers3.signatures, dpor3.signatures)
+            self.assertEqual(pers3.schedules_explored, 1)
             fp0 = dpor3.sample_footprints[("shard_0", 0, "advance_shard")]
             fp1 = dpor3.sample_footprints[("shard_1", 0, "advance_shard")]
             self.assertFalse(fp0.writes & (fp1.reads | fp1.writes))

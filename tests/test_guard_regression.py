@@ -45,7 +45,15 @@ class GuardRegression(unittest.TestCase):
         workflow = IndirectDisable()
         ref = explore_workflow(workflow, ExplorerMode.EXHAUSTIVE)
         self.assertEqual((ref.schedules_explored, len(ref.signatures)), (3, 1))
-        for mode in (ExplorerMode.COARSE_RW_DPOR, ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR):
+        for mode in (
+            ExplorerMode.PERSISTENT_DPOR,
+            ExplorerMode.SOURCE_DPOR,
+            ExplorerMode.COARSE_RW_DPOR,
+            ExplorerMode.FIELD_RW_DPOR,
+            ExplorerMode.ODPOR_OBSERVERS,
+            ExplorerMode.ALBERT_ODPOR_CS_OB,
+            ExplorerMode.CERTIFIED_OBSERVER_DPOR,
+        ):
             with self.subTest(mode=mode):
                 self.assertEqual(explore_workflow(workflow, mode).signatures, ref.signatures)
         domain = certification.ReachableSwapDomain(workflow, workflow.max_depth)

@@ -93,6 +93,24 @@ class MatchedH1IndependentBatchWorkflow(H1IndependentBatchWorkflow):
         )
         return nxt, obs, viols, fp
 
+    def declared_operation_signatures(self) -> dict[tuple[tuple[str, str], tuple[str, str]], Any]:
+        sigs: dict[tuple[tuple[str, str], tuple[str, str]], Any] = {}
+        acts = [(f"worker_{i}", f"S{i}_step") for i in range(self.num_shards)]
+        for i in range(len(acts)):
+            for j in range(i + 1, len(acts)):
+                key = tuple(sorted((acts[i], acts[j])))
+                sigs[key] = (("shard_step",), ("shard_step",), "disjoint")
+        return sigs
+
+    def build_micro_domain(
+        self, sig: tuple[tuple[str, str], tuple[str, str], str], *, depth_limit: int | None = None
+    ) -> tuple[Any, tuple[str, str], tuple[str, str]]:
+        del sig, depth_limit
+        micro = MatchedH1IndependentBatchWorkflow(
+            num_shards=2, steps_per_shard=1, faulty_shard0=self.faulty_shard0, max_depth=2
+        )
+        return micro, ("worker_0", "S0_step"), ("worker_1", "S1_step")
+
 
 class MatchedH1SharedAdvisorySetWorkflow(H1SharedAdvisorySetWorkflow):
     """Writers touch the SINGLE shared field `advisories`; only M08 commutes them."""
@@ -136,6 +154,46 @@ class MatchedH1SharedAdvisorySetWorkflow(H1SharedAdvisorySetWorkflow):
             )
         return nxt, obs, viols, fp
 
+    def declared_operation_signatures(self) -> dict[tuple[tuple[str, str], tuple[str, str]], Any]:
+        sigs: dict[tuple[tuple[str, str], tuple[str, str]], Any] = {}
+        writers = [(f"adv_{i}", f"W{i}_post_advisory") for i in range(self.num_writers)]
+        for i in range(len(writers)):
+            for j in range(i + 1, len(writers)):
+                sigs[tuple(sorted((writers[i], writers[j])))] = (
+                    ("post_advisory",),
+                    ("post_advisory",),
+                    "disjoint",
+                )
+        if self.include_reader:
+            reader = ("planner", "R_summarize_advisories")
+            for w in writers:
+                tag = "reader_z1" if w[0] == "adv_1" else "reader_other"
+                sigs[tuple(sorted((w, reader)))] = (
+                    ("post_advisory",),
+                    ("summarize",),
+                    tag,
+                )
+        return sigs
+
+    def build_micro_domain(
+        self, sig: tuple[tuple[str, str], tuple[str, str], str], *, depth_limit: int | None = None
+    ) -> tuple[Any, tuple[str, str], tuple[str, str]]:
+        del depth_limit
+        _sa, _sb, rel = sig
+        n_w = min(2, max(2, self.num_writers))
+        bound = n_w + (1 if self.include_reader else 0)
+        micro = MatchedH1SharedAdvisorySetWorkflow(
+            num_writers=n_w,
+            include_reader=self.include_reader,
+            bug_on_partial_read=self.bug_on_partial_read,
+            max_depth=bound,
+        )
+        if rel == "disjoint":
+            return micro, ("adv_0", "W0_post_advisory"), ("adv_1", "W1_post_advisory")
+        if rel == "reader_z1":
+            return micro, ("adv_1", "W1_post_advisory"), ("planner", "R_summarize_advisories")
+        return micro, ("adv_0", "W0_post_advisory"), ("planner", "R_summarize_advisories")
+
 
 class MatchedH1AllContendedWorkflow(H1AllContendedWorkflow):
     def __init__(self, *, num_writers: int = 3, max_depth: int = 8) -> None:
@@ -164,6 +222,26 @@ class MatchedH1AllContendedWorkflow(H1AllContendedWorkflow):
                 certified_pair_tag="H1_log_append",
             )
         return nxt, obs, viols, fp
+
+    def declared_operation_signatures(self) -> dict[tuple[tuple[str, str], tuple[str, str]], Any]:
+        sigs: dict[tuple[tuple[str, str], tuple[str, str]], Any] = {}
+        writers = [(f"writer_{i}", f"W{i}_append_log") for i in range(self.num_writers)]
+        monitor = ("monitor", "M_audit_log")
+        for i in range(len(writers)):
+            for j in range(i + 1, len(writers)):
+                sigs[tuple(sorted((writers[i], writers[j])))] = (("append",), ("append",), "disjoint")
+            sigs[tuple(sorted((writers[i], monitor)))] = (("append",), ("audit",), "disjoint")
+        return sigs
+
+    def build_micro_domain(
+        self, sig: tuple[tuple[str, str], tuple[str, str], str], *, depth_limit: int | None = None
+    ) -> tuple[Any, tuple[str, str], tuple[str, str]]:
+        del depth_limit
+        _sa, sb, _rel = sig
+        micro = MatchedH1AllContendedWorkflow(num_writers=2, max_depth=3)
+        if sb == ("audit",):
+            return micro, ("writer_0", "W0_append_log"), ("monitor", "M_audit_log")
+        return micro, ("writer_0", "W0_append_log"), ("writer_1", "W1_append_log")
 
 
 class MatchedH1FleetReceiptWorkflow(H1FleetReceiptWorkflow):
