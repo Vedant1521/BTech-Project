@@ -139,16 +139,174 @@ def regenerate(directory, trusted_digest):
     return "\n".join(table)
 
 
+def _resolve_unseen_ref_workflow(name: str):
+    """Instantiate an independent reference workflow from its canonical `workflow` name."""
+    from exhaustive_ref.unseen_workflows import (
+        UnseenGitMergeQueueRefWorkflow,
+        UnseenK8sHpaRefWorkflow,
+        UnseenMcpRefundRefWorkflow,
+        UnseenSkuBatchRefWorkflow,
+        UnseenSqliteEscrowRefWorkflow,
+    )
+
+    exact = {
+        "u1:k8s_hpa:minimal": UnseenK8sHpaRefWorkflow(rich_receipt=False, guard_generation=False),
+        "u1:k8s_hpa:rich": UnseenK8sHpaRefWorkflow(rich_receipt=True, guard_generation=False),
+        "u1:k8s_hpa:rich:guarded": UnseenK8sHpaRefWorkflow(rich_receipt=True, guard_generation=True),
+        "u2:git_merge_queue:ambient": UnseenGitMergeQueueRefWorkflow(commit_bound_digest=False, guard_merge=False),
+        "u2:git_merge_queue:commit_bound": UnseenGitMergeQueueRefWorkflow(commit_bound_digest=True, guard_merge=False),
+        "u2:git_merge_queue:commit_bound:guarded": UnseenGitMergeQueueRefWorkflow(commit_bound_digest=True, guard_merge=True),
+        "u3:mcp_refund:minimal": UnseenMcpRefundRefWorkflow(rich_epoch=False, guard_epoch=False),
+        "u3:mcp_refund:rich": UnseenMcpRefundRefWorkflow(rich_epoch=True, guard_epoch=False),
+        "u3:mcp_refund:rich:guarded": UnseenMcpRefundRefWorkflow(rich_epoch=True, guard_epoch=True),
+        "u4:sqlite_escrow:minimal": UnseenSqliteEscrowRefWorkflow(rich_epoch=False),
+        "u4:sqlite_escrow:rich": UnseenSqliteEscrowRefWorkflow(rich_epoch=True),
+    }
+    if name in exact:
+        return exact[name]
+    if name.startswith("u4:sku_batch"):
+        parts = name.replace(":", "_").split("_")
+        n_skus = 3
+        for p in parts:
+            if (p.startswith("n") or p.startswith("k")) and p[1:].isdigit():
+                n_skus = int(p[1:])
+        return UnseenSkuBatchRefWorkflow(num_skus=n_skus, include_auditor="aud" in parts)
+    raise KeyError(f"Unknown unseen reference workflow {name!r}")
+
+
+def verify_confirmatory(conf_dir: Path, digest: str, *, tables_out: Path | None = None) -> dict[str, object]:
+    """Verify SHA-256 digests, source hashes, and witness replays for `confirmatory-v2.1`."""
+    import hashlib
+    import json
+    from dataclasses import asdict
+
+    repo_root = Path(__file__).resolve().parents[1]
+    manifest_path = conf_dir / "manifest.json"
+    manifest_raw = manifest_path.read_bytes()
+    actual_sha = hashlib.sha256(manifest_raw).hexdigest()
+    if actual_sha != digest:
+        raise ValueError(f"Confirmatory manifest digest mismatch: expected {digest}, got {actual_sha}")
+
+    manifest = json.loads(manifest_raw.decode("utf-8"))
+    if manifest.get("format") != 2 or manifest.get("protocol_version") != "v2.1":
+        raise ValueError(f"Unsupported confirmatory manifest metadata: {manifest.get('format')}/{manifest.get('protocol_version')}")
+
+    for rel_src, expected_src_sha in manifest.get("sources", {}).items():
+        src_path = repo_root / rel_src
+        if not src_path.exists():
+            raise FileNotFoundError(f"Missing recorded source file: {rel_src}")
+        got_src_sha = hashlib.sha256(src_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if got_src_sha != expected_src_sha:
+            raise ValueError(f"Source digest mismatch for {rel_src}: expected {expected_src_sha}, got {got_src_sha}")
+
+    sub_files = {
+        "unseen_sha256": "unseen-confirmatory.json",
+        "m15_sha256": "m15-cache-summary.json",
+        "staged_funnel_sha256": "staged-6arm-reuse.json",
+        "real_systems_sha256": "real-systems.json",
+        "m18_ranking_sha256": "m18-ranking.json",
+        "m17_calibration_sha256": "m17-calibration.json",
+        "m19_gate_sha256": "m19-gate.json",
+    }
+    loaded: dict[str, dict[str, object]] = {}
+    for key, fname in sub_files.items():
+        fpath = conf_dir / fname
+        raw = fpath.read_bytes()
+        got = hashlib.sha256(raw).hexdigest()
+        exp = manifest.get(key)
+        if got != exp:
+            raise ValueError(f"Artifact digest mismatch for {fname}: expected {exp}, got {got}")
+        loaded[fname] = json.loads(raw.decode("utf-8"))
+
+    # Replay every recorded witness blob step-by-step against its independent reference workflow.
+    blobs_dir = conf_dir.parent / "witnesses"
+    unseen = loaded["unseen-confirmatory.json"]
+    witness_count = 0
+    for rec in unseen.get("witnesses", []):
+        w_sha = rec["witness"]
+        w_path = blobs_dir / f"{w_sha}.json"
+        w_raw = w_path.read_bytes()
+        if hashlib.sha256(w_raw).hexdigest() != w_sha:
+            raise ValueError(f"Witness blob corrupted: {w_path}")
+        payload = json.loads(w_raw.decode("utf-8"))
+        wf = _resolve_unseen_ref_workflow(payload["workflow"])
+        st = wf.initial_state()
+        first_v = None
+        def _norm(val: object) -> object:
+            return json.loads(
+                json.dumps(
+                    val,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    allow_nan=False,
+                    default=lambda x: sorted(x, key=str) if isinstance(x, (set, frozenset)) else asdict(x),
+                )
+            )
+
+        for idx, step in enumerate(payload["steps"]):
+            en = wf.enabled_actions(st)
+            if _norm(en) != step["enabled"]:
+                raise ValueError(f"Witness enabled-set mismatch on {payload['workflow']} step {idx}")
+            st, obs, nv = wf.step(st, step["actor"], step["action"])
+            if _norm(obs) != step["response"]:
+                raise ValueError(f"Witness response mismatch on {payload['workflow']} step {idx}")
+            if nv and first_v is None:
+                first_v = _norm(asdict(nv[0]))
+        if first_v != payload.get("first_violated_assertion"):
+            raise ValueError(f"Witness assertion mismatch on {payload['workflow']}")
+        witness_count += 1
+
+    # Verify M19 gate arithmetic directly against loaded unseen + M15 data.
+    m19 = loaded["m19-gate.json"]
+    sound_miss = sum(r["missing"] for r in unseen["rows"] if r["mode"] != "lossy_state_only_diagnostic")
+    sound_unexp = sum(r["unexpected"] for r in unseen["rows"] if r["mode"] != "lossy_state_only_diagnostic")
+    if sound_miss != m19["sound_missing_total"] or sound_unexp != m19["sound_unexpected_total"]:
+        raise ValueError("M19 soundness totals disagree with unseen-confirmatory.json")
+
+    if tables_out is not None:
+        lines = [
+            f"% Auto-generated from confirmatory-v2.1 manifest {digest}",
+            f"% M19 disposition: {m19['disposition']}",
+            "",
+            "| Family | Case | Mode | Schedules | Median ms | IQR ms | Miss | Unexp |",
+            "|---|---|---|---:|---:|---:|---:|---:|",
+        ]
+        for r in unseen["rows"]:
+            lines.append(
+                f"| {r['family']} | {r['case']} | {r['mode']} | {r['schedules']} | "
+                f"{r['median_ms']} | {r['iqr_ms']} | {r['missing']} | {r['unexpected']} |"
+            )
+        tables_out.parent.mkdir(parents=True, exist_ok=True)
+        tables_out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    return {
+        "manifest_sha256": actual_sha,
+        "protocol_version": manifest["protocol_version"],
+        "unseen_rows": len(unseen["rows"]),
+        "witnesses_replayed": witness_count,
+        "real_system_rows": len(loaded["real-systems.json"]["rows"]),
+        "m19_disposition": m19["disposition"],
+    }
+
+
 if __name__ == "__main__":
+    import json
+
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--record", type=Path)
     group.add_argument("--verify", type=Path)
+    group.add_argument("--verify-confirmatory", type=Path)
     parser.add_argument("--sha256")
     parser.add_argument("--full", action="store_true", help="Also snapshot M13/M14 full tables & staged reuse artifacts")
+    parser.add_argument("--write-tables", type=Path, help="Optional path to write derived summary table")
     args = parser.parse_args()
     if args.record:
         print(collect(args.record, include_full=args.full))
+    elif args.verify_confirmatory:
+        if not args.sha256:
+            parser.error("--verify-confirmatory requires --sha256")
+        print(json.dumps(verify_confirmatory(args.verify_confirmatory, args.sha256, tables_out=args.write_tables)))
     elif args.sha256:
         print(regenerate(args.verify, args.sha256))
     else:

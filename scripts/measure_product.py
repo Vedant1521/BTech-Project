@@ -23,6 +23,7 @@ from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from dpor_explorer.heldout_models import MatchedH1SharedAdvisorySetWorkflow
 from dpor_explorer.product import Instruction, LocalProduct
 from dpor_explorer.schema_cache import PairCache, certify_workflow_all_pairs_cached
+from workflow_specs.unseen import MatchedUnseenSkuBatchWorkflow
 
 
 def _make_workflow(suite: str):
@@ -35,6 +36,8 @@ def _make_workflow(suite: str):
         )
     if suite == "shared_state":
         return MatchedH1SharedAdvisorySetWorkflow(num_writers=3, include_reader=True, bug_on_partial_read=True)
+    if suite == "unseen_sku":
+        return MatchedUnseenSkuBatchWorkflow(num_skus=4, include_auditor=True, bug_on_partial_sku=True)
     raise ValueError(f"Unknown suite {suite!r}")
 
 
@@ -43,7 +46,7 @@ def worker(variant, suite: str = "product"):
         path = Path(temp) / "certificates.db"
         wf = _make_workflow(suite)
         cache = PairCache(path) if variant in ("cold", "warm") else None
-        if suite == "shared_state":
+        if suite in ("shared_state", "unseen_sku"):
             if variant == "field":
                 mode = ExplorerMode.ALBERT_ODPOR_CS_OB
             else:
@@ -110,7 +113,7 @@ def worker(variant, suite: str = "product"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", choices=["field", "off", "cold", "warm"])
-    parser.add_argument("--suite", choices=["product", "heterogeneous", "shared_state"], default="product")
+    parser.add_argument("--suite", choices=["product", "heterogeneous", "shared_state", "unseen_sku"], default="product")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.worker:

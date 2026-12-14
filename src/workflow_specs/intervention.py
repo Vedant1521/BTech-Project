@@ -107,11 +107,21 @@ def delete_pointer(doc: Any, pointer: str) -> Any:
         raise ValueError("Cannot delete root document")
     cur = out
     for tok in parts[:-1]:
-        cur = cur[int(tok)] if isinstance(cur, list) else cur[tok]
+        if isinstance(cur, list):
+            if not tok.isdigit() or not (0 <= int(tok) < len(cur)):
+                return out
+            cur = cur[int(tok)]
+        elif isinstance(cur, dict) and tok in cur:
+            cur = cur[tok]
+        else:
+            return out
+        if not isinstance(cur, (dict, list)):
+            return out
     last = parts[-1]
     if isinstance(cur, list):
-        del cur[int(last)]
-    elif last in cur:
+        if last.isdigit() and 0 <= int(last) < len(cur):
+            del cur[int(last)]
+    elif isinstance(cur, dict) and last in cur:
         del cur[last]
     return out
 
@@ -170,6 +180,15 @@ class ReplyContractMutator:
     def apply_reply(self, base_reply: dict[str, Any], *, arm: str, world_context: Any = None) -> dict[str, Any]:
         if arm not in self.ARMS:
             raise ValueError(f"Unsupported arm {arm!r}")
+        parts = _parse_pointer(self.spec.json_pointer)
+        if len(parts) > 1:
+            parent_ptr = "/" + "/".join(parts[:-1])
+            try:
+                parent_val = resolve_pointer(base_reply, parent_ptr)
+            except (KeyError, IndexError, TypeError):
+                parent_val = None
+            if not isinstance(parent_val, (dict, list)):
+                return deepcopy(base_reply)
         if arm in ("minimal", "byte_identical", "schema_only"):
             return delete_pointer(base_reply, self.spec.json_pointer)
         if arm == "name_only":
@@ -185,7 +204,6 @@ class ReplyContractMutator:
             return rich_doc
         # length_matched_padding: find parent container of json_pointer so byte length matches identically
         min_doc = delete_pointer(base_reply, self.spec.json_pointer)
-        parts = _parse_pointer(self.spec.json_pointer)
         if len(parts) <= 1:
             return self._find_padding_for_delta(min_doc, rich_doc)
         parent_ptr = "/" + "/".join(parts[:-1])
