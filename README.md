@@ -19,7 +19,6 @@
 - [`docs/research-log.md`](docs/research-log.md) — Dated decision log (`M01`–`M05`), external case screening (`M04`), and AI-assistance disclosure record.
 - [`docs/first-paper-roadmap.md`](docs/first-paper-roadmap.md) — Five-iteration roadmap from the first hand-checkable experiment to paper submission.
 - [`recreating_result_plan.md`](recreating_result_plan.md) — Step-by-step reproducibility plan covering environment setup, workloads, replay controls, planned commands, and acceptance outputs.
-- [`Cloud_Workflow_DPOR_Explanation.docx`](Cloud_Workflow_DPOR_Explanation.docx) — Plain-language walkthrough of LLM workflow concepts, the cloud routing example, and DPOR basics.
 - [`AGENTS.md`](AGENTS.md) — Guidelines and experimental guardrails for coding and research agents working in this repository.
 
 ## Getting Started
