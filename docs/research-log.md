@@ -298,3 +298,23 @@ The median is 1.96 and the gate is 3. All 18 agents finish their tasks, and full
 - Google's OpenAI-style endpoint is still in beta, and `gemini-helium` is not a dated version.
 
 **AI use.** Claude Code (Claude Opus 5.6) read Google's documentation, chose the model and settings, and wrote the changes, tests and this entry. A teammate should confirm the model choice before the run.
+
+## 2026-12-24 — Iteration 8: the live K1 run has started
+
+**First live calls of this project's K1 test.** Model `gemini-helium`, protocol as committed in `f85ad35`. The key belongs to a project without billing, so dollar figures below are what the calls would cost at paid prices.
+
+- **Probe passed** (01:20 local time, $0.0021). The named model answered, tokens were reported, the 64-token limit was kept, and Gemini accepted its own signed tool call back. This settles the two open points of iteration 7.
+- **Hidden thinking is left out of `completion_tokens`.** One reply reported 24 completion tokens, but the total implies 87. Counting from the total, as the runner does, is needed.
+- **Gemini makes several tool calls in one reply.** The first banking agent opened with three. The explorer before iteration 6 could miss violations in that case, so the fix was needed for this run.
+- **The free tier is slow.** After about five minutes there were 11 replies, 8 "503 unavailable" and 3 "429 resource exhausted" answers. Failed attempts are logged, cost nothing and are retried.
+- **Change of plan, not of protocol:** three workflows run side by side instead of one. Each workflow asks its own requests in a fixed order, so this changes only the speed.
+
+The run was still going when this was written. No result is reported yet.
+
+**While it runs, for the team**
+
+1. Find the raw logs behind the Groq and Gemini numbers in the BTech report, or remove the numbers. Also check whether the report repeats the "10,000 random workflows, 0 mismatches" claim.
+2. Review `src/dpor_explorer/explorer.py`.
+3. Find the `PASC/` folder (`ae1ee63`).
+
+**After the result:** a median of 3 or more continues with K2. Below 3, the plan switches to Fallback A, and these replies become its first data.
