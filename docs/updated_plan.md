@@ -249,6 +249,15 @@ The 3× threshold is my judgement. Agree on it before seeing the data.
 
 **Early warning on K1 (iteration 5, scripted agents).** The six ported workflows give a median of 1.96 requests per decision. With the same calls, the best any agent could reach is a median of 2.0. K1 passes only if live agents make different calls that create more distinct requests. Do not lower the threshold or swap workflows because of this result. Run K1 live as early as possible, and prepare Fallback A alongside it.
 
+**Proposal, not yet agreed (24 December, before K1 has a result).** K1 alone should not decide. Its replies carry no timestamps, IDs or revision numbers, and those are what the main idea would merge. With one such number added, the scripted workflows go from a median of 1.96 requests per decision to 3.6 (a revision) or 11.7 (a number that changes on every call). See iteration 8 in the [research log](research-log.md). The proposal:
+
+1. Finish K1 unchanged and report its result against 3×, whatever it is.
+2. Survey the replies of real tool servers, chosen by a rule fixed beforehand. Count how many return fields that change with every call or write.
+3. Run K2 to see whether live agents ignore such fields.
+4. Continue with the main idea if K1 passes and K2 passes, or if K2 passes and at least half of the surveyed servers return such fields. In the second case the paper's claim is limited to tools with such replies. Otherwise switch to Fallback A.
+
+**The strongest objection to this:** anyone can strip a timestamp by hand. The paper must therefore also show fields where a hand-written mask is wrong, such as a revision that some agents are told to check, and that the audit catches them. Without that, the contribution is thin.
+
 - **Fallback A: an empirical paper.** "How schedule-sensitive are live multi-agent systems?" Use the same workloads, live models, noise correction and an open benchmark, plus T1. Suits ASE, ISSTA or EMSE. A null result is still useful here.
 - **Fallback B: a regression-testing paper.** T4 plus a real RECONTEST comparison. First check that it beats a full cached rerun. A changed field alters every later request of the agent that reads it, so the saving may be small.
   - **Weaker after iteration 2.** On our six reuse pairs, published RECONTEST misses the bug from half of the agent orders in the three pairs whose new version can fail in a new way. One extra pattern, reversing a conflicting pair, removes every miss and needs no more runs than fresh DPOR. These pairs therefore cannot support a claim over RECONTEST-style methods.
@@ -272,7 +281,7 @@ Owners are suggestions based on who built what. Change them as needed.
 1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
-4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. The live run with `gemini-helium` started on 24 December (iteration 8). The command to continue it is in [k1-protocol.md](k1-protocol.md#running-it).
+4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. The live run with `gemini-helium` started on 24 December (iteration 8) and is paused after 12 replies, because a free key allows only 20 requests a day. The command to continue it is in [k1-protocol.md](k1-protocol.md#running-it). K2 is built and rehearsed, and its [protocol](k2-protocol.md) waits for the team's agreement.
 5. Have a teammate review the explorer fixes of iteration 6, then extend the proof of Theorem 2 to agents with several open calls and to guards that close and reopen. The old 10,000-seed evidence did not test the DPOR code. See the [correction](soundness-theorem.md#correction--24-december-2026).
 
 ### Files expected to change

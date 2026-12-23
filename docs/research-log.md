@@ -318,3 +318,36 @@ The run was still going when this was written. No result is reported yet.
 3. Find the `PASC/` folder (`ae1ee63`).
 
 **After the result:** a median of 3 or more continues with K2. Below 3, the plan switches to Fallback A, and these replies become its first data.
+
+### Later on 24 December: the live run is paused, and K2 is built
+
+**The live run stopped at Google's daily limit.** A key without billing gets 20 requests a day for `gemini-helium` (quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier`). The run has 12 replies from 32 attempts, and the rest were refused: 8 busy, 12 over the limit. No result can be read from 12 replies. At 20 a day, the 203 requests of the rehearsal would take over ten days, and K2 would take 45. The replies cost $0.0047 each at paid prices, so the whole of K1 would cost about $1 if the live agents ask as much as the scripted ones.
+
+- The runner now stops at once when it is asked to wait more than ten minutes, and names the limit. Before, it kept retrying and piled up refused attempts.
+- The run can be continued from its log. `docs/k1-protocol.md` must stay unchanged until then, because its hash is part of the run's settings.
+
+**A gap in the plan, found before K1 has a result.** The paper's example rests on timestamps, trace IDs and revision numbers. The six ported workflows have none that differ between schedules, because iteration 5 left them out on purpose. So K1 measures clean replies only. To see how much this matters, the same scripted workflows were searched again with one number added to every reply (`scripts/measure_reply_metadata.py`, record `runs/p1-reply-metadata/size.json`). The agents never look at it.
+
+| Workflow | Requests per decision, own replies | With a revision that rises on each write | With a number that rises on each call |
+| --- | --- | --- | --- |
+| AgentDojo banking | 1.20 | 3.40 | 12.4 |
+| AgentDojo slack | 1.92 | 9.85 | 37.5 (partial) |
+| τ²-bench retail | 2.04 (iteration 5) | 3.22 (partial) | 10.0 (partial) |
+| BFCL trading | 2.00 | 14.9 (partial) | 35.5 (partial) |
+| WorkBench calendar | 2.00 | 2.94 | 10.9 |
+| WorkBench CRM | 1.43 | 3.79 | 10.1 |
+| **Median** | **1.96** | **3.59** | **11.67** |
+
+"Partial" means the search was cut off after 50 seconds. This is exploratory. It shows how large the saving *could* be if real tools return such fields and live agents ignore them. It shows neither of those two things.
+
+**What was built for K2** (`src/live_agents/k2.py`, `scripts/run_k2.py`, [k2-protocol.md](k2-protocol.md))
+
+- It takes one request per agent from the finished K1 run, adds a time, a request ID and a revision to each tool result, and asks again ten times per arm. One arm changes nothing, three change one field each, and a control replaces the newest results with an error.
+- The measure is how much less often the agent makes its usual decision. Its expected value is zero when a field has no effect, even for a noisy model.
+- A simulation set the number of draws: a field that causes a 10-point drop is wrongly passed in 4% to 6% of runs.
+- Stand-in agents that read exactly one field are caught on that field and no other. An agent that ignores even the control gets no verdict.
+- The protocol is a **proposal**. No K2 call has been made.
+
+**Checks.** Full suite: 198 passed, 6 skipped, 1 failed (`PASC/` is missing, as before). K2 rehearsal with scripted agents: 900 draws, three fields ignored, control seen. This is not a K2 result.
+
+**AI use.** Claude Code (Claude Opus 5.6) found the gap, wrote the proposal, the code, the tests and this entry. The team must decide on the proposal.
