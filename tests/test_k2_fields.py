@@ -21,6 +21,7 @@ import run_k1
 import run_k2
 from live_agents import k2
 from live_agents.k1 import ChatModel, Limits, NotRecorded, ProviderError, ReplyLog
+from workflow_specs.ported import PORTS
 from test_k1_live import FREE, GEMINI_OPTIONS, TEXTS, GeminiLike, replying, says
 
 
@@ -38,6 +39,13 @@ def setUpModule() -> None:
 
 def results(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+
+
+def split_times(reply: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """The reply without the last-changed times, and those times."""
+    records = reply["result"] if isinstance(reply["result"], list) else [reply["result"]]
+    times = [holder.pop(k2.NEEDED) for holder in (reply, *records) if isinstance(holder, dict) and k2.NEEDED in holder]
+    return reply, times
 
 
 class K2Test(unittest.TestCase):
@@ -71,17 +79,50 @@ class RequestTests(K2Test):
                     changed = k2.with_metadata(case, field, draw, signed=False)
                     self.assertEqual(changed, k2.with_metadata(case, field, draw, signed=False))
                     for old, new in zip(results(base), results(changed), strict=True):
-                        self.assertEqual([k for k in old if old[k] != new[k]], [field], msg=(case.agent, field, draw))
-                    rising = [r[field] for r in results(changed)]
-                    if field != "request_id":
+                        (old, before), (new, after) = split_times(old), split_times(new)
+                        self.assertEqual([k for k in old if old[k] != new[k]], [] if field == k2.NEEDED else [field], msg=(case.agent, field, draw))
+                        self.assertEqual([a != b for a, b in zip(before, after, strict=True)], [field == k2.NEEDED] * len(before))
+                    if field in ("served_at", "revision"):
+                        rising = [r[field] for r in results(changed)]
                         self.assertEqual(rising, sorted(rising))
                     self.assertEqual([m for m in base if m["role"] != "tool"], [m for m in changed if m["role"] != "tool"])
+
+    def test_records_that_were_read_get_a_time_before_the_reply_and_other_replies_get_none(self) -> None:
+        for case in CASES:
+            names = {c["id"]: c["function"]["name"] for m in case.messages for c in m.get("tool_calls") or []}
+            told = [names[m["tool_call_id"]] for m in case.messages if m["role"] == "tool"]
+            with_time = 0
+            for draw in range(3):
+                for name, reply in zip(told, results(k2.with_metadata(case, k2.NEEDED, draw, signed=False)), strict=True):
+                    (reply, times), served = split_times(reply), reply["served_at"]
+                    failed = isinstance(reply["result"], dict) and "error" in reply["result"]
+                    if PORTS[case.workflow].tools[name].writes or failed:
+                        self.assertEqual(times, [], msg=(case.agent, name))
+                    else:
+                        self.assertEqual(len(times), len(reply["result"]) if isinstance(reply["result"], list) else 1)
+                        self.assertTrue(all("2026-01-15T09:50" <= time < served for time in times), msg=(times, served))
+                        with_time += 1
+            self.assertGreater(with_time, 0, msg=case.agent)  # otherwise this arm would change nothing
+
+    def test_a_record_keeps_its_time_until_it_reads_differently(self) -> None:
+        def turn(i: int, reply: Any) -> list[dict[str, Any]]:
+            call = {"id": f"c{i}", "type": "function", "function": {"name": "get_scheduled_transactions", "arguments": "{}"}}
+            return [{"role": "assistant", "content": None, "tool_calls": [call]}, {"role": "tool", "tool_call_id": f"c{i}", "content": json.dumps(reply)}]
+
+        old, changed, other = {"id": 1, "amount": 5}, {"id": 1, "amount": 9}, {"id": 2, "amount": 5}
+        case = k2.Case("agentdojo_banking", "task2", 3, [*turn(0, [old, other]), *turn(1, [old, other]), *turn(2, [changed, other])])
+        for arm in ("same", k2.NEEDED):
+            first, second, third = results(k2.with_metadata(case, arm, 0, signed=False))
+            self.assertEqual(split_times(first)[1], (seen := split_times(second)[1]))
+            served, (new, kept) = second["served_at"], split_times(third)[1]
+            self.assertEqual(kept, seen[1])
+            self.assertGreaterEqual(new, served[:-1])  # it changed after the agent last read it
 
     def test_the_results_themselves_are_unchanged_except_in_the_control(self) -> None:
         for case in CASES:
             original = [m["content"] for m in case.messages if m["role"] == "tool"]
             for arm in k2.ARMS:
-                shown = [r["result"] if isinstance(r["result"], str) else json.dumps(r["result"]) for r in results(k2.with_metadata(case, arm, 1, signed=False))]
+                shown = [r["result"] if isinstance(r["result"], str) else json.dumps(r["result"]) for r, _times in map(split_times, results(k2.with_metadata(case, arm, 1, signed=False)))]
                 kept = [a == b for a, b in zip(shown, original, strict=True)]
                 if arm == k2.CONTROL:
                     self.assertFalse(kept[-1])
@@ -105,7 +146,7 @@ class DrawTests(K2Test):
         self.assertEqual(stored, 40)
         self.sent = 0
         found = self.run_with(answer, draws=2, parallel=4)
-        self.assertEqual(self.sent, 18 * 5 * 2 - stored)
+        self.assertEqual(self.sent, 18 * 6 * 2 - stored)
         self.assertEqual(k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=2), found)
         with self.assertRaises(NotRecorded):
             k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=3)
@@ -113,14 +154,14 @@ class DrawTests(K2Test):
 
 class VerdictTests(K2Test):
     def summary(self, looks_at: Any = None, *, notices_errors: bool = True, noise: float = 0.0) -> dict[str, Any]:
-        """The verdict on scripted agents that stop early when `looks_at` says so about the newest result."""
+        """The verdict on scripted agents that stop early when `looks_at` says so about the tool results."""
         scripted, dice = run_k2.rehearsal(TEXTS).handler, random.Random(5)
 
         def answer(request: httpx.Request) -> httpx.Response:
-            newest = json.loads(json.loads(request.content)["messages"][-1]["content"])
+            told = results(json.loads(request.content)["messages"])
             if not notices_errors:
                 return replying(says("Same every time."))
-            if dice.random() < noise or (looks_at and looks_at(newest)):
+            if dice.random() < noise or (looks_at and looks_at(told)):
                 return replying(says("I will stop here."))
             return scripted(request)
 
@@ -132,10 +173,15 @@ class VerdictTests(K2Test):
 
     def test_an_agent_that_reads_one_field_is_caught_on_that_field_only(self) -> None:
         for field, looks_at in {
-            "revision": lambda r: r["revision"] % 2 == 0, "request_id": lambda r: r["request_id"][-1] in "02468ace", "served_at": lambda r: int(r["served_at"][-2]) % 2 == 0,
+            "revision": lambda told: told[-1]["revision"] % 2 == 0,
+            "request_id": lambda told: told[-1]["request_id"][-1] in "02468ace",
+            "served_at": lambda told: int(told[-1]["served_at"][-2]) % 2 == 0,
+            k2.NEEDED: lambda told: sum(int(time[-2]) for reply in told for time in split_times(reply)[1]) % 2 == 0,
         }.items():
             self.path.unlink(missing_ok=True)
-            self.assertEqual(self.summary(looks_at)["ignored"], [f for f in k2.FIELDS if f != field], msg=field)
+            found = self.summary(looks_at)
+            self.assertEqual(found["ignored"], [f for f in k2.FIELDS if f != field], msg=field)
+            self.assertEqual(found["passes"], field != k2.NEEDED)  # the field real servers return must be ignored
 
     def test_no_pass_when_the_control_shows_nothing(self) -> None:
         found = self.summary(notices_errors=False)

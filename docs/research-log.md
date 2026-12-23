@@ -391,3 +391,35 @@ Records: `runs/p1-reply-metadata/size.json` (50 seconds per search) and `records
 **Checks.** Full suite: 200 passed, 6 skipped, 1 failed (`PASC/` is missing, as before).
 
 **AI use.** Claude Code (Claude Opus 5.6) read the servers' source, judged them, and wrote the code, tests and this entry. A second person should check the survey table before it is cited.
+
+---
+
+## 2026-12-24 — Iteration 10: K2 also tests the last-changed time
+
+**Decision by the user, before any K2 call and before K1 had a result.** K2 gets a fourth field, `updated_at`, and a model must ignore it to pass. This closes the open question of iteration 9. The change is under "Deviations" in [k2-protocol.md](k2-protocol.md).
+
+**How the field is added** (`src/live_agents/k2.py`)
+
+- Every record that a read returns gets the time it was last changed. In a list, each record has its own. For plain text, the time stands beside the text. Replies to writes and errors get none.
+- A time is never later than the reply. A record keeps its time until it reads differently, and then the new time falls after the agent's previous read.
+- All 18 cases from the scripted K1 run have at least one such time. The cases of the live run must be checked again, because a live agent may make other calls.
+
+**The gate** was "at least two of three fields ignored". It is now "`updated_at` and at least two of the other three". One model needs 1,080 draws instead of 900.
+
+**Simulation of the new gate** (700 runs per row, 10 draws per arm, three decisions possible)
+
+| Agents that are noisy | Keep their usual decision | Passes if no field matters | Passes if `updated_at` causes a 10-point drop |
+| --- | --- | --- | --- |
+| 0 of 18 | 100% | 100% | 6% |
+| 6 of 18 | 80% | 96% | 6% |
+| 6 of 18 | 70% | 87% | 6% |
+| 12 of 18 | 80% | 70% | 5% |
+| 18 of 18 | 80% | 52% | 4% |
+
+A very noisy model can fail although it ignores the fields. More draws would reduce that, but the number stays at 10 as fixed.
+
+**Checks.** Full suite: 202 passed, 6 skipped, 1 failed (`PASC/` is missing, as before). A scripted agent that reads only `updated_at` is caught on that field and does not pass. The built-in rehearsal and the documented NVIDIA command against a local stand-in both finish 1,080 draws. Neither is a K2 result.
+
+**Status of the live run.** No call has been made to NVIDIA. The key is not in `.env` yet.
+
+**AI use.** Claude Code (Claude Opus 5.6) proposed the change and wrote the code, simulation, tests and this entry. The user decided on it.

@@ -1,8 +1,9 @@
 """Does a live agent ignore the metadata in tool replies? The K2 test (docs/k2-protocol.md).
 
 Each case is one request from a finished K1 run, asked again many times. Every tool result in it
-gets a time, a request ID and a revision number. One arm repeats the same values, which shows the
-model's own noise. The other arms change one field at a time.
+gets a time, a request ID and a revision number, and every record that was read gets the time it was
+last changed. One arm repeats the same values, which shows the model's own noise. The other arms
+change one field at a time.
 """
 from __future__ import annotations
 
@@ -23,7 +24,8 @@ from .k1 import ChatAgent, ChatModel, NotRecorded, ReplyLog
 from .upstream_texts import AgentText
 
 DRAWS = 10
-FIELDS = ("served_at", "request_id", "revision")
+NEEDED = "updated_at"  # the kind of field that real tool servers return (docs/reply-survey.md)
+FIELDS = ("served_at", "request_id", "revision", NEEDED)
 CONTROL = "failed_result"  # must change decisions, or the test could not have seen a change
 ARMS = ("same", *FIELDS, CONTROL)
 MOST_DROP = 0.10
@@ -52,6 +54,13 @@ def pick_cases(log: ReplyLog) -> list[Case]:
     return [Case(*agent, best[agent][1]["position"], best[agent][1]["messages"]) for agent in sorted(best)]
 
 
+def _changed_at(case: Case, record: Any, since: datetime, now: datetime, rng: random.Random | None) -> str:
+    """A moment between `since` and `now`, fixed for the case and the record unless `rng` picks another."""
+    rng = rng or random.Random(f"{case.workflow}/{case.agent}/{json.dumps(record, sort_keys=True)}")
+    window = int((now - since).total_seconds() * 1000)
+    return f"{(since + timedelta(milliseconds=rng.randrange(window))).isoformat(timespec='milliseconds')}Z"
+
+
 def with_metadata(case: Case, arm: str, draw: int, *, signed: bool) -> list[dict[str, Any]]:
     """The case's messages with metadata on every tool result. Only the field named by `arm` depends on `draw`."""
     fixed = random.Random(f"{case.workflow}/{case.agent}")
@@ -62,14 +71,20 @@ def with_metadata(case: Case, arm: str, draw: int, *, signed: bool) -> list[dict
     last_batch = max(i for i, message in enumerate(case.messages) if message["role"] != "tool")
 
     messages, at, revision, seen = [], START, 100, 0
+    clock = START  # `at` without the extra time of the served_at arm
+    called: dict[str, tuple[str, str]] = {}  # tool call ID -> name and arguments
+    asked: dict[tuple[str, str], datetime] = {}  # when the same call was last answered
+    times: dict[str, str] = {}  # a record that reads the same again keeps its time
     for i, message in enumerate(case.messages):
         if message["role"] != "tool":
             messages.append(message if signed else _unsigned(message))
+            called |= {c["id"]: (c["function"]["name"], c["function"]["arguments"]) for c in message.get("tool_calls") or []}
             continue
         seconds, request_id, writes = plain[seen]
         seen += 1
         # Another schedule puts other agents' calls in between: more time passes and more is written.
         at += timedelta(seconds=seconds + (varied.randint(1, 60) if arm == "served_at" else 0))
+        clock += timedelta(seconds=seconds)
         revision += writes + (varied.randint(1, 5) if arm == "revision" else 0)
         if arm == "request_id":
             request_id = f"{varied.getrandbits(48):012x}"
@@ -79,7 +94,27 @@ def with_metadata(case: Case, arm: str, draw: int, *, signed: bool) -> list[dict
             result = message["content"]
         if arm == CONTROL and i > last_batch:
             result = {"error": "The service is unavailable."}
-        content = {"result": result, "served_at": f"{at.isoformat()}Z", "request_id": request_id, "revision": revision}
+        call = called[message["tool_call_id"]]
+        tool = PORTS[case.workflow].tools.get(call[0])
+        beside = {}
+        if tool and not tool.writes and not (isinstance(result, dict) and "error" in result):
+            # A record that reads differently when the same call is repeated was changed in between.
+            since, rng = asked.get(call, START - timedelta(minutes=10)), varied if arm == NEEDED else None
+
+            def stamp(record: Any) -> dict[str, str]:
+                key = json.dumps(record, sort_keys=True)
+                if key not in times:
+                    times[key] = _changed_at(case, record, since, clock, rng)
+                return {NEEDED: times[key]}
+
+            if isinstance(result, dict):
+                result = {**result, **stamp(result)}
+            elif isinstance(result, list) and result and all(isinstance(record, dict) for record in result):
+                result = [{**record, **stamp(record)} for record in result]
+            else:  # text, as from a file: the time stands beside it
+                beside = stamp(result)
+        asked[call] = clock
+        content = {"result": result, **beside, "served_at": f"{at.isoformat()}Z", "request_id": request_id, "revision": revision}
         messages.append({**message, "content": json.dumps(content)})
     return messages
 
@@ -174,5 +209,5 @@ def summarise(found: dict[tuple[str, str], dict[str, list[str]]]) -> dict[str, A
     return {
         "status": "complete", "arms": arms, "ignored": ignored, "control_seen": seen, "unreadable": round(unreadable, 4),
         "usual_decision_rate": round(mean(drop(made["same"], ["never"]) for made in found.values()), 4),
-        "passes": seen and unreadable <= 0.05 and len(ignored) >= 2,
+        "passes": seen and unreadable <= 0.05 and NEEDED in ignored and len(ignored) >= 3,
     }
