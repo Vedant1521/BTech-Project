@@ -457,6 +457,10 @@ class GenericMCPBackend:
         fp = handle.end_traced_call()
         return GatewayCallOutcome(response_payload=resp, footprint=fp, violations=())
 
+    def export_state(self, handle: GenericWorkspace) -> dict[str, Any]:
+        """Copy of tracked memory for staged monitors. SQL, file and HTTP state is not included."""
+        return copy.deepcopy(handle.raw_mem)
+
     def check_invariants(self, handle: GenericWorkspace) -> tuple[ViolationSignature, ...]:
         # Step/terminal monitors execute via MCPGateway(monitors=...) or attached monitors.
         return ()

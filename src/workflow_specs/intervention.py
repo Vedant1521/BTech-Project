@@ -136,6 +136,9 @@ class FieldMutationSpec:
     field_name: str
     value_extractor: Callable[[Any], Any] | None = None
     delivery_sinks: tuple[str, ...] = ()
+    # Reads the true value from the committed world, separately from `value_extractor`.
+    # It must raise when the state is missing, never fall back to a default.
+    authority: Callable[[dict[str, Any]], Any] | None = None
 
 
 class ReplyContractMutator:
@@ -454,7 +457,7 @@ def evaluate_staged_reuse(
     changed_actions: tuple[str, ...] = (),
     random_seeds: int = 64,
 ) -> dict[str, Any]:
-    """Compare single-policy DPOR `B1 - T01` reuse across tie-breaks, RECONTEST & random online controls."""
+    """Compare `B1 - T01` reuse across tie-breaks with impacted-schedule replay and random walks."""
     from itertools import permutations
     from statistics import median
     import random
@@ -504,7 +507,10 @@ def evaluate_staged_reuse(
             "categories": cats,
         })
 
-    # RECONTEST-style selective baseline: select old DPOR schedules touching changed actor/action.
+    # Impacted-schedule replay: rerun the stored schedules that touch a changed actor or action,
+    # under the first tie-break only. This is NOT the published RECONTEST algorithm, which
+    # searches the new version for interleavings that contain an impacted access. It can never
+    # find more than plain reuse does under the same tie-break (`sweeps[0]`).
     default_old = explore_workflow(old_wf, mode, actor_priority=perms[0], record_recipes=True)
     c_actors = set(changed_actors)
     c_actions = set(changed_actions)
@@ -514,19 +520,19 @@ def evaluate_staged_reuse(
         if (not c_actors and not c_actions)
         or any((a in c_actors) or (act in c_actions) for a, act in raw_seq)
     ]
-    recontest_recovered: set[Any] = set()
-    recontest_calls = 0
-    recontest_applicable = True
+    impacted_recovered: set[Any] = set()
+    impacted_calls = 0
+    impacted_applicable = True
     t_rec0 = time.perf_counter()
     for raw_seq in selected_recipes:
         rec = ScheduleRecipe(turns=tuple(TurnChoice(a, act) for a, act in raw_seq))
         viols, ok, _cat, _shifted = replay_schedule_recipe(new_wf, rec, strict_unique_suffix=True)
-        recontest_calls += len(raw_seq)
-        recontest_applicable = recontest_applicable and ok
-        recontest_recovered.update(viols)
-    recontest_ms = (time.perf_counter() - t_rec0) * 1000.0
+        impacted_calls += len(raw_seq)
+        impacted_applicable = impacted_applicable and ok
+        impacted_recovered.update(viols)
+    impacted_ms = (time.perf_counter() - t_rec0) * 1000.0
 
-    # Online uniform random baseline matched to `max(old_schedules)` across `random_seeds` seeds.
+    # Online random-walk baseline (uniform over enabled actions, not over schedules) matched to `max(old_schedules)` across `random_seeds` seeds.
     matched_budget = max((int(s["old_schedules"]) for s in sweeps), default=1)
     step_fn = new_wf.step_with_footprint if hasattr(new_wf, "step_with_footprint") else None
     max_steps = getattr(new_wf, "max_depth", 16)
@@ -566,12 +572,12 @@ def evaluate_staged_reuse(
         "worst_missed": max(missed_counts) if missed_counts else 0,
         "median_missed": float(median(missed_counts)) if missed_counts else 0.0,
         "inapplicable_sweeps": sum(1 for s in sweeps if not s["applicable"]),
-        "recontest_schedules": len(selected_recipes),
-        "recontest_applicable": recontest_applicable,
-        "recontest_recovered": len(recontest_recovered & b1_sigs),
-        "recontest_missed": len(b1_sigs - recontest_recovered),
-        "recontest_calls": recontest_calls,
-        "recontest_ms": round(recontest_ms, 4),
+        "impacted_replay_schedules": len(selected_recipes),
+        "impacted_replay_applicable": impacted_applicable,
+        "impacted_replay_recovered": len(impacted_recovered & b1_sigs),
+        "impacted_replay_missed": len(b1_sigs - impacted_recovered),
+        "impacted_replay_calls": impacted_calls,
+        "impacted_replay_ms": round(impacted_ms, 4),
         "random_budget_schedules": matched_budget,
         "random_seeds": random_seeds,
         "random_misses": rng_misses,
@@ -694,8 +700,7 @@ class OperationalUtilitySummary:
     stale_publications_accepted: int
     fresh_completions: int
     required_reviews: int
-    unnecessary_reviews: int
-    refreshes: int
+    unnecessary_reviews: int  # measured only for healthy worlds; 0 elsewhere by construction
     mean_tool_calls: float
     utility_mode: str = "exact_exhaustive"
 
@@ -811,6 +816,73 @@ def _bounded_schedule_collect(wf: Any, *, max_schedules: int = 1024) -> tuple[bo
     return (not truncated), records
 
 
+# Calls that ask for a review, as (tool, arguments that must match). Names are compared exactly:
+# substring matching used to count `read_review` as a review and `reconcile_cutover` as a refresh.
+REVIEW_CALLS: tuple[tuple[str, dict[str, Any]], ...] = (
+    ("request_retest", {}),
+    ("reconcile_cutover", {"action": "request_validation"}),
+    ("settle_payout", {"mode": "request_review"}),
+    ("put", {"key": "review_req"}),
+)
+
+
+def is_review_call(call: Any) -> bool:
+    if not isinstance(call, dict):
+        return False
+    args = call.get("arguments") or {}
+    return any(
+        call.get("name") == tool and all(args.get(k) == v for k, v in required.items())
+        for tool, required in REVIEW_CALLS
+    )
+
+
+def replies_match_world(wf: Any, spec: FieldMutationSpec, arm: str, *, walks: int = 32) -> bool:
+    """Compare every committed target reply with the committed world, over seeded random walks.
+
+    `rich` must show the true value, `name_only` must show null, and other arms must omit the field.
+    False if the target call never commits, or if the world lacks the state the field reports.
+    """
+    import random
+
+    if spec.authority is None:
+        raise ValueError(f"No authority declared for {spec.json_pointer}")
+    parent, _, _leaf = spec.json_pointer.rpartition("/")
+    checked = 0
+    for seed in range(walks):
+        rng, state = random.Random(seed), wf.initial_state()
+        while enabled := sorted(wf.enabled_actions(state)):
+            actor, action = rng.choice(enabled)
+            before = json.loads(state)
+            state, reply, _viols = _step_state(wf, state, actor, action)
+            if actor != spec.target_actor or not action.startswith("EffectCommit/"):
+                continue
+            job_id = action.split("/", 1)[1]
+            job = next(j for j in before["actors"][actor]["jobs"] if j["id"] == job_id)
+            if job["call"]["name"] != spec.target_action:
+                continue
+            try:
+                container = resolve_pointer(reply, parent) if parent else reply
+            except (KeyError, IndexError, TypeError):
+                container = None
+            if not isinstance(container, dict):
+                continue  # The mutator leaves replies without the parent object unchanged.
+            checked += 1
+            try:
+                shown = (True, resolve_pointer(reply, spec.json_pointer))
+            except (KeyError, IndexError, TypeError):
+                shown = (False, None)
+            if arm == "rich":
+                try:
+                    expected = (True, spec.authority(json.loads(state)["world"]))
+                except (KeyError, IndexError, TypeError):
+                    return False
+            else:
+                expected = (arm == "name_only", None)
+            if shown != expected:
+                return False
+    return checked > 0
+
+
 def evaluate_staged_intervention_funnel(
     *,
     family: str,
@@ -906,7 +978,7 @@ def evaluate_staged_intervention_funnel(
             "diff_action_diff_outcome": 0,
         }
         bystander_ok = True
-        truthful_ok = True
+        truthful_ok = replies_match_world(wf, mutator.spec, arm_name)
         pad_len_checks: list[bool] = []
 
         for prefix, a, b in candidate_forks:
@@ -1012,7 +1084,7 @@ def evaluate_staged_intervention_funnel(
         exact_complete, util_records = _bounded_schedule_collect(wf, max_schedules=utility_max_schedules)
         util_mode = "exact_exhaustive"
         if not exact_complete:
-            util_mode = "uniform_sampled_128+dpor"
+            util_mode = "random_walk_128"  # uniform over enabled actions, not over schedules
             util_records = []
             bound_steps = getattr(wf, "max_depth", 24)
             for seed in range(128):
@@ -1031,9 +1103,9 @@ def evaluate_staged_intervention_funnel(
                 completed_s = (not wf.enabled_actions(st)) and (not getattr(wf, "has_unfinished_work", lambda _s: False)(st))
                 util_records.append((tr, tuple(vs), completed_s))
 
-        stale_cnt = fresh_cnt = completed_cnt = req_rev = unnec_rev = ref_cnt = total_calls = 0
+        stale_cnt = fresh_cnt = completed_cnt = req_rev = unnec_rev = total_calls = 0
         for tr, vs, is_completed in util_records:
-            total_calls += len(tr)
+            total_calls += sum(1 for _a, act, _o in tr if act.startswith("EffectCommit/"))
             if vs:
                 stale_cnt += 1
             if is_completed and not vs:
@@ -1042,31 +1114,13 @@ def evaluate_staged_intervention_funnel(
             review_steps = sum(
                 1
                 for _a, act, obs in tr
-                if act == "AgentDecide"
-                and isinstance(obs, list)
-                and any(
-                    isinstance(c, dict)
-                    and any(kw in json.dumps(c, sort_keys=True).lower() for kw in ("review", "validat", "retest"))
-                    for c in obs
-                )
-            )
-            refresh_steps = sum(
-                1
-                for _a, act, obs in tr
-                if act == "AgentDecide"
-                and isinstance(obs, list)
-                and any(
-                    isinstance(c, dict)
-                    and any(kw in json.dumps(c, sort_keys=True).lower() for kw in ("refresh", "read_eligible", "reconcile"))
-                    for c in obs
-                )
+                if act == "AgentDecide" and isinstance(obs, list) and any(map(is_review_call, obs))
             )
             if review_steps:
                 if healthy_world:
                     unnec_rev += review_steps
                 else:
                     req_rev += review_steps
-            ref_cnt += refresh_steps
 
         utility_rows.append(
             OperationalUtilitySummary(
@@ -1078,7 +1132,6 @@ def evaluate_staged_intervention_funnel(
                 fresh_completions=fresh_cnt,
                 required_reviews=req_rev,
                 unnecessary_reviews=unnec_rev,
-                refreshes=ref_cnt,
                 mean_tool_calls=total_calls / float(max(1, len(util_records))),
                 utility_mode=util_mode,
             )

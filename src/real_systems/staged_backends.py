@@ -402,11 +402,21 @@ def k8s_sieve_monitor(world: Any, actor: str, call: dict[str, Any], result: Any)
 
 
 class MCPStagedBackend:
-    """Wrap any `BackendAdapter` or JSON-RPC server into an EffectBackend for StagedWorkflow."""
+    """Wrap any `BackendAdapter` or JSON-RPC server into an EffectBackend for StagedWorkflow.
+
+    If the adapter has `export_state(handle)`, its keys are placed at the top level of the
+    world, next to `applied_calls`, so monitors and reply mutators can read them.
+    """
+
+    # Exported keys must use the adapter's own footprint names (`mem:<key>`). Otherwise a
+    # monitor read never conflicts with the tool write it depends on, and DPOR can skip it.
+    monitor_key_prefix = "mem"
+    monitor_key_sep = ":"
 
     def __init__(self, adapter: Any, *, is_instrumented: bool | None = None) -> None:
         self.adapter = adapter
-        self.revision = f"mcp-adapter/{getattr(adapter, 'name', 'custom')}"
+        # v2: the world carries adapter state, so certificates cached under v1 must not be reused.
+        self.revision = f"mcp-adapter/v2/{getattr(adapter, 'name', 'custom')}"
         self.is_instrumented = bool(getattr(adapter, "is_instrumented", True)) if is_instrumented is None else is_instrumented
         self.tools = [
             {
@@ -435,9 +445,13 @@ class MCPStagedBackend:
             for prev_actor, prev_name, prev_args in history:
                 self.adapter.execute_tool(handle, prev_actor, prev_name, prev_args)
             outcome = self.adapter.execute_tool(handle, actor, name, args)
+            export_state = getattr(self.adapter, "export_state", None)
+            state = export_state(handle) if export_state is not None else {}
         finally:
             self.adapter.cleanup_workspace(handle)
-        new_world = {"applied_calls": history + [[actor, name, args]]}
+        if "applied_calls" in state:
+            raise ValueError("Adapter state key 'applied_calls' is reserved by MCPStagedBackend")
+        new_world = {**state, "applied_calls": history + [[actor, name, args]]}
         fp = outcome.footprint
         access = {
             "read": set(fp.reads),

@@ -490,7 +490,6 @@ class M14ReuseRow:
     fresh_dpor_tool_calls: int = 0
     best_missed: int = 0
     worst_missed: int = 0
-    recontest_missed: int = 0
 
     @property
     def random_matched_miss_rate_10seeds(self) -> float:
@@ -828,7 +827,6 @@ def _evaluate_reuse_pair(
         fresh_dpor_tool_calls=fresh_new_dpor.tool_calls,
         best_missed=min(sweep_misses) if sweep_misses else 0,
         worst_missed=max(sweep_misses) if sweep_misses else 0,
-        recontest_missed=len(b1_sigs - def_sigs),
     )
 
 
@@ -1193,6 +1191,7 @@ def run_staged_six_arm_funnel_and_utility_suite(*, include_reuse: bool = True) -
                 field_name="eligible_count",
                 value_extractor=lambda w: sum(1 for k, v in w.items() if k.startswith("srv:") and v == "healthy"),
                 delivery_sinks=("/messages/0/result/eligible_count", "/messages/0/result/__pad"),
+                authority=lambda w: [v for k, v in w.items() if k.startswith("srv:")].count("healthy"),
             )
         )
 

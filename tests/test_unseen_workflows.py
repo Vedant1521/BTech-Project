@@ -6,6 +6,8 @@ and M19 retreat gate evaluations run strictly AFTER committing `protocol-v2.1.md
 from __future__ import annotations
 
 import ast
+import json
+import random
 import sys
 import tempfile
 import unittest
@@ -15,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from dpor_explorer.derived import reachable_signatures
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from dpor_explorer.schema_cache import PairCache, certify_workflow_all_pairs_cached
 from exhaustive_ref.engine import enumerate_workflow
@@ -124,6 +127,48 @@ class UnseenWorkflowPreFreezeTests(unittest.TestCase):
                 gb_arm.close_seed()
         finally:
             g_back.close_seed()
+
+    def test_every_staged_monitor_can_fire_and_dpor_agrees(self) -> None:
+        """A monitor that cannot see its state looks exactly like a safe workflow."""
+        _m1, wf_u1 = build_unseen_k8s_staged(arm="minimal")
+        _m2, wf_u2 = build_unseen_git_staged(arm="minimal")
+        _m3, g_back, wf_u3 = build_unseen_mcp_staged(arm="minimal")
+        _m4, g_rich, wf_u3_rich = build_unseen_mcp_staged(arm="rich")
+        wf_u4 = build_unseen_sqlite_escrow_staged(rich_epoch=True)
+        try:
+            for wf in (wf_u1, wf_u2, wf_u3, wf_u3_rich, wf_u4):
+                signatures, _, _, _ = reachable_signatures(wf)
+                self.assertTrue(signatures, msg=wf.name)
+                for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.ALBERT_ODPOR_CS_OB):
+                    found = explore_workflow(wf, mode, auto_certify=False).signatures
+                    self.assertEqual(found, signatures, msg=(wf.name, mode.value))
+        finally:
+            g_back.close_seed()
+            g_rich.close_seed()
+
+    def test_u3_monitor_matches_call_log_and_uses_tool_key_names(self) -> None:
+        flagged = {}
+        for arm in ("minimal", "rich"):
+            _m, g_back, wf = build_unseen_mcp_staged(arm=arm)
+            try:
+                flagged[arm] = 0
+                for seed in range(128):
+                    rng, state, fired = random.Random(seed), wf.initial_state(), False
+                    while enabled := sorted(wf.enabled_actions(state)):
+                        actor, action = rng.choice(enabled)
+                        state, _obs, viols, fp = wf.step_with_footprint(state, actor, action)
+                        fired |= bool(viols)
+                        if (actor, action) == ("audit_gate", "EffectCommit/1.0") and arm == "minimal":
+                            self.assertIn("mem:tier", fp.monitor_reads)
+                    calls = json.loads(state)["world"]["applied_calls"]
+                    names = [name for _actor, name, _args in calls]
+                    pay = names.index("settle_payout")
+                    paid_on_hold = calls[pay][2]["mode"] == "finalize_payout" and "escalate_hold" in names[:pay]
+                    self.assertEqual(fired, paid_on_hold, msg=(arm, seed))
+                    flagged[arm] += fired
+            finally:
+                g_back.close_seed()
+        self.assertEqual(flagged, {"minimal": 119, "rich": 57})
 
 
 if __name__ == "__main__":

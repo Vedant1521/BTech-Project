@@ -649,6 +649,7 @@ def evaluate_m19_retreat_gate(unseen_data: dict[str, Any], m15_data: dict[str, A
     sound_unexp = sum(r["unexpected"] for r in unseen_data["rows"] if r["mode"] != ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC.value)
 
     cert_vs_albert_sched_wins = 0
+    cert_vs_albert_sched_losses = 0
     cert_vs_albert_cold_time_wins = 0
     cert_vs_albert_warm_time_wins = 0
     cert_vs_field_sched_wins = 0
@@ -662,6 +663,8 @@ def evaluate_m19_retreat_gate(unseen_data: dict[str, Any], m15_data: dict[str, A
             high_red_cases += 1
         if cert["schedules"] < alb["schedules"]:
             cert_vs_albert_sched_wins += 1
+        elif cert["schedules"] > alb["schedules"]:
+            cert_vs_albert_sched_losses += 1
         if cert["schedules"] < fld["schedules"]:
             cert_vs_field_sched_wins += 1
         if cert["cold_total_ms"] < alb["median_ms"]:
@@ -687,6 +690,8 @@ def evaluate_m19_retreat_gate(unseen_data: dict[str, Any], m15_data: dict[str, A
         "total_unseen_cases": len(cases),
         "cases_with_ge25pct_reduction": high_red_cases,
         "cert_vs_albert_schedule_wins": cert_vs_albert_sched_wins,
+        "cert_vs_albert_schedule_losses": cert_vs_albert_sched_losses,
+        "cert_vs_albert_schedule_ties": len(cases) - cert_vs_albert_sched_wins - cert_vs_albert_sched_losses,
         "cert_vs_field_schedule_wins": cert_vs_field_sched_wins,
         "cert_vs_albert_cold_time_wins": cert_vs_albert_cold_time_wins,
         "cert_vs_albert_warm_time_wins": cert_vs_albert_warm_time_wins,

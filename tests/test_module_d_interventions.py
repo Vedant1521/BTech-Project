@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 import unittest
 from pathlib import Path
 
@@ -19,9 +20,13 @@ from workflow_specs.intervention import (
     FieldMutationSpec,
     ReplyContractMutator,
     canonicalize_tool_call,
+    evaluate_staged_intervention_funnel,
+    is_review_call,
+    replies_match_world,
     verify_structural_equivalence,
     verify_truthful_intervention,
 )
+from workflow_specs.unseen import build_unseen_git_staged, build_unseen_k8s_staged, build_unseen_mcp_staged
 
 
 class ModuleDInterventionTests(unittest.TestCase):
@@ -176,7 +181,11 @@ class ModuleDInterventionTests(unittest.TestCase):
         git_p = patterns["git_commit_bound_reuse"]
         self.assertEqual(git_p["fresh_new_missed"], 0)
         self.assertGreaterEqual(len(git_p["sweeps"]), 6)
-        self.assertIn("recontest_missed", git_p)
+        self.assertIn("impacted_replay_missed", git_p)
+
+        # Impacted-schedule replay reuses the first tie-break's schedules, so it cannot beat plain reuse there.
+        for p in patterns.values():
+            self.assertGreaterEqual(p["impacted_replay_missed"], p["sweeps"][0]["missed"], msg=p["mechanism"])
 
     def test_six_arm_funnel_utility_and_structural_controls(self) -> None:
         res = run_staged_six_arm_funnel_and_utility_suite(include_reuse=False)
@@ -211,6 +220,61 @@ class ModuleDInterventionTests(unittest.TestCase):
         self.assertLess(deg_u["rich"].stale_publications_accepted, deg_u["minimal"].stale_publications_accepted)
         self.assertGreater(hlth_u["rich"].fresh_completions, 0)
         self.assertEqual(hlth_u["rich"].stale_publications_accepted, 0)
+
+    def test_review_calls_are_matched_exactly(self) -> None:
+        def call(name: str, **arguments: object) -> dict[str, object]:
+            return {"name": name, "arguments": arguments}
+
+        for review in (
+            call("request_retest", reason="commit_digest_mismatch"),
+            call("reconcile_cutover", action="request_validation"),
+            call("settle_payout", mode="request_review"),
+            call("put", key="review_req", value="needed"),
+        ):
+            self.assertTrue(is_review_call(review), msg=review)
+        for other in (
+            call("read_review", branch="main"),
+            call("reconcile_cutover", action="delete_standby_pod"),
+            call("settle_payout", mode="finalize_payout"),
+            call("put", key="route", value="S1,S4"),
+            {"stop": True},
+        ):
+            self.assertFalse(is_review_call(other), msg=other)
+
+    def test_controls_without_the_field_request_no_reviews(self) -> None:
+        arms = {}
+        for arm in ("minimal", "rich"):
+            mut, arms[arm] = build_unseen_git_staged(arm=arm)
+        _funnel, utility = evaluate_staged_intervention_funnel(
+            family="U2", arm_workflows=arms, mutator=mut, target_actor="merge_bot", max_prefixes=4
+        )
+        reviews = {row.arm: row.required_reviews for row in utility}
+        self.assertEqual(reviews["minimal"], 0)
+        self.assertGreater(reviews["rich"], 0)
+
+    def test_truth_check_reads_the_world_and_rejects_wrong_replies(self) -> None:
+        for arm in ReplyContractMutator.ARMS:
+            m1, u1 = build_unseen_k8s_staged(arm=arm)
+            m2, u2 = build_unseen_git_staged(arm=arm)
+            m3, g_back, u3 = build_unseen_mcp_staged(arm=arm)
+            try:
+                for mut, wf in ((m1, u1), (m2, u2), (m3, u3)):
+                    self.assertTrue(replies_match_world(wf, mut.spec, arm, walks=8), msg=wf.name)
+            finally:
+                g_back.close_seed()
+
+        mut, g_back, wf = build_unseen_mcp_staged(arm="rich")
+        try:
+            honest = mut.spec
+            # The original fault: an extractor that always falls back to epoch 1.
+            mut.spec = replace(honest, value_extractor=lambda _w: 1)
+            self.assertFalse(replies_match_world(wf, honest, "rich"))
+            mut.spec = honest
+            # Missing backend state is a failure, not a default.
+            blind = replace(honest, authority=lambda w: w["no_such_key"])
+            self.assertFalse(replies_match_world(wf, blind, "rich"))
+        finally:
+            g_back.close_seed()
 
 
 if __name__ == "__main__":
