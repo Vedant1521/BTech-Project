@@ -177,6 +177,12 @@ class GeminiTests(K1Test):
             self.model(lambda _request: google.refuse(400, "INVALID_ARGUMENT")).ask([{"role": "user", "content": "x"}], [], {"workflow": "w", "agent": "a"})
         self.assertNotIn("sk-secret", self.path.read_text())
 
+    def test_a_daily_limit_stops_at_once_and_is_named(self) -> None:
+        spent = GeminiLike(None).refuse(429, "RESOURCE_EXHAUSTED", details=[{"violations": [{"quotaId": "RequestsPerDay-FreeTier"}]}, {"retryDelay": "43085s"}])
+        with self.assertRaisesRegex(ProviderError, "RESOURCE_EXHAUSTED RequestsPerDay-FreeTier, asked to wait 12.0 hours"):
+            self.model(lambda _request: spent).ask([{"role": "user", "content": "x"}], [], {"workflow": "w", "agent": "a"})
+        self.assertEqual((self.waits, ReplyLog(self.path).attempts), ([], 1))
+
     def probe(self, provider: Any, options: dict[str, Any] = GEMINI_OPTIONS) -> dict[str, str]:
         self.path.unlink(missing_ok=True)
         client = httpx.Client(base_url="https://provider.test/v1", transport=httpx.MockTransport(provider))

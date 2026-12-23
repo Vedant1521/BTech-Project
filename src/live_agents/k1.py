@@ -28,6 +28,7 @@ from .upstream_texts import AgentText, WorkflowText
 SPARE_CALLS = 5
 FREE_TEXT = ("subject", "body")
 ATTEMPTS = 6
+LONGEST_WAIT = 600.0  # seconds; a provider that asks for more has reached a daily limit
 PROMPT_ALLOWANCE = 2000  # tokens a provider's chat template may add around the request
 
 
@@ -66,12 +67,13 @@ def error_of(data: Any) -> dict[str, Any]:
     return error if isinstance(error, dict) else {}
 
 
-def wait_asked_for(response: httpx.Response, error: dict[str, Any]) -> float | None:
-    """Seconds the provider asks us to wait, from the header or from Google's `retryDelay`."""
-    details = error.get("details") if isinstance(error.get("details"), list) else []
-    asked = [response.headers.get("retry-after", "")] + [str(d.get("retryDelay", "")).removesuffix("s") for d in details if isinstance(d, dict)]
+def wait_asked_for(response: httpx.Response, error: dict[str, Any]) -> tuple[float, str]:
+    """Seconds the provider asks us to wait (0 if it does not say) and the name of the limit we hit."""
+    details = [d for d in error.get("details") or [] if isinstance(d, dict)] if isinstance(error.get("details"), list) else []
+    asked = [response.headers.get("retry-after", "")] + [str(d.get("retryDelay", "")).removesuffix("s") for d in details]
     seconds = [float(text) for text in asked if text.replace(".", "", 1).isdigit()]
-    return min(max(seconds), 120.0) if seconds else None
+    names = [str(v.get("quotaId", "")) for d in details for v in d.get("violations") or [] if isinstance(v, dict)]
+    return max(seconds, default=0.0), next((name for name in names if name.replace("-", "").isalnum()), "")
 
 
 class ReplyLog:
@@ -179,7 +181,11 @@ class ChatModel:
                 failure = f"HTTP {response.status_code} {error.get('status') or error.get('code') or error.get('type') or ''}".strip()
                 usd = held if response.status_code == 200 else 0.0
                 final = 400 <= response.status_code < 500 and response.status_code not in (408, 409, 429)
-                wait = wait_asked_for(response, error) or wait
+                asked, quota = wait_asked_for(response, error)
+                wait = asked or wait
+                failure = f"{failure} {quota}".strip()
+                if wait > LONGEST_WAIT:  # trying again now would only pile up refused attempts
+                    failure, final = f"{failure}, asked to wait {wait / 3600:.1f} hours", True
             self._settle(held, {"key": key, "failed": failure, "usd": usd})
             if final:
                 break

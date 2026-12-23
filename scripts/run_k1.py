@@ -206,9 +206,7 @@ def check_settings(out: Path, settings: dict[str, Any]) -> None:
     path.write_text(json.dumps(settings, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, required=True)
+def add_provider_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--rehearse", action="store_true", help="scripted agents, no key, nothing sent to a provider")
     parser.add_argument("--probe", action="store_true", help="make three small paid requests that check the provider, and stop")
     parser.add_argument("--model")
@@ -220,6 +218,50 @@ def main() -> None:
     parser.add_argument("--max-requests", type=int, default=1500, help="attempts for this folder, over all runs")
     parser.add_argument("--options", type=json.loads, default={"max_completion_tokens": 16384, "reasoning_effort": "high"},
                         help="JSON with the other request settings; a live run needs the ones in the protocol")
+
+
+def live_provider(args: argparse.Namespace, protocol: Path) -> tuple[dict[str, str], Limits]:
+    """Headers and limits for a live run, once the protocol names it and the probe has passed. With --probe, probe and exit."""
+    missing = [f"--{name.replace('_', '-')}" for name in ("model", "base_url", "usd_in", "usd_out", "max_usd") if getattr(args, name) is None]
+    if missing:
+        raise SystemExit(f"A live run needs {', '.join(missing)}")
+    if min(args.usd_in, args.usd_out, args.max_usd) < 0:
+        raise SystemExit("Prices and limits cannot be negative")
+    if f"**Model: {args.model}**" not in protocol.read_text(encoding="utf-8"):
+        raise SystemExit(f'Write "**Model: {args.model}**" into {protocol.relative_to(ROOT)} and commit it before the first live call')
+    fixed = f"**Settings: `{json.dumps(args.options, sort_keys=True)}`**"
+    if fixed not in protocol.read_text(encoding="utf-8"):
+        raise SystemExit(f"--options must match the settings in {protocol.relative_to(ROOT)}. These would be {fixed}")
+    load_dotenv_quietly(ROOT / ".env")
+    if args.key_env and not os.environ.get(args.key_env):
+        raise SystemExit(f"{args.key_env} is not set")
+    headers = {"Authorization": f"Bearer {os.environ[args.key_env]}"} if args.key_env else {}
+    # The limit covers the whole folder, so what the other log cost comes off first.
+    spent = ReplyLog(args.out / ("replies.jsonl" if args.probe else "probe.jsonl")).usd
+    limits = Limits(args.max_usd - spent, args.max_requests, args.usd_in, args.usd_out)
+
+    provider = {"model": args.model, "base_url": args.base_url, "options": args.options}
+    checked = args.out / "probe.json"
+    if args.probe:
+        with httpx.Client(base_url=args.base_url, headers=headers, timeout=180.0) as client:
+            problems = probe(args.out / "probe.jsonl", args.model, args.options, client, limits)
+        passed = not any(problems.values())
+        args.out.mkdir(parents=True, exist_ok=True)
+        checked.write_text(json.dumps({**provider, "passed": passed, "problems": problems}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        for name, problem in problems.items():
+            print(f"{'ok  ' if not problem else 'FAIL'} {name}{': ' + problem if problem else ''}")
+        print(f"${ReplyLog(args.out / 'probe.jsonl').usd:.4f}. {'Ready for the live run' if passed else 'Not ready'}")
+        raise SystemExit(0 if passed else 1)
+    found = json.loads(checked.read_text(encoding="utf-8")) if checked.exists() else {}
+    if {**provider, "passed": True} != {key: found.get(key) for key in (*provider, "passed")}:
+        raise SystemExit(f"Run this command with --probe first. {checked} holds no passed check for these settings")
+    return headers, limits
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, required=True)
+    add_provider_flags(parser)
     parser.add_argument("--parallel", type=int, default=6, help="workflows to run at once")
     parser.add_argument("--limit-s", type=float, default=1800.0, help="time limit for each search of one workflow")
     args = parser.parse_args()
@@ -230,40 +272,8 @@ def main() -> None:
         model, base_url, headers = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}
         limits = Limits(float("inf"), args.max_requests, args.usd_in or 0.0, args.usd_out or 0.0)
     else:
-        missing = [f"--{name.replace('_', '-')}" for name in ("model", "base_url", "usd_in", "usd_out", "max_usd") if getattr(args, name) is None]
-        if missing:
-            raise SystemExit(f"A live run needs {', '.join(missing)}")
-        if min(args.usd_in, args.usd_out, args.max_usd) < 0:
-            raise SystemExit("Prices and limits cannot be negative")
-        if f"**Model: {args.model}**" not in PROTOCOL.read_text(encoding="utf-8"):
-            raise SystemExit(f'Write "**Model: {args.model}**" into {PROTOCOL.relative_to(ROOT)} and commit it before the first live call')
-        fixed = f"**Settings: `{json.dumps(args.options, sort_keys=True)}`**"
-        if fixed not in PROTOCOL.read_text(encoding="utf-8"):
-            raise SystemExit(f"--options must match the settings in {PROTOCOL.relative_to(ROOT)}. These would be {fixed}")
-        load_dotenv_quietly(ROOT / ".env")
-        if args.key_env and not os.environ.get(args.key_env):
-            raise SystemExit(f"{args.key_env} is not set")
         model, base_url = args.model, args.base_url
-        headers = {"Authorization": f"Bearer {os.environ[args.key_env]}"} if args.key_env else {}
-        # The limit covers the whole folder, so what the other log cost comes off first.
-        spent = ReplyLog(args.out / ("replies.jsonl" if args.probe else "probe.jsonl")).usd
-        limits = Limits(args.max_usd - spent, args.max_requests, args.usd_in, args.usd_out)
-
-        provider = {"model": model, "base_url": base_url, "options": args.options}
-        checked = args.out / "probe.json"
-        if args.probe:
-            with httpx.Client(base_url=base_url, headers=headers, timeout=180.0) as client:
-                problems = probe(args.out / "probe.jsonl", model, args.options, client, limits)
-            passed = not any(problems.values())
-            args.out.mkdir(parents=True, exist_ok=True)
-            checked.write_text(json.dumps({**provider, "passed": passed, "problems": problems}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-            for name, problem in problems.items():
-                print(f"{'ok  ' if not problem else 'FAIL'} {name}{': ' + problem if problem else ''}")
-            print(f"${ReplyLog(args.out / 'probe.jsonl').usd:.4f}. {'Ready for the live run' if passed else 'Not ready'}")
-            return
-        found = json.loads(checked.read_text(encoding="utf-8")) if checked.exists() else {}
-        if {**provider, "passed": True} != {key: found.get(key) for key in (*provider, "passed")}:
-            raise SystemExit(f"Run this command with --probe first. {checked} holds no passed check for these settings")
+        headers, limits = live_provider(args, PROTOCOL)
 
     texts = upstream_texts(fetch())
     check_settings(args.out, {

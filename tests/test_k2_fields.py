@@ -1,0 +1,166 @@
+"""Iteration 8: the K2 test on reply metadata, checked against stand-in providers. Nothing here uses the network."""
+from __future__ import annotations
+
+import json
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for folder in ("src", "scripts", "tests"):
+    if str(REPO_ROOT / folder) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT / folder))
+
+import measure_reply_metadata as metadata
+import run_k1
+import run_k2
+from live_agents import k2
+from live_agents.k1 import ChatModel, Limits, NotRecorded, ProviderError, ReplyLog
+from test_k1_live import FREE, GEMINI_OPTIONS, TEXTS, GeminiLike, replying, says
+
+
+def setUpModule() -> None:
+    """One rehearsed K1 run, with signed tool calls, that every test takes its cases from."""
+    global CASES, FOLDER
+    FOLDER = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(FOLDER.cleanup)
+    path = Path(FOLDER.name) / "k1.jsonl"
+    signing = httpx.MockTransport(GeminiLike(run_k1.rehearsal_provider(TEXTS).handler))
+    with httpx.Client(base_url="https://provider.test", transport=signing) as client:
+        run_k1.collect(TEXTS, ChatModel(ReplyLog(path), "m", GEMINI_OPTIONS, client=client, limits=FREE), 6)
+    CASES = k2.pick_cases(ReplyLog(path))
+
+
+def results(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+
+
+class K2Test(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "replies.jsonl"
+        self.sent = 0
+
+    def run_with(self, answer: Any, *, draws: int = k2.DRAWS, limits: Limits = FREE, signed: bool = False, parallel: int = 1) -> dict[Any, Any]:
+        def counting(request: httpx.Request) -> httpx.Response:
+            self.sent += 1
+            return answer(request)
+
+        with httpx.Client(base_url="https://provider.test", transport=httpx.MockTransport(counting)) as client:
+            model = k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS, client=client, limits=limits, sleep=lambda _s: None)
+            return k2.ask_all(CASES, model, signed=signed, parallel=parallel, draws=draws)
+
+
+class RequestTests(K2Test):
+    def test_every_agent_has_one_case_that_follows_a_tool_result(self) -> None:
+        self.assertEqual(len({(c.workflow, c.agent) for c in CASES}), 18)
+        self.assertTrue(all(c.messages[-1]["role"] == "tool" for c in CASES))
+
+    def test_an_arm_changes_its_own_field_on_every_result_and_nothing_else(self) -> None:
+        for case in CASES:
+            base = k2.with_metadata(case, "same", 0, signed=False)
+            self.assertEqual(base, k2.with_metadata(case, "same", 7, signed=False))
+            for field in k2.FIELDS:
+                for draw in range(3):
+                    changed = k2.with_metadata(case, field, draw, signed=False)
+                    self.assertEqual(changed, k2.with_metadata(case, field, draw, signed=False))
+                    for old, new in zip(results(base), results(changed), strict=True):
+                        self.assertEqual([k for k in old if old[k] != new[k]], [field], msg=(case.agent, field, draw))
+                    rising = [r[field] for r in results(changed)]
+                    if field != "request_id":
+                        self.assertEqual(rising, sorted(rising))
+                    self.assertEqual([m for m in base if m["role"] != "tool"], [m for m in changed if m["role"] != "tool"])
+
+    def test_the_results_themselves_are_unchanged_except_in_the_control(self) -> None:
+        for case in CASES:
+            original = [m["content"] for m in case.messages if m["role"] == "tool"]
+            for arm in k2.ARMS:
+                shown = [r["result"] if isinstance(r["result"], str) else json.dumps(r["result"]) for r in results(k2.with_metadata(case, arm, 1, signed=False))]
+                kept = [a == b for a, b in zip(shown, original, strict=True)]
+                if arm == k2.CONTROL:
+                    self.assertFalse(kept[-1])
+                    self.assertEqual(kept, sorted(kept, reverse=True))  # only the newest results fail
+                else:
+                    self.assertTrue(all(kept), msg=(case.agent, arm))
+
+    def test_signatures_go_back_to_the_model_that_made_them_and_to_no_other(self) -> None:
+        for signed in (True, False):
+            texts = [json.dumps(k2.with_metadata(case, "same", 0, signed=signed)) for case in CASES]
+            self.assertEqual([("thought_signature" in text) for text in texts], [signed] * 18)
+
+
+class DrawTests(K2Test):
+    def test_each_draw_is_paid_for_once_and_can_be_replayed(self) -> None:
+        answer = run_k2.rehearsal(TEXTS).handler
+        with self.assertRaises(ProviderError):
+            self.run_with(lambda request: answer(request) if self.sent <= 40 else httpx.Response(401, json={}), draws=2, parallel=4)
+        self.assertLess(self.sent, 50)  # the rest was not sent
+        stored = len(ReplyLog(self.path).replies)
+        self.assertEqual(stored, 40)
+        self.sent = 0
+        found = self.run_with(answer, draws=2, parallel=4)
+        self.assertEqual(self.sent, 18 * 5 * 2 - stored)
+        self.assertEqual(k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=2), found)
+        with self.assertRaises(NotRecorded):
+            k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=3)
+
+
+class VerdictTests(K2Test):
+    def summary(self, looks_at: Any = None, *, notices_errors: bool = True, noise: float = 0.0) -> dict[str, Any]:
+        """The verdict on scripted agents that stop early when `looks_at` says so about the newest result."""
+        scripted, dice = run_k2.rehearsal(TEXTS).handler, random.Random(5)
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            newest = json.loads(json.loads(request.content)["messages"][-1]["content"])
+            if not notices_errors:
+                return replying(says("Same every time."))
+            if dice.random() < noise or (looks_at and looks_at(newest)):
+                return replying(says("I will stop here."))
+            return scripted(request)
+
+        return k2.summarise(self.run_with(answer))
+
+    def test_an_agent_that_ignores_metadata_passes(self) -> None:
+        found = self.summary()
+        self.assertEqual((found["ignored"], found["control_seen"], found["passes"]), (list(k2.FIELDS), True, True))
+
+    def test_an_agent_that_reads_one_field_is_caught_on_that_field_only(self) -> None:
+        for field, looks_at in {
+            "revision": lambda r: r["revision"] % 2 == 0, "request_id": lambda r: r["request_id"][-1] in "02468ace", "served_at": lambda r: int(r["served_at"][-2]) % 2 == 0,
+        }.items():
+            self.path.unlink(missing_ok=True)
+            self.assertEqual(self.summary(looks_at)["ignored"], [f for f in k2.FIELDS if f != field], msg=field)
+
+    def test_no_pass_when_the_control_shows_nothing(self) -> None:
+        found = self.summary(notices_errors=False)
+        self.assertEqual((found["ignored"], found["control_seen"], found["passes"]), (list(k2.FIELDS), False, False))
+
+    def test_noise_alone_does_not_look_like_an_effect(self) -> None:
+        dice, drops = random.Random(3), []
+        for _ in range(4000):
+            draws = [dice.choices("abc", (5, 4, 1))[0] for _ in range(20)]
+            drops.append(k2.drop(draws[:10], draws[10:]))
+        self.assertLess(abs(sum(drops) / len(drops)), 0.01)
+        self.assertAlmostEqual(k2.drop(["a"] * 10, ["a"] * 7 + ["b"] * 3), 0.3)
+
+    def test_a_missing_workflow_gives_no_verdict(self) -> None:
+        found = {(c.workflow, c.agent): {arm: ["x"] * 3 for arm in k2.ARMS} for c in CASES[3:]}
+        self.assertEqual(k2.summarise(found)["status"], "incomplete")
+
+
+class MetadataSizeTests(unittest.TestCase):
+    def test_metadata_adds_requests_but_no_decisions(self) -> None:
+        clean, writes, every = (metadata.measure(("agentdojo_banking", kind)) for kind in metadata.KINDS)
+        self.assertEqual((clean["requests"], clean["decisions"]), (12, 10))
+        self.assertEqual({clean["decisions"], writes["decisions"], every["decisions"]}, {10})
+        self.assertTrue(clean["requests"] < writes["requests"] < every["requests"])
+
+
+if __name__ == "__main__":
+    unittest.main()
