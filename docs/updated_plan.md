@@ -59,7 +59,7 @@ This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated
 
 Rows 1–4 are errors in stated results. The rest would be raised by a careful reviewer.
 
-**Status on 23 December, in the working tree and not committed:** rows 1, 2, 5, 6, 7 and 10 are fixed. Row 3 is relabelled, and the published algorithm is still to be implemented. Rows 8 and 9 still need the new baseline. **Row 4 is open and needs the team.** Row 11 is disclosed in the draft's threats section. Corrected numbers are in [m19-claim-decision.md](m19-claim-decision.md#3-corrections-after-the-frozen-run). The evidence column describes `bc47d97`.
+**Status on 23 December, in the working tree and not committed:** rows 1, 2, 5, 6, 7 and 10 are fixed. Row 3 is relabelled, and the published algorithm is still to be implemented. Rows 8 and 9 are closed by the stateful baseline (iteration 1). **Row 4 is open and needs the team.** Row 11 is disclosed in the draft's threats section. Corrected numbers are in [m19-claim-decision.md](m19-claim-decision.md#3-corrections-after-the-frozen-run). The evidence column describes `bc47d97`.
 
 | # | Problem | Evidence | Fix |
 | --- | --- | --- | --- |
@@ -97,8 +97,10 @@ The request sets were identical, not just equal in size. The field-level mode ga
 
 **What follows**
 
-- DPOR still saves tool executions and environment resets. Those can matter for real clusters, but that is a different claim and needs its own measurement.
-- The baseline to beat is **stateful search plus a decision cache**, not plain exhaustive search. It handles these workflows in about 200 to 1,050 states.
+- DPOR does save other costs. Against stateful search on the eight staged workflows (U1–U4, both arms) it ran 4 to 36 times fewer tool calls and took 7 to 26 times less time. Without a decision cache it also made 14 to 56 times fewer model calls. These are honest claims for DPOR, and they hold for tools that are slow or hard to reset.
+- With a cache, the model-call count is an exact tie in all eight. So for **LLM cost** the baseline to beat is **stateful search plus a decision cache**, not plain exhaustive search. It handles these workflows in about 200 to 1,050 states.
+- On the finite models, stateful search is fastest on 13 of the 15 v2.1 cases. Reduction wins as writers are added: with 8 writers and an auditor, certified DPOR took 23 ms, stateful search 92 ms and the Albert-style mode 127 ms. Certified DPOR relies on declared operation templates there, which the other two do not use.
+- Evidence: [`search-cost.json`](../runs/p0-search-baseline/search-cost.json), from `scripts/measure_search_cost.py`.
 - To reduce LLM cost, two *different* requests must be treated as equivalent. That is the last column, and it is where the new idea sits.
 - Richer replies make this worse. Adding one version field moved U1 from 9 to 13 requests and from 4 to 6 schedules. Timestamps, trace IDs and counters in real tool replies would make almost every pair of calls look dependent.
 
