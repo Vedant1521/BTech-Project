@@ -1,10 +1,10 @@
 {
  "base_revision": "bc47d97",
  "hashseed": 0,
- "jsonschema": "local stand-in that checks required keys only; rerun with the pinned environment before publication",
- "note": "Post-confirmatory correction of the six-arm funnels. Supersedes only the U3 rows, the required-review counts and mean_tool_calls in runs/confirmatory-v2.1/staged-6arm-reuse.json; all other values matched. Not part of the frozen v2.1 run.",
+ "jsonschema": "4.26.0",
+ "note": "Post-confirmatory correction of the six-arm funnels. Supersedes only the U3 rows, the required-review counts and mean_tool_calls in runs/confirmatory-v2.1/staged-6arm-reuse.json; all other values matched. Not part of the frozen v2.1 run. First run with Python 3.15.3 and a jsonschema stand-in; repeated in the pinned environment with identical results.",
  "platform": "Darwin arm64",
- "python": "3.15.3",
+ "python": "3.12.13",
  "results": {
   "U1_k8s_hpa": {
    "funnel": [
@@ -1147,14 +1147,14 @@
    ]
   }
  },
+ "revision": "fc52050",
  "sampling": "128 seeded random walks per arm, uniform over enabled actions",
  "sources": {
   "scripts/run_confirmatory_v2.py": "e5892ba0a9afa191707ec9ae89d2046b840fc6d77acc99372fe8a7ab9dbeacd8",
-  "src/dpor_explorer/heldout_runner.py": "66314f71fb0df015aa4db19d55ec7f16576038dedcb1626e5f8bfb84c0a0d77c",
-  "src/real_systems/generic_backend.py": "a94c1189f0c8d6dfcfbb0db14baf43cb915c917fd356e537cb84010e418bfc1e",
-  "src/real_systems/staged_backends.py": "cd1cec182834d1e6b89a8382300a44d5c4b380b692de7c00aa7422265b626588",
+  "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
+  "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
+  "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
   "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b"
- },
- "working_tree": "uncommitted changes to the files under 'sources'"
+ }
 }

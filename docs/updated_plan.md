@@ -97,9 +97,9 @@ The request sets were identical, not just equal in size. The field-level mode ga
 
 **What follows**
 
-- DPOR does save other costs. Against stateful search on the eight staged workflows (U1–U4, both arms) it ran 4 to 36 times fewer tool calls and took 7 to 26 times less time. Without a decision cache it also made 14 to 56 times fewer model calls. These are honest claims for DPOR, and they hold for tools that are slow or hard to reset.
+- DPOR does save other costs. Against stateful search on the eight staged workflows (U1–U4, both arms) field-level DPOR ran 4 to 36 times fewer tool calls and took 6 to 26 times less time. Without a decision cache it also made 14 to 56 times fewer model calls. The Albert-style mode repeats tool runs while probing, so its tool saving can be as low as 2.6 times. These are honest claims for DPOR, and they hold for tools that are slow or hard to reset.
 - With a cache, the model-call count is an exact tie in all eight. So for **LLM cost** the baseline to beat is **stateful search plus a decision cache**, not plain exhaustive search. It handles these workflows in about 200 to 1,050 states.
-- On the finite models, stateful search is fastest on 13 of the 15 v2.1 cases. Reduction wins as writers are added: with 8 writers and an auditor, certified DPOR took 23 ms, stateful search 92 ms and the Albert-style mode 127 ms. Certified DPOR relies on declared operation templates there, which the other two do not use.
+- On the finite models, stateful search is fastest on 13 of the 15 v2.1 cases. Reduction wins as writers are added: with 8 writers and an auditor, certified DPOR took 25 ms, stateful search 100 ms and the Albert-style mode 131 ms. Certified DPOR relies on declared operation templates there, which the other two do not use.
 - Evidence: [`search-cost.json`](../runs/p0-search-baseline/search-cost.json), from `scripts/measure_search_cost.py`.
 - To reduce LLM cost, two *different* requests must be treated as equivalent. That is the last column, and it is where the new idea sits.
 - Richer replies make this worse. Adding one version field moved U1 from 9 to 13 requests and from 4 to 6 schedules. Timestamps, trace IDs and counters in real tool replies would make almost every pair of calls look dependent.
@@ -267,7 +267,7 @@ Owners are suggestions based on who built what. Change them as needed.
 
 **P0 on 23 December: the code repairs are done.** Each one is tested and logged in [research-log.md](research-log.md). What remains, in order:
 
-1. Install the pinned environment (Python 3.12.13 and `uv.lock`) and restore the PASC checkout, which `test_module_c_unified` needs. Run the eight test modules that cannot fully run here, rerun everything, and issue the v2.2 manifest.
+1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. Start P1 by porting the six larger workflows. This needs no live model. K1 and K2 do.
 

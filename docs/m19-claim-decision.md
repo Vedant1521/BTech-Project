@@ -61,6 +61,6 @@ The gate verdict does not change: the retreat still applies. These statements we
 | "Uniform" schedule sampling | Random walks, uniform over enabled actions | Mislabelled |
 | `mean_tool_calls` of about `19` | About `4` | It counted every workflow step |
 
-**Evidence:** [`staged-funnel.json`](../runs/corrections-2026-12-23/staged-funnel.json). This rerun matched every unaffected v2.1 funnel value. It used Python 3.15.3 and a minimal stand-in for `jsonschema`, so repeat it in the pinned environment before publication.
+**Evidence:** [`staged-funnel.json`](../runs/corrections-2026-12-23/staged-funnel.json). This rerun matched every unaffected v2.1 funnel value. It was first run on Python 3.15.3 with a stand-in for `jsonschema`, then repeated in the pinned environment (Python 3.12.13, `uv.lock`) with identical results.
 
 **Protocol deviations not declared earlier:** the protocol names `/observed_generation` for `U1` and `/digest/tested_files_sha` for `U2`. The code uses `/generation` and `/digest/tested_commit`.
