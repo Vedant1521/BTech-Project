@@ -445,7 +445,11 @@ A very noisy model can fail although it ignores the fields. More draws would red
 - "Most possible" is the ratio if each agent always decided the same thing at each position. Its median is also below 3, so noise in the model does not explain the low ratio.
 - Part of the low ratio comes from agents that do not finish. In slack, two of three agents never write anything, so no order matters and there is one schedule class.
 - Full search and DPOR agree on all six workflows. A separate count from the raw log gives the same requests and decisions.
-- Hazards that need interleaving appear in WorkBench calendar, WorkBench CRM and τ²-bench retail, three in each. The scripted agents showed them only in the two WorkBench workflows. These are the first ones found with a live model. They have not been checked by hand yet.
+- Hazards that need interleaving appear in WorkBench calendar, WorkBench CRM and τ²-bench retail, three in each. The scripted agents showed them only in the two WorkBench workflows. These are the first ones found with a live model. All nine were reproduced step by step afterwards:
+  - **Retail:** three agents read the same delivered order, then two exchange it and one returns it. Whichever goes second is refused, because the order is no longer "delivered". One after another, no agent runs into this.
+  - **Calendar:** two agents find the same event and both delete it. The second is told that it does not exist. The harm is small.
+  - **CRM:** an agent changes or deletes a customer whose status another agent changed after it was read. Nothing reports an error.
+  - **Limit:** the overlap is ours. We put three benchmark tasks on the same records. This shows what live agents do when tasks overlap, not how often real tasks do.
 
 **The way to this model**
 
