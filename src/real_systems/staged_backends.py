@@ -406,6 +406,11 @@ class MCPStagedBackend:
 
     If the adapter has `export_state(handle)`, its keys are placed at the top level of the
     world, next to `applied_calls`, so monitors and reply mutators can read them.
+
+    Violations the adapter reports, from a call or from `check_invariants`, are passed on as
+    `MCPGateway` does. `check_invariants` reads state that no footprint shows, so the adapter
+    must declare `invariant_reads` (footprint names, empty if it checks nothing). Without
+    that, every step is treated as uninstrumented and DPOR keeps all orders.
     """
 
     # Exported keys must use the adapter's own footprint names (`mem:<key>`). Otherwise a
@@ -415,9 +420,13 @@ class MCPStagedBackend:
 
     def __init__(self, adapter: Any, *, is_instrumented: bool | None = None) -> None:
         self.adapter = adapter
-        # v2: the world carries adapter state, so certificates cached under v1 must not be reused.
-        self.revision = f"mcp-adapter/v2/{getattr(adapter, 'name', 'custom')}"
+        # v3: steps report adapter violations, so certificates cached under v2 must not be reused.
+        self.revision = f"mcp-adapter/v3/{getattr(adapter, 'name', 'custom')}"
         self.is_instrumented = bool(getattr(adapter, "is_instrumented", True)) if is_instrumented is None else is_instrumented
+        self.check_invariants = getattr(adapter, "check_invariants", None)
+        declared = getattr(adapter, "invariant_reads", None if self.check_invariants else ())
+        self.invariant_reads = frozenset(declared or ())
+        self.is_instrumented = self.is_instrumented and declared is not None
         self.tools = [
             {
                 "name": t["name"],
@@ -447,6 +456,7 @@ class MCPStagedBackend:
             outcome = self.adapter.execute_tool(handle, actor, name, args)
             export_state = getattr(self.adapter, "export_state", None)
             state = export_state(handle) if export_state is not None else {}
+            broken = self.check_invariants(handle) if self.check_invariants else ()
         finally:
             self.adapter.cleanup_workspace(handle)
         if "applied_calls" in state:
@@ -458,9 +468,11 @@ class MCPStagedBackend:
             "write": set(fp.writes),
             "glob": set(fp.globs),
             "guard_read": set(fp.guard_reads),
+            "monitor_read": set(fp.monitor_reads) | self.invariant_reads,
             "coarse_read": set(fp.coarse_reads or fp.reads | fp.globs),
             "coarse_write": set(fp.coarse_writes or fp.writes),
             "deliveries": list(fp.deliveries),
+            "violations": (*outcome.violations, *broken),
             "instrumented": bool(fp.instrumented),
         }
         return new_world, outcome.response_payload, access

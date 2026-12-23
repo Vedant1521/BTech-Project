@@ -261,19 +261,25 @@ Owners are suggestions based on who built what. Change them as needed.
 | **P0. Repair** | 24 Dec – 10 Jan | Close the open rows in section 3. Rerun everything in the pinned environment and issue a v2.2 manifest. Merge the draft and report onto one evidence base | Every number in both documents traces to a committed file | Vedant (code), Utkarsh (documents) |
 | **P1. Kill tests** | 11 Jan – 7 Feb | Port six larger workflows. Run K1 and K2 live. Attempt K4 on paper | Gate review on **8 February** with written go or no-go | Virat (workflows), Vedant (live runs), Utkarsh (K4) |
 | **P2. Theory and algorithm** | 8 Feb – 28 Mar | Full proofs of T1 and T2, then T3. Add projections and auditing to the explorer. K3. Preprint of T1 and the measurement | Zero loss at ε = 0 against the oracle. Proofs read by someone outside the team | Utkarsh and Vedant |
-| **P3. Workloads and baselines** | 22 Feb – 18 Apr | Reach 12 or more workflows. Real Nidhugg. SURW. Published RECONTEST. Independent authors for held-out cases | Every baseline passes the oracle on small cases | Virat |
+| **P3. Workloads and baselines** | 22 Feb – 18 Apr | Reach 12 or more workflows. Real Nidhugg. SURW. Published RECONTEST (done early). Independent authors for held-out cases | Every baseline passes the oracle on small cases | Virat |
 | **P4. Main experiment** | 19 Apr – 23 May | Freeze the protocol. Run E1–E5. Report bugs upstream | All runs in hashed manifests, deviations listed | Vedant |
 | **P5. Reproduce and write** | 24 May – 2 Jul | Clean-machine reproduction by someone who did not write the code. Paper and artifact | Supervisor sign-off | All |
+
+**P0 on 23 December: the code repairs are done.** Each one is tested and logged in [research-log.md](research-log.md). What remains, in order:
+
+1. Install the pinned environment (Python 3.12.13 and `uv.lock`) and restore the PASC checkout, which `test_module_c_unified` needs. Run the eight test modules that cannot fully run here, rerun everything, and issue the v2.2 manifest.
+2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
+3. Start P1 by porting the six larger workflows. This needs no live model. K1 and K2 do.
 
 ### Files expected to change
 
 | Area | Change |
 | --- | --- |
 | `src/workflow_specs/recontest.py` | Published RECONTEST algorithm. **Done** (iteration 2) |
-| `src/real_systems/staged_backends.py` | Pass on violations that an adapter reports itself. The MCP wrapper still ignores them |
+| `src/real_systems/staged_backends.py` | Pass on violations that an adapter reports itself. **Done** (iteration 3) |
 | `src/dpor_explorer/projection.py` *(new)* | Projections, class membership, audit |
 | `src/dpor_explorer/explorer.py` | Accept a projection in the independence check. Identity must reproduce today's results exactly |
-| `src/exhaustive_ref/` | Stateful cached baseline and exact violation probabilities, kept import-isolated |
+| `src/exhaustive_ref/` | Stateful cached baseline, **done** (iteration 1). Exact violation probabilities still to add. Both kept import-isolated |
 | `src/live_agents/` | Repeated draws per request, raw logs committed without keys |
 
 ### Stop doing

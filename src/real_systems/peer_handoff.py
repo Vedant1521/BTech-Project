@@ -64,6 +64,8 @@ class PeerHandoffBackend:
             raise ValueError(tool_name)
         return GatewayCallOutcome(reply, TraceDerivedFootprint(frozenset(reads), frozenset(writes)), violations)
 
+    invariant_reads: frozenset[str] = frozenset()  # what check_invariants reads; it checks nothing
+
     def check_invariants(self, handle):
         return ()
 

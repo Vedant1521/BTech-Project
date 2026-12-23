@@ -119,3 +119,11 @@ This log is the project’s chosen way to preserve the facts needed for disclosu
 - **Limit of the extension:** it misses a bug that needs two reversals, which DPOR finds. The only example so far is synthetic (`tests/test_recontest.py`).
 - **Tests:** 6 new tests. Full suite: 26 modules pass, and the same 8 cannot fully run on this machine. Iteration 1's results are unchanged outside timing.
 - **Limits:** scripted policies, three agents per pair, Python 3.15.3 and a stand-in for `jsonschema`.
+
+## 2026-12-23 — Iteration 3: violations reported by an adapter (plan section 9)
+
+- **Problem:** `MCPStagedBackend` dropped the violations an adapter returns from a call, results of its `check_invariants` hook, and its `monitor_reads`. `MCPGateway` keeps the first two. A wrapped peer-handoff or SQLite routing adapter therefore looked safe when it was not.
+- **Fixed (Claude Code, Claude Opus 5.6):** all three now reach the staged engine, and a violation seen by both the adapter and the monitor is counted once. The wrapper's revision is now `mcp-adapter/v3`, so older cached certificates are not reused.
+- **Design choice:** `check_invariants` reads state that no footprint shows, which could make DPOR skip a needed order. An adapter must now declare `invariant_reads`. Without it, every step is ordered conservatively. A test shows that a false declaration loses the bug. All six adapters in the repo check nothing in this hook and declare that.
+- **Effect on recorded results:** none. U3 is the only recorded workflow that uses this wrapper, and its adapter reports no violations itself. All 10 U3 rows from iteration 1 are unchanged outside timing.
+- **Tests:** `tests/test_adapter_violations.py` (4 tests), including the real SQLite adapter with and without its guard. Three of the four fail on the old wrapper. The peer-handoff test uses a stand-in for the PASC trajectory, which is not on this machine. Full suite: 27 modules pass, and the same 8 cannot fully run here. Three of those 8 were also run with import-only stand-ins and fail exactly as the original code does.

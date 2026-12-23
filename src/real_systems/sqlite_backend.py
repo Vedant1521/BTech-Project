@@ -264,6 +264,8 @@ class SqliteRoutingBackend:
             violations=tuple(viols),
         )
 
+    invariant_reads: frozenset[str] = frozenset()  # what check_invariants reads; it checks nothing
+
     def check_invariants(self, handle: SqliteWorkspaceHandle) -> tuple[ViolationSignature, ...]:
         return ()
 
@@ -386,6 +388,8 @@ class SqliteShardBatchBackend:
             footprint=fp,
             violations=tuple(viols),
         )
+
+    invariant_reads: frozenset[str] = frozenset()  # what check_invariants reads; it checks nothing
 
     def check_invariants(self, handle: SqliteWorkspaceHandle) -> tuple[ViolationSignature, ...]:
         return ()

@@ -461,6 +461,8 @@ class GenericMCPBackend:
         """Copy of tracked memory for staged monitors. SQL, file and HTTP state is not included."""
         return copy.deepcopy(handle.raw_mem)
 
+    invariant_reads: frozenset[str] = frozenset()  # what check_invariants reads; it checks nothing
+
     def check_invariants(self, handle: GenericWorkspace) -> tuple[ViolationSignature, ...]:
         # Step/terminal monitors execute via MCPGateway(monitors=...) or attached monitors.
         return ()

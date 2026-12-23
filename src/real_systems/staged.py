@@ -531,6 +531,7 @@ class StagedWorkflow:
                             rec.record_glob(str(g))
                         for cg in access.get("guard_read", ()):
                             rec.guard_reads.add(str(cg))
+                        rec.monitor_reads.update(str(m) for m in access.get("monitor_read", ()))
                         for deliv_rec in access.get("deliveries", ()):
                             if isinstance(deliv_rec, (tuple, list)) and len(deliv_rec) == 2:
                                 deliveries.append((str(deliv_rec[0]), deliv_rec[1]))
@@ -555,7 +556,7 @@ class StagedWorkflow:
                                 else deepcopy(world)
                             )
                             viols_iter = self.monitor(world_view, actor, call, result)
-                            violations = tuple(viols_iter)
+                            violations = tuple(dict.fromkeys((*access.get("violations", ()), *viols_iter)))
                         for v in violations:
                             data["violations"].append(
                                 {

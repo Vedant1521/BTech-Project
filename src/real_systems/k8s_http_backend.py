@@ -393,6 +393,8 @@ class K8sSieveHttpBackend:
             violations=tuple(viols),
         )
 
+    invariant_reads: frozenset[str] = frozenset()  # what check_invariants reads; it checks nothing
+
     def check_invariants(self, handle: K8sWorkspaceHandle) -> tuple[ViolationSignature, ...]:
         return ()
 
