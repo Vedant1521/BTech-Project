@@ -54,6 +54,26 @@ class Limits:
         return (tokens_in * self.usd_in + tokens_out * self.usd_out) / 1e6
 
 
+def reply_tokens(usage: dict[str, Any]) -> int:
+    """Tokens billed as reply. Some providers count hidden thinking only in the total."""
+    return max(usage.get("completion_tokens", 0), usage.get("total_tokens", 0) - usage.get("prompt_tokens", 0))
+
+
+def error_of(data: Any) -> dict[str, Any]:
+    """The error object of a failed response. Google wraps it in a list."""
+    data = data[0] if isinstance(data, list) and data else data
+    error = data.get("error") if isinstance(data, dict) else None
+    return error if isinstance(error, dict) else {}
+
+
+def wait_asked_for(response: httpx.Response, error: dict[str, Any]) -> float | None:
+    """Seconds the provider asks us to wait, from the header or from Google's `retryDelay`."""
+    details = error.get("details") if isinstance(error.get("details"), list) else []
+    asked = [response.headers.get("retry-after", "")] + [str(d.get("retryDelay", "")).removesuffix("s") for d in details if isinstance(d, dict)]
+    seconds = [float(text) for text in asked if text.replace(".", "", 1).isdigit()]
+    return min(max(seconds), 120.0) if seconds else None
+
+
 class ReplyLog:
     """Append-only JSON lines: one per attempt, whether it worked or not."""
 
@@ -148,19 +168,18 @@ class ChatModel:
                     data = response.json()
                 except ValueError:
                     data = {}
+                error = error_of(data)
+                data = data if isinstance(data, dict) else {}
                 base = {**label, "key": key, "ms": round((time.perf_counter() - started) * 1000)}
                 if response.status_code == 200 and data.get("choices"):
                     return self._accept(held, base, data)
-                error = data.get("error") if isinstance(data.get("error"), dict) else {}
                 if error.get("code") == "tool_use_failed":  # Groq's answer when the model writes a broken tool call
                     return self._settle(held, {**base, "message": {}, "finish_reason": "tool_use_failed", "model": self.log.model, "usage": {}, "usd": held})
                 # Error text can repeat part of an API key, so only the code is kept.
-                failure = f"HTTP {response.status_code} {error.get('code') or error.get('type') or ''}".strip()
+                failure = f"HTTP {response.status_code} {error.get('status') or error.get('code') or error.get('type') or ''}".strip()
                 usd = held if response.status_code == 200 else 0.0
                 final = 400 <= response.status_code < 500 and response.status_code not in (408, 409, 429)
-                after = response.headers.get("retry-after", "")
-                if after.replace(".", "", 1).isdigit():
-                    wait = min(float(after), 120.0)
+                wait = wait_asked_for(response, error) or wait
             self._settle(held, {"key": key, "failed": failure, "usd": usd})
             if final:
                 break
@@ -171,11 +190,13 @@ class ChatModel:
     def _accept(self, held: float, base: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         choice, usage, model = data["choices"][0], data.get("usage") or {}, str(data.get("model") or "")
         counted = "prompt_tokens" in usage and "completion_tokens" in usage
-        usd = self._limits.price(usage["prompt_tokens"], usage["completion_tokens"]) if counted else held
+        usd = self._limits.price(usage["prompt_tokens"], reply_tokens(usage)) if counted else held
         expected = self.log.model
         entry = self._settle(held, {
             **base, "message": choice.get("message") or {}, "finish_reason": choice.get("finish_reason"), "model": model, "usage": usage, "usd": usd,
         })
+        if reply_tokens(usage) > self._longest_reply:
+            raise ProviderError(f"A reply used {reply_tokens(usage)} tokens, over the {self._longest_reply} we asked for. The spending limit cannot hold")
         if expected and model != expected:
             raise ProviderError(f"The provider answered with {model}, not {expected}. One run must use one model")
         return entry
@@ -188,6 +209,25 @@ def by_value(value: Any) -> Any:
     if isinstance(value, list):
         return [by_value(item) for item in value]
     return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def as_said(message: dict[str, Any], calls: list[dict[str, Any]], position: int) -> dict[str, Any]:
+    """The model's reply as the next request repeats it.
+
+    Call IDs are numbered, because random ones would make equal requests look different. Fields we do not
+    know are kept: Gemini rejects a tool call that comes back without its thought signature. A signature
+    belongs to one stored reply, so it cannot split equal requests.
+    """
+    said = {"role": "assistant", "content": message.get("content") or ("" if calls else "(no text)")}
+    if message.get("extra_content"):
+        said["extra_content"] = message["extra_content"]
+    if calls:
+        said["tool_calls"] = [
+            {**{k: v for k, v in raw.items() if k != "index"}, "id": f"call_{position}_{i}", "type": "function",
+             "function": {**(raw.get("function") or {}), "name": call["name"], "arguments": json.dumps(call["arguments"]) if isinstance(call["arguments"], dict) else "{}"}}
+            for i, (raw, call) in enumerate(zip(message["tool_calls"], calls))
+        ]
+    return said
 
 
 @dataclass(frozen=True)
@@ -239,20 +279,14 @@ class ChatAgent:
             asked = [self._read(call) for call in message.get("tool_calls") or []]
             calls, problems = [call for call, _problem in asked], [problem for _call, problem in asked]
             calls_made += len(calls)
-            unreadable = not calls and (not message or entry["finish_reason"] == "length")
+            finish = str(entry["finish_reason"] or "stop")
+            unreadable = not calls and (not message or finish == "length" or "MALFORMED" in finish or (finish != "stop" and not message.get("content")))
             over = calls_made > self._most_calls
             self._visit(key, position, calls, "unreadable" if unreadable else "over_limit" if over else "bad_call" if any(problems) else "")
             if unreadable or over:
                 return []
 
-            said = {"role": "assistant", "content": message.get("content") or ("" if calls else "(no text)")}
-            if calls:  # numbered IDs, because random ones would make equal requests look different
-                said["tool_calls"] = [
-                    {**{k: v for k, v in raw.items() if k != "index"}, "id": f"call_{position}_{i}", "type": "function",
-                     "function": {"name": call["name"], "arguments": json.dumps(call["arguments"]) if isinstance(call["arguments"], dict) else "{}"}}
-                    for i, (raw, call) in enumerate(zip(message["tool_calls"], calls))
-                ]
-            talk.append(said)
+            talk.append(as_said(message, calls, position))
             if not calls:
                 if not still_to_say:
                     return []

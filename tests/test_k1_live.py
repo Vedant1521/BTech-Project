@@ -102,14 +102,106 @@ class K1Test(unittest.TestCase):
         self.path = Path(folder.name) / "replies.jsonl"
         self.waits: list[float] = []
 
-    def model(self, provider: Any, limits: Limits = FREE) -> ChatModel:
+    def model(self, provider: Any, limits: Limits = FREE, options: dict[str, Any] = OPTIONS) -> ChatModel:
         transport = provider if isinstance(provider, httpx.BaseTransport) else httpx.MockTransport(provider)
         client = httpx.Client(base_url="https://provider.test/v1", headers={"Authorization": "Bearer sk-secret"}, transport=transport)
         self.addCleanup(client.close)
-        return ChatModel(ReplyLog(self.path), "m", OPTIONS, client=client, limits=limits, sleep=self.waits.append)
+        return ChatModel(ReplyLog(self.path), "m", options, client=client, limits=limits, sleep=self.waits.append)
 
     def replay(self) -> ChatModel:
         return ChatModel(ReplyLog(self.path), "m", OPTIONS)
+
+
+GEMINI_OPTIONS = {"max_completion_tokens": 16384, "reasoning_effort": "high"}
+GEMINI_FIELDS = {"model", "messages", "tools", *GEMINI_OPTIONS}
+
+
+class GeminiLike:
+    """Adds Google's documented rules to a provider: signed tool calls, hidden thinking tokens and errors in a list."""
+
+    def __init__(self, inner: Any, *, model: str = "m", thinking: int = 40, keeps_limit: bool = True) -> None:
+        self.inner, self.named, self.thinking, self.keeps_limit = inner, model, thinking, keeps_limit
+        self.issued: set[str] = set()
+
+    def refuse(self, code: int, status: str, **more: Any) -> httpx.Response:
+        return httpx.Response(code, json=[{"error": {"code": code, "status": status, "message": "key sk-secret", **more}}])
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        for message in body["messages"]:
+            if message.get("tool_calls"):
+                google = message["tool_calls"][0].get("extra_content", {}).get("google", {})
+                if google.get("thought_signature") not in self.issued:
+                    return self.refuse(400, "INVALID_ARGUMENT")
+        if set(body) - GEMINI_FIELDS:
+            return self.refuse(400, "INVALID_ARGUMENT")
+        data = json.loads(self.inner(request).content)
+        message, usage = data["choices"][0]["message"], data["usage"]
+        if message.get("tool_calls"):
+            signature = f"{random.SystemRandom().getrandbits(64):x}"
+            self.issued.add(signature)
+            message["tool_calls"][0]["extra_content"] = {"google": {"thought_signature": signature}}
+        thinking = min(self.thinking, body["max_completion_tokens"] - usage["completion_tokens"]) if self.keeps_limit else self.thinking
+        usage["total_tokens"] = usage["prompt_tokens"] + usage["completion_tokens"] + thinking
+        return httpx.Response(200, json={**data, "model": self.named})
+
+
+class GeminiTests(K1Test):
+    def test_random_signatures_are_sent_back_and_split_nothing(self) -> None:
+        provider = GeminiLike(run_k1.rehearsal_provider(TEXTS).handler)
+        self.assertEqual(run_k1.collect(TEXTS, self.model(provider, options=GEMINI_OPTIONS), 6), dict.fromkeys(PORTS, ""))
+        self.assertGreater(len(provider.issued), 100)
+        for name in PORTS:
+            workflow, visits = build_live(name, TEXTS[name], ChatModel(ReplyLog(self.path), "m", GEMINI_OPTIONS))
+            run_k1.explore(workflow)
+            counted = ratios(visits)
+            self.assertEqual((counted["requests"], counted["decisions"]), (SIZES[name]["requests"], SIZES[name]["decisions"]), msg=name)
+
+    def test_hidden_thinking_is_paid_for_and_cannot_pass_the_limit(self) -> None:
+        def ask(usage: dict[str, int], text: str) -> dict[str, Any]:
+            model = self.model(lambda _request: replying(says(), usage=usage), Limits(1.0, 100, 1.0, 10.0))
+            return model.ask([{"role": "user", "content": text}], [], {"workflow": "w", "agent": "a"})[1]
+
+        for usage in ({"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 95}, {"prompt_tokens": 10, "completion_tokens": 85, "total_tokens": 95}):
+            self.path.unlink(missing_ok=True)
+            self.assertAlmostEqual(ask(usage, "hi")["usd"], (10 * 1 + 85 * 10) / 1e6)
+        with self.assertRaisesRegex(ProviderError, "over the 100"):
+            ask({"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 211}, "again")
+
+    def test_google_errors_are_read_and_the_wait_is_kept(self) -> None:
+        google = GeminiLike(None)
+        plan = [google.refuse(429, "RESOURCE_EXHAUSTED", details=[{"@type": "x"}, {"retryDelay": "31s"}]), httpx.Response(429, json=["odd"]), replying(says())]
+        self.model(lambda _request: plan.pop(0)).ask([{"role": "user", "content": "hi"}], [], {"workflow": "w", "agent": "a"})
+        self.assertEqual(self.waits, [31.0, 4.0])
+        with self.assertRaisesRegex(ProviderError, "HTTP 400 INVALID_ARGUMENT"):
+            self.model(lambda _request: google.refuse(400, "INVALID_ARGUMENT")).ask([{"role": "user", "content": "x"}], [], {"workflow": "w", "agent": "a"})
+        self.assertNotIn("sk-secret", self.path.read_text())
+
+    def probe(self, provider: Any, options: dict[str, Any] = GEMINI_OPTIONS) -> dict[str, str]:
+        self.path.unlink(missing_ok=True)
+        client = httpx.Client(base_url="https://provider.test/v1", transport=httpx.MockTransport(provider))
+        self.addCleanup(client.close)
+        found = run_k1.probe(self.path, "m", options, client, FREE)
+        return {name: problem for name, problem in found.items() if problem}
+
+    def test_the_probe_catches_each_way_the_provider_can_break_the_run(self) -> None:
+        def inner(request: httpx.Request) -> httpx.Response:
+            wants_tool = json.loads(request.content)["messages"][-1]["content"].startswith("Where")
+            return replying(calls(("parcel_status", {"parcel_id": "P-17"})) if wants_tool else says("In transit."))
+
+        def forgets_signature(request: httpx.Request) -> httpx.Response:
+            answer = signing(request)
+            signing.issued.clear()
+            return answer
+
+        signing = GeminiLike(inner)
+        self.assertEqual(self.probe(GeminiLike(inner)), {})
+        self.assertEqual(self.probe(GeminiLike(inner, model="models/m")), {})
+        self.assertEqual(self.probe(GeminiLike(inner, model="other")), {"named model answers": "other answered"})
+        self.assertIn("over the 64", self.probe(GeminiLike(inner, thinking=500, keeps_limit=False))["all requests succeed"])
+        self.assertIn("INVALID_ARGUMENT", self.probe(forgets_signature)["all requests succeed"])
+        self.assertIn("INVALID_ARGUMENT", self.probe(GeminiLike(inner), {**GEMINI_OPTIONS, "temperature": 0})["all requests succeed"])
+        self.assertIn("tool is called", self.probe(GeminiLike(lambda _request: replying(says()))))
 
 
 class CollectingTests(K1Test):
@@ -288,7 +380,11 @@ class ConversationTests(K1Test):
         agent, _sent, visits = self.agent(*[calls(("fly", {})) for _ in range(most + 1)])
         self.assertEqual(agent({"messages": []}), [])
         self.assertEqual((len(visits), list(visits.values())[-1].note), (most + 1, "over_limit"))
-        for reply in (replying({"role": "assistant", "content": None}, finish="length"), httpx.Response(400, json={"error": {"code": "tool_use_failed"}})):
+        nothing = {"role": "assistant", "content": None}
+        for reply in (
+            replying(nothing, finish="length"), replying(says("print(delete())"), finish="MALFORMED_FUNCTION_CALL"), replying(nothing, finish="content_filter"),
+            httpx.Response(400, json={"error": {"code": "tool_use_failed"}}),
+        ):
             self.path.unlink(missing_ok=True)
             agent, _sent, visits = self.agent(reply)
             self.assertEqual(agent({"messages": []}), [])
@@ -319,12 +415,14 @@ class GateTests(unittest.TestCase):
         self.assertIn("continue", run_k1.verdict(self.rows(1, 1, 3, 3, 9, 9)))
         self.assertIn("Fallback A", run_k1.verdict(self.rows(1, 1, 2.9, 3, 9, 9)))
         self.assertIn("provisional", run_k1.verdict(self.rows(*[3] * 6, full_search="not finished")))
+        self.assertIn("continue", run_k1.verdict(self.rows(*[3] * 6), "m", ["m"]))
+        self.assertIn("No verdict. m was named, but m, other answered", run_k1.verdict(self.rows(*[3] * 6), "m", ["m", "other"]))
         self.assertIn("No verdict", run_k1.verdict(self.rows(*[3] * 5)))
         self.assertIn("No verdict", run_k1.verdict(self.rows(*[3] * 6, status="incomplete")))
         self.assertIn("Does not count", run_k1.verdict(self.rows(*[3] * 6, agents_making_reference_changes=["one"])))
         self.assertEqual(len(REFERENCE_WRITES), 18)
 
-    def test_a_live_run_needs_the_model_named_in_the_protocol_and_one_folder_per_run(self) -> None:
+    def test_a_live_run_needs_the_model_named_in_the_protocol(self) -> None:
         live = ["run_k1.py", "--out", "unused", "--model", "never-named", "--base-url", "https://provider.test", "--usd-in", "1", "--usd-out", "1", "--max-usd", "1"]
         original = sys.argv
         self.addCleanup(setattr, sys, "argv", original)
@@ -335,11 +433,38 @@ class GateTests(unittest.TestCase):
             sys.argv = live[:-2]
             with self.assertRaisesRegex(SystemExit, "--max-usd"):
                 run_k1.main()
+    def test_a_live_run_needs_the_fixed_settings_and_a_passed_probe(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "protocol.md").write_text('**Model: m** **Settings: `{"max_tokens": 9}`**')
+        live = ["run_k1.py", "--out", str(root / "run"), "--model", "m", "--base-url", "https://provider.test", "--usd-in", "1", "--usd-out", "1", "--max-usd", "1"]
+        self.addCleanup(setattr, sys, "argv", sys.argv)
+        never = unittest.mock.Mock(side_effect=AssertionError("the run went on"))
+        with unittest.mock.patch.dict("os.environ", {"PYTHONHASHSEED": "0"}), unittest.mock.patch.multiple(run_k1, ROOT=root, PROTOCOL=root / "protocol.md", fetch=never):
+            sys.argv = [*live, "--options", '{"max_tokens": 10}']
+            with self.assertRaisesRegex(SystemExit, "must match the settings"):
+                run_k1.main()
+            sys.argv = [*live, "--options", '{"max_tokens": 9}']
+            with self.assertRaisesRegex(SystemExit, "--probe first"):
+                run_k1.main()
+            (root / "run").mkdir()
+            seen = {"model": "m", "base_url": "https://provider.test", "options": {"max_tokens": 9}, "passed": False}
+            for change in ({}, {"passed": True, "base_url": "https://elsewhere.test"}):
+                (root / "run" / "probe.json").write_text(json.dumps({**seen, **change}))
+                with self.assertRaisesRegex(SystemExit, "--probe first"):
+                    run_k1.main()
+            (root / "run" / "probe.json").write_text(json.dumps({**seen, "passed": True}))
+            with self.assertRaisesRegex(AssertionError, "the run went on"):
+                run_k1.main()
+
+    def test_one_folder_holds_one_run(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            run_k1.check_settings(Path(folder), {"model": "a"})
-            run_k1.check_settings(Path(folder), {"model": "a"})
-            with self.assertRaises(SystemExit):
-                run_k1.check_settings(Path(folder), {"model": "b"})
+            settings = {"model": "a", "texts": run_k1.SOURCES}
+            run_k1.check_settings(Path(folder), settings)
+            run_k1.check_settings(Path(folder), settings)
+            with self.assertRaisesRegex(SystemExit, r"other settings \(model\)"):
+                run_k1.check_settings(Path(folder), {**settings, "model": "b"})
 
 
 class TextTests(unittest.TestCase):

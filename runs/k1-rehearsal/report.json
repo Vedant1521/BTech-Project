@@ -2,16 +2,16 @@
  "attempts": 203,
  "jsonschema": "4.26.0",
  "label": "rehearsal",
- "log_sha256": "48eaadc6fa029267c43038787b1bbe0ed5a1463f2347e17d7f502a353140fce6",
+ "log_sha256": "53e56cd22dd763b6c4d3f9f248b2192f15fe4bc58eb2faeda81f7c4e55e55c04",
  "model_answering": [
   "scripted-rehearsal"
  ],
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "1d3faae739bce9d4e8b48dda7571e78f95cdb775",
+ "revision": "6d4610bfdaaa42ac50406255eb0a8ff1ef69e7c6",
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/run_k1.py": "c751904d4120a82e87c346d8a18dd04e8690f2655f49236c82e86268c7eedb66",
+  "scripts/run_k1.py": "fdcaed076f29e5bd5621ce98485b0fb158c30d7da00d6a5283fad519c34225dc",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -43,7 +43,7 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/k1.py": "c7e2d5e2bf9d5174634bcc9895ddd809fb09944cb7b20d387158e67dea434ce9",
+  "src/live_agents/k1.py": "c12d05b2ed7d38d1c8c2a13edc45d319bbc8dc2bf523b12872b327b0c2e19661",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
@@ -72,8 +72,8 @@
   "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b"
  },
  "tokens": {
-  "completion_tokens": 6372,
-  "prompt_tokens": 354359
+  "prompt_tokens": 353497,
+  "reply_tokens": 6372
  },
  "usd": 0.0,
  "verdict": "Rehearsal with scripted agents, not a K1 result. Median 1.96, gate 3: switch to Fallback A",

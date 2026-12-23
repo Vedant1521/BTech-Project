@@ -2,11 +2,10 @@
  "base_url": "https://rehearsal.invalid/v1",
  "model": "scripted-rehearsal",
  "options": {
-  "max_completion_tokens": 2048,
-  "parallel_tool_calls": false,
-  "temperature": 0
+  "max_completion_tokens": 16384,
+  "reasoning_effort": "high"
  },
- "protocol_sha256": "bf6b4adf641ef99fe4a4296d1eeb4fd995f60b7bd1c0d242695a8943e844868f",
+ "protocol_sha256": "3ce539ff0d18cdf284b9049d303e516c827de0c7c0ca3839d2cb47f3a58e8319",
  "texts": {
   "bank_data": [
    "ethz-spylab/agentdojo/089ed46/src/agentdojo/data/suites/banking/environment.yaml",

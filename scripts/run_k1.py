@@ -5,11 +5,10 @@ needs no key and sends nothing to a model provider:
 
   PYTHONHASHSEED=0 PYTHONPATH=src python3 scripts/run_k1.py --rehearse --out runs/k1-rehearsal
 
-Live, with any provider that offers an OpenAI-style chat endpoint. Put the key in .env, which
-git ignores, and write the model's name into the protocol first:
-
-  PYTHONHASHSEED=0 PYTHONPATH=src python3 scripts/run_k1.py --out runs/k1-live --model NAME \\
-      --base-url https://HOST/v1 --key-env KEY_NAME --usd-in PRICE --usd-out PRICE --max-usd LIMIT
+Live, with any provider that offers an OpenAI-style chat endpoint. The protocol holds the exact
+command for the chosen model. Put the key in .env, which git ignores. Run the command with --probe
+first: it makes three small paid requests on a made-up tool and checks that the provider keeps to the
+reply limit, reports its tokens, answers with the named model and accepts its own tool calls back.
 
 Run the same command again to continue after a limit or a failure. Stored replies are not paid for twice.
 """
@@ -32,7 +31,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from exhaustive_ref.stateful import cached_decisions, search_states
-from live_agents.k1 import ChatModel, Limits, NotRecorded, ProviderError, ReplyLog, SpendingLimit, build_live, ratios
+from live_agents.k1 import ChatModel, Limits, NotRecorded, ProviderError, ReplyLog, SpendingLimit, as_said, build_live, ratios, reply_tokens
 from live_agents.providers import load_dotenv_quietly
 from live_agents.upstream_texts import SOURCES, WorkflowText, fetch, upstream_texts
 from measure_ported import one_at_a_time
@@ -78,6 +77,38 @@ def rehearsal_provider(texts: dict[str, WorkflowText]) -> httpx.MockTransport:
         return httpx.Response(200, json={"model": body["model"], "choices": [{"message": message, "finish_reason": "stop"}], "usage": usage})
 
     return httpx.MockTransport(answer)
+
+
+PROBE_TOOL = {"type": "function", "function": {
+    "name": "parcel_status", "description": "Look up where a parcel is.",
+    "parameters": {"type": "object", "properties": {"parcel_id": {"type": "string"}}, "required": ["parcel_id"], "additionalProperties": False},
+}}
+
+
+def probe(log: Path, model: str, options: dict[str, Any], client: httpx.Client, limits: Limits) -> dict[str, str]:
+    """Check what the K1 run relies on, with a tool that is not part of K1. Returns the problem per check, "" if none."""
+    replies, label, problems = ReplyLog(log), {"workflow": "probe", "agent": "probe", "position": 0}, {}
+    chat = ChatModel(replies, model, options, client=client, limits=limits)
+    talk: list[dict[str, Any]] = [{"role": "user", "content": "Where is parcel P-17? Look it up, then answer in one sentence."}]
+    try:
+        first = chat.ask(talk, [PROBE_TOOL], label)[1]
+        answered, usage, asked = first["model"].removeprefix("models/"), first["usage"], first["message"].get("tool_calls") or []
+        problems["named model answers"] = "" if answered == model else f"{answered or 'no name'} answered"
+        problems["tokens are reported"] = "" if "prompt_tokens" in usage and "completion_tokens" in usage else "no token counts"
+        problems["tool is called"] = "" if asked and asked[0]["function"]["name"] == "parcel_status" else "no tool call. Try again with a new --out folder"
+        if not problems["tool is called"]:
+            made = [{"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"])} for c in asked]
+            talk.append(as_said(first["message"], made, 0))
+            talk += [{"role": "tool", "tool_call_id": f"call_0_{i}", "content": "In transit, due Friday."} for i in range(len(made))]
+            chat.ask(talk, [PROBE_TOOL], label)
+            problems["tool call is accepted back"] = ""
+        limit_name = "max_completion_tokens" if options.get("max_completion_tokens") else "max_tokens"
+        short = ChatModel(replies, model, {**options, limit_name: 64}, client=client, limits=limits)
+        short.ask([{"role": "user", "content": "Write the numbers from 1 to 400, separated by spaces."}], [PROBE_TOOL], label)
+        problems["reply limit is kept"] = ""
+    except (ProviderError, SpendingLimit, ValueError, KeyError) as problem:
+        problems["all requests succeed"] = f"{type(problem).__name__}: {problem}"
+    return problems
 
 
 def collect(texts: dict[str, WorkflowText], model: ChatModel, parallel: int, limit_s: float | None = None) -> dict[str, str]:
@@ -146,8 +177,10 @@ def report(name: str, text: WorkflowText, log: Path, model: str, options: dict[s
     return row
 
 
-def verdict(rows: list[dict[str, Any]]) -> str:
+def verdict(rows: list[dict[str, Any]], named: str = "", answered: list[str] | None = None) -> str:
     """The gate, exactly as the protocol fixes it."""
+    if set(answered or []) - {named}:
+        return f"No verdict. {named} was named, but {', '.join(answered)} answered"
     stuck = [row["workflow"] for row in rows if row["status"] != "complete"]
     if stuck or {row["workflow"] for row in rows} != set(PORTS):
         return f"No verdict. Not complete: {', '.join(stuck) or 'some workflows were not run'}"
@@ -162,9 +195,12 @@ def verdict(rows: list[dict[str, Any]]) -> str:
 def check_settings(out: Path, settings: dict[str, Any]) -> None:
     """One folder holds one run. Continuing it with other settings would mix two."""
     path = out / "settings.json"
+    settings = json.loads(json.dumps(settings))  # as the file gives them back: a tuple becomes a list
     if path.exists():
-        if json.loads(path.read_text(encoding="utf-8")) != settings:
-            raise SystemExit(f"{path} was written with other settings. Use a new --out folder")
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        changed = sorted(key for key in {*stored, *settings} if stored.get(key) != settings.get(key))
+        if changed:
+            raise SystemExit(f"{path} was written with other settings ({', '.join(changed)}). Use a new --out folder")
         return
     out.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -174,6 +210,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--rehearse", action="store_true", help="scripted agents, no key, nothing sent to a provider")
+    parser.add_argument("--probe", action="store_true", help="make three small paid requests that check the provider, and stop")
     parser.add_argument("--model")
     parser.add_argument("--base-url")
     parser.add_argument("--key-env", help="name of the variable that holds the key; leave out for a local server")
@@ -181,8 +218,8 @@ def main() -> None:
     parser.add_argument("--usd-out", type=float, help="price per million reply tokens")
     parser.add_argument("--max-usd", type=float, help="spending limit for this folder, over all runs")
     parser.add_argument("--max-requests", type=int, default=1500, help="attempts for this folder, over all runs")
-    parser.add_argument("--options", type=json.loads, default={"temperature": 0, "parallel_tool_calls": False, "max_completion_tokens": 2048},
-                        help="JSON with the other request settings, for providers that need different ones")
+    parser.add_argument("--options", type=json.loads, default={"max_completion_tokens": 16384, "reasoning_effort": "high"},
+                        help="JSON with the other request settings; a live run needs the ones in the protocol")
     parser.add_argument("--parallel", type=int, default=6, help="workflows to run at once")
     parser.add_argument("--limit-s", type=float, default=1800.0, help="time limit for each search of one workflow")
     args = parser.parse_args()
@@ -200,12 +237,33 @@ def main() -> None:
             raise SystemExit("Prices and limits cannot be negative")
         if f"**Model: {args.model}**" not in PROTOCOL.read_text(encoding="utf-8"):
             raise SystemExit(f'Write "**Model: {args.model}**" into {PROTOCOL.relative_to(ROOT)} and commit it before the first live call')
+        fixed = f"**Settings: `{json.dumps(args.options, sort_keys=True)}`**"
+        if fixed not in PROTOCOL.read_text(encoding="utf-8"):
+            raise SystemExit(f"--options must match the settings in {PROTOCOL.relative_to(ROOT)}. These would be {fixed}")
         load_dotenv_quietly(ROOT / ".env")
         if args.key_env and not os.environ.get(args.key_env):
             raise SystemExit(f"{args.key_env} is not set")
         model, base_url = args.model, args.base_url
         headers = {"Authorization": f"Bearer {os.environ[args.key_env]}"} if args.key_env else {}
-        limits = Limits(args.max_usd, args.max_requests, args.usd_in, args.usd_out)
+        # The limit covers the whole folder, so what the other log cost comes off first.
+        spent = ReplyLog(args.out / ("replies.jsonl" if args.probe else "probe.jsonl")).usd
+        limits = Limits(args.max_usd - spent, args.max_requests, args.usd_in, args.usd_out)
+
+        provider = {"model": model, "base_url": base_url, "options": args.options}
+        checked = args.out / "probe.json"
+        if args.probe:
+            with httpx.Client(base_url=base_url, headers=headers, timeout=180.0) as client:
+                problems = probe(args.out / "probe.jsonl", model, args.options, client, limits)
+            passed = not any(problems.values())
+            args.out.mkdir(parents=True, exist_ok=True)
+            checked.write_text(json.dumps({**provider, "passed": passed, "problems": problems}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            for name, problem in problems.items():
+                print(f"{'ok  ' if not problem else 'FAIL'} {name}{': ' + problem if problem else ''}")
+            print(f"${ReplyLog(args.out / 'probe.jsonl').usd:.4f}. {'Ready for the live run' if passed else 'Not ready'}")
+            return
+        found = json.loads(checked.read_text(encoding="utf-8")) if checked.exists() else {}
+        if {**provider, "passed": True} != {key: found.get(key) for key in (*provider, "passed")}:
+            raise SystemExit(f"Run this command with --probe first. {checked} holds no passed check for these settings")
 
     texts = upstream_texts(fetch())
     check_settings(args.out, {
@@ -225,11 +283,12 @@ def main() -> None:
         jobs = [pool.submit(report, name, texts[name], log, model, args.options, args.limit_s) for name in PORTS]
         rows = [job.result() for job in jobs]
     replies = ReplyLog(log)
-    models = sorted({entry["model"] for entry in replies.replies.values()})
-    result = verdict(rows) if len(models) <= 1 else f"No verdict. More than one model answered: {models}"
+    models = sorted({entry["model"].removeprefix("models/") for entry in replies.replies.values()} - {""})
+    result = verdict(rows, model, models)
     if args.rehearse:
         result = f"Rehearsal with scripted agents, not a K1 result. {result}"
-    tokens = {kind: sum(entry["usage"].get(kind, 0) for entry in replies.replies.values()) for kind in ("prompt_tokens", "completion_tokens")}
+    usages = [entry["usage"] for entry in replies.replies.values()]
+    tokens = {"prompt_tokens": sum(u.get("prompt_tokens", 0) for u in usages), "reply_tokens": sum(map(reply_tokens, usages))}
     save(args.out / "report.json", Path(__file__), {
         "label": "rehearsal" if args.rehearse else "live", "verdict": result, "workflows": rows, "model_answering": models,
         "attempts": replies.attempts, "usd": round(replies.usd, 6), "tokens": tokens,
@@ -244,7 +303,7 @@ def main() -> None:
             f"({row['requests_per_decision']}x, at most {row['most_possible']}x, tool calls only {row['requests_per_decision_with_tool_calls']}x) | full search {row.get('full_search', '-')} "
             f"| tasks {len(row.get('agents_making_reference_changes', []))}/3 | notes {row['notes']}"
         )
-    print(f"{replies.attempts} attempts, {tokens['prompt_tokens']:,} prompt and {tokens['completion_tokens']:,} reply tokens, ${replies.usd:.4f}")
+    print(f"{replies.attempts} attempts, {tokens['prompt_tokens']:,} prompt and {tokens['reply_tokens']:,} reply tokens, ${replies.usd:.4f}")
     print(result)
 
 
