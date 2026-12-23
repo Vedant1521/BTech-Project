@@ -11,7 +11,7 @@ This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated
 3. **The premise needs to change.** With a decision cache, DPOR saves no LLM calls. On seven staged workflows it cut up to 23,279,256 schedules to between 1 and 12, yet needed *exactly the same set* of distinct LLM requests as exhaustive search. See [section 4](#4-the-finding-that-changes-the-paper).
 4. **That finding points to a sharper idea.** Existing DPOR treats two orders as different when an agent *sees* something different. For LLM agents, what matters is whether it *decides* something different. I found no paper that builds partial-order reduction on this.
 5. **Recommended paper:** *decision-centric partial-order reduction for LLM agents*, with a proved error bound, live models, and cost measured in LLM calls. The reply-field work becomes the mechanism, and schedule reuse becomes an application.
-6. **Run cheap kill tests first.** On our toy workflows the possible saving is only 1.0× to 2.0×. If larger live workflows do not show at least 3×, switch to the fallback in [section 8](#8-kill-tests-and-fallbacks).
+6. **Run cheap kill tests first.** On our toy workflows the possible saving is only 1.0× to 2.0×. The six larger workflows, still with scripted agents, have a median of 1.96×. If larger live workflows do not show at least 3×, switch to the fallback in [section 8](#8-kill-tests-and-fallbacks).
 7. **Target ICSE 2028** (listed deadline 2 July 2027). Do not rush ISSTA 2027 (11 January) or CAV 2027 (20 January).
 
 ## 2. What is complete
@@ -247,6 +247,8 @@ Run these before building the algorithm.
 
 The 3× threshold is my judgement. Agree on it before seeing the data.
 
+**Early warning on K1 (iteration 5, scripted agents).** The six ported workflows give a median of 1.96 requests per decision. With the same calls, the best any agent could reach is a median of 2.0. K1 passes only if live agents make different calls that create more distinct requests. Do not lower the threshold or swap workflows because of this result. Run K1 live as early as possible, and prepare Fallback A alongside it.
+
 - **Fallback A: an empirical paper.** "How schedule-sensitive are live multi-agent systems?" Use the same workloads, live models, noise correction and an open benchmark, plus T1. Suits ASE, ISSTA or EMSE. A null result is still useful here.
 - **Fallback B: a regression-testing paper.** T4 plus a real RECONTEST comparison. First check that it beats a full cached rerun. A changed field alters every later request of the agent that reads it, so the saving may be small.
   - **Weaker after iteration 2.** On our six reuse pairs, published RECONTEST misses the bug from half of the agent orders in the three pairs whose new version can fail in a new way. One extra pattern, reversing a conflicting pair, removes every miss and needs no more runs than fresh DPOR. These pairs therefore cannot support a claim over RECONTEST-style methods.
@@ -269,7 +271,8 @@ Owners are suggestions based on who built what. Change them as needed.
 
 1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
-3. Start P1 by porting the six larger workflows. This needs no live model. K1 and K2 do.
+3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
+4. Build the live K1 run with the upstream task texts and a spending limit. Building it needs no API access. Running it does.
 
 ### Files expected to change
 

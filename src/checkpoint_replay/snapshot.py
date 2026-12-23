@@ -24,6 +24,9 @@ class RequestByteMismatchError(Exception):
         super().__init__(f"Request byte mismatch on hash hit {request_hash}")
 
 
+_LEAVES = frozenset({str, int, float, bool, type(None)})  # these have no keys to check
+
+
 def canonical_request_bytes(request_payload: dict[str, Any]) -> bytes:
     """Serialize a caller's complete request deterministically.
 
@@ -33,12 +36,14 @@ def canonical_request_bytes(request_payload: dict[str, Any]) -> bytes:
     """
     def validate_keys(value):
         if isinstance(value, dict):
-            for key, item in value.items():
+            for key in value:
                 if not isinstance(key, str):
                     raise TypeError("Canonical JSON requires string object keys")
-                validate_keys(item)
-        elif isinstance(value, (list, tuple)):
-            for item in value:
+            value = value.values()
+        elif not isinstance(value, (list, tuple)):
+            return
+        for item in value:
+            if type(item) not in _LEAVES:
                 validate_keys(item)
 
     validate_keys(request_payload)

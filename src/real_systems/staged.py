@@ -371,7 +371,9 @@ class StagedWorkflow:
         return self.initial
 
     def enabled_actions(self, state: bytes) -> list[tuple[str, str]]:
-        actors = json.loads(state)["actors"]
+        return self._enabled(json.loads(state)["actors"])
+
+    def _enabled(self, actors: dict[str, Any]) -> list[tuple[str, str]]:
         active = [a for a in actors.values() if not a["stopped"]]
         floor = min((a["turn"] for a in active), default=0)
         choices = []
@@ -412,9 +414,9 @@ class StagedWorkflow:
     def step_with_footprint(
         self, state: bytes, actor: str, action: str
     ) -> tuple[bytes, Any, tuple[ViolationSignature, ...], EventFootprint]:
-        if (actor, action) not in self.enabled_actions(state):
-            raise ValueError((actor, action))
         data = json.loads(state)
+        if (actor, action) not in self._enabled(data["actors"]):
+            raise ValueError((actor, action))
         lane = data["actors"][actor]
         data["clock"] += 1
         rec = TraceRecorder()

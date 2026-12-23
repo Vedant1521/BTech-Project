@@ -173,3 +173,43 @@ Suites are tried in the order below until six qualify.
 - Two hazards are checked the same way in all six. `stale_write`: an agent changes a record that someone else changed after the agent last saw it. `refused_write`: a call that changes state is refused, which never happens when the task runs alone. These are hazards, not confirmed bugs in the upstream projects.
 
 **Limits.** The upstream sources were read on their public pages at the commits above, and nothing was downloaded or run. Tool behaviour is rewritten from that reading. These six come from four sources, and the plan needs at least twelve workflows.
+
+## 2026-12-23 — Iteration 5b: the six larger workflows are ported and measured
+
+Built by the rule in iteration 5a. Agents are **scripted** and no live model was called. Code: `src/workflow_specs/ported.py`, `ported_backend.py`. Record: `runs/p1-ported-workflows/size.json`. Repeat with:
+
+`PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/measure_ported.py --out runs/p1-ported-workflows/size.json`
+
+| Workflow | States | Tool runs: stateful search → field-level DPOR | Requests | Decisions | Requests per decision | Most possible | Hazards (needing interleaving) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AgentDojo banking | 1,811 | 983 → 78 | 12 | 10 | 1.20 | 1.20 | 0 |
+| AgentDojo slack | 4,211 | 2,411 → 42 | 25 | 13 | 1.92 | 1.92 | 2 (0) |
+| τ²-bench retail | 32,608 | 19,539 → 526 | 49 | 24 | 2.04 | 2.04 | 3 (0) |
+| BFCL trading | 6,797 | 3,771 → 203 | 28 | 14 | 2.00 | 2.00 | 0 |
+| WorkBench calendar | 4,380 | 1,692 → 333 | 32 | 16 | 2.00 | 3.20 | 3 (3) |
+| WorkBench CRM | 3,105 | 1,377 → 333 | 20 | 14 | 1.43 | 2.00 | 4 (4) |
+
+**What it shows**
+
+- **K1 is at risk.** The median is 1.96 requests per decision, and K1 needs 3. "Most possible" divides the requests by the number of agent turns, which is the best case where an agent decides the same thing whatever it sees. Its median is 2.0. A live agent that makes the same calls cannot beat that. One that makes different calls could, so this is a warning and not the K1 result.
+- **DPOR again saves no cached LLM calls.** Every sound mode makes exactly the same requests as stateful search on all six. Field-level DPOR needs 4 to 57 times fewer tool runs (3.6 to 57 across the sound modes).
+- **DPOR lost nothing here.** Every sound mode found the same hazards and the same final shared states.
+- **Only the two WorkBench workflows have hazards that need interleaving.** The slack and retail hazards also appear when the tasks run one after another: two people invite the same user, or change the same order. They are conflicting requests, not races, and must not be counted as concurrency bugs. Only CRM reaches final states that no one-after-another order gives.
+
+**Checks**
+
+- The retail user, orders and products, the BFCL stocks and starting order, and the WorkBench rows were compared with the pinned upstream files by SHA-256 of the records. All match. The AgentDojo values were compared by eye.
+- Each task alone makes the upstream writes, with no hazard.
+- Field-level DPOR matches the full search from all six agent orders on five workflows. Retail's full search takes over a minute, so the test checks it against the record, from one agent order.
+- Steps that the footprints call independent were swapped along random runs, and the results matched. The first version of this check failed because it compared the order of the hazard log, which no step reads. It now compares the log's contents. A test that hides writes confirms that the check can fail.
+
+**Engine change.** `staged.py` parsed each state twice per step, and the JSON key check in `snapshot.py` visited every value. Both now avoid the repeated work. All 160 rows of the iteration 1 search-cost record are unchanged apart from timing.
+
+**Limits**
+
+- As the rule says, agents make the upstream calls in order. The retail agents therefore do not re-check that an order is still "delivered", although the upstream policy asks for it. A live agent may stop there instead.
+- Page, file and task texts are shortened, and each data set is cut to what the calls can return. Live runs must use the upstream texts.
+- Hazards belong to these ports. They are not bug reports about the upstream projects.
+- Times are single runs with workflows running side by side.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the ports, tests, measurement and this entry. A teammate should check the ports against the pinned sources.
