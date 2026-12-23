@@ -460,3 +460,46 @@ A very noisy model can fail although it ignores the fields. More draws would red
 **The raw replies are not in the public repository.** Clause 4.2 of NVIDIA's [trial terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) says generated content may not be made available to others, while clause 6.3 says the user owns it. Until that is settled, `replies.jsonl` and `probe.jsonl` stay on the team's machine. The report has the SHA-256 of the reply log. This departs from the K1 protocol, which says the log is committed with the report. The protocol file cannot be edited while a run uses it, so the deviation is added there afterwards. The paper needs replies that can be published.
 
 **AI use.** Claude Code (Claude Opus 5.6) chose the replacement model by the rule above, ran the test and wrote this entry. The user approved the use of NVIDIA's free service.
+
+---
+
+## 2026-12-24 — Iteration 12: a study plan for Fallback A
+
+**Written:** [order-study-plan.md](order-study-plan.md), a draft for the case that K1 and K2 send us to Fallback A. The user asked for it on 24 December, before either had a result. It has not been reviewed by the team.
+
+**The design.** Collect ten complete sets of replies. Run every order of the agents' steps on each set. Inside a set only the order changes. Between sets only the replies change. The K1 runner already does this for one set.
+
+**Correction to iteration 11.** The nine ordering problems in the first live run are real, but they do less harm than that entry suggests. In all 18 pairs and 6 trios of agents, every order ends in final records that some one-after-another order also gives. The problems are refused calls and writes based on old information. The reference search and separate helper code give the same result for the six trios.
+
+| Agents | Pairs with more than one possible result | Pairs that can end in a result taking turns never gives | Trios with such a result |
+| --- | --- | --- | --- |
+| Live, Nemotron 3.5 Lightning | 8 of 18 | 0 of 18 | 0 of 6 |
+| Scripted, following the reference answers | 8 of 18 | 1 of 18 | 1 of 6 |
+
+- The live zero is weak evidence, because only 11 of 18 agents did their task and an agent that does nothing cannot clash.
+- The one bad pair is made of two unchanged WorkBench tasks. One agent marks a customer as a lead. The other closes silent proposals from a list it read before. The customer ends as "Lost", and no tool reports an error. In simulated timing this happens in 25.5% of runs. The plan uses it as its example.
+
+**How often do ordinary tasks write the same record?** In 2.1% of WorkBench calendar pairs, 0.6% of CRM pairs and 1.0% of τ²-bench retail pairs (`runs/task-overlap`). This counts the benchmarks' reference answers, without a model. It says little about how often a task *sees* another one's changes.
+
+**Papers.** 13 searches for papers, six more about venues and model hosts, and partial readings of CoAgent v2, TMerge, Khan, Copula and the ICML position paper.
+
+- **TMerge took part of what I first planned to claim.** 36 of its 40 task groups are picked at random from the same application, and it reports how often one task changes what a later one sees (62% of WorkBench runs). I noticed this only on a second reading. The plan now claims the split between order and randomness, and the rate of wrong results, instead.
+- **Copula** (1 December 2026) covers the statistics of sharing stored replies between runs. We cite it.
+- **CoAgent** judges correctness by the same rule as ours, but a model wrote the second task of each pair to conflict with the first.
+
+**Size.** 48 pairs and 10 reply sets give a 95% margin of at most 5.3 points in a simulation. The whole study needs about 57,000 requests.
+
+**Open decisions for the team:** whether this is the main paper, where to run the models so that replies can be published, whether the benchmark repositories may be downloaded, and the venue.
+
+**Status of the live runs**
+
+- **NVIDIA's free service slowed down.** After about 1,000 requests it began to refuse some (HTTP 429), and progress fell from about 55 to 8 replies a minute. The runs wait and retry.
+- **K1 on Nemotron Ultra stopped at 03:31 without a verdict.** The service answers "not found" (HTTP 404) for this model, although its catalogue still lists it. Two of six workflows are complete. A waiting loop sends one tiny request every five minutes and resumes the run from its log when the model answers, as the protocol allows.
+- **What is stored so far points the same way as the first run:** 1.07 to 1.46 requests per decision in the six workflows, against the 3 we need. This is not a result.
+- **K2 on Lightning** is still running. Its answers were not looked at.
+
+**Checks.** `tests/test_order_study_sizing.py` covers the example, the overlap count and the simulated estimate. Both sizing runs were repeated with the final script and gave identical numbers. The full suite was run five times. Three runs gave 208 passed, 6 skipped and 1 failed (the missing `PASC/` folder). In the other two, one more test failed.
+
+**That test found a weakness in the K2 runner.** When the provider refuses a request for good, the run must stop. It noticed the refusal only when it reached that request in order. While one earlier reply was slow, the other workers kept sending: 108 requests instead of 2 in a new test. Stored replies, counts and the spending limit are not affected. The fix passed 160 repeats in a separate copy. It goes in when the live K2 run ends, because that run reloads this code at every restart.
+
+**AI use.** Claude Code (Claude Opus 5.6) searched and read the papers, wrote the scripts, tests, plan and this entry.

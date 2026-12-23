@@ -1,0 +1,49 @@
+{
+  "script_sha256": "27ed5d19868844329e0093646351ef078eecca4e514a4122c57c43e0f739eb60",
+  "sources": {
+    "calendar_tasks": [
+      "olly-styles/WorkBench/49c7dfd/data/processed/tasks_and_outcomes/calendar_tasks_and_outcomes.csv",
+      "0a2e31639292bc341ad17d1c4917a5becb2f1ae5b3a7109639baa2de38db2758"
+    ],
+    "crm_tasks": [
+      "olly-styles/WorkBench/49c7dfd/data/processed/tasks_and_outcomes/customer_relationship_manager_tasks_and_outcomes.csv",
+      "d10dedb1197c55202a551c337cd2a39cef619164fb1f9a8cdf66bbbb376173d8"
+    ],
+    "retail_tasks": [
+      "sierra-research/tau2-bench/9daa383/data/tau2/domains/retail/tasks.json",
+      "8e03ebce7901bd6218e7a7dc3105faa9324091a68058f7fe61c65262868812e8"
+    ]
+  },
+  "suites": {
+    "calendar_tasks": {
+      "both_write_one_record": 123,
+      "one_writes_what_the_other_touches": 123,
+      "other_pairs": 5973,
+      "pairs_that_are_the_same_job": 22,
+      "percent_both_write": 2.06,
+      "percent_one_writes": 2.06,
+      "tasks": 110,
+      "tasks_that_change_nothing": 26
+    },
+    "crm_tasks": {
+      "both_write_one_record": 20,
+      "one_writes_what_the_other_touches": 20,
+      "other_pairs": 3159,
+      "pairs_that_are_the_same_job": 1,
+      "percent_both_write": 0.63,
+      "percent_one_writes": 0.63,
+      "tasks": 80,
+      "tasks_that_change_nothing": 18
+    },
+    "retail_tasks": {
+      "both_write_one_record": 64,
+      "one_writes_what_the_other_touches": 94,
+      "other_pairs": 6436,
+      "pairs_that_are_the_same_job": 5,
+      "percent_both_write": 0.99,
+      "percent_one_writes": 1.46,
+      "tasks": 114,
+      "tasks_that_change_nothing": 10
+    }
+  }
+}

@@ -271,6 +271,9 @@ The 3× threshold is my judgement. Agree on it before seeing the data.
 **K2 now tests the last-changed time too.** Decided by the user on 24 December 2026, before any K2 call and before K1 had a result. A model passes only if it ignores this field and at least two of the other three. This makes K2 harder to pass, but it tests what real servers return.
 
 - **Fallback A: an empirical paper.** "How schedule-sensitive are live multi-agent systems?" Use the same workloads, live models, noise correction and an open benchmark, plus T1. Suits ASE, ISSTA or EMSE. A null result is still useful here.
+  - **Drafted on 24 December 2026** in [order-study-plan.md](order-study-plan.md), before K1 or K2 had a result. It covers the closest papers, measures, sample size, go/no-go points and dates.
+  - **Narrower than first thought.** CoAgent already shows that overlapping agents go wrong on tasks written to conflict, and TMerge measured, on 36 randomly picked task groups, how often one task changes what a later one sees. What is open is how often the result is wrong for ordinary tasks, and how much of the difference is only the model's randomness.
+  - **First signs:** two benchmark tasks write the same record in 0.6% to 2.1% of pairs. In the first live run, no order gave final records that taking turns could not give. With scripted agents, 1 of 18 pairs did.
 - **Fallback B: a regression-testing paper.** T4 plus a real RECONTEST comparison. First check that it beats a full cached rerun. A changed field alters every later request of the agent that reads it, so the saving may be small.
   - **Weaker after iteration 2.** On our six reuse pairs, published RECONTEST misses the bug from half of the agent orders in the three pairs whose new version can fail in a new way. One extra pattern, reversing a conflicting pair, removes every miss and needs no more runs than fresh DPOR. These pairs therefore cannot support a claim over RECONTEST-style methods.
   - **What is left:** bugs that need two reversals. The second conflict appears only after the first is reversed, so one observed trace cannot suggest it. A synthetic test shows this. The fallback needs real workflows with that shape.
@@ -293,7 +296,7 @@ Owners are suggestions based on who built what. Change them as needed.
 1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
-4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. The live run with `gemini-helium` started on 24 December (iteration 8) and stopped after 12 replies, because a free key allows only 20 requests a day. K1 now uses `qwen/qwen4-35b-a3b`, which NVIDIA serves free of charge, and waits for the key. The command is in [k1-protocol.md](k1-protocol.md#running-it). K2 is built and rehearsed ([protocol](k2-protocol.md)).
+4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. The live run with `gemini-helium` started on 24 December (iteration 8) and stopped after 12 replies, because a free key allows only 20 requests a day. It then moved to NVIDIA's free service. The first complete run, with Nemotron 3.5 Lightning, does not count, because only 11 of 18 agents did their task (iteration 11). The fallback model, Nemotron Ultra, is running, and so is K2 on Lightning ([K1](k1-protocol.md), [K2](k2-protocol.md)).
 5. Have a teammate review the explorer fixes of iteration 6, then extend the proof of Theorem 2 to agents with several open calls and to guards that close and reopen. The old 10,000-seed evidence did not test the DPOR code. See the [correction](soundness-theorem.md#correction--24-december-2026).
 
 ### Files expected to change
@@ -319,7 +322,7 @@ Owners are suggestions based on who built what. Change them as needed.
 | --- | --- | --- |
 | [ISSTA 2027](https://conf.researchr.org/track/issta-2027/issta-2027-research-papers) | Abstract 8 Jan, paper 11 Jan 2027 | **Skip.** Not enough time to fix section 3 properly |
 | [CAV 2027](https://conferences.i-cav.org/2027/cfp/) | 20 Jan 2027 | **Skip.** Proofs are not ready |
-| [ASE 2027](https://conf.researchr.org/track/ase-2027/ase-2027-research-track) | Abstract 4 Mar, paper 10 Mar 2027 | Only for Fallback A, and tight |
+| [ASE 2027](https://conf.researchr.org/track/ase-2027/ase-2027-research-track) | Abstract 4 Mar, paper 10 Mar 2027 | Only for Fallback A, and probably too early for it. See [its plan](order-study-plan.md#dates) |
 | [OOPSLA 2027, round 2](https://2027.splashcon.org/track/splashoopsla2027) | 7 Apr 2027 | Best fit for the theory. Realistic only if T3 is proved by early March |
 | **ICSE 2028** | Abstract 24 Jun, paper 2 Jul 2027 ([community tracker](https://se-deadlines.github.io/)) | **Main target.** Confirm on the official call when it appears |
 

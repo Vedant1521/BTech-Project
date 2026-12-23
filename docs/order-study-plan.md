@@ -1,0 +1,200 @@
+# Study plan: how much does order matter when LLM agents work at the same time?
+
+**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks), and it becomes the main plan if the K1 and K2 results lead there or if the team chooses it.
+
+## 1. In short
+
+- **Question.** Several LLM agents work on the same records at once. How often does the order of their steps change the result, how much of the change is only the model's own randomness, and how often is the result wrong?
+- **What is open.** Others have shown that overlapping agents go wrong when one task depends on the other. One paper also measured how often a task changes what another one sees. I found none that measures how often the *result* is wrong for tasks nobody chose to conflict, or that separates order from randomness in live multi-agent runs.
+- **Idea.** Store one reply for every request, then run *every* order on the stored replies. Do this again with fresh replies, ten times. Within one set of replies only the order changes. Between sets only the replies change.
+- **Our advantage.** The explorer, the K1 runner and the staged runtime already do this for one set of replies.
+- **Most likely result.** Order often decides who wins, and only now and then loses someone's work. A clear "rarely wrong" is still worth publishing, but it is a harder paper to place than "often wrong".
+- **What it needs from the team.** Four decisions, listed in [section 11](#11-decisions-for-the-team). The most urgent is where to run the models, because NVIDIA's trial terms may not let us publish the replies.
+
+## 2. Example: a change that disappears
+
+Both tasks come unchanged from WorkBench and share one customer database.
+
+- **Agent A:** "Jamie Davis has moved to lead status. Update the CRM."
+- **Agent B:** move software proposals with no reply in three weeks to "lost".
+
+| Order | Jamie Davis ends as |
+| --- | --- |
+| A, then B | Lead. B's search no longer finds Jamie |
+| B, then A | Lead. A overwrites "Lost" |
+| B searches, A updates, B updates | **Lost.** A's change is gone and no tool reports an error |
+
+With scripted agents, 25.5% of simulated runs end this way when both agents start together and take realistic times to reply. [A test](../tests/test_order_study_sizing.py) reproduces it.
+
+## 3. What others have shown, and what is left
+
+Searched on 24 December 2026. This area moves fast, and two of these papers appeared this month. Search again at every go/no-go point.
+
+| Paper | What it already shows | What it leaves open |
+| --- | --- | --- |
+| [CoAgent](https://arxiv.org/abs/2606.15376) (read in part) | Without coordination 29% of runs are correct, against 100% in turn. A warning in the prompt raises this to 32%. Lost updates leave no trace | An LLM wrote the second task of each of the 15 pairs so that it conflicts with the first. No rate for ordinary tasks |
+| [TMerge](https://arxiv.org/abs/2612.14219) (in part) | **36 task groups picked at random** from the same application, and 4 composed to conflict. One task changed what a later one saw in 62% of WorkBench runs, about 20% on OSWorld and AppWorld, and none on WebArena. Over a sweep of start times, nearly a third of runs fail when one task depends on the other | Its failure rate covers only dependent tasks. No split between order and randomness, and no search over all orders. Three to ten groups per benchmark |
+| [Khan](https://arxiv.org/abs/2606.17182) (in part) | Stale values in 1%, 35% and 100% of sessions for three workloads | The author says that the workloads were built for this and that the rates are not prevalence |
+| [Async-RBench](https://arxiv.org/abs/2610.32429) (abstract) | Late results lower task success from 29.7% to 26.0% | One main agent and its subagents, not several agents on shared records |
+| [ChronosAttack](https://arxiv.org/abs/2609.27857), [Hidden Retriever](https://arxiv.org/abs/2610.26310) (abstracts) | The order of tool results changes one agent's decision, beyond noise | A single agent |
+| [Agent pull requests](https://arxiv.org/abs/2607.04697) (abstract) | 20% to 42% of overlapping pairs conflict when merged | Text conflicts in git, not agents acting on shared records |
+| [Copula](https://arxiv.org/abs/2612.00629) (in part) | When stored replies may be shared between runs, and what that does to the statistics | Not applied to order. **We cite it for the method and do not claim it** |
+| [Position paper](https://arxiv.org/abs/2608.18092) (in part) | Calls for a benchmark of agents without concurrency control | No measurement. Good motivation for ours |
+
+**We could claim**
+
+1. How much of the variation in results comes from order and how much from the model.
+2. How often overlap makes the result wrong for ordinary benchmark tasks, with an interval, over all pairs instead of a few groups.
+3. Results over *every* order of whole tool calls for live agents, not a sample of orders.
+4. Which testing method finds such errors with the fewest model calls.
+
+**We must not claim** to be first to show that overlapping agents go wrong, first to pair tasks at random, first to control timing, first to reuse replies, or to know how often this happens in real companies.
+
+**Biggest risk to the novelty.** The authors of TMerge and CoAgent already have the tasks and the runtime, so they could add most of this quickly. Claims 1 and 3 are the hardest for them to copy, because they need repeated reply sets and a full search. Do those first.
+
+## 4. What we already know
+
+These numbers size the study. They are not results, because we picked the tasks and have only one set of live replies.
+
+| Finding | Numbers | Record |
+| --- | --- | --- |
+| **Two tasks rarely write the same record.** Share of all task pairs, from the benchmarks' reference answers | WorkBench calendar 2.1% of 5,973 pairs. WorkBench CRM 0.6% of 3,159. τ²-bench retail 1.0% of 6,436 | [report](../runs/task-overlap/report.json) |
+| **Order often decides who wins** | 8 of 18 live pairs have more than one possible result. For those, two runs differ 8% to 50% of the time | [live](../runs/order-study-sizing/one-reply-set.json) |
+| **It rarely damages anything.** Pairs that can end in a result taking turns never gives | Live agents: 0 of 18 pairs and 0 of 6 trios. Scripted agents: 1 of 18 and 1 of 6 | [live](../runs/order-study-sizing/one-reply-set.json), [scripted](../runs/order-study-sizing/scripted-agents.json) |
+| **Repeating all orders is affordable** | A pair makes 12.7 requests when its agents run alone, and 8.1 more if they affect each other | [live](../runs/order-study-sizing/one-reply-set.json) |
+
+- **These shares do not say how often tasks meet.** WorkBench's answers list only writes. TMerge's 62% suggests that its tasks see each other's changes far more often. In retail, where the answers list reads too, counting them gives 1.5%.
+- The live zero may flatter the agents. Only 11 of 18 did their task in that run, and an agent that does nothing cannot clash. The scripted agents do their tasks.
+- **Correction to iteration 11.** The nine ordering problems in the first live run are real, but none changes the final records beyond what taking turns can give. They are refused calls and writes based on old information.
+
+## 5. Terms
+
+| Term | Meaning |
+| --- | --- |
+| **Reply set** | One stored reply per request. A new request is sent to the model once, and its reply is kept for that set. A new set asks everything again |
+| **Order** | Which agent acts next, step by step. Tool calls run whole, one at a time |
+| **Timing** | The order that follows when both agents start together and every reply takes a random time from a measured distribution (median 2 s, 90th percentile 10 s). "Same timing" means the same times for each agent's first, second, third reply and so on |
+| **Result** | The final records, ignoring the wording of free text and numbers assigned in order of creation |
+| **Taking turns** | One agent finishes before the other starts, in either order |
+| **Pairs that meet** | Pairs in which some order changes what an agent reads, or changes the result |
+
+Within a reply set the model is a fixed function, so our full search applies unchanged. Each single run is distributed like a fresh run, but runs in one set share replies. The reply set is therefore the unit of repetition, never the run.
+
+## 6. Questions and measures
+
+| # | Question | Main measure |
+| --- | --- | --- |
+| **RQ1** | How often can order matter between two ordinary tasks? | Share of all task pairs that meet, next to TMerge's rate for WorkBench |
+| **RQ2** | How much of the variation is order, and how much is the model? | **Order effect** = *different* − *same*, where *different* is the chance that two runs with different timing and different reply sets end differently, and *same* is that chance with the same timing and different reply sets |
+| **RQ3** | How often does overlap produce a wrong result? | **Excess error** = chance that an overlapping run is unusual, minus the same chance for the worse of the two turn-taking orders |
+| **RQ4** | How do you find these errors cheaply? | Model calls until the first error, for each testing method |
+
+- **Order effect.** Zero means that order does not change the chance of any result. A race between two results reaches at most 50 points.
+- **Unusual** means not seen when the agents take turns in any of the *other* nine reply sets. Judging against other sets treats a model mistake the same way in both arms, so noise cancels out on average.
+- We also report CoAgent's test, whether taking turns with the *same* replies gives the result, so that numbers can be compared.
+- **How order acts (part of RQ2).** The log shows whether both agents made the same calls and only the last write differed, or whether one of them read something else and decided differently.
+- **Silent errors (part of RQ3).** An error is silent if no tool refused a call and no agent mentions a problem. Refusals are counted automatically. Two people read the agents' last messages independently, up to 100 of them, and we report how often they agree.
+- **What would have helped (part of RQ3).** For each error, check offline whether refusing writes to records changed since they were read would have stopped it. [Ten of the 20 servers we surveyed](reply-survey.md) return a time that would allow this.
+- **RQ4 methods:** repeated natural runs, a sweep of start times, random orders on stored replies, and all orders of one reply set before the next, with and without DPOR. All are replayed from stored replies, so they cost no new model calls. If there are too few errors, the target becomes "every possible result".
+
+## 7. Method
+
+1. **Run the benchmarks' own tools.** One adapter stores the benchmark's database, runs its original tool code and restores the database. This replaces hand-written ports, which would not scale to hundreds of tasks. A task stays in only if its reference answer gives the expected end state.
+   - WorkBench: 690 tasks. τ²-bench: 114 retail and 50 airline tasks. AgentDojo: 97 tasks. AppWorld (750) if time allows.
+   - BFCL is left out, because each task starts from its own data.
+   - WorkBench repeats jobs in other words. Keep one task per job.
+2. **Run each task alone,** in three reply sets, with the main model.
+3. **Find the pairs that meet.** For every pair on one database, run all orders on the stored replies. If no order needs a reply we do not have, the pair is settled without a model call. This gives RQ1 for all pairs at the cost of single runs.
+4. **Draw the sample** with a seed committed beforehand: 48 pairs that meet, 16 per benchmark, no task used twice, and only tasks the main model completes alone in at least two of three sets. Add 6 pairs that share no table. Order cannot change their results, so any effect means a fault in our code.
+5. **Run every order** of each pair in 10 reply sets, asking the model only for missing replies. Repeat with two more model families on the same pairs.
+6. **Confirm.** Every pair with excess error gets 20 fresh reply sets, comparing its worst order with taking turns. A pair counts as an error only if its worst order is unusual more often than taking turns in the fresh sets (exact paired test at 5%, Holm over the pairs tested).
+
+### Size and cost
+
+| Step | Model requests |
+| --- | --- |
+| Pilot: 6 existing workflows, 4 more reply sets | about 900 |
+| Tasks alone: up to 951 tasks, 3 sets | about 18,000 |
+| Sample: 54 pairs, 10 sets, 3 models | about 34,000 |
+| Confirmation: about 10 pairs, 20 sets | about 4,000 |
+| **Total** | **about 57,000** (150 million prompt and 19 million reply tokens) |
+
+- At 40 replies a minute this is about 24 hours of running. NVIDIA's free service slowed from about 55 to 8 a minute after roughly 1,000 requests tonight. At that speed it is about 5 days, and one of the two models stopped answering altogether.
+- **Why 48 pairs and 10 sets.** More pairs help more than more repeats. In a [simulation](../runs/order-study-sizing/precision.json), 48 pairs and 10 sets give a 95% margin of at most 5.3 points on the order effect. With 24 pairs it is up to 7.5, and 20 sets instead of 10 change almost nothing.
+- If no pair shows an error, the true share among pairs that meet is below 6.1% (95% confidence).
+
+## 8. Rules fixed before the data
+
+- **One main test each for RQ2 and RQ3:** the average over pairs, with a 95% interval from resampling pairs. The two tests share a 5% error rate (Holm). Everything else is reported as secondary.
+- **Order has an effect** if the interval is above zero. **The effect is small** if the interval lies below 5 points. If neither holds, we say that we cannot tell.
+- **Models are separate repeats.** A general claim needs the same answer in at least two of three model families.
+- **RQ1** gets its interval from resampling tasks, because pairs share tasks. It is reported per benchmark, for all tasks and for tasks the agent completes alone.
+- **Timing is checked, not assumed.** Repeat the analysis with equal reply times, one agent three times slower, random start times, and a random choice at every step. None of these needs a model call.
+- **Nothing is dropped silently.** Unreadable replies end the agent's turn, as in K1. A pair whose search does not finish is reported as unfinished.
+- **No peeking.** Pilot data are not pooled with the main data. The sample size does not change after the draw.
+- The adapter, result rule, seed and analysis code are committed before step 4. A second person repeats the main numbers from the raw logs with their own code.
+
+## 9. Go/no-go points
+
+| When | Continue if | Otherwise |
+| --- | --- | --- |
+| **Start** | The K1 and K2 rule or the team chooses this plan, and we have a host whose replies we may publish | Keep to the main idea, or fix the host first |
+| **After the pilot** | Every search finishes, the log reproduces the numbers, and two runs in the same turn-taking order agree at least half the time | Coarsen the definition of "result" once and repeat the pilot. If that fails, stop |
+| **After step 3** | 48 pairs can be drawn from three benchmarks without using a task twice | Add AppWorld. If that is not enough, publish RQ1 as a short paper |
+| **After the first model** | In the 6 pairs that share no table, order changes nothing within any reply set | Find the fault before any other model runs |
+
+### What each outcome would mean
+
+| Outcome | The paper says | Chances |
+| --- | --- | --- |
+| Overlap errors are common among pairs that meet | Ordinary tasks go wrong too, and here is the rate | Strong for ICSE or ASE |
+| Order matters, errors are rare | Agents race but seldom corrupt data. Simple write checks may be enough | Good if the bounds are tight. It questions a current trend |
+| Order effect is within noise | A single run cannot tell order from luck, so evaluations need repeats | Best as a registered report or in EMSE |
+
+From section 4, I expect the second outcome. Stronger models may move it towards the first, because they finish more of their tasks.
+
+## 10. Weak points a reviewer will raise
+
+- **Benchmarks are not companies.** Small databases make contact more likely, and tasks written one at a time make it less likely. RQ1 is a rate for these benchmarks only.
+- **Two agents that do not talk to each other.** Results do not carry over to teams that coordinate. A few trios can show whether more agents change the picture.
+- **Whole tool calls.** Tools that can be interrupted halfway may behave worse.
+- **Weak models.** Agents that fail their own task cannot clash, so the sample uses only tasks the main model completes alone.
+- **A changed request gets a fresh reply.** Part of the difference inside one reply set is therefore still randomness. That is why the main measures compare across sets.
+- **Hosted models can change.** Record the model name on every reply and refuse others, as in K1. Use at least one model with public weights at a pinned revision.
+- **Replies must be independent.** Check first that the host does not return a cached reply to a repeated request.
+
+## 11. Decisions for the team
+
+1. **Is this the main paper?** I recommend waiting for K1 and K2, then deciding by the rule already agreed. The adapter and step 2 are useful either way.
+2. **Where do the final runs happen?** Reviewers will expect the replies.
+   - **Ask NVIDIA** whether the replies may be published with a paper. It costs one e-mail and keeps the current setup.
+   - **Use our own GPU.** Ask the institute for one with 24 GB or more, for a model of about 30B parameters in 4-bit form. This Mac has 8 GB, which is too little.
+   - **Groq** leaves the rights to outputs with the customer ([terms](https://console.groq.com/docs/legal/services-agreement)), but its free plan stops at 100 requests a day per model. That is enough for a small public subset only.
+   - Mistral's free plan no longer includes the API, and Cerebras now asks for a payment method.
+3. **May I download the benchmarks?** Source code from GitHub: WorkBench (22 MB), AgentDojo (38 MB) and τ²-bench (446 MB), all MIT, and later AppWorld (6 MB, Apache 2.0). They would stay outside the repository.
+4. **Which route?** See below. I recommend ICSE 2028.
+
+### Dates
+
+| Route | Deadline | Advice |
+| --- | --- | --- |
+| [ASE 2027](https://conf.researchr.org/track/ase-2027/ase-2027-research-track) | Abstract 4 March, paper 10 March 2027 | Too early for three models and an independent check |
+| [ICSME 2027 registered report](https://conf.researchr.org/dates/icsme-2027) | 28 April 2027, decision 15 June | The design is reviewed before the results, so a null result is safe. But the main data may be collected only after acceptance, which is probably after the BTech deadline |
+| **ICSE 2028** | Abstract 24 June, paper 2 July 2027 ([community tracker](https://se-deadlines.github.io/), to be confirmed) | **Recommended** |
+| EMSE | Any time | Fallback for the second or third outcome |
+
+| Dates | Work |
+| --- | --- |
+| Until 3 January | K1 and K2 results, team decisions, message to NVIDIA and the institute |
+| 4–17 January | Adapter with the original tools, frozen rules, pilot |
+| 18 January – 7 February | Tasks alone, all pairs, RQ1 |
+| 8 February | Gate review, as already planned. Draw the sample |
+| 9 February – 14 March | Sample runs on three models |
+| 15 March – 18 April | Confirmation runs, RQ4, reading of messages, independent recount |
+| 19 April – 2 July | Paper, artifact, supervisor sign-off |
+
+## 12. How this draft was made
+
+The numbers come from [measure_task_overlap.py](../scripts/measure_task_overlap.py) and [size_order_study.py](../scripts/size_order_study.py). The live numbers need the reply log of the first live K1 run, which stays on the team's machine. Its hash is in the record. Separate code gives the same results for the six trios.
+
+Claude Code (Claude Opus 5.6) searched the literature, wrote the scripts and drafted this plan. The team has not reviewed it yet.
