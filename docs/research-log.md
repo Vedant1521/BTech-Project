@@ -503,3 +503,36 @@ A very noisy model can fail although it ignores the fields. More draws would red
 **That test found a weakness in the K2 runner.** When the provider refuses a request for good, the run must stop. It noticed the refusal only when it reached that request in order. While one earlier reply was slow, the other workers kept sending: 108 requests instead of 2 in a new test. Stored replies, counts and the spending limit are not affected. The fix passed 160 repeats in a separate copy. It goes in when the live K2 run ends, because that run reloads this code at every restart.
 
 **AI use.** Claude Code (Claude Opus 5.6) searched and read the papers, wrote the scripts, tests, plan and this entry.
+
+## 2026-12-24 — Iteration 13: a benchmark's own tools instead of our copies
+
+**Approved and done:** the user approved downloading WorkBench, AgentDojo and τ²-bench. `scripts/get_benchmarks.sh` fetches the pinned versions (64 MB instead of 506, because the recorded runs are left out) into a folder next to the repository. The 12 files that K1 takes from these three benchmarks match the hashes pinned earlier. A second download gave the same files.
+
+**Built:** `src/workflow_specs/original_tools.py` runs the tools of τ²-bench (retail and airline) unchanged. The start database stays in memory, and a state holds only the records that differ from it. Which records a call touches is observed while the tool runs, not declared by us. This is step 1 of the [study plan](order-study-plan.md#7-method), and it is useful whichever paper we write.
+
+**It behaves like the untouched benchmark.** All 692 reference calls give the same replies and the same final database hash, both task by task and shuffled together. Saving and restoring after every call changes nothing.
+
+**It also checks our hand-written retail port.** In a complete search of its three agents (19,539 calls in 32,608 states), the port gives the same values, refusals and results as the original tools. One difference: the port leaves out fields that the original returns empty, such as `cancel_reason: null`, and lists fields in another order. The live K1 agents therefore saw slightly shorter orders than the benchmark would show. The other five ports are still unchecked.
+
+**For which pairs of tasks can order matter?** `scripts/measure_original_tasks.py` runs both reference answers in every order, on the original tools. No model is involved, and the agents do not react to what they read.
+
+| | Retail | Airline |
+| --- | --- | --- |
+| Tasks used | 112 of 114 | 50 of 50 |
+| Pairs, without 7 that are the same job twice | 6,211 | 1,223 |
+| Order changes a reply | 93 (1.5%) | 14 (1.1%) |
+| Order changes the final records | 50 (0.8%) | 7 (0.6%) |
+| Some order gives records that taking turns never gives | 3 (0.05%) | 0 |
+
+- **Two retail tasks are left out,** 64 and 105, because the tools refuse a change that the reference answer itself makes.
+- **In retail, only tasks of the same customer meet:** 93 of the 104 such pairs, and no others.
+- **The three pairs are mild.** In two, each agent wins one of two orders, so both requests end up half done. In the third, an order gets a new address and is then cancelled.
+- **The earlier estimate holds.** Iteration 12 counted 64 retail pairs that write the same record, from the call arguments alone. The original tools give 64 too.
+- **A mistake I caught here:** the first run gave 35 airline pairs instead of 14. New bookings are numbered in order of creation, so each agent was told another number. The plan ignores such numbers, and now the measurement does too.
+
+**What this means for Fallback A.** It supports the expected outcome: order decides who wins, and damage is rare. It also shows a weakness in the plan. A random sample of 16 pairs would usually contain none of the three. The plan now proposes to sort the pairs first by what the reference answers can do, and to draw from each group. The team has to decide this before any live call.
+
+**Checks.** `tests/test_original_tools.py` compares the adapter with the untouched benchmark, swaps 650 pairs of calls that share no written record, and compares the direct enumeration with both search engines for six pairs. Five deliberate faults in the adapter were all caught. As a control, 600 pairs that share no written record were run in every order, and order never mattered.
+
+**Limits.** One benchmark of three. WorkBench and AgentDojo need four Python packages (pandas, docstring-parser, deepdiff, email-validator) that are not installed. A record counts as touched even if only an unrelated field was read, which makes the search slower but not wrong.
+
