@@ -423,3 +423,36 @@ A very noisy model can fail although it ignores the fields. More draws would red
 **Status of the live run.** No call has been made to NVIDIA. The key is not in `.env` yet.
 
 **AI use.** Claude Code (Claude Opus 5.6) proposed the change and wrote the code, simulation, tests and this entry. The user decided on it.
+
+---
+
+## 2026-12-24 — Iteration 11: the first complete live K1 run
+
+**K1 has no verdict yet.** The run with `nvidia/nemotron-3.5-lightning-30b-a3b` is complete, but it does not count. Only 11 of 18 agents make the reference changes when they run alone, and the protocol needs 12. The threshold was not changed. The model named in advance for this case, `nvidia/nemotron-3-ultra-550b-a55b`, is tried next, and both results will be reported.
+
+**What the run shows** (`runs/k1-nemotron`, 235 requests, no failed attempts, no cost)
+
+| Workflow | Requests | Decisions | Requests per decision | Most possible | Agents doing their task |
+| --- | --- | --- | --- | --- | --- |
+| AgentDojo banking | 13 | 12 | 1.08 | 1.18 | 1 of 3 |
+| AgentDojo slack | 22 | 22 | 1.00 | 1.00 | 1 of 3 |
+| τ²-bench retail | 66 | 47 | 1.40 | 1.83 | 3 of 3 |
+| BFCL trading | 35 | 29 | 1.21 | 1.25 | 2 of 3 |
+| WorkBench calendar | 57 | 37 | 1.54 | 3.17 | 3 of 3 |
+| WorkBench CRM | 42 | 31 | 1.35 | 2.47 | 1 of 3 |
+| **Median** | | | **1.28** | **1.54** | **11 of 18** |
+
+- "Most possible" is the ratio if each agent always decided the same thing at each position. Its median is also below 3, so noise in the model does not explain the low ratio.
+- Part of the low ratio comes from agents that do not finish. In slack, two of three agents never write anything, so no order matters and there is one schedule class.
+- Full search and DPOR agree on all six workflows. A separate count from the raw log gives the same requests and decisions.
+- Hazards that need interleaving appear in WorkBench calendar, WorkBench CRM and τ²-bench retail, three in each. The scripted agents showed them only in the two WorkBench workflows. These are the first ones found with a live model. They have not been checked by hand yet.
+
+**The way to this model**
+
+- `qwen/qwen4-35b-a3b`, the model fixed in iteration 9, never answered on NVIDIA's free service: three check requests got nothing in 180 seconds each, and four one-line requests nothing in 75 seconds each. No K1 task was sent to it. The failed attempts are in `runs/k1-qwen`.
+- The replacement was chosen by speed and name only, before any K1 reply, and recorded first (`47116eb`). Details are under "Deviations" in [k1-protocol.md](k1-protocol.md).
+- The runner now waits up to 600 seconds for a reply instead of 180, because a short limit would drop long replies and keep short ones. No attempt in this run had failed.
+
+**The raw replies are not in the public repository.** Clause 4.2 of NVIDIA's [trial terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) says generated content may not be made available to others, while clause 6.3 says the user owns it. Until that is settled, `replies.jsonl` and `probe.jsonl` stay on the team's machine. The report has the SHA-256 of the reply log. This departs from the K1 protocol, which says the log is committed with the report. The protocol file cannot be edited while a run uses it, so the deviation is added there afterwards. The paper needs replies that can be published.
+
+**AI use.** Claude Code (Claude Opus 5.6) chose the replacement model by the rule above, ran the test and wrote this entry. The user approved the use of NVIDIA's free service.
