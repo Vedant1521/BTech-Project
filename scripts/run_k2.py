@@ -62,6 +62,14 @@ def finished_k1(folder: Path) -> tuple[ReplyLog, str, str]:
     return ReplyLog(log), json.loads((folder / "settings.json").read_text(encoding="utf-8"))["model"], digest
 
 
+def label(decision: str) -> str:
+    """Tells decisions apart by tool and a short code. The report must not repeat what the model wrote."""
+    if decision == "unreadable":
+        return decision
+    tools = "+".join(call["name"] for call in json.loads(decision)) or "no call"
+    return f"{tools} {hashlib.sha256(decision.encode()).hexdigest()[:8]}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--k1", type=Path, required=True, help="folder of the finished K1 run")
@@ -101,7 +109,7 @@ def main() -> None:
         "label": "rehearsal" if args.rehearse else "live", "summary": summary, "model_answering": answered, "attempts": stored.attempts,
         "usd": round(stored.usd, 6), "log_sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
         "cases": [{"workflow": c.workflow, "agent": c.agent, "position": c.position,
-                   "decisions": {arm: sorted(Counter(found[c.workflow, c.agent][arm]).items()) for arm in ARMS}} for c in cases],
+                   "decisions": {arm: sorted(Counter(map(label, found[c.workflow, c.agent][arm])).items()) for arm in ARMS}} for c in cases],
     })
     for arm, row in summary.get("arms", {}).items():
         print(f"{arm:14} usual decision {row['drop']:+.1%} less often (90% interval {row['low']:+.1%} to {row['high']:+.1%}){'  ignored' if arm in summary['ignored'] else ''}")

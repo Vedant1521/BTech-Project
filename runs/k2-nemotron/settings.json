@@ -1,0 +1,12 @@
+{
+ "base_url": "https://integrate.api.nvidia.com/v1",
+ "draws": 10,
+ "k1_log_sha256": "864e4cd0c638e64e03642d026e8817d94f8d9a6206322c35be68e6ee6aa17f89",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "options": {
+  "max_tokens": 16384,
+  "temperature": 1.0,
+  "top_p": 0.95
+ },
+ "protocol_sha256": "bf65ffc2197f7adcb055b90f1957655f679af33ba1699a23bccc08c23baacb37"
+}

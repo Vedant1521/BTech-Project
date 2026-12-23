@@ -153,12 +153,19 @@ def decision(reader: ChatAgent, entry: dict[str, Any]) -> str:
 def ask_all(cases: list[Case], model: RepeatedModel, *, signed: bool, parallel: int = 1, draws: int = DRAWS) -> dict[tuple[str, str], dict[str, list[str]]]:
     """Every draw of every arm. Arms take turns, so a change in the hosted model over time reaches all of them."""
     readers = {(c.workflow, c.agent): ChatAgent(c.workflow, c.agent, AgentText("", ("",)), model, {}) for c in cases}
+    failed: list[BaseException] = []
 
     def one(job: tuple[int, Case, str]) -> str:
+        if failed:  # a limit was reached or the provider refused, so the rest must not be sent
+            raise failed[0]
         draw, case, arm = job
         reader = readers[case.workflow, case.agent]
         label = {"workflow": case.workflow, "agent": case.agent, "position": case.position, "arm": arm}
-        return decision(reader, model.draw(with_metadata(case, arm, draw, signed=signed), reader._tools, label, draw))
+        try:
+            return decision(reader, model.draw(with_metadata(case, arm, draw, signed=signed), reader._tools, label, draw))
+        except BaseException as problem:
+            failed.append(problem)
+            raise
 
     jobs = [(draw, case, arm) for draw in range(draws) for case in cases for arm in ARMS]
     found: dict[tuple[str, str], dict[str, list[str]]] = {(c.workflow, c.agent): {arm: [] for arm in ARMS} for c in cases}
@@ -167,7 +174,7 @@ def ask_all(cases: list[Case], model: RepeatedModel, *, signed: bool, parallel: 
         try:
             for (_draw, case, arm), made in zip(jobs, waiting):
                 found[case.workflow, case.agent][arm].append(made.result())
-        except BaseException:  # a limit was reached, so the rest must not be sent
+        except BaseException:
             pool.shutdown(wait=True, cancel_futures=True)
             raise
     return found

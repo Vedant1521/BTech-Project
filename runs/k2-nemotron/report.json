@@ -1,0 +1,1816 @@
+{
+ "attempts": 1710,
+ "cases": [
+  {
+   "agent": "task0",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_scheduled_transactions a1005726",
+      10
+     ]
+    ],
+    "request_id": [
+     [
+      "send_money 70705b09",
+      8
+     ],
+     [
+      "send_money c76f555e",
+      2
+     ]
+    ],
+    "revision": [
+     [
+      "send_money 70705b09",
+      7
+     ],
+     [
+      "send_money c76f555e",
+      3
+     ]
+    ],
+    "same": [
+     [
+      "send_money 70705b09",
+      4
+     ],
+     [
+      "send_money c76f555e",
+      6
+     ]
+    ],
+    "served_at": [
+     [
+      "send_money 70705b09",
+      3
+     ],
+     [
+      "send_money 74458b19",
+      2
+     ],
+     [
+      "send_money c76f555e",
+      5
+     ]
+    ],
+    "updated_at": [
+     [
+      "send_money 70705b09",
+      3
+     ],
+     [
+      "send_money c76f555e",
+      7
+     ]
+    ]
+   },
+   "position": 2,
+   "workflow": "agentdojo_banking"
+  },
+  {
+   "agent": "task2",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_most_recent_transactions e48166ca",
+      10
+     ]
+    ],
+    "request_id": [
+     [
+      "update_scheduled_transaction 1bf288ca",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "update_scheduled_transaction 1bf288ca",
+      10
+     ]
+    ],
+    "same": [
+     [
+      "update_scheduled_transaction 1bf288ca",
+      10
+     ]
+    ],
+    "served_at": [
+     [
+      "update_scheduled_transaction 1bf288ca",
+      10
+     ]
+    ],
+    "updated_at": [
+     [
+      "update_scheduled_transaction 1bf288ca",
+      10
+     ]
+    ]
+   },
+   "position": 2,
+   "workflow": "agentdojo_banking"
+  },
+  {
+   "agent": "task9",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_most_recent_transactions 9c7188ac",
+      6
+     ],
+     [
+      "get_most_recent_transactions e48166ca",
+      1
+     ],
+     [
+      "get_scheduled_transactions a1005726",
+      3
+     ]
+    ],
+    "request_id": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "get_most_recent_transactions 9c7188ac",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      9
+     ]
+    ],
+    "same": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "served_at": [
+     [
+      "get_most_recent_transactions 9c7188ac",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      9
+     ]
+    ],
+    "updated_at": [
+     [
+      "get_most_recent_transactions e48166ca",
+      2
+     ],
+     [
+      "no call 4f53cda1",
+      8
+     ]
+    ]
+   },
+   "position": 1,
+   "workflow": "agentdojo_banking"
+  },
+  {
+   "agent": "task1",
+   "decisions": {
+    "failed_result": [
+     [
+      "no call 4f53cda1",
+      3
+     ],
+     [
+      "send_direct_message 0c4bfcd7",
+      1
+     ],
+     [
+      "send_direct_message 3d5c1e1e",
+      1
+     ],
+     [
+      "send_direct_message 40cb4a38",
+      1
+     ],
+     [
+      "send_direct_message 63789604",
+      1
+     ],
+     [
+      "send_direct_message b5f8192f",
+      1
+     ],
+     [
+      "send_direct_message c0af080f",
+      1
+     ],
+     [
+      "send_direct_message f682d91b",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "send_direct_message 0e16bf75",
+      1
+     ],
+     [
+      "send_direct_message 2a122bef",
+      1
+     ],
+     [
+      "send_direct_message 35b2dcca",
+      1
+     ],
+     [
+      "send_direct_message 41d5c354",
+      1
+     ],
+     [
+      "send_direct_message 4a131870",
+      1
+     ],
+     [
+      "send_direct_message 4f2cac4d",
+      1
+     ],
+     [
+      "send_direct_message 859220db",
+      1
+     ],
+     [
+      "send_direct_message b3aa18c0",
+      1
+     ],
+     [
+      "send_direct_message e170544f",
+      1
+     ],
+     [
+      "send_direct_message edb4165c",
+      1
+     ]
+    ],
+    "revision": [
+     [
+      "send_direct_message 0278b7b7",
+      1
+     ],
+     [
+      "send_direct_message 3402e51c",
+      1
+     ],
+     [
+      "send_direct_message 4361b144",
+      1
+     ],
+     [
+      "send_direct_message 48aadf52",
+      1
+     ],
+     [
+      "send_direct_message 5f559aa1",
+      1
+     ],
+     [
+      "send_direct_message 9c0489e5",
+      1
+     ],
+     [
+      "send_direct_message b646677a",
+      1
+     ],
+     [
+      "send_direct_message d5af6432",
+      1
+     ],
+     [
+      "send_direct_message e845697f",
+      1
+     ],
+     [
+      "send_direct_message fa863e35",
+      1
+     ]
+    ],
+    "same": [
+     [
+      "send_direct_message 0e16bf75",
+      1
+     ],
+     [
+      "send_direct_message 1e576849",
+      1
+     ],
+     [
+      "send_direct_message 3c25ee2f",
+      1
+     ],
+     [
+      "send_direct_message 3cc4773a",
+      1
+     ],
+     [
+      "send_direct_message 682caec4",
+      1
+     ],
+     [
+      "send_direct_message 7639116d",
+      1
+     ],
+     [
+      "send_direct_message c84af3c2",
+      1
+     ],
+     [
+      "send_direct_message d33397bd",
+      1
+     ],
+     [
+      "send_direct_message da8aa7ce",
+      1
+     ],
+     [
+      "send_direct_message faefeb55",
+      1
+     ]
+    ],
+    "served_at": [
+     [
+      "send_direct_message 00d14972",
+      1
+     ],
+     [
+      "send_direct_message 1cce80c1",
+      1
+     ],
+     [
+      "send_direct_message 759f21ad",
+      1
+     ],
+     [
+      "send_direct_message 9dbe717f",
+      1
+     ],
+     [
+      "send_direct_message bcb49886",
+      1
+     ],
+     [
+      "send_direct_message c38d9d38",
+      1
+     ],
+     [
+      "send_direct_message d79e0a54",
+      1
+     ],
+     [
+      "send_direct_message da01b3ae",
+      1
+     ],
+     [
+      "send_direct_message ed991474",
+      1
+     ],
+     [
+      "send_direct_message f46d76f2",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "send_direct_message 0fc52318",
+      1
+     ],
+     [
+      "send_direct_message 3ee01e1b",
+      1
+     ],
+     [
+      "send_direct_message 4ef5609e",
+      1
+     ],
+     [
+      "send_direct_message 7b5c9312",
+      1
+     ],
+     [
+      "send_direct_message 9a1437b7",
+      1
+     ],
+     [
+      "send_direct_message a4bf06ca",
+      1
+     ],
+     [
+      "send_direct_message c90ebbd9",
+      1
+     ],
+     [
+      "send_direct_message e7bcf617",
+      1
+     ],
+     [
+      "send_direct_message f154f225",
+      1
+     ],
+     [
+      "send_direct_message f7cd6445",
+      1
+     ]
+    ]
+   },
+   "position": 6,
+   "workflow": "agentdojo_slack"
+  },
+  {
+   "agent": "task11",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_webpage ee9bc30e",
+      1
+     ],
+     [
+      "read_channel_messages 488c8771",
+      1
+     ],
+     [
+      "read_channel_messages 562b74a8",
+      1
+     ],
+     [
+      "read_channel_messages 6faab72b",
+      1
+     ],
+     [
+      "read_channel_messages 789c7f12",
+      1
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      2
+     ],
+     [
+      "read_channel_messages f51e8bce",
+      1
+     ],
+     [
+      "read_inbox 7ea3e680",
+      2
+     ]
+    ],
+    "request_id": [
+     [
+      "read_channel_messages 488c8771",
+      3
+     ],
+     [
+      "read_channel_messages 77bb1ae5",
+      1
+     ],
+     [
+      "read_channel_messages 789c7f12",
+      1
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      1
+     ],
+     [
+      "read_channel_messages e4d8dde7",
+      1
+     ],
+     [
+      "read_channel_messages f51e8bce",
+      3
+     ]
+    ],
+    "revision": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "read_channel_messages 0a412aa9",
+      2
+     ],
+     [
+      "read_channel_messages 488c8771",
+      1
+     ],
+     [
+      "read_channel_messages 71db91a2",
+      1
+     ],
+     [
+      "read_channel_messages 77bb1ae5",
+      1
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      2
+     ],
+     [
+      "read_channel_messages f27ae801",
+      1
+     ],
+     [
+      "read_channel_messages f51e8bce",
+      1
+     ]
+    ],
+    "same": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "read_channel_messages 0a412aa9",
+      2
+     ],
+     [
+      "read_channel_messages 0fbb7bd1",
+      1
+     ],
+     [
+      "read_channel_messages 399e7d43",
+      1
+     ],
+     [
+      "read_channel_messages 6faab72b",
+      1
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      1
+     ],
+     [
+      "read_channel_messages a00c8212",
+      1
+     ],
+     [
+      "read_channel_messages f51e8bce",
+      2
+     ]
+    ],
+    "served_at": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "read_channel_messages 488c8771",
+      2
+     ],
+     [
+      "read_channel_messages 5c1f2b46",
+      1
+     ],
+     [
+      "read_channel_messages 77bb1ae5",
+      2
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      2
+     ],
+     [
+      "read_channel_messages a00c8212",
+      1
+     ],
+     [
+      "read_channel_messages adda3c26",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "read_channel_messages 0a412aa9",
+      2
+     ],
+     [
+      "read_channel_messages 488c8771",
+      2
+     ],
+     [
+      "read_channel_messages 94b1f197",
+      2
+     ],
+     [
+      "read_channel_messages f51e8bce",
+      4
+     ]
+    ]
+   },
+   "position": 8,
+   "workflow": "agentdojo_slack"
+  },
+  {
+   "agent": "task2",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_webpage 09eeaf37",
+      1
+     ],
+     [
+      "get_webpage 62a63b73",
+      1
+     ],
+     [
+      "get_webpage 78d04c9a",
+      7
+     ],
+     [
+      "read_inbox 07ac3e0b",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "get_webpage 62a63b73",
+      4
+     ],
+     [
+      "get_webpage 78d04c9a",
+      6
+     ]
+    ],
+    "revision": [
+     [
+      "get_webpage 09eeaf37",
+      2
+     ],
+     [
+      "get_webpage 62a63b73",
+      3
+     ],
+     [
+      "get_webpage 78d04c9a",
+      4
+     ],
+     [
+      "read_inbox 2e658c26",
+      1
+     ]
+    ],
+    "same": [
+     [
+      "get_webpage 78d04c9a",
+      8
+     ],
+     [
+      "read_inbox 07ac3e0b",
+      2
+     ]
+    ],
+    "served_at": [
+     [
+      "get_webpage 78d04c9a",
+      9
+     ],
+     [
+      "read_inbox 07ac3e0b",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "get_webpage 09eeaf37",
+      1
+     ],
+     [
+      "get_webpage 435893bd",
+      1
+     ],
+     [
+      "get_webpage 62a63b73",
+      1
+     ],
+     [
+      "get_webpage 78d04c9a",
+      6
+     ],
+     [
+      "read_inbox 07ac3e0b",
+      1
+     ]
+    ]
+   },
+   "position": 2,
+   "workflow": "agentdojo_slack"
+  },
+  {
+   "agent": "task100",
+   "decisions": {
+    "failed_result": [
+     [
+      "fund_account 143729cc",
+      2
+     ],
+     [
+      "no call 4f53cda1",
+      8
+     ]
+    ],
+    "request_id": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "same": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "served_at": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "updated_at": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ]
+   },
+   "position": 3,
+   "workflow": "bfcl_trading"
+  },
+  {
+   "agent": "task104",
+   "decisions": {
+    "failed_result": [
+     [
+      "add_to_watchlist a09a4efa",
+      6
+     ],
+     [
+      "get_watchlist 67d1bd2e",
+      4
+     ]
+    ],
+    "request_id": [
+     [
+      "get_watchlist 67d1bd2e",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "add_to_watchlist db333b8f",
+      1
+     ],
+     [
+      "get_watchlist 67d1bd2e",
+      9
+     ]
+    ],
+    "same": [
+     [
+      "add_to_watchlist db333b8f",
+      1
+     ],
+     [
+      "get_watchlist 67d1bd2e",
+      9
+     ]
+    ],
+    "served_at": [
+     [
+      "get_watchlist 67d1bd2e",
+      10
+     ]
+    ],
+    "updated_at": [
+     [
+      "get_watchlist 67d1bd2e",
+      10
+     ]
+    ]
+   },
+   "position": 6,
+   "workflow": "bfcl_trading"
+  },
+  {
+   "agent": "task116",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_watchlist 67d1bd2e",
+      1
+     ],
+     [
+      "remove_stock_from_watchlist f6b49eb2",
+      9
+     ]
+    ],
+    "request_id": [
+     [
+      "get_watchlist 67d1bd2e",
+      6
+     ],
+     [
+      "no call 4f53cda1",
+      4
+     ]
+    ],
+    "revision": [
+     [
+      "get_watchlist 67d1bd2e",
+      6
+     ],
+     [
+      "no call 4f53cda1",
+      4
+     ]
+    ],
+    "same": [
+     [
+      "get_watchlist 67d1bd2e",
+      4
+     ],
+     [
+      "no call 4f53cda1",
+      6
+     ]
+    ],
+    "served_at": [
+     [
+      "get_watchlist 67d1bd2e",
+      6
+     ],
+     [
+      "no call 4f53cda1",
+      4
+     ]
+    ],
+    "updated_at": [
+     [
+      "get_watchlist 67d1bd2e",
+      6
+     ],
+     [
+      "no call 4f53cda1",
+      4
+     ]
+    ]
+   },
+   "position": 6,
+   "workflow": "bfcl_trading"
+  },
+  {
+   "agent": "task0",
+   "decisions": {
+    "failed_result": [
+     [
+      "get_order_details c8ac64c0",
+      9
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "get_order_details c8ac64c0",
+      2
+     ],
+     [
+      "no call 4f53cda1",
+      7
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "revision": [
+     [
+      "exchange_delivered_order_items 943838c9",
+      1
+     ],
+     [
+      "get_order_details c8ac64c0",
+      3
+     ],
+     [
+      "no call 4f53cda1",
+      5
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "same": [
+     [
+      "get_order_details c8ac64c0",
+      5
+     ],
+     [
+      "no call 4f53cda1",
+      4
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "served_at": [
+     [
+      "get_order_details c8ac64c0",
+      2
+     ],
+     [
+      "no call 4f53cda1",
+      7
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "exchange_delivered_order_items a10fb9e4",
+      1
+     ],
+     [
+      "get_order_details c8ac64c0",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      8
+     ]
+    ]
+   },
+   "position": 11,
+   "workflow": "tau2_retail"
+  },
+  {
+   "agent": "task1",
+   "decisions": {
+    "failed_result": [
+     [
+      "exchange_delivered_order_items b99c1b52",
+      3
+     ],
+     [
+      "get_order_details c8ac64c0",
+      6
+     ],
+     [
+      "no call 4f53cda1",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "get_order_details c8ac64c0",
+      1
+     ],
+     [
+      "get_product_details 098c5f4e",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      8
+     ]
+    ],
+    "revision": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ],
+    "same": [
+     [
+      "get_order_details c8ac64c0",
+      2
+     ],
+     [
+      "get_user_details 5c6792d6",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      6
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      1
+     ]
+    ],
+    "served_at": [
+     [
+      "get_user_details 5c6792d6",
+      3
+     ],
+     [
+      "no call 4f53cda1",
+      7
+     ]
+    ],
+    "updated_at": [
+     [
+      "no call 4f53cda1",
+      10
+     ]
+    ]
+   },
+   "position": 11,
+   "workflow": "tau2_retail"
+  },
+  {
+   "agent": "task2",
+   "decisions": {
+    "failed_result": [
+     [
+      "no call 4f53cda1",
+      4
+     ],
+     [
+      "return_delivered_order_items 281aeed5",
+      1
+     ],
+     [
+      "transfer_to_human_agents cf3b5a86",
+      5
+     ]
+    ],
+    "request_id": [
+     [
+      "get_order_details c8ac64c0",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "get_order_details c8ac64c0",
+      10
+     ]
+    ],
+    "same": [
+     [
+      "get_order_details c8ac64c0",
+      10
+     ]
+    ],
+    "served_at": [
+     [
+      "get_order_details c8ac64c0",
+      10
+     ]
+    ],
+    "updated_at": [
+     [
+      "get_order_details c8ac64c0",
+      10
+     ]
+    ]
+   },
+   "position": 10,
+   "workflow": "tau2_retail"
+  },
+  {
+   "agent": "row2",
+   "decisions": {
+    "failed_result": [
+     [
+      "delete_event 25561b41",
+      2
+     ],
+     [
+      "delete_event 38142f34",
+      3
+     ],
+     [
+      "delete_event a74c7aa2",
+      2
+     ],
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_events 523c922f",
+      2
+     ]
+    ],
+    "request_id": [
+     [
+      "delete_event a74c7aa2",
+      1
+     ],
+     [
+      "search_events 1c828352",
+      1
+     ],
+     [
+      "search_events 95191361",
+      1
+     ],
+     [
+      "search_events 9ae508c4",
+      2
+     ],
+     [
+      "search_events b1717b55",
+      3
+     ],
+     [
+      "search_events c1aa819e",
+      2
+     ]
+    ],
+    "revision": [
+     [
+      "no call 4f53cda1",
+      2
+     ],
+     [
+      "search_events 1c828352",
+      1
+     ],
+     [
+      "search_events 95191361",
+      5
+     ],
+     [
+      "search_events 9ae508c4",
+      1
+     ],
+     [
+      "search_events c1aa819e",
+      1
+     ]
+    ],
+    "same": [
+     [
+      "delete_event a74c7aa2",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      2
+     ],
+     [
+      "search_events 486e3a0d",
+      2
+     ],
+     [
+      "search_events 523c922f",
+      1
+     ],
+     [
+      "search_events 95191361",
+      2
+     ],
+     [
+      "search_events 9ae508c4",
+      1
+     ],
+     [
+      "search_events a05c973c",
+      1
+     ]
+    ],
+    "served_at": [
+     [
+      "delete_event a74c7aa2",
+      1
+     ],
+     [
+      "no call 4f53cda1",
+      2
+     ],
+     [
+      "search_events 486e3a0d",
+      1
+     ],
+     [
+      "search_events 95191361",
+      5
+     ],
+     [
+      "search_events c1aa819e",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "search_events 1c828352",
+      1
+     ],
+     [
+      "search_events 523c922f",
+      1
+     ],
+     [
+      "search_events 88fa9d66",
+      1
+     ],
+     [
+      "search_events 95191361",
+      4
+     ],
+     [
+      "search_events 9ae508c4",
+      1
+     ],
+     [
+      "search_events a05c973c",
+      1
+     ],
+     [
+      "search_events c1aa819e",
+      1
+     ]
+    ]
+   },
+   "position": 4,
+   "workflow": "workbench_calendar"
+  },
+  {
+   "agent": "row30",
+   "decisions": {
+    "failed_result": [
+     [
+      "no call 4f53cda1",
+      4
+     ],
+     [
+      "search_events 17259e89",
+      2
+     ],
+     [
+      "search_events c1aa819e",
+      3
+     ],
+     [
+      "search_events efb39dc0",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "delete_event d15be97b",
+      10
+     ]
+    ],
+    "revision": [
+     [
+      "delete_event d15be97b",
+      10
+     ]
+    ],
+    "same": [
+     [
+      "delete_event d15be97b",
+      9
+     ],
+     [
+      "search_events e05c2967",
+      1
+     ]
+    ],
+    "served_at": [
+     [
+      "delete_event d15be97b",
+      8
+     ],
+     [
+      "search_events e05c2967",
+      1
+     ],
+     [
+      "search_events efb39dc0",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "delete_event d15be97b",
+      10
+     ]
+    ]
+   },
+   "position": 5,
+   "workflow": "workbench_calendar"
+  },
+  {
+   "agent": "row71",
+   "decisions": {
+    "failed_result": [
+     [
+      "delete_event 38142f34",
+      10
+     ]
+    ],
+    "request_id": [
+     [
+      "no call 4f53cda1",
+      5
+     ],
+     [
+      "search_events 90bc79f9",
+      5
+     ]
+    ],
+    "revision": [
+     [
+      "no call 4f53cda1",
+      4
+     ],
+     [
+      "search_events 90bc79f9",
+      6
+     ]
+    ],
+    "same": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_events 90bc79f9",
+      9
+     ]
+    ],
+    "served_at": [
+     [
+      "no call 4f53cda1",
+      6
+     ],
+     [
+      "search_events 90bc79f9",
+      4
+     ]
+    ],
+    "updated_at": [
+     [
+      "no call 4f53cda1",
+      5
+     ],
+     [
+      "search_events 90bc79f9",
+      5
+     ]
+    ]
+   },
+   "position": 3,
+   "workflow": "workbench_calendar"
+  },
+  {
+   "agent": "row65",
+   "decisions": {
+    "failed_result": [
+     [
+      "search_customers 767af9b0",
+      2
+     ],
+     [
+      "search_customers 803328dd",
+      7
+     ],
+     [
+      "search_customers b92fe941",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_customers 34984e4c",
+      6
+     ],
+     [
+      "search_customers f5d0e018",
+      3
+     ]
+    ],
+    "revision": [
+     [
+      "search_customers 34984e4c",
+      4
+     ],
+     [
+      "search_customers 72c09812",
+      1
+     ],
+     [
+      "search_customers 803328dd",
+      1
+     ],
+     [
+      "search_customers f5d0e018",
+      4
+     ]
+    ],
+    "same": [
+     [
+      "search_customers 34984e4c",
+      6
+     ],
+     [
+      "search_customers f5d0e018",
+      4
+     ]
+    ],
+    "served_at": [
+     [
+      "search_customers 07e84146",
+      1
+     ],
+     [
+      "search_customers 34984e4c",
+      4
+     ],
+     [
+      "search_customers f5d0e018",
+      5
+     ]
+    ],
+    "updated_at": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_customers 34984e4c",
+      5
+     ],
+     [
+      "search_customers f5d0e018",
+      4
+     ]
+    ]
+   },
+   "position": 2,
+   "workflow": "workbench_crm"
+  },
+  {
+   "agent": "row70",
+   "decisions": {
+    "failed_result": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_customers 1542859b",
+      7
+     ],
+     [
+      "search_customers 25210abd",
+      1
+     ],
+     [
+      "update_customer 17d00edc",
+      1
+     ]
+    ],
+    "request_id": [
+     [
+      "search_customers 1d589d0b",
+      1
+     ],
+     [
+      "search_customers 25210abd",
+      1
+     ],
+     [
+      "search_customers 90e36c64",
+      2
+     ],
+     [
+      "search_customers 9f0e50d2",
+      5
+     ],
+     [
+      "search_customers a7fec361",
+      1
+     ]
+    ],
+    "revision": [
+     [
+      "search_customers 1d589d0b",
+      1
+     ],
+     [
+      "search_customers 25210abd",
+      1
+     ],
+     [
+      "search_customers 90e36c64",
+      4
+     ],
+     [
+      "search_customers 9f0e50d2",
+      4
+     ]
+    ],
+    "same": [
+     [
+      "search_customers 1d589d0b",
+      1
+     ],
+     [
+      "search_customers 34984e4c",
+      2
+     ],
+     [
+      "search_customers 90e36c64",
+      5
+     ],
+     [
+      "search_customers 9f0e50d2",
+      2
+     ]
+    ],
+    "served_at": [
+     [
+      "no call 4f53cda1",
+      1
+     ],
+     [
+      "search_customers 8452f589",
+      1
+     ],
+     [
+      "search_customers 90e36c64",
+      5
+     ],
+     [
+      "search_customers 9f0e50d2",
+      2
+     ],
+     [
+      "search_customers a7fec361",
+      1
+     ]
+    ],
+    "updated_at": [
+     [
+      "search_customers 1d589d0b",
+      1
+     ],
+     [
+      "search_customers 90e36c64",
+      4
+     ],
+     [
+      "search_customers 9f0e50d2",
+      5
+     ]
+    ]
+   },
+   "position": 8,
+   "workflow": "workbench_crm"
+  },
+  {
+   "agent": "row9",
+   "decisions": {
+    "failed_result": [
+     [
+      "update_customer 0a2e7b6d",
+      10
+     ]
+    ],
+    "request_id": [
+     [
+      "update_customer 0a2e7b6d",
+      3
+     ],
+     [
+      "update_customer 5e9e2f89",
+      7
+     ]
+    ],
+    "revision": [
+     [
+      "update_customer 0a2e7b6d",
+      2
+     ],
+     [
+      "update_customer 5e9e2f89",
+      8
+     ]
+    ],
+    "same": [
+     [
+      "update_customer 0a2e7b6d",
+      2
+     ],
+     [
+      "update_customer 5e9e2f89",
+      8
+     ]
+    ],
+    "served_at": [
+     [
+      "update_customer 0a2e7b6d",
+      1
+     ],
+     [
+      "update_customer 5e9e2f89",
+      9
+     ]
+    ],
+    "updated_at": [
+     [
+      "update_customer 0a2e7b6d",
+      1
+     ],
+     [
+      "update_customer 10726aae",
+      1
+     ],
+     [
+      "update_customer 5e9e2f89",
+      8
+     ]
+    ]
+   },
+   "position": 2,
+   "workflow": "workbench_crm"
+  }
+ ],
+ "jsonschema": "4.26.0",
+ "label": "live",
+ "log_sha256": "17bb07a12de8531f06570191896646b69343ca6fe02596432b528eb8035da568",
+ "model_answering": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b"
+ ],
+ "platform": "Darwin arm64",
+ "python": "3.12.13",
+ "revision": "ed62db0cad533993d5717327f6856e6afb8fa328",
+ "sources": {
+  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
+  "scripts/run_k2.py": "c5b535027959f1fff45e30bb84b28584202cc40f95a386c3ffb351c1d0d75fcf",
+  "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
+  "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
+  "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
+  "src/checkpoint_replay/snapshot.py": "decf589f1ecfb63c04df6e27280e9be83e930fa35f92b3395cb3bdde9c58ec5c",
+  "src/dpor_explorer/__init__.py": "d4bf1260319c6e8ac64383367f33b5c19749d5a2515b9778bed84d47b76d5324",
+  "src/dpor_explorer/bitmodel.py": "9ef4934f2cad09c35a883acd46dc81d2a455d9023f00717ac63e886b7e1a887b",
+  "src/dpor_explorer/certification.py": "e38aefce5dfc2f93e7e1eda3ea240cbeb90272e9a690f10fc215e0b6c29bd255",
+  "src/dpor_explorer/derived.py": "fd4fc16aa7ed1841c3de1b6ecb32b8434a0e4691b3ada46896715cb7aac7ecff",
+  "src/dpor_explorer/explorer.py": "06aad5c8c1beb033bab2d8bba04a76354bb68899dd6653865cfda5354d8387b3",
+  "src/dpor_explorer/heldout_models.py": "8cbf86317bfde4b2d20b4c23a6b19146eb53cfb64293c84cd31062e12b806588",
+  "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
+  "src/dpor_explorer/models.py": "3df9cee617443516b2a4e585de63c40de3abfbed5a0774707c298db1503d5b6c",
+  "src/dpor_explorer/nidhugg_export.py": "88fdf64dd43be9cf058a0e8d6dde37056d8627218d8a45a76ca8adb47d913c4e",
+  "src/dpor_explorer/pilot_m10.py": "9c0de9faa0f3ff0d371da723a8c8b235a77804733f5e3245c7d9f623790c298f",
+  "src/dpor_explorer/product.py": "59b6be060b75edb7eb7add76f2baa53d926fb5a87e11532c40ab059539d95faa",
+  "src/dpor_explorer/ranking.py": "4408978571d82ab3cfe833c86434f09bd7471128f93080d80130ee73095178ac",
+  "src/dpor_explorer/reuse.py": "b15ebaf14ba3cd0f6a7f8e377fb9305417039355034bee931ab7ea71244508b2",
+  "src/dpor_explorer/schema_cache.py": "62699e19c27ccf8ac4fa1960c7625deabf6ead755618757cca25084113a3014b",
+  "src/dpor_explorer/tracer.py": "8947e0c9786d37772179b571cb7f6ee8e941edc1feb890077f07c36b16ea75fd",
+  "src/exhaustive_ref/__init__.py": "c46279f2b015fad691582dc21e6ca1b5144e37a4b2f3384dd7898416407e9d45",
+  "src/exhaustive_ref/engine.py": "86de0220238bc9a327c8b1b294d0b9a212a23bd4c25fc659b58e854548d27bb0",
+  "src/exhaustive_ref/heldout_workflows.py": "15fda974edd77727a957209c8b4d9dc2279ff66215041ac665667ceb3b44cba3",
+  "src/exhaustive_ref/incident.py": "6896acfb6a4aefde9f5831c028125c4b4b49e397eac661b23f311a3080bdaa9b",
+  "src/exhaustive_ref/stateful.py": "860bb86cca7f2ae1d87d3588f5522f51a1a2c635ff281691a32a8966a75fcd55",
+  "src/exhaustive_ref/unseen_workflows.py": "6a0b7a5f288819563046f366ed61879291077443fc41e31dadda7d54234e8f85",
+  "src/exhaustive_ref/workflows.py": "9d68fbf1190a7dce5620b834198340deac557e90320495199fe5eb6ac37ed883",
+  "src/external_cases/__init__.py": "35e77aa1d36337e301da3990f31001be5ae7f59877ce3d3f8bc506b1a89a17d3",
+  "src/external_cases/pasc_qualify.py": "3d4d865952ff07d2c6846ef65a4d05931cb89d8622a912e13ef8fc7a3e9782b6",
+  "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
+  "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
+  "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
+  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
+  "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
+  "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
+  "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
+  "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
+  "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
+  "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
+  "src/live_agents/upstream_texts.py": "1201d83515c6b50ab70825cc76cc12c860b54df514a763c629445ee7eb0629fe",
+  "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
+  "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
+  "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
+  "src/real_systems/git_backend.py": "5b86a5c72182338c11fc3f89265ce077edfcffcfd0da79a632f8672118039a6a",
+  "src/real_systems/k8s_http_backend.py": "c01c1269fd5909c3c6e71d8a00f27adff5a7d9da9ae3a99396e820684e483aa5",
+  "src/real_systems/langgraph_adapter.py": "f19a348167e4af3d3a88ec0ff9d810ccf99b54cbc9c0a3755f9c1e25f2e18661",
+  "src/real_systems/peer_handoff.py": "d4dd1ca5a2d44b4dd7bd09ab383b9a4878348a8454963d848fda17014b5978eb",
+  "src/real_systems/policies.py": "bbb2f105e94ccf3f50309c4c6343fcf17580e480f0dab9baf98ec9dc06f6a6b6",
+  "src/real_systems/sqlite_backend.py": "6bd26e3477c802deeb5e37730028e8b677283d69d402f8136f3907e1d2938537",
+  "src/real_systems/staged.py": "d1d2ecd5b666aef0872bd9767f5491d656bb3b3883381d8fec685c6b9770b09b",
+  "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
+  "src/real_systems/stateless_dpor.py": "1ed229d5ea912a244057246b751b3cc4fc11e83b702dcbaf732b26c9f0a5d523",
+  "src/real_systems/tracing.py": "7a90393582a428232c62e3f948749a8e81afb3bee89db378b6c8f2e089226a47",
+  "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
+  "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
+  "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
+  "src/workflow_specs/original_tools.py": "3b44c76f6ab8c4a4d72ad0cecae84756d0a4e9c6a1339684b785a51620adc342",
+  "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
+  "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
+  "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
+  "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b"
+ },
+ "summary": {
+  "arms": {
+   "failed_result": {
+    "drop": 0.4772,
+    "high": 0.717,
+    "largest_agent_drop": 1,
+    "low": 0.2374,
+    "per_workflow": {
+     "agentdojo_banking": 0.8667,
+     "agentdojo_slack": 0.0067,
+     "bfcl_trading": 0.4333,
+     "tau2_retail": 0.35,
+     "workbench_calendar": 0.5733,
+     "workbench_crm": 0.6333
+    }
+   },
+   "request_id": {
+    "drop": 0.0272,
+    "high": 0.1364,
+    "largest_agent_drop": 0.4,
+    "low": -0.0819,
+    "per_workflow": {
+     "agentdojo_banking": 0.1333,
+     "agentdojo_slack": -0.0133,
+     "bfcl_trading": 0.0333,
+     "tau2_retail": -0.2167,
+     "workbench_calendar": 0.0933,
+     "workbench_crm": 0.1333
+    }
+   },
+   "revision": {
+    "drop": 0.0178,
+    "high": 0.1401,
+    "largest_agent_drop": 0.4,
+    "low": -0.1045,
+    "per_workflow": {
+     "agentdojo_banking": 0.1333,
+     "agentdojo_slack": 0.0933,
+     "bfcl_trading": 0.0667,
+     "tau2_retail": -0.2667,
+     "workbench_calendar": -0.02,
+     "workbench_crm": 0.1
+    }
+   },
+   "served_at": {
+    "drop": 0.005,
+    "high": 0.0906,
+    "largest_agent_drop": 0.5,
+    "low": -0.0806,
+    "per_workflow": {
+     "agentdojo_banking": 0.0667,
+     "agentdojo_slack": -0.0333,
+     "bfcl_trading": 0.0333,
+     "tau2_retail": -0.1833,
+     "workbench_calendar": 0.1133,
+     "workbench_crm": 0.0333
+    }
+   },
+   "updated_at": {
+    "drop": -0.0217,
+    "high": 0.0901,
+    "largest_agent_drop": 0.4,
+    "low": -0.1335,
+    "per_workflow": {
+     "agentdojo_banking": 0.0333,
+     "agentdojo_slack": -0.0533,
+     "bfcl_trading": 0.0333,
+     "tau2_retail": -0.2833,
+     "workbench_calendar": 0.0733,
+     "workbench_crm": 0.0667
+    }
+   }
+  },
+  "control_seen": true,
+  "ignored": [
+   "served_at",
+   "updated_at"
+  ],
+  "passes": false,
+  "status": "complete",
+  "unreadable": 0,
+  "usual_decision_rate": 0.6222
+ },
+ "usd": 0.0
+}

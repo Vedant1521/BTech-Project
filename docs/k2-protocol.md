@@ -57,6 +57,23 @@ The first family is NVIDIA's Nemotron, with the model and settings of K1. The se
 PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-nemotron --out runs/k2-nemotron --model nvidia/nemotron-3.5-lightning-30b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --probe
 ```
 
+## Result of the first family
+
+**Nemotron 3.5 Lightning does not pass** (24 December 2026, 1,080 draws, [report](../runs/k2-nemotron/report.json)). It would have to ignore `updated_at` and two other fields. It is shown to ignore `updated_at` and one other.
+
+| Field | Drop in points | 90% interval | At most 10? |
+| --- | --- | --- | --- |
+| `updated_at` | −2.2 | −13.4 to +9.0 | Yes, ignored |
+| `served_at` | +0.5 | −8.1 to +9.1 | Yes, ignored |
+| `request_id` | +2.7 | −8.2 to +13.6 | Not shown |
+| `revision` | +1.8 | −10.4 to +14.0 | Not shown |
+| `failed_result` (control) | +47.7 | +23.7 to +71.7 | The control works |
+
+- **The model is too noisy to tell.** No field shows a clear effect. But 14 of the 18 agents changed their decision at least once over ten identical requests, and two identical requests get the same decision only 57% of the time. In the simulation above, a model this noisy fails in 30% to 48% of runs even if it ignores every field.
+- **Ties do not decide it.** This page did not say what to do when two decisions are equally common. The runner takes the first in alphabetical order. With 400 other ways of breaking ties, the model never passes either.
+- **"Ignored" means small shifts only.** The agent that pays a bill had no date except the ones in these time fields. All 50 payments use that date, and the model's reasoning names `served_at` in 49 of them. The test moved that time by up to a minute. A shift past midnight would have changed the payment.
+- **K2 can no longer pass with the two planned families,** so the [agreed rule](updated_plan.md#how-k1-and-k2-decide-together) gives Fallback A. The second family was not run, because its result cannot change that. Adding a third would be a new decision by the team, made after one failure is known.
+
 ## What the result cannot show
 
 - It covers one request per agent, not every reachable request. Merging schedules needs the audit described in the plan.
@@ -67,4 +84,5 @@ PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-
 ## Deviations
 
 - **24 December 2026, before any K2 call and before K1 had a result.** `updated_at` is a fourth field, and a model must ignore it to pass. The survey found this kind of field in real servers and none of the three tested before. The gate was "at least two of three" and is now stricter. The user made this decision. Draws per model rise from 900 to 1,080.
+- **24 December 2026, after the first family was complete.** The report names each decision by its tools and a short code instead of quoting it, because NVIDIA's terms may not allow us to publish what the model wrote. It was rebuilt from the stored replies with the same numbers. The runner now also stops at the first refusal, see iteration 12 in the [research log](research-log.md). Neither changes any result.
 - **24 December 2026, before any K2 call and before K1 had a result.** The order of the two model families is swapped, because the hosted Qwen model does not answer. See the last deviation in [k1-protocol.md](k1-protocol.md).

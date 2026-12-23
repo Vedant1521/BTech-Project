@@ -1,6 +1,6 @@
 # Study plan: how much does order matter when LLM agents work at the same time?
 
-**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks), and it becomes the main plan if the K1 and K2 results lead there or if the team chooses it.
+**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). K2 did not pass on the same day, so the agreed rule now makes this the main plan. The team has not confirmed that yet.
 
 ## 1. In short
 
@@ -63,6 +63,7 @@ These numbers size the study. They are not results, because we picked the tasks 
 | **Few of those can end in records that taking turns never gives** | 3 of the 107 pairs that meet, all in retail | [report](../runs/original-tasks/tau2.json) |
 | **Order often decides who wins** | 8 of 18 live pairs have more than one possible result. For those, two runs differ 8% to 50% of the time | [live](../runs/order-study-sizing/one-reply-set.json) |
 | **It rarely damages anything.** Pairs that can end in a result taking turns never gives | Live agents: 0 of 18 pairs and 0 of 6 trios. Scripted agents: 1 of 18 and 1 of 6 | [live](../runs/order-study-sizing/one-reply-set.json), [scripted](../runs/order-study-sizing/scripted-agents.json) |
+| **The model's own randomness is large** | Two identical requests get the same decision 57% of the time. 14 of 18 agents changed their mind at least once in ten tries | [K2 on Lightning](../runs/k2-nemotron/report.json) |
 | **Repeating all orders is affordable** | A pair makes 12.7 requests when its agents run alone, and 8.1 more if they affect each other | [live](../runs/order-study-sizing/one-reply-set.json) |
 
 - **These shares do not say how often tasks meet.** WorkBench's answers list only writes. TMerge's 62% suggests that its tasks see each other's changes far more often. In retail, where the answers list reads too, counting them gives 1.5%.
@@ -110,6 +111,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
    - WorkBench and AgentDojo need four Python packages that we have not installed yet: pandas, docstring-parser, deepdiff and email-validator.
    - BFCL is left out, because each task starts from its own data.
    - WorkBench repeats jobs in other words. Keep one task per job.
+   - **Pick the main model before the pilot.** Nemotron 3.5 Lightning did only 11 of 18 tasks and is very noisy, so it is a poor choice. Run the 18 agents of the ported workflows alone, three times, on each free model that answers (about 350 requests each). Take the one that completes the most tasks. This rule looks only at the agents working alone, so it cannot favour a result.
 2. **Run each task alone,** in three reply sets, with the main model.
 3. **Find the pairs that meet.** For every pair on one database, run all orders on the stored replies. If no order needs a reply we do not have, the pair is settled without a model call. This gives RQ1 for all pairs at the cost of single runs.
 4. **Draw the sample** with a seed committed beforehand: 48 pairs that meet, 16 per benchmark, no task used twice, and only tasks the main model completes alone in at least two of three sets. Add 6 pairs that share no table. Order cannot change their results, so any effect means a fault in our code.

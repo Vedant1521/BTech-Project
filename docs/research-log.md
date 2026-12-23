@@ -536,3 +536,28 @@ A very noisy model can fail although it ignores the fields. More draws would red
 
 **Limits.** One benchmark of three. WorkBench and AgentDojo need four Python packages (pandas, docstring-parser, deepdiff, email-validator) that are not installed. A record counts as touched even if only an unrelated field was read, which makes the search slower but not wrong.
 
+## 2026-12-24 — Iteration 14: K2's first model does not pass, and what the rule says now
+
+**K2 on Nemotron 3.5 Lightning is complete:** 1,080 answers in 1,710 attempts, because NVIDIA refused 630 (HTTP 429). It cost nothing.
+
+**The result is "does not pass".** The model is shown to ignore the last-changed time and the served-at time. For the request ID and the revision number the interval is too wide. It needed one of those two as well. The numbers are in [k2-protocol.md](k2-protocol.md#result-of-the-first-family).
+
+**Why: noise, as far as we can tell.** No field shows a clear effect. The model often changes its mind by itself. Two identical requests get the same decision only 57% of the time, and 14 of 18 agents changed their decision at least once in ten tries.
+
+**What the rule says.** K2 needs two model families, and we planned two. One has failed, so K2 cannot pass as planned, and the rule agreed on 24 December gives **Fallback A**, whatever K1 says. The second family (GLM 5.3 Flash) was not started, because its 1,080 requests could not change that. The team still has to confirm the direction.
+
+**The noise is also an argument for Fallback A.** If the same request often leads to another decision, one run cannot tell order from luck. That is the question of the [study plan](order-study-plan.md). It also means that Lightning is a poor main model for that study, so the plan now starts by comparing the free models on single tasks.
+
+**Something the numbers hide.** The agent that pays a bill had no date except the ones in our time fields. All 50 payments use that date, and the model's reasoning names `served_at` in 49 of them. The field counts as ignored only because the test moved it by up to a minute. A shift past midnight would change the payment. So a field like this cannot simply be stripped by hand, which is the point the main idea would have to make.
+
+**Checks**
+
+- **Recounted from the raw log** with separate code that imports nothing from the project. It gives every number of the report exactly.
+- **The first recount did not match** in slack, retail and calendar. The cause was the rule for ties, which the protocol had left open. With 400 random ways of breaking ties the model never passes. Two new tests check this and the 57% from the committed counts.
+- **The report no longer quotes the model.** It names each decision by its tools and a short code, because NVIDIA's terms may not allow us to publish generated text. The raw log stays on the machine that made it.
+- **The K2 runner now stops at the first refusal** (the fix prepared in iteration 12). The full suite then ran four times with the same outcome: only the test that needs the `PASC/` folder fails. The unstable test has not failed since.
+
+**K1 on Nemotron Ultra** is still waiting. The model answers "not found" since 03:31. A small request every five minutes checks whether it is back, until about 06:50.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the adapter, scripts, tests and both entries (13 and 14), and ran the live test with the user's own key.
+

@@ -5,7 +5,10 @@ import json
 import random
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -53,12 +56,13 @@ class K2Test(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "replies.jsonl"
-        self.sent = 0
+        self.sent, self.counting = 0, threading.Lock()
 
     def run_with(self, answer: Any, *, draws: int = k2.DRAWS, limits: Limits = FREE, signed: bool = False, parallel: int = 1) -> dict[Any, Any]:
         def counting(request: httpx.Request) -> httpx.Response:
-            self.sent += 1
-            return answer(request)
+            with self.counting:  # one at a time, so that `answer` can rely on the number sent
+                self.sent += 1
+                return answer(request)
 
         with httpx.Client(base_url="https://provider.test", transport=httpx.MockTransport(counting)) as client:
             model = k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS, client=client, limits=limits, sleep=lambda _s: None)
@@ -141,7 +145,7 @@ class DrawTests(K2Test):
         answer = run_k2.rehearsal(TEXTS).handler
         with self.assertRaises(ProviderError):
             self.run_with(lambda request: answer(request) if self.sent <= 40 else httpx.Response(401, json={}), draws=2, parallel=4)
-        self.assertLess(self.sent, 50)  # the rest was not sent
+        self.assertLessEqual(self.sent, 44)  # only what the other three workers had already begun
         stored = len(ReplyLog(self.path).replies)
         self.assertEqual(stored, 40)
         self.sent = 0
@@ -150,6 +154,25 @@ class DrawTests(K2Test):
         self.assertEqual(k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=2), found)
         with self.assertRaises(NotRecorded):
             k2.ask_all(CASES, k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS), signed=False, draws=3)
+
+
+    def test_a_refusal_stops_the_run_while_an_earlier_reply_is_still_coming(self) -> None:
+        answer, refused = run_k2.rehearsal(TEXTS).handler, threading.Event()
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.sent += 1
+            if self.sent == 1:  # the first job is slow, so the run cannot learn of the refusal from it
+                refused.wait(10)
+                time.sleep(0.3)
+                return answer(request)
+            refused.set()
+            return httpx.Response(401, json={})
+
+        with httpx.Client(base_url="https://provider.test", transport=httpx.MockTransport(handler)) as client:
+            model = k2.RepeatedModel(ReplyLog(self.path), "m", GEMINI_OPTIONS, client=client, limits=FREE, sleep=lambda _s: None)
+            with self.assertRaisesRegex(ProviderError, "401"):
+                k2.ask_all(CASES, model, signed=False, parallel=2, draws=1)
+        self.assertEqual(self.sent, 2)
 
 
 class VerdictTests(K2Test):
@@ -201,6 +224,13 @@ class VerdictTests(K2Test):
 
 
 class MetadataSizeTests(unittest.TestCase):
+    def test_the_report_does_not_repeat_what_the_model_wrote(self) -> None:
+        one, other = (json.dumps([{"arguments": {"body": body}, "name": "send"}, {"arguments": {}, "name": "read"}]) for body in ("Hi Ann", "Hi Bob"))
+        self.assertRegex(run_k2.label(one), r"^send\+read [0-9a-f]{8}$")
+        self.assertNotEqual(run_k2.label(one), run_k2.label(other))
+        self.assertRegex(run_k2.label("[]"), "^no call ")
+        self.assertEqual(run_k2.label("unreadable"), "unreadable")
+
     def test_metadata_adds_requests_but_no_decisions(self) -> None:
         found = {kind: metadata.measure(("agentdojo_banking", kind)) for kind in metadata.KINDS}
         self.assertEqual({row["decisions"] for row in found.values()}, {10})
@@ -225,6 +255,33 @@ class MetadataSizeTests(unittest.TestCase):
             world, reply, _access = shelf.commit_for_actor(world, "agent", name, args)
             replies.append(reply["changed_at"])
         self.assertEqual(replies, [{"items.a": 0}, {}, {"items.b": 0}, {"items.a": 2}, {}, {"items.a": 2}])
+
+
+class FirstFamilyTests(unittest.TestCase):
+    """What docs/k2-protocol.md says about the first model, from the committed counts."""
+
+    def setUp(self) -> None:
+        self.report = json.loads((REPO_ROOT / "runs" / "k2-nemotron" / "report.json").read_text())
+        self.found = {
+            (case["workflow"], case["agent"]): {arm: [text for text, times in made for _ in range(times)] for arm, made in case["decisions"].items()}
+            for case in self.report["cases"]
+        }
+
+    def test_the_model_fails_however_ties_are_broken(self) -> None:
+        self.assertFalse(self.report["summary"]["passes"])
+        decisions = sorted({text for arms in self.found.values() for made in arms.values() for text in made})
+        for seed in range(60):  # `usual` prefers the first name in a tie, so new names are new preferences
+            names = dict(zip(decisions, random.Random(seed).sample([f"{n:04}" for n in range(len(decisions))], len(decisions))))
+            renamed = {agent: {arm: [names[text] for text in made] for arm, made in arms.items()} for agent, arms in self.found.items()}
+            summary = k2.summarise(renamed)
+            self.assertFalse(summary["passes"], seed)
+            self.assertTrue(summary["control_seen"], seed)
+
+    def test_identical_requests_often_get_another_decision(self) -> None:
+        same = [Counter(arms["same"]).values() for arms in self.found.values()]
+        self.assertEqual(sum(len(counts) > 1 for counts in same), 14)
+        agreement = sum(sum(n * (n - 1) for n in counts) / 90 for counts in same) / len(same)
+        self.assertAlmostEqual(agreement, 0.57, places=2)
 
 
 if __name__ == "__main__":
