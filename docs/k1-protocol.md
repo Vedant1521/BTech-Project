@@ -22,8 +22,8 @@ Also reported, but not used for the gate: the ratio when the free-text arguments
 
 ## Setup
 
-- **Model:** one model, written here before the first live call. **Model: gemini-helium**
-- **Settings:** the provider's defaults for thinking, room for long thinking, and one draw per distinct request. A repeated request reuses the stored reply. **Settings: `{"max_completion_tokens": 16384, "reasoning_effort": "high"}`**
+- **Model:** one model, written here before the first live call. **Model: qwen/qwen4-35b-a3b**
+- **Settings:** the sampling values its developer recommends for thinking, room for long thinking, and one draw per distinct request. A repeated request reuses the stored reply. **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
 - **Texts:** system prompts, task texts, pages and files come from the pinned upstream commits and are checked by SHA-256.
   - τ²-bench simulates its customer with a second model. Here the customer's notes are the first message. If the agent then replies without a tool call, it gets one fixed answer: "Yes, I confirm. Please go ahead with anything that is still left to do."
   - BFCL's later user messages are sent one by one, each after the agent replies without a tool call.
@@ -38,10 +38,10 @@ Field-level DPOR explores each workflow and calls the model for each new request
 
 ## Running it
 
-The key goes into `.env` as `GEMINI_API_KEY`. Prices are the standard paid rates on 24 December 2026, per million tokens. Check them again on the day of the run. Run this with `--probe` added first. It makes three small paid requests on a made-up tool, so it shows nothing about K1. Then run it without.
+The key goes into `.env` as `NVIDIA_API_KEY`. The service is free, so the prices and the spending limit are zero. Run this with `--probe` added first. It makes three small requests on a made-up tool, so it shows nothing about K1. Then run it without.
 
 ```bash
-PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k1.py --out runs/k1-live --model gemini-helium --base-url https://generativelanguage.googleapis.com/v1beta/openai/ --key-env GEMINI_API_KEY --usd-in 1.50 --usd-out 7.50 --max-usd LIMIT
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k1.py --out runs/k1-qwen --model qwen/qwen4-35b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --parallel 3
 ```
 
 ## When a run counts
@@ -59,10 +59,18 @@ It covers one model, three agents per workflow and reduced tool sets. It says no
 
 - **24 December 2026, before any live call.** The report also gives the ratio over replies that contain a tool call. In the rehearsal, the fixed follow-up messages in retail and BFCL added text-only replies, which raised those two ratios from 2.04 to 2.26 and from 2.00 to 2.52. The gate is unchanged. If it passes only because of text-only replies, the write-up must say so.
 - **24 December 2026, before any live call.** The DPOR explorer was corrected, because it could miss requests when an agent makes several calls in one reply. The check against full search found this. The scripted request and decision counts did not change. See iteration 6 in the [research log](research-log.md).
-- **24 December 2026, before any live call.** The model is `gemini-helium`, and three settings changed because of it. Sources: Google's pages on [the model](https://aistudio.google.com/docs/whats-new-gemini-helium), [thinking](https://aistudio.google.com/docs/thinking), [parameters](https://aistudio.google.com/docs/whats-new-gemini-3.6), [signatures](https://aistudio.google.com/docs/thought-signatures?generate-content=true) and [prices](https://aistudio.google.com/docs/pricing), read that day.
+- **24 December 2026, before any live call (replaced by the entry below).** The model is `gemini-helium`, and three settings changed because of it. Sources: Google's pages on [the model](https://aistudio.google.com/docs/whats-new-gemini-helium), [thinking](https://aistudio.google.com/docs/thinking), [parameters](https://aistudio.google.com/docs/whats-new-gemini-3.6), [signatures](https://aistudio.google.com/docs/thought-signatures?generate-content=true) and [prices](https://aistudio.google.com/docs/pricing), read that day.
   - **Why this model:** it is Google's current general model for subagents and tool calls, and it has no announced shutdown date. `gemini-2.5-flash`, which the older scripts name, is now answered by `gemini-3.5-flash-lite`, so it cannot be used as a named model.
   - **Temperature is not set.** Current Gemini models ignore it. Replies are therefore not repeatable, and each request still gets one draw. This noise can push the ratio either way: it adds decisions, which lowers it, and it lets conversations drift apart, which can raise it. The write-up must say that the result rests on one draw per request.
   - **Thinking stays at the default, `high`.** It cannot be turned off, and picking another level would be a choice we could be accused of tuning. Thinking counts towards the reply limit, so that rose from 2,048 to 16,384 tokens.
   - **One call at a time is no longer requested.** Google's page on the OpenAI-style endpoint does not list that setting. Several calls in one reply are handled.
   - **Thought signatures are part of the request.** Gemini rejects a tool call that comes back without the signature it was issued with. A signature belongs to one stored reply, and equal conversations share their stored replies, so signatures cannot split equal requests. A test with random signatures gives the same counts as the rehearsal.
   - **The name is not a dated version.** Google can change the model behind it. The log keeps the name that answered, and a run answered by any other name gets no verdict.
+- **24 December 2026, after 12 Gemini replies and before any result.** The model changes to `qwen/qwen4-35b-a3b`, served free of charge by NVIDIA.
+  - **Why:** a Gemini key without billing allows 20 requests a day, so K1 would take over ten days and K2 about 45. The team does not want to pay at this point. The choice has nothing to do with the replies: no ratio was computed from them.
+  - **The 12 Gemini replies** stay in `runs/k1-live` and are not mixed with the new run.
+  - **Why this model:** NVIDIA's [page](https://build.nvidia.com/qwen/qwen4-35b-a3b/modelcard) lists tool calling, and the weights are public under Apache 2.0 (Hugging Face `Qwen/Qwen4-35B-A3B`, revision `c93e56b8`), so the run can be repeated on our own machine. NVIDIA hosts it, so we cannot prove that exactly this revision answers.
+  - **Temperature is 1.0, not the 0 of the first version.** The developer recommends it for thinking mode. The noise can push the ratio either way, as noted above.
+  - **The model's own reasoning is sent back** with its earlier replies, as the developer recommends. Like a signature, it belongs to one stored reply and cannot split equal requests.
+  - **If fewer than 12 of the 18 agents make the reference changes**, the stronger model to try is `nvidia/nemotron-3-ultra-550b-a55b`, named here in advance. Both results are then reported.
+- **24 December 2026, before any result.** K1 no longer decides alone. The rule is in [updated_plan.md](updated_plan.md#how-k1-and-k2-decide-together). The threshold of 3 and everything above are unchanged.

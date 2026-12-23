@@ -1,6 +1,6 @@
 # K2 protocol: does a live agent ignore the metadata in tool replies?
 
-**Status: proposed on 24 December 2026.** No K2 call has been made and K1 has no result yet. The team must agree on this page before the first call. Later changes go under "Deviations" with a date and a reason.
+**Fixed on 24 December 2026**, before any K2 call and before K1 had a result. Later changes go under "Deviations" with a date and a reason.
 
 ## Question and gate
 
@@ -10,8 +10,8 @@ For each field, measure how much less often the agent makes its usual decision w
 
 - **A field is ignored** if the upper end of the interval for its drop is at most **10 percentage points**.
 - **A model passes** if it ignores at least two of the three fields, its control works, and at most 5% of its replies are unreadable.
-- **K2 passes** if two model families pass, one of them with open weights that we host or pin.
-- **Otherwise** switch to Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). A field that is not shown to be ignored may matter, or the model may be too noisy to tell. Report which.
+- **K2 passes** if two model families pass, one of them with public weights. We cannot check which revision a free host runs, and the write-up must say so.
+- **What follows** is in [updated_plan.md](updated_plan.md#how-k1-and-k2-decide-together). A field that is not shown to be ignored may matter, or the model may be too noisy to tell. Report which.
 
 ## Setup
 
@@ -42,14 +42,16 @@ For each field, measure how much less often the agent makes its usual decision w
 
 ## Cost
 
-One model needs 18 × 5 × 10 = **900 draws**. The first 12 K1 replies cost about $0.005 each at paid prices, which suggests about $5. A free Gemini key allows 20 requests a day for this model, so K2 cannot run on one.
+One model needs 18 × 5 × 10 = **900 draws**. The first 12 K1 replies cost about $0.005 each at paid prices, which suggests about $5 there. NVIDIA's free service should allow it at no cost.
 
 ## Models
 
-None chosen yet. Before a model's first call, add its name and settings here in the form that `scripts/run_k2.py` checks, and commit.
+The first family is Qwen, with the model and settings of K1. The second is NVIDIA's Nemotron, planned as `nvidia/nemotron-3-ultra-550b-a55b`. Before a model's first call, add its name and settings here in the form that `scripts/run_k2.py` checks, and commit.
+
+- **Model: qwen/qwen4-35b-a3b** with **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
 
 ```bash
-PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-live --out runs/k2-NAME --model NAME --base-url URL --key-env KEY_NAME --usd-in PRICE --usd-out PRICE --max-usd LIMIT --probe
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-qwen --out runs/k2-qwen --model qwen/qwen4-35b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --probe
 ```
 
 ## What the result cannot show
