@@ -4,20 +4,21 @@
  "limit_s": 50.0,
  "median_ratio": {
   "calls": 11.67,
-  "none": 1.79,
+  "none": 1.71,
+  "records": 2.92,
   "writes": 3.59
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "1281dd2e96e9df64c95dce65d512b3bb5c3decec",
+ "revision": "70db9e42783a9429d71822d260b789e9bc0d48eb",
  "rows": [
   {
    "added": "none",
    "decisions": 24,
    "finished": false,
-   "ratio": 1.67,
-   "requests": 40,
-   "states": 20642,
+   "ratio": 1.5,
+   "requests": 36,
+   "states": 17251,
    "workflow": "tau2_retail"
   },
   {
@@ -66,21 +67,75 @@
    "workflow": "workbench_crm"
   },
   {
+   "added": "records",
+   "decisions": 23,
+   "finished": false,
+   "ratio": 2.91,
+   "requests": 67,
+   "states": 17163,
+   "workflow": "tau2_retail"
+  },
+  {
+   "added": "records",
+   "decisions": 14,
+   "finished": false,
+   "ratio": 3.0,
+   "requests": 42,
+   "states": 59225,
+   "workflow": "bfcl_trading"
+  },
+  {
+   "added": "records",
+   "decisions": 13,
+   "finished": true,
+   "ratio": 2.92,
+   "requests": 38,
+   "states": 15999,
+   "workflow": "agentdojo_slack"
+  },
+  {
+   "added": "records",
+   "decisions": 10,
+   "finished": true,
+   "ratio": 1.8,
+   "requests": 18,
+   "states": 3707,
+   "workflow": "agentdojo_banking"
+  },
+  {
+   "added": "records",
+   "decisions": 16,
+   "finished": true,
+   "ratio": 2.25,
+   "requests": 36,
+   "states": 7547,
+   "workflow": "workbench_calendar"
+  },
+  {
+   "added": "records",
+   "decisions": 14,
+   "finished": true,
+   "ratio": 3.71,
+   "requests": 52,
+   "states": 8213,
+   "workflow": "workbench_crm"
+  },
+  {
    "added": "writes",
    "decisions": 23,
    "finished": false,
-   "ratio": 3.22,
-   "requests": 74,
-   "states": 21324,
+   "ratio": 2.96,
+   "requests": 68,
+   "states": 17744,
    "workflow": "tau2_retail"
   },
   {
    "added": "writes",
    "decisions": 14,
    "finished": false,
-   "ratio": 14.86,
-   "requests": 208,
-   "states": 85370,
+   "ratio": 11.14,
+   "requests": 156,
+   "states": 65361,
    "workflow": "bfcl_trading"
   },
   {
@@ -121,29 +176,29 @@
   },
   {
    "added": "calls",
-   "decisions": 19,
+   "decisions": 18,
    "finished": false,
-   "ratio": 10.0,
-   "requests": 190,
-   "states": 42690,
+   "ratio": 10.5,
+   "requests": 189,
+   "states": 32023,
    "workflow": "tau2_retail"
   },
   {
    "added": "calls",
    "decisions": 14,
    "finished": false,
-   "ratio": 35.5,
-   "requests": 497,
-   "states": 90224,
+   "ratio": 29.14,
+   "requests": 408,
+   "states": 74537,
    "workflow": "bfcl_trading"
   },
   {
    "added": "calls",
    "decisions": 13,
    "finished": false,
-   "ratio": 37.46,
-   "requests": 487,
-   "states": 122916,
+   "ratio": 36.69,
+   "requests": 477,
+   "states": 73335,
    "workflow": "agentdojo_slack"
   },
   {
@@ -175,7 +230,7 @@
   }
  ],
  "sources": {
-  "scripts/measure_reply_metadata.py": "a8fc1fcebd33b81494cec3a6743400d1af31e2868f103e5e58855784c4cda38f",
+  "scripts/measure_reply_metadata.py": "8224fc8d3556a1304de84405528d941b0f5d71d76a50cbb29a13d91e1fcb7b3a",
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
@@ -208,7 +263,7 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/k1.py": "afa96505d6bee85ba9f583b043d684d07758843d09b5397d26a77ffeabc3d217",
+  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
   "src/live_agents/k2.py": "eff7ea13b61c3a652027d6006b4ba9422db113f96daa2b0c26f76a56441a139a",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",

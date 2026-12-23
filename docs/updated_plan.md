@@ -266,6 +266,10 @@ The 3× threshold is my judgement. Agree on it before seeing the data.
 
 **The strongest objection to this:** anyone can strip a timestamp by hand. The paper must therefore also show fields where a hand-written mask is wrong, such as a revision that some agents are told to check, and that the audit catches them. Without that, the contribution is thin.
 
+**Survey result (24 December 2026):** 10 of 20 servers return such a field, exactly half. All ten return a time that belongs to the record, in eight cases when it was last changed. None returns a store-wide revision or a number that changes on every call, so the 3.6 and 11.7 above do not describe them. With last-changed times, the scripted workflows give a median of 2.96. The saving to expect is therefore about 3×, not 10×. Details are in [reply-survey.md](reply-survey.md#result).
+
+**Open question for the team, before any K2 call:** K2 tests a request time, a request ID and a store revision. It does not test the last-changed time, the only kind the survey found. Proposal: add it as a fourth field and require that agents ignore it for K2 to pass.
+
 - **Fallback A: an empirical paper.** "How schedule-sensitive are live multi-agent systems?" Use the same workloads, live models, noise correction and an open benchmark, plus T1. Suits ASE, ISSTA or EMSE. A null result is still useful here.
 - **Fallback B: a regression-testing paper.** T4 plus a real RECONTEST comparison. First check that it beats a full cached rerun. A changed field alters every later request of the agent that reads it, so the saving may be small.
   - **Weaker after iteration 2.** On our six reuse pairs, published RECONTEST misses the bug from half of the agent orders in the three pairs whose new version can fail in a new way. One extra pattern, reversing a conflicting pair, removes every miss and needs no more runs than fresh DPOR. These pairs therefore cannot support a claim over RECONTEST-style methods.

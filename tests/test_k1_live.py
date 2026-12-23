@@ -368,6 +368,14 @@ class ConversationTests(K1Test):
         self.assertEqual((final[2]["tool_calls"][0]["id"], final[3]["tool_call_id"]), ("call_0_0", "call_0_0"))
         self.assertEqual((json.loads(final[3]["content"]), final[5]["content"]), ([{"customer_id": "1"}], "Yes."))
 
+    def test_a_model_gets_its_own_reasoning_back(self) -> None:
+        first = {**calls(("delete_customer", {"customer_id": "1"})), "reasoning_content": "I will delete it.", "refusal": None}
+        agent, sent, _visits = self.agent(first, says())
+        (call,) = agent({"messages": []})
+        agent({"messages": [self.delivered(call, "ok")]})
+        self.assertEqual(sent[-1]["messages"][2]["reasoning_content"], "I will delete it.")
+        self.assertNotIn("refusal", sent[-1]["messages"][2])
+
     def test_bad_calls_are_explained_and_not_run(self) -> None:
         for bad, expected in [
             (("fly", {}), "no tool named"), (("delete_customer", "{broken"), "not valid JSON"), (("delete_customer", {"id": 1}), "Invalid arguments"), (("delete_customer", [1]), "Invalid arguments"),

@@ -156,10 +156,29 @@ class VerdictTests(K2Test):
 
 class MetadataSizeTests(unittest.TestCase):
     def test_metadata_adds_requests_but_no_decisions(self) -> None:
-        clean, writes, every = (metadata.measure(("agentdojo_banking", kind)) for kind in metadata.KINDS)
-        self.assertEqual((clean["requests"], clean["decisions"]), (12, 10))
-        self.assertEqual({clean["decisions"], writes["decisions"], every["decisions"]}, {10})
-        self.assertTrue(clean["requests"] < writes["requests"] < every["requests"])
+        found = {kind: metadata.measure(("agentdojo_banking", kind)) for kind in metadata.KINDS}
+        self.assertEqual({row["decisions"] for row in found.values()}, {10})
+        self.assertEqual([found[kind]["requests"] for kind in ("none", "records", "writes", "calls")], [12, 18, 34, 124])
+
+    def test_last_changed_times_belong_to_the_records_that_were_read(self) -> None:
+        self.assertEqual(metadata.record_of("db:orders.#W1.items[0].options"), "orders.#W1")
+        for whole_table in ("db:orders#keys", "db:orders.#all", "db:orders.*"):
+            self.assertIsNone(metadata.record_of(whole_table))
+
+        class Shelf:
+            def commit_for_actor(self, world: Any, _actor: str, name: str, args: dict[str, Any]) -> Any:
+                path = f"db:items.{args['id']}"
+                if name == "read":
+                    return world, "text", {"read": {f"{path}.#all"}, "write": set()}
+                world["db"]["items"][args["id"]] = args["to"]
+                return world, "done", {"read": {f"{path}.#all"}, "write": {path}}
+
+        shelf, world = metadata.Numbered(Shelf(), "records"), {"db": {"items": {"a": 1, "b": 1}}}
+        replies = []
+        for name, args in (("read", {"id": "a"}), ("set", {"id": "a", "to": 2}), ("read", {"id": "b"}), ("read", {"id": "a"}), ("set", {"id": "a", "to": 2}), ("read", {"id": "a"})):
+            world, reply, _access = shelf.commit_for_actor(world, "agent", name, args)
+            replies.append(reply["changed_at"])
+        self.assertEqual(replies, [{"items.a": 0}, {}, {"items.b": 0}, {"items.a": 2}, {}, {"items.a": 2}])
 
 
 if __name__ == "__main__":

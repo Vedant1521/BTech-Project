@@ -351,3 +351,43 @@ The run was still going when this was written. No result is reported yet.
 **Checks.** Full suite: 198 passed, 6 skipped, 1 failed (`PASC/` is missing, as before). K2 rehearsal with scripted agents: 900 draws, three fields ignored, control seen. This is not a K2 result.
 
 **AI use.** Claude Code (Claude Opus 5.6) found the gap, wrote the proposal, the code, the tests and this entry. The team must decide on the proposal.
+
+---
+
+## 2026-12-24 — Iteration 9: a free model for K1, and a survey of real tool servers
+
+**Decisions by the user, before K1 had a result (`70db9e4`)**
+
+- K1 and K2 decide the paper's direction together. The rule is in [updated_plan.md](updated_plan.md#how-k1-and-k2-decide-together). K1's threshold stays at 3.
+- No paid API for now. K1 moves from `gemini-helium` to `qwen/qwen4-35b-a3b`, which NVIDIA serves free of charge. The reasons are under "Deviations" in [k1-protocol.md](k1-protocol.md). The 12 Gemini replies are kept and not mixed in.
+
+**Status of the live run: waiting for the key.** No call has been made to NVIDIA. Against a local stand-in with Qwen's settings, the documented commands pass the check, finish K1 with 203 requests and finish K2 with 900 draws. The stand-in is scripted, so its ratio of 1.96 is not a K1 result.
+
+- The runner now sends a model's own reasoning back with its earlier replies, as Qwen's developer recommends. Before, only Gemini's signature was kept.
+
+**Terms to respect.** NVIDIA's trial terms allow testing and evaluation, not production, and say that inputs and outputs may be used to improve its products. K1 and K2 send only public benchmark tasks and made-up data.
+
+**Survey of tool servers** ([reply-survey.md](reply-survey.md)). The rule was committed before any server was looked at.
+
+- 10 of 20 servers return a field that can differ between schedules while the rest of the reply is equal. The threshold of one half is met exactly, on one reader's judgement.
+- All ten return a time that belongs to the record, in eight cases when it was last changed. None returns a store revision or a per-call number.
+
+**A correction to iteration 8.** Its 3.59 and 11.67 came from a store revision and a per-call number. Neither turned up in the survey. `scripts/measure_reply_metadata.py` now also measures last-changed times, on replies that read:
+
+| Workflow | Own replies | With last-changed times |
+| --- | --- | --- |
+| AgentDojo banking | 1.20 | 1.80 |
+| AgentDojo slack | 1.92 | 2.92 |
+| τ²-bench retail | 2.04 | 10.58 (partial) |
+| BFCL trading | 2.00 | 3.00 |
+| WorkBench calendar | 2.00 | 2.25 |
+| WorkBench CRM | 1.43 | 3.71 |
+| **Median** | **1.96** | **2.96** |
+
+Records: `runs/p1-reply-metadata/size.json` (50 seconds per search) and `records-200s.json` (200 seconds, used here). The partial value cannot move the median unless it falls below 3.
+
+**Open question.** K2 does not test last-changed times. The proposal to add them is in [updated_plan.md](updated_plan.md#how-k1-and-k2-decide-together).
+
+**Checks.** Full suite: 200 passed, 6 skipped, 1 failed (`PASC/` is missing, as before).
+
+**AI use.** Claude Code (Claude Opus 5.6) read the servers' source, judged them, and wrote the code, tests and this entry. A second person should check the survey table before it is cited.

@@ -221,12 +221,11 @@ def as_said(message: dict[str, Any], calls: list[dict[str, Any]], position: int)
     """The model's reply as the next request repeats it.
 
     Call IDs are numbered, because random ones would make equal requests look different. Fields we do not
-    know are kept: Gemini rejects a tool call that comes back without its thought signature. A signature
-    belongs to one stored reply, so it cannot split equal requests.
+    know are kept: Gemini rejects a tool call that comes back without its thought signature, and Qwen
+    expects its own reasoning back. Both belong to one stored reply, so they cannot split equal requests.
     """
     said = {"role": "assistant", "content": message.get("content") or ("" if calls else "(no text)")}
-    if message.get("extra_content"):
-        said["extra_content"] = message["extra_content"]
+    said.update({field: message[field] for field in ("extra_content", "reasoning_content", "reasoning") if message.get(field)})
     if calls:
         said["tool_calls"] = [
             {**{k: v for k, v in raw.items() if k != "index"}, "id": f"call_{position}_{i}", "type": "function",
