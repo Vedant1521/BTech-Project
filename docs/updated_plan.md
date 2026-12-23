@@ -59,7 +59,7 @@ This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated
 
 Rows 1–4 are errors in stated results. The rest would be raised by a careful reviewer.
 
-**Status on 23 December, in the working tree and not committed:** rows 1, 2, 5, 6, 7 and 10 are fixed. Row 3 is relabelled, and the published algorithm is still to be implemented. Rows 8 and 9 are closed by the stateful baseline (iteration 1). **Row 4 is open and needs the team.** Row 11 is disclosed in the draft's threats section. Corrected numbers are in [m19-claim-decision.md](m19-claim-decision.md#3-corrections-after-the-frozen-run). The evidence column describes `bc47d97`.
+**Status on 23 December, on branch `fix/u3-monitor-and-claims`:** rows 1, 2, 5, 6, 7 and 10 are fixed. Row 3 is closed: the old baseline is relabelled, and the published algorithm now runs (iteration 2). Rows 8 and 9 are closed by the stateful baseline (iteration 1). **Row 4 is open and needs the team.** Row 11 is disclosed in the draft's threats section. Corrected numbers are in [m19-claim-decision.md](m19-claim-decision.md#3-corrections-after-the-frozen-run). The evidence column describes `bc47d97`.
 
 | # | Problem | Evidence | Fix |
 | --- | --- | --- | --- |
@@ -249,6 +249,8 @@ The 3× threshold is my judgement. Agree on it before seeing the data.
 
 - **Fallback A: an empirical paper.** "How schedule-sensitive are live multi-agent systems?" Use the same workloads, live models, noise correction and an open benchmark, plus T1. Suits ASE, ISSTA or EMSE. A null result is still useful here.
 - **Fallback B: a regression-testing paper.** T4 plus a real RECONTEST comparison. First check that it beats a full cached rerun. A changed field alters every later request of the agent that reads it, so the saving may be small.
+  - **Weaker after iteration 2.** On our six reuse pairs, published RECONTEST misses the bug from half of the agent orders in the three pairs whose new version can fail in a new way. One extra pattern, reversing a conflicting pair, removes every miss and needs no more runs than fresh DPOR. These pairs therefore cannot support a claim over RECONTEST-style methods.
+  - **What is left:** bugs that need two reversals. The second conflict appears only after the first is reversed, so one observed trace cannot suggest it. A synthetic test shows this. The fallback needs real workflows with that shape.
 
 ## 9. Work plan
 
@@ -267,7 +269,7 @@ Owners are suggestions based on who built what. Change them as needed.
 
 | Area | Change |
 | --- | --- |
-| `src/workflow_specs/intervention.py` | Implement the published RECONTEST algorithm |
+| `src/workflow_specs/recontest.py` | Published RECONTEST algorithm. **Done** (iteration 2) |
 | `src/real_systems/staged_backends.py` | Pass on violations that an adapter reports itself. The MCP wrapper still ignores them |
 | `src/dpor_explorer/projection.py` *(new)* | Projections, class membership, audit |
 | `src/dpor_explorer/explorer.py` | Accept a projection in the independence check. Identity must reproduce today's results exactly |

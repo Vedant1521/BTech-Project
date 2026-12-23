@@ -109,3 +109,13 @@ This log is the project’s chosen way to preserve the facts needed for disclosu
 - **To check on the original machine:** v2.1 reports 19–25 ms of cold certification. Here certification takes about 0.3 ms, and about 80% of the cold time is creating the cache file. Without that file, certified DPOR is faster than the Albert-style mode on 8 of the 15 v2.1 cases. The M19 retreat still applies, because it also requires a schedule-count win.
 - **Tests:** `tests/test_stateful_baseline.py` (5 tests) checks signatures, schedule counts and terminal counts against independent enumeration at every depth bound for 20 models. Full suite: 25 modules pass. 8 cannot fully run on this machine (`httpx`, `fastapi` or the PASC checkout missing), the same as before.
 - **Limits:** scripted policies, Python 3.15.3, a stand-in for `jsonschema`, and a 2-second limit per run. Five runs hit that limit and are marked incomplete.
+
+## 2026-12-23 — Iteration 2: the published RECONTEST algorithm (plan row 3)
+
+- **Built (Claude Code, Claude Opus 5.6):** `src/workflow_specs/recontest.py` follows Algorithms 1 and 2 of the ICSE 2015 paper, plus the four-access variant the paper describes but does not print. `scripts/measure_reuse_baselines.py` runs it on the six reuse pairs, from all 6 agent orders and 64 random schedules.
+- **Adaptation choices, all in RECONTEST's favour:** an agent's whole run is one unit of work, all shared state is one atomic set, and the monitor's reads count as accesses. The pattern table is every conflict cycle between two agents, which contains the 11 patterns of Vaziri et al. (written from memory of that paper, so check it against the source).
+- **Result:** the published algorithm misses the new bug from 3 of 6 agent orders on `fallback_bypass`, `shifted_witness` and unseen U4, and from 25, 25 and 29 of 64 random schedules. The random numbers equal the plain random-walk misses already recorded, because RECONTEST adds no run that finds the bug. These bugs come from one reversed pair, not from an atomicity violation.
+- **Against us:** adding a "reverse one conflicting pair" pattern (our extension, not in the paper) misses nothing on all six pairs and never needs more runs than fresh DPOR. Our reuse examples are too simple to show an advantage over it.
+- **Limit of the extension:** it misses a bug that needs two reversals, which DPOR finds. The only example so far is synthetic (`tests/test_recontest.py`).
+- **Tests:** 6 new tests. Full suite: 26 modules pass, and the same 8 cannot fully run on this machine. Iteration 1's results are unchanged outside timing.
+- **Limits:** scripted policies, three agents per pair, Python 3.15.3 and a stand-in for `jsonschema`.

@@ -149,7 +149,7 @@ Flanagan \& Godefroid\cite{flanagan2005dpor} & Repo Summary & Thread interleavin
 Abdulla et al.\cite{abdulla2014optimal,abdulla2017source} & Primary Checked & Source / Wakeup trees & Base Optimal-DPOR engine (\texttt{\_WakeupNode}) extended to 4-stage tool runtime. \\
 Albert et al.\cite{albert2023odpor} & Primary + Built & $\mathrm{ODPOR}_{cs+ob}$ & Direct implemented baseline (\texttt{ALBERT\_ODPOR\_CS\_OB}) on shared wakeup engine; triggers the M19 retreat (13 ties, 2 losses). \\
 Clements / Servois\cite{clements2013scalable,bansal2018servois} & Repo Summary & Algebraic return spec & Applied to agent inbox/broadcast delivery and content-addressed M15 cache. \\
-RECONTEST\cite{terragni2015recontest} & Passage (Pkg Open) & Bytecode diff traces & Fixes business transitions/policies and toggles one reply field; tests $\Pi$-sensitivity. The published RECONTEST algorithm is not run here. \\
+RECONTEST\cite{terragni2015recontest} & Passage (Pkg Open) & Bytecode diff traces & Fixes business transitions/policies and toggles one reply field; tests $\Pi$-sensitivity. The frozen run does not include the published RECONTEST algorithm; an adaptation was measured afterwards. \\
 CONDIFF\cite{terragni2025condiff} & Passage (Pkg Open) & Dual class versions & Enforces structural bystander byte invariance (RFC-6901) across 6 arms + 5-stage causal funnel. \\
 ParallACT\cite{mediratta2026parallact} & Passage (Pkg Open) & Order + peer visibility & Fixes commit order across arms while varying a single receipt pointer. \\
 PASC\cite{ozayturk2026pasc} & Upstream Pinned & \texttt{ae1ee63} (\texttt{openlibrary}) & Provides shared Git \texttt{\_step\_lock} and digest semantics across ambient vs.\ commit-bound queues. \\

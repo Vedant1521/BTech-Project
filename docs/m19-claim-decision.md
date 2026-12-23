@@ -56,7 +56,7 @@ The gate verdict does not change: the retreat still applies. These statements we
 | --- | --- | --- |
 | `U3` shows no violations in any arm (an "invariant null") | `119/128` in all five controls, `57/128` in `rich` | The MCP adapter dropped backend state, so the monitor and the reply field never saw the fraud hold |
 | Exact schedule tie with `ALBERT_ODPOR_CS_OB` on all 15 cases | `13` ties, `2` losses | The gate file recorded wins only. The runner now records ties and losses too |
-| An online RECONTEST selector misses `0/1` | Withdrawn | The code reran stored schedules under one tie-break, where plain reuse also misses `0`. It is now named `impacted_replay` |
+| An online RECONTEST selector misses `0/1` | Withdrawn | The code reran stored schedules under one tie-break, where plain reuse also misses `0`. It is now named `impacted_replay`. The published algorithm, run later on the same pair, misses from 3 of 6 agent orders ([record](../runs/p0-reuse-baseline/recontest.json)) |
 | `U2` needs `128` reviews in every control and `153` in `rich` | `0` and `25` | The counter matched the tool name `read_review` |
 | "Uniform" schedule sampling | Random walks, uniform over enabled actions | Mislabelled |
 | `mean_tool_calls` of about `19` | About `4` | It counted every workflow step |

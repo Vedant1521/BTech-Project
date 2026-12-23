@@ -138,6 +138,23 @@ def measure(workflow: Any, *, staged: bool, rng: random.Random) -> list[dict[str
     return rows
 
 
+def save(out: Path, script: Path, results: dict[str, Any]) -> None:
+    """Write the results with the versions and source hashes that produced them."""
+    import jsonschema
+
+    sources = [Path(__file__).resolve(), script.resolve(), *sorted((ROOT / "src").rglob("*.py"))]
+    record = {
+        "python": sys.version.split()[0],
+        "platform": f"{platform.system()} {platform.machine()}",
+        "jsonschema": getattr(jsonschema, "__version__", "local stand-in that checks required keys only"),
+        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "sources": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sources},
+        **results,
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
@@ -157,20 +174,7 @@ def main() -> None:
     if wrong:
         raise SystemExit(f"Methods disagree with the stateful reference: {wrong}")
 
-    import jsonschema
-
-    sources = [Path(__file__).resolve(), *sorted((ROOT / "src").rglob("*.py"))]
-    record = {
-        "python": sys.version.split()[0],
-        "platform": f"{platform.system()} {platform.machine()}",
-        "jsonschema": getattr(jsonschema, "__version__", "local stand-in that checks required keys only"),
-        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "sources": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sources},
-        "limit_s": LIMIT_S,
-        "rows": rows,
-    }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    save(args.out, Path(__file__), {"limit_s": LIMIT_S, "rows": rows})
     for r in rows:
         extra = f" tools {r['tool_runs']:>5} llm {r['model_calls_uncached']:>5}/{r['model_calls_cached']:<3} same={r['same_requests_as_stateful']}" if r["staged"] else ""
         print(f"{r['workflow'][:34]:35}{r['method'][:28]:29}sched {r['schedules']:>12,} steps {r['steps']:>7,} ms {r['median_ms']}{' TIMEOUT' if r['timed_out'] else ''}{extra}")

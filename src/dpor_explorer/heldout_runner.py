@@ -15,7 +15,7 @@ import random
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from exhaustive_ref.engine import EnumerationResult, ScheduleRecord, enumerate_workflow
 from exhaustive_ref.heldout_workflows import (
@@ -913,8 +913,10 @@ def run_m14_confirmatory() -> M14ConfirmatoryReport:
     )
 
 
-def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]:
-    """Evaluate all four single-policy `B1 - T01` protocol cells on reactive multi-actor StagedWorkflows."""
+def evaluate_single_policy_staged_reuse_patterns(
+    evaluate: Callable[..., dict[str, Any]] = evaluate_staged_reuse,
+) -> tuple[dict[str, Any], ...]:
+    """Run `evaluate(old, new, changed_actors=..., changed_actions=...)` on every single-policy reuse pair."""
     from real_systems.staged import ActorConfig, SQLiteStore, StagedWorkflow
     from real_systems.staged_backends import GitStagedBackend
     from exhaustive_ref.engine import ViolationSignature
@@ -982,7 +984,7 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
         monitor_version="bypass/v2",
         max_depth=24,
     )
-    res_bypass = evaluate_staged_reuse(old_b, new_b, changed_actors=("r",), changed_actions=("get",))
+    res_bypass = evaluate(old_b, new_b, changed_actors=("r",), changed_actions=("get",))
     patterns.append({"mechanism": "fallback_bypass", "domain": "sqlite_3actor", **res_bypass})
 
     # 2. shifted_witness (|B0|=1, |B1|=1, disjoint signature details!): 3 actors!
@@ -1037,7 +1039,7 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
         monitor_version="shifted/v2",
         max_depth=24,
     )
-    res_shifted = evaluate_staged_reuse(old_s, new_s, changed_actors=("r",), changed_actions=("get",))
+    res_shifted = evaluate(old_s, new_s, changed_actors=("r",), changed_actions=("get",))
     patterns.append({"mechanism": "shifted_witness", "domain": "sqlite_3actor", **res_shifted})
 
     # 3. invariant_null (|B0|=1, |B1|=1, |B1 \ B0| == 0): decision shifts harmlessly, underlying bug stays invariant!
@@ -1078,7 +1080,7 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
         monitor_version="null/v1",
         max_depth=26,
     )
-    res_null = evaluate_staged_reuse(old_n, new_n, changed_actors=("r",), changed_actions=("get",))
+    res_null = evaluate(old_n, new_n, changed_actors=("r",), changed_actions=("get",))
     patterns.append({"mechanism": "invariant_null", "domain": "sqlite_3actor", **res_null})
 
     # 4. repair_control (|B0|=1, |B1|=0): authoritative reply field repairs bug cleanly while preserving completion!
@@ -1112,7 +1114,7 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
         monitor_version="repair/v2",
         max_depth=24,
     )
-    res_repair = evaluate_staged_reuse(old_r, new_r, changed_actors=("r",), changed_actions=("get",))
+    res_repair = evaluate(old_r, new_r, changed_actors=("r",), changed_actions=("get",))
     patterns.append({"mechanism": "repair_control", "domain": "sqlite_3actor", **res_repair})
 
     # 5. GitStagedBackend cross-domain 3-actor B1-T01 reuse (commit_bound_digest=False -> True)
@@ -1164,7 +1166,7 @@ def evaluate_single_policy_staged_reuse_patterns() -> tuple[dict[str, Any], ...]
         monitor_version="git/v1",
         max_depth=26,
     )
-    res_git = evaluate_staged_reuse(old_git, new_git, changed_actors=("tester", "reviewer"), changed_actions=("read_review",))
+    res_git = evaluate(old_git, new_git, changed_actors=("tester", "reviewer"), changed_actions=("read_review",))
     patterns.append({"mechanism": "git_commit_bound_reuse", "domain": "git_3actor", **res_git})
 
     return tuple(patterns)
