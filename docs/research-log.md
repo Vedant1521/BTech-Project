@@ -266,3 +266,35 @@ The median is 1.96 and the gate is 3. All 18 agents finish their tasks, and full
 - Reordering the steps of one handler is known from DPOR for event-driven and actor programs. Do not claim it as new without a literature check.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the runner, the fixes, the tests, the document corrections and this entry. A teammate should review `explorer.py` in particular.
+
+## 2026-12-24 — Iteration 7: the K1 run is set up for Gemini
+
+**No live model was called.** The team chose Gemini. The model, the settings and the reasons are in [k1-protocol.md](k1-protocol.md#deviations), written before any live call: `gemini-helium`, thinking at its default level `high`, up to 16,384 tokens per reply, and no temperature, because current Gemini models ignore it.
+
+**Fault found in iteration 6's runner.** A run that stopped at its spending limit could not be continued. The settings check compared a tuple with the list that its own file gave back, so it always reported "other settings". The unit test had missed this because its settings held no tuple. It was found by running the real command against a local stand-in, and is fixed and tested.
+
+**What changed** (`src/live_agents/k1.py`, `scripts/run_k1.py`)
+
+- Hidden thinking is counted as paid reply tokens, even if the provider shows it only in the total. A reply longer than the limit we asked for stops the run, because the spending limit would no longer hold.
+- Google's error format is read, including how long it asks us to wait.
+- Broken tool calls and blocked replies count as unreadable instead of ending the agent's task normally.
+- `--probe` makes three small paid requests on a made-up tool. It checks that the named model answers, that tokens are reported, that the reply limit is kept, and that Gemini accepts its own signed tool call back. The live run refuses to start without a passed probe, or with settings other than those in the protocol.
+- The spending limit covers the probe and the run together.
+- A run answered by any other model than the named one gets no verdict. Google now answers `gemini-2.5-flash`, the default in `scripts/run_m17_live_agents.py`, with `gemini-3.5-flash-lite`.
+
+**Checks**
+
+- A stand-in with Google's documented rules (signed tool calls, hidden thinking, errors in a list) gives the same request and decision counts as the rehearsal on all six workflows, although every signature is random.
+- The real command ran against that stand-in over local HTTP: refused without a probe, passed the probe, stopped under a $1.50 limit, then continued to the end. It made 203 attempts in total, so nothing was paid twice. The key was in none of the files.
+- Two deliberate faults, dropping the signatures and ignoring hidden thinking, make the new tests fail.
+- The rehearsal was repeated with the new settings (`runs/k1-rehearsal/`). Every count and the median of 1.96 are unchanged.
+- Full suite: 186 passed, 6 skipped, 1 failed (`PASC/` is missing, as before).
+
+**Cost.** With the rehearsal's 203 requests and an assumed 800 thinking tokens per reply, the stand-in run comes to $1.81. The real figure depends on how long the model thinks and how many different requests it makes, and neither is known yet.
+
+**Limits**
+
+- Google's page does not show how signatures look in OpenAI-style messages, and does not list `max_completion_tokens` for this endpoint. The runner sends back whatever fields a tool call came with. Only the probe can confirm both.
+- Google's OpenAI-style endpoint is still in beta, and `gemini-helium` is not a dated version.
+
+**AI use.** Claude Code (Claude Opus 5.6) read Google's documentation, chose the model and settings, and wrote the changes, tests and this entry. A teammate should confirm the model choice before the run.

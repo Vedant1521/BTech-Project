@@ -272,7 +272,7 @@ Owners are suggestions based on who built what. Change them as needed.
 1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
-4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. To run it, the team must choose one model, write its name in [k1-protocol.md](k1-protocol.md), put the key in `.env` and set a spending limit. The command is at the top of `scripts/run_k1.py`.
+4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. Since iteration 7 it is set up for `gemini-helium`, and nothing has been sent to Google yet. To run it, the team must put the key in `.env` as `GEMINI_API_KEY` and set a spending limit. The command is in [k1-protocol.md](k1-protocol.md#running-it).
 5. Have a teammate review the explorer fixes of iteration 6, then extend the proof of Theorem 2 to agents with several open calls and to guards that close and reopen. The old 10,000-seed evidence did not test the DPOR code. See the [correction](soundness-theorem.md#correction--24-december-2026).
 
 ### Files expected to change
