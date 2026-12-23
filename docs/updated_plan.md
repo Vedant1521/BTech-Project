@@ -6,7 +6,7 @@ This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated
 
 ## 1. Short version
 
-1. **The engineering is real, but the current headline is not publishable at a top venue.** The strongest parts are the independent oracle, replay checks, and two DPOR bugs the team found and fixed. The weak parts are tiny team-written workflows, scripted agents that branch on the field being tested, and no win over the closest baseline.
+1. **The engineering is real, but the current headline is not publishable at a top venue.** The strongest parts are the independent oracle, replay checks, and two DPOR bugs the team found and fixed. (24 December: five more were found and fixed, see the [correction](soundness-theorem.md#correction--24-december-2026).) The weak parts are tiny team-written workflows, scripted agents that branch on the field being tested, and no win over the closest baseline.
 2. **Four statements in the draft were wrong. Three are now fixed.** The most serious was the U3 "null result", which came from a monitor that could not see the state it checks. The conflict between the draft and the BTech report is still open. See [section 3](#3-corrections-needed-before-anything-else).
 3. **The premise needs to change.** With a decision cache, DPOR saves no LLM calls. On seven staged workflows it cut up to 23,279,256 schedules to between 1 and 12, yet needed *exactly the same set* of distinct LLM requests as exhaustive search. See [section 4](#4-the-finding-that-changes-the-paper).
 4. **That finding points to a sharper idea.** Existing DPOR treats two orders as different when an agent *sees* something different. For LLM agents, what matters is whether it *decides* something different. I found no paper that builds partial-order reduction on this.
@@ -272,7 +272,8 @@ Owners are suggestions based on who built what. Change them as needed.
 1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
-4. Build the live K1 run with the upstream task texts and a spending limit. Building it needs no API access. Running it does.
+4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. To run it, the team must choose one model, write its name in [k1-protocol.md](k1-protocol.md), put the key in `.env` and set a spending limit. The command is at the top of `scripts/run_k1.py`.
+5. Have a teammate review the explorer fixes of iteration 6, then extend the proof of Theorem 2 to agents with several open calls and to guards that close and reopen. The old 10,000-seed evidence did not test the DPOR code. See the [correction](soundness-theorem.md#correction--24-december-2026).
 
 ### Files expected to change
 

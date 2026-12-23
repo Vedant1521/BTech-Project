@@ -1,0 +1,70 @@
+{
+ "python": "3.12.13",
+ "result": {
+  "cut": {
+   "failures": [],
+   "seeds": 10000,
+   "totals": {
+    "albert_odpor_cs_ob": 165538,
+    "buggy": 5562,
+    "certified_observer_dpor": 172368,
+    "coarse_rw_dpor": 236416,
+    "exhaustive": 635200,
+    "field_rw_dpor": 236416,
+    "odpor_observers": 223923,
+    "persistent_dpor": 236412,
+    "source_dpor": 236412
+   }
+  },
+  "declared": {
+   "failures": [],
+   "seeds": 10000,
+   "totals": {
+    "albert_odpor_cs_ob": 124498,
+    "buggy": 5735,
+    "certified_observer_dpor": 129596,
+    "coarse_rw_dpor": 222210,
+    "exhaustive": 1040543,
+    "field_rw_dpor": 222210,
+    "odpor_observers": 207746,
+    "persistent_dpor": 222207,
+    "source_dpor": 222205
+   }
+  },
+  "one": {
+   "failures": [],
+   "seeds": 10000,
+   "totals": {
+    "albert_odpor_cs_ob": 38750,
+    "buggy": 5273,
+    "certified_observer_dpor": 41412,
+    "coarse_rw_dpor": 67043,
+    "exhaustive": 195477,
+    "field_rw_dpor": 67043,
+    "odpor_observers": 61701,
+    "persistent_dpor": 67043,
+    "source_dpor": 67043
+   }
+  },
+  "open": {
+   "failures": [],
+   "seeds": 10000,
+   "totals": {
+    "albert_odpor_cs_ob": 212641,
+    "buggy": 5735,
+    "certified_observer_dpor": 224779,
+    "coarse_rw_dpor": 364243,
+    "exhaustive": 1040543,
+    "field_rw_dpor": 364243,
+    "odpor_observers": 337102,
+    "persistent_dpor": 364243,
+    "source_dpor": 364243
+   }
+  }
+ },
+ "sources": {
+  "src/dpor_explorer/explorer.py": "06aad5c8c1beb033bab2d8bba04a76354bb68899dd6653865cfda5354d8387b3",
+  "src/exhaustive_ref/stateful.py": "860bb86cca7f2ae1d87d3588f5522f51a1a2c635ff281691a32a8966a75fcd55",
+  "tests/test_randomized_dpor_soundness.py": "371fabf39af57c5450cd094f409f39315f6d43bea6ab2758dfe7ded9238b4c48"
+ }
+}

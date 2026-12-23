@@ -41,4 +41,28 @@ $$\text{Sigs}(\text{Explore}(W, B, m)) = \text{Sigs}(\text{Exhaustive}(W, B)).$$
 ## Stated Assumptions & Empirical Bounds
 
 - **Assumptions:** Finite action set per reachable state; deterministic tool handlers & replay banks; fixed bound $B$; truthful `instrumented=False` flagging for un-audited side effects.
-- **Empirical Verification (Step 4, 2026-12-14):** 10,000 random workflows (2,538 buggy instances; 115,379 exhaustive schedules) with 0/10,000 mismatches across all 6 sound modes ($\le 0.118\%$ 95% upper miss bound over buggy instances); 7/7 explorer/certifier mutants killed cleanly.
+- **Empirical Verification (Step 4, 2026-12-14), covering the sleep-set search only (see the correction below):** 10,000 random workflows (2,538 buggy instances; 115,379 exhaustive schedules) with 0/10,000 mismatches across all 6 sound modes ($\le 0.118\%$ 95% upper miss bound over buggy instances); 7/7 explorer/certifier mutants killed cleanly.
+
+---
+
+## Correction — 24 December 2026
+
+**The implementation did not satisfy Theorem 2, and the 10,000-seed check could not show it.** `InferredFootprintWorkflow` sends every mode to a plain sleep-set search. Rerunning those seeds at `188f850` gives the published schedule counts and uses no race detection and no wakeup node.
+
+Random workflows with hand-written footprints do reach that code. Of 10,000 workflows of each kind, the original explorer missed a violation in:
+
+| Agents | Original | Fixed |
+| --- | --- | --- |
+| One call at a time | 23 | 0 |
+| Several calls open at once | 1,131 | 0 |
+| As above with declared separate calls, runs cut 1–3 steps short | 51 | 0 |
+
+**What was missing**
+
+1. **Steps of one agent are not always ordered.** A reply can contain several tool calls, whose steps can then run in any order. They now race like steps of different agents. They count as independent only if the workflow declares that open calls meet only through their footprints (`separate_calls`) and the footprints do not conflict. Otherwise both orders are tried.
+2. **A blocked step is not in the trace, so its races are not seen.** At a deadlock, the wakeup-tree modes now reopen the untried alternatives, as the persistent and source modes already did.
+3. **A guard can be closed and opened again.** The later step must also be tried before the step that closed the guard.
+4. **Deferred write order (observer modes).** A blocked guard counts as a reader. A write stays asleep past another write only if their order really was deferred, and it wakes up when the sequence being added contains a reader.
+5. **A branch whose planned steps are blocked must still run something.** Otherwise, a request to reopen it is lost.
+
+**Status.** The proof sketch above does not cover points 1, 3 and 5. They are tested, not proved. The random workflows have at most six steps and three agents. Records: [`runs/soundness-2026-12-24/`](../runs/soundness-2026-12-24/).

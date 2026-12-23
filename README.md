@@ -8,7 +8,7 @@
 
 Release branch **`unified/publication-v1`** completes Steps 1–9 of the publication roadmap on top of reconciled branch lineage (`main`, `vedant/*`, `codex/*`, and `origin/local_sieve_pasc`), integrating:
 - Optimal-DPOR wakeup trees (`_WakeupNode`) supporting `EXHAUSTIVE`, `PERSISTENT_DPOR`, `SOURCE_DPOR`, `COARSE_RW_DPOR`, `FIELD_RW_DPOR`, `ODPOR_OBSERVERS`, shifted context-sensitive `ALBERT_ODPOR_CS_OB`, O(1) operation-template `CERTIFIED_OBSERVER_DPOR` (`PairCache`), and the intentionally lossy diagnostic baseline.
-- Formal soundness validation across `10,000` random workflow seeds (`2,538` buggy, `115,379` exhaustive schedules, `0` mismatches), `7/7` verifier mutants killed, and `25/25` `CBMC 5.95.1` model-check comparisons ([`Soundness Theorems`](docs/soundness-theorem.md)).
+- Soundness checks: random workflows with hand-written footprints (`40,000` runs, `0` mismatches after the 24 December fixes; the original explorer missed violations in some, see the [research log](docs/research-log.md)), `7/7` verifier mutants killed, and `25/25` `CBMC 5.95.1` model-check comparisons ([`Soundness Theorems`](docs/soundness-theorem.md)).
 - Three-scope dynamic dependency tracing (`TraceRecorder`), deterministic four-part M07 replay snapshots (`canonical_request_bytes`), real `SQLite` (`set_authorizer`), `Git` CLI + `pytest`, FastAPI `K8s`/Sieve, `MCP`, and `LangGraph` backends, plus schema-driven RFC-6901 `ReplyContractMutator` 6-arm funnels and permutation-swept `B1 - T01` reuse.
 - Prospective Protocol v2.1 confirmatory verification on unseen corpus `U1–U4` and pre-registered M19 retreat disposition ([`Protocol v2.1`](docs/protocol-v2.1.md) · [`M19 Claim Decision`](docs/m19-claim-decision.md)), compiled into [`paper_prewrite/main.pdf`](paper_prewrite/main.pdf).
 
@@ -18,7 +18,7 @@ Release branch **`unified/publication-v1`** completes Steps 1–9 of the publica
 - [`docs/milestones.md`](docs/milestones.md) — `M01`–`M21` milestone plan, review checkpoints, and evidence deliverables mapped to `RQ1`–`RQ4`.
 - [`docs/protocol-v2.1.md`](docs/protocol-v2.1.md) — Frozen prospective confirmatory protocol over unseen corpus `U1–U4`, `M15` cache scaling, `M17` power/hygiene rules, `M18` pre-fork gating, and the `M19` retreat rule.
 - [`docs/m19-claim-decision.md`](docs/m19-claim-decision.md) — Final pre-registered `M19` claim disposition recorded against manifest `e5c97811f464edaabfcd05f549ec713b83f26f9bc35781ac58f5d4641be1b2be`.
-- [`docs/soundness-theorem.md`](docs/soundness-theorem.md) — Formal soundness theorems, assumptions, 10k-seed stress summary, mutant kills, and `CBMC` parity ledger.
+- [`docs/soundness-theorem.md`](docs/soundness-theorem.md) — Formal soundness theorems, assumptions, the 24 December correction, mutant kills, and `CBMC` parity ledger.
 - [`docs/m02-challenge-matrix.md`](docs/m02-challenge-matrix.md) — 10-precedent M02 novelty challenge matrix and `P1.13` primary-literature positioning notes.
 - [`docs/research-log.md`](docs/research-log.md) — Dated decision log (`M01`–`M20`), external case screening, and AI-assistance disclosure record.
 - [`docs/baseline-2026-12.md`](docs/baseline-2026-12.md) & [`docs/findings.md`](docs/findings.md) — Branch topology audit and resolved soundness/generalization dispositions.

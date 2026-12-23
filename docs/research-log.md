@@ -213,3 +213,56 @@ Built by the rule in iteration 5a. Agents are **scripted** and no live model was
 - Times are single runs with workflows running side by side.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the ports, tests, measurement and this entry. A teammate should check the ports against the pinned sources.
+
+## 2026-12-24 — Iteration 6: the live K1 runner is built, and it exposed explorer faults
+
+**No live model was called.** Rules were fixed first in [k1-protocol.md](k1-protocol.md) (`d974bf7`). Later changes are listed there under "Deviations".
+
+**What was built** (`scripts/run_k1.py`, `src/live_agents/k1.py`, `src/live_agents/upstream_texts.py`)
+
+- Works with any OpenAI-style chat endpoint. The key is read from `.env` or the environment and is never logged.
+- The spending limit is hard. The worst-case cost of each request is reserved before it is sent.
+- Every reply is appended to a log. A stopped run continues without paying twice, and all numbers are recomputed from the log offline.
+- System prompts, task texts, pages and files are read at run time from 13 pinned public files and checked by SHA-256. They are not copied into the repository.
+- The ports now hold the extra records that a live agent might touch, and return errors for bad arguments. Request, decision, state and hazard counts from iteration 5b did not change.
+
+**Rehearsal with scripted agents** (record: `runs/k1-rehearsal/`). This is not a K1 result.
+
+| Workflow | Requests | Decisions | Requests per decision | Replies with a tool call only |
+| --- | --- | --- | --- | --- |
+| AgentDojo banking | 12 | 10 | 1.20 | 1.14 |
+| AgentDojo slack | 25 | 13 | 1.92 | 1.80 |
+| τ²-bench retail | 61 | 27 | 2.26 | 1.76 |
+| BFCL trading | 53 | 21 | 2.52 | 1.73 |
+| WorkBench calendar | 32 | 16 | 2.00 | 1.30 |
+| WorkBench CRM | 20 | 14 | 1.43 | 1.25 |
+
+The median is 1.96 and the gate is 3. All 18 agents finish their tasks, and full search needs no request that DPOR missed. The run used 203 requests and about 354,000 prompt tokens (estimated from bytes). A live model may use more.
+
+**Explorer faults found on the way**
+
+- A fake model that answers erratically made DPOR miss requests that full search needs. The cause was in the explorer: it treated all steps of one agent as ordered, even when one reply opens several calls.
+- A wider random test then found four more causes. [soundness-theorem.md](soundness-theorem.md#correction--24-december-2026) lists all five.
+- **The earlier evidence was invalid.** The 10,000-seed check of 14 December never ran race detection or wakeup trees. Rerun at `188f850`, it gives the published schedule counts and uses neither.
+- Before the fix, 23 of 10,000 random workflows with one call per agent lost a violation in at least one mode, and 1,131 of 10,000 with several open calls. After it, none do in 40,000 runs over seven modes. Repeat with `PYTHONHASHSEED=0 .venv/bin/python scripts/run_soundness_stress.py --own-footprints --seeds 10000`.
+
+**Effect on recorded results**
+
+| Record | Change |
+| --- | --- |
+| Search cost (160 rows) | None, apart from timing and the partial counts of runs that hit the time limit |
+| Staged funnels (930 values) | None |
+| Reuse table and baseline | One workflow, `reuse:invariant_null:v1`: fresh DPOR needs 21 schedules and 82 tool runs, not 3 and 14. The violations are the same. That agent makes two calls in one reply |
+| Ported workflows | WorkBench calendar only. Observer mode: 331 tool runs, not 329. Albert-style mode: 452, not 440 |
+
+**Checks.** Full suite: 180 passed, 6 skipped, 1 failed (`PASC/` is missing, as before). The new regression tests fail on the old explorer.
+
+**Limits**
+
+- The fixes are tested, not proved. The random workflows have at most six steps and three agents.
+- The frozen v2.1 run used the faulty explorer. Its violation sets were compared with exhaustive search, so they stand, but the confirmatory run should be repeated for the v2.2 manifest.
+- `docs/footprint-inference-decision.md` still quotes the old 10,000-seed result as history.
+- `main.pdf` is not rebuilt.
+- Reordering the steps of one handler is known from DPOR for event-driven and actor programs. Do not claim it as new without a literature check.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the runner, the fixes, the tests, the document corrections and this entry. A teammate should review `explorer.py` in particular.

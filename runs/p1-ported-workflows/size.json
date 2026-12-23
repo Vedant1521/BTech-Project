@@ -7,9 +7,9 @@
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "ffb59048b3877ae98a752c08555f7de153875deb",
+ "revision": "1d3faae739bce9d4e8b48dda7571e78f95cdb775",
  "sources": {
-  "scripts/measure_ported.py": "6dceb8802f596115374ac9ebf705d9ba2133a8f09fc3150c482177d6a9b5d740",
+  "scripts/measure_ported.py": "0b7dd605b6f87c598cbce83d3e8faaec7d675a52dd1ab9c7de92ce71cf9e6542",
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
@@ -19,7 +19,7 @@
   "src/dpor_explorer/bitmodel.py": "9ef4934f2cad09c35a883acd46dc81d2a455d9023f00717ac63e886b7e1a887b",
   "src/dpor_explorer/certification.py": "e38aefce5dfc2f93e7e1eda3ea240cbeb90272e9a690f10fc215e0b6c29bd255",
   "src/dpor_explorer/derived.py": "fd4fc16aa7ed1841c3de1b6ecb32b8434a0e4691b3ada46896715cb7aac7ecff",
-  "src/dpor_explorer/explorer.py": "8ec5e472f9cc57a3d30ed2b07e08072faa97d3bf467583ba140debcc93cebb7b",
+  "src/dpor_explorer/explorer.py": "06aad5c8c1beb033bab2d8bba04a76354bb68899dd6653865cfda5354d8387b3",
   "src/dpor_explorer/heldout_models.py": "8cbf86317bfde4b2d20b4c23a6b19146eb53cfb64293c84cd31062e12b806588",
   "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
   "src/dpor_explorer/models.py": "3df9cee617443516b2a4e585de63c40de3abfbed5a0774707c298db1503d5b6c",
@@ -42,11 +42,13 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
+  "src/live_agents/k1.py": "c7e2d5e2bf9d5174634bcc9895ddd809fb09944cb7b20d387158e67dea434ce9",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
+  "src/live_agents/upstream_texts.py": "1201d83515c6b50ab70825cc76cc12c860b54df514a763c629445ee7eb0629fe",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
   "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
@@ -56,15 +58,15 @@
   "src/real_systems/peer_handoff.py": "d4dd1ca5a2d44b4dd7bd09ab383b9a4878348a8454963d848fda17014b5978eb",
   "src/real_systems/policies.py": "bbb2f105e94ccf3f50309c4c6343fcf17580e480f0dab9baf98ec9dc06f6a6b6",
   "src/real_systems/sqlite_backend.py": "6bd26e3477c802deeb5e37730028e8b677283d69d402f8136f3907e1d2938537",
-  "src/real_systems/staged.py": "82cabd5cc62be0fa664e5ae4d811ad96919b6982b75ef68aae2cf571978080ad",
+  "src/real_systems/staged.py": "d1d2ecd5b666aef0872bd9767f5491d656bb3b3883381d8fec685c6b9770b09b",
   "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
   "src/real_systems/stateless_dpor.py": "1ed229d5ea912a244057246b751b3cc4fc11e83b702dcbaf732b26c9f0a5d523",
   "src/real_systems/tracing.py": "7a90393582a428232c62e3f948749a8e81afb3bee89db378b6c8f2e089226a47",
   "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
   "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
-  "src/workflow_specs/ported.py": "135b7c4c59e45ebaf9dda36f89002d108f2656c7d08495310757010de2743b79",
-  "src/workflow_specs/ported_backend.py": "ae13128f9bb748ab1c151327bf3bf199755fe4e8e39033c0532ea64633ad3de3",
+  "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
+  "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
   "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
   "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b"
  },
@@ -78,7 +80,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 850.3,
+     "elapsed_ms": 884.6,
      "final_states": 2,
      "method": "stateful",
      "missing_final_states": 0,
@@ -93,7 +95,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 44.2,
+     "elapsed_ms": 57.8,
      "final_states": 2,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -108,7 +110,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 43.1,
+     "elapsed_ms": 44.0,
      "final_states": 2,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -123,7 +125,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 64.5,
+     "elapsed_ms": 54.9,
      "final_states": 2,
      "method": "odpor_observers",
      "missing_final_states": 0,
@@ -138,7 +140,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 60.3,
+     "elapsed_ms": 63.1,
      "final_states": 2,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,
@@ -191,7 +193,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 1673.5,
+     "elapsed_ms": 1897.1,
      "final_states": 1,
      "method": "stateful",
      "missing_final_states": 0,
@@ -206,7 +208,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 33.2,
+     "elapsed_ms": 44.4,
      "final_states": 1,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -221,7 +223,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 27.3,
+     "elapsed_ms": 32.4,
      "final_states": 1,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -236,7 +238,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 28.4,
+     "elapsed_ms": 36.9,
      "final_states": 1,
      "method": "odpor_observers",
      "missing_final_states": 0,
@@ -251,7 +253,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 36.1,
+     "elapsed_ms": 38.1,
      "final_states": 1,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,
@@ -309,7 +311,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 72671.9,
+     "elapsed_ms": 71513.8,
      "final_states": 3,
      "method": "stateful",
      "missing_final_states": 0,
@@ -324,7 +326,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 1259.7,
+     "elapsed_ms": 1192.7,
      "final_states": 3,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -339,7 +341,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 1250.7,
+     "elapsed_ms": 1194.0,
      "final_states": 3,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -354,7 +356,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 1279.5,
+     "elapsed_ms": 1242.3,
      "final_states": 3,
      "method": "odpor_observers",
      "missing_final_states": 0,
@@ -369,7 +371,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 1363.9,
+     "elapsed_ms": 1359.3,
      "final_states": 3,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,
@@ -411,7 +413,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 3155.5,
+     "elapsed_ms": 3061.5,
      "final_states": 2,
      "method": "stateful",
      "missing_final_states": 0,
@@ -426,7 +428,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 99.2,
+     "elapsed_ms": 94.7,
      "final_states": 2,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -441,7 +443,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 101.8,
+     "elapsed_ms": 92.0,
      "final_states": 2,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -456,7 +458,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 107.7,
+     "elapsed_ms": 99.1,
      "final_states": 2,
      "method": "odpor_observers",
      "missing_final_states": 0,
@@ -471,7 +473,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 114.6,
+     "elapsed_ms": 106.4,
      "final_states": 2,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,
@@ -545,7 +547,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 1488.6,
+     "elapsed_ms": 1740.3,
      "final_states": 2,
      "method": "stateful",
      "missing_final_states": 0,
@@ -560,7 +562,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 197.0,
+     "elapsed_ms": 200.0,
      "final_states": 2,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -575,7 +577,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 181.1,
+     "elapsed_ms": 187.0,
      "final_states": 2,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -590,22 +592,22 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 162.6,
+     "elapsed_ms": 178.8,
      "final_states": 2,
      "method": "odpor_observers",
      "missing_final_states": 0,
      "missing_hazards": 0,
      "model_calls_cached": 32,
-     "model_calls_uncached": 190,
+     "model_calls_uncached": 202,
      "same_requests_as_stateful": true,
-     "schedules": 39,
-     "steps": 777,
+     "schedules": 42,
+     "steps": 806,
      "timed_out": false,
-     "tool_runs": 329,
+     "tool_runs": 331,
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 167.5,
+     "elapsed_ms": 191.0,
      "final_states": 2,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,
@@ -614,9 +616,9 @@
      "model_calls_uncached": 137,
      "same_requests_as_stateful": true,
      "schedules": 26,
-     "steps": 761,
+     "steps": 773,
      "timed_out": false,
-     "tool_runs": 440,
+     "tool_runs": 452,
      "unexpected_hazards": 0
     }
    ],
@@ -689,7 +691,7 @@
    "label": "adapted",
    "methods": [
     {
-     "elapsed_ms": 1277.9,
+     "elapsed_ms": 1550.9,
      "final_states": 4,
      "method": "stateful",
      "missing_final_states": 0,
@@ -704,7 +706,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 225.7,
+     "elapsed_ms": 273.3,
      "final_states": 4,
      "method": "source_dpor",
      "missing_final_states": 0,
@@ -719,7 +721,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 225.9,
+     "elapsed_ms": 263.5,
      "final_states": 4,
      "method": "field_rw_dpor",
      "missing_final_states": 0,
@@ -734,7 +736,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 209.5,
+     "elapsed_ms": 253.2,
      "final_states": 4,
      "method": "odpor_observers",
      "missing_final_states": 0,
@@ -749,7 +751,7 @@
      "unexpected_hazards": 0
     },
     {
-     "elapsed_ms": 148.2,
+     "elapsed_ms": 183.4,
      "final_states": 4,
      "method": "albert_odpor_cs_ob",
      "missing_final_states": 0,

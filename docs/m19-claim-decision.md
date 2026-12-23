@@ -60,6 +60,8 @@ The gate verdict does not change: the retreat still applies. These statements we
 | `U2` needs `128` reviews in every control and `153` in `rich` | `0` and `25` | The counter matched the tool name `read_review` |
 | "Uniform" schedule sampling | Random walks, uniform over enabled actions | Mislabelled |
 | `mean_tool_calls` of about `19` | About `4` | It counted every workflow step |
+| `0` mismatches on 10,000 random workflows shows that all DPOR modes are sound (added 24 December) | It tests only a plain sleep-set search. With hand-written footprints, the original explorer missed violations in `23` of 10,000 workflows with one call per agent, and in `1,131` of 10,000 with several open calls. Both are `0` after the fix | Inferred footprints bypass race detection and wakeup trees. [Details](soundness-theorem.md#correction--24-december-2026). The `U1`–`U4` violation sets were compared with exhaustive search directly. Rerunning their search counts and the staged funnels changed none of them |
+| Fresh DPOR explores `3` schedules for `invariant_null` (added 24 December) | `21` | Same explorer fault: one agent makes two calls in one reply. The violations and every reuse miss count are unchanged |
 
 **Evidence:** [`staged-funnel.json`](../runs/corrections-2026-12-23/staged-funnel.json). This rerun matched every unaffected v2.1 funnel value. It was first run on Python 3.15.3 with a stand-in for `jsonschema`, then repeated in the pinned environment (Python 3.12.13, `uv.lock`) with identical results.
 
