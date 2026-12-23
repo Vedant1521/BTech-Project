@@ -28,7 +28,7 @@ from live_agents.k1 import Limits, ProviderError, ReplyLog, SpendingLimit
 from live_agents.k2 import ARMS, DRAWS, RepeatedModel, ask_all, pick_cases, summarise
 from live_agents.upstream_texts import WorkflowText, fetch, upstream_texts
 from measure_search_cost import save
-from run_k1 import add_provider_flags, check_settings, live_provider, rehearsal_provider
+from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_settings, live_provider, rehearsal_provider
 
 PROTOCOL = ROOT / "docs" / "k2-protocol.md"
 
@@ -84,7 +84,7 @@ def main() -> None:
     })
 
     cases, log, signed = pick_cases(k1_log), args.out / "replies.jsonl", model == k1_model
-    with httpx.Client(base_url=base_url, headers=headers, timeout=180.0, transport=transport) as client:
+    with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=transport) as client:
         try:
             ask_all(cases, RepeatedModel(ReplyLog(log), model, args.options, client=client, limits=limits), signed=signed, parallel=args.parallel)
         except (SpendingLimit, ProviderError) as reason:

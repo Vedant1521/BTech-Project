@@ -1,0 +1,17 @@
+{
+ "base_url": "https://integrate.api.nvidia.com/v1",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "options": {
+  "max_tokens": 16384,
+  "temperature": 1.0,
+  "top_p": 0.95
+ },
+ "passed": true,
+ "problems": {
+  "named model answers": "",
+  "reply limit is kept": "",
+  "tokens are reported": "",
+  "tool call is accepted back": "",
+  "tool is called": ""
+ }
+}

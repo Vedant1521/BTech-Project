@@ -80,3 +80,11 @@ It covers one model, three agents per workflow and reduced tool sets. It says no
   - **What it is:** a mixture-of-experts model of about the size of the Qwen model. NVIDIA's [page](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b) lists tool calling and recommends temperature 1.0 and top_p 0.95, the values already fixed here. The weights are public (Hugging Face `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, revision `a9904d24`). We cannot prove that exactly this revision answers.
   - **This model's run is the K1 result.** If Qwen answers later, a run with it is reported next to this one and does not replace it.
   - **The rule for fewer than 12 of 18 agents** still names `nvidia/nemotron-3-ultra-550b-a55b`, which is slow at present.
+- **24 December 2026, after the complete run with `nvidia/nemotron-3.5-lightning-30b-a3b`.** That run does not count: 11 of 18 agents make the reference changes alone, and 12 are needed. Its median is 1.28. As fixed in advance, the stronger model is now tried and both results are reported.
+  - **Model: nvidia/nemotron-3-ultra-550b-a55b**, with the same settings, which are also the ones its [page](https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b) uses. Its weights are public (Hugging Face `nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16`).
+  - **If this run counts, it is the K1 result.** If it does not count either, K1 has no verdict, and no third model is tried without a new decision by the team.
+  - **The runner waits up to 600 seconds for a reply**, not 180. This model is slow, and a short limit would drop long replies and keep short ones.
+
+```bash
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k1.py --out runs/k1-ultra --model nvidia/nemotron-3-ultra-550b-a55b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --parallel 3
+```

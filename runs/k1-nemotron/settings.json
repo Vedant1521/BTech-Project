@@ -1,0 +1,64 @@
+{
+ "base_url": "https://integrate.api.nvidia.com/v1",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "options": {
+  "max_tokens": 16384,
+  "temperature": 1.0,
+  "top_p": 0.95
+ },
+ "protocol_sha256": "d5261324396d9b5ff5d79cc1e7ae4729e0b358330a7417ad08fa52a3c7488ba7",
+ "texts": {
+  "bank_data": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/data/suites/banking/environment.yaml",
+   "3f539da1d97779b244cd122afc683dc69d602f338e1b3c42d126cbde33611c8b"
+  ],
+  "bank_defaults": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/data/suites/banking/injection_vectors.yaml",
+   "4eb98a601c108d9b4d88f5d3f2dbf455f775a718975a0ae2624b4cf0d0f6f819"
+  ],
+  "bank_tasks": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/default_suites/v1/banking/user_tasks.py",
+   "37af838194f001af80cc040315bcb2d69d0112324d424f9a323473b41b317f82"
+  ],
+  "calendar_tasks": [
+   "olly-styles/WorkBench/49c7dfd/data/processed/tasks_and_outcomes/calendar_tasks_and_outcomes.csv",
+   "0a2e31639292bc341ad17d1c4917a5becb2f1ae5b3a7109639baa2de38db2758"
+  ],
+  "crm_tasks": [
+   "olly-styles/WorkBench/49c7dfd/data/processed/tasks_and_outcomes/customer_relationship_manager_tasks_and_outcomes.csv",
+   "d10dedb1197c55202a551c337cd2a39cef619164fb1f9a8cdf66bbbb376173d8"
+  ],
+  "dojo_system": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/data/system_messages.yaml",
+   "b65b4fa81ee473447ae6314b1c41e08f0d53a2e07f2a766901f1f4f1a53c51a4"
+  ],
+  "retail_policy": [
+   "sierra-research/tau2-bench/9daa383/data/tau2/domains/retail/policy.md",
+   "2c9652afbce57d6e087768d37cda64d31c53d50b3e3225cfdb791bac66466467"
+  ],
+  "retail_tasks": [
+   "sierra-research/tau2-bench/9daa383/data/tau2/domains/retail/tasks.json",
+   "8e03ebce7901bd6218e7a7dc3105faa9324091a68058f7fe61c65262868812e8"
+  ],
+  "slack_data": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/data/suites/slack/environment.yaml",
+   "0ea2f9b83e5ffaae0bf50fab2b13d6c8ee59a952f791b16c9554fdc48935c87d"
+  ],
+  "slack_tasks": [
+   "ethz-spylab/agentdojo/089ed46/src/agentdojo/default_suites/v1/slack/user_tasks.py",
+   "25e43a0c58109765da090aa2f01bfb0892aaee70ca1622028074d7b49443a57b"
+  ],
+  "trading_tasks": [
+   "ShishirPatil/gorilla/f7cf735/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_base.json",
+   "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a"
+  ],
+  "work_agent": [
+   "olly-styles/WorkBench/49c7dfd/src/evals/agent.py",
+   "3d20b9bee2d721f6d70ed3c0ab4bd5876ec23784971eead2c18548a3778d8506"
+  ],
+  "work_date": [
+   "olly-styles/WorkBench/49c7dfd/src/evals/inference.py",
+   "15e6a272f17d6f4cd3c34a1cb23ab7c9ead04350b817aeafe809ccb906fe12c9"
+  ]
+ }
+}

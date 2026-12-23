@@ -42,6 +42,7 @@ PROTOCOL = ROOT / "docs" / "k1-protocol.md"
 GATE = 3.0
 ENOUGH_TASKS = 12
 MOST_UNREADABLE = 0.05
+REPLY_TIMEOUT_S = 600.0  # a short limit would drop long replies and keep short ones
 
 
 def explore(workflow: Any, limit_s: float | None = None) -> Any:
@@ -243,7 +244,7 @@ def live_provider(args: argparse.Namespace, protocol: Path) -> tuple[dict[str, s
     provider = {"model": args.model, "base_url": args.base_url, "options": args.options}
     checked = args.out / "probe.json"
     if args.probe:
-        with httpx.Client(base_url=args.base_url, headers=headers, timeout=180.0) as client:
+        with httpx.Client(base_url=args.base_url, headers=headers, timeout=REPLY_TIMEOUT_S) as client:
             problems = probe(args.out / "probe.jsonl", args.model, args.options, client, limits)
         passed = not any(problems.values())
         args.out.mkdir(parents=True, exist_ok=True)
@@ -282,7 +283,7 @@ def main() -> None:
     })
     log = args.out / "replies.jsonl"
     transport = rehearsal_provider(texts) if args.rehearse else None
-    with httpx.Client(base_url=base_url, headers=headers, timeout=180.0, transport=transport) as client:
+    with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=transport) as client:
         stopped = collect(texts, ChatModel(ReplyLog(log), model, args.options, client=client, limits=limits), args.parallel, args.limit_s)
     for name, reason in stopped.items():
         if reason:
