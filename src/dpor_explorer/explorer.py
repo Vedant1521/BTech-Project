@@ -373,6 +373,42 @@ def explore_workflow(
             return False
         return _local_probe_commutes(cur_state, cur_rem, first, second)
 
+    def _separate_calls(first, second):
+        """Does the workflow promise that these steps of one agent belong to two calls open at once?"""
+        declared = getattr(workflow, "separate_calls", None)
+        return declared is not None and declared(first[1], second[1])
+
+    def _runs_without(trace, hb, i, later):
+        """Can `later`, the newest step, also run if step `i` and everything that depends on it are left out?"""
+        nonlocal tool_calls
+        state = trace[i].state
+        for m in range(i + 1, len(trace) - 1):
+            if not hb[m] & (1 << i):
+                if trace[m].choice not in workflow.enabled_actions(state):
+                    return True  # not the independence we assumed, so treat it as a race
+                state = workflow.step_with_footprint(state, *trace[m].choice)[0]
+                tool_calls += 1
+        return later in workflow.enabled_actions(state)
+
+    def _ordered_by_agent(trace, hb, i, later):
+        """Must `later` follow step `i` because the same agent takes both?
+
+        Not always: one reply can open several calls. Their steps race like any others if the calls are
+        declared separate, or if `later` can also run without step `i`.
+        """
+        earlier = trace[i]
+        if earlier.choice[0] != later[0] or _separate_calls(earlier.choice, later):
+            return False
+        if later == earlier.choice:
+            return True
+        if later in earlier.enabled or later in earlier.next_enabled:
+            return later not in earlier.enabled
+        return not _runs_without(trace, hb, i, later)
+
+    def _closed_the_guard(trace, hb, i, later, fp_later):
+        """Did step `i` close a guard that a step in between opened again, so that `later` could also run before `i`?"""
+        return bool(trace[i].footprint.field_writes & fp_later.guard_reads) and _runs_without(trace, hb, i, later)
+
     def _commutes_at(
         state_at,
         rem_at,
@@ -386,10 +422,14 @@ def explore_workflow(
         i_idx: int | None = None,
         last_idx: int | None = None,
     ):
-        if first[0] == second[0] or rem_at < 2:
+        if rem_at < 2 or not fp_first.instrumented or not fp_second.instrumented:
             return False
-        if not fp_first.instrumented or not fp_second.instrumented:
-            return False
+        if first[0] == second[0]:
+            return (
+                _separate_calls(first, second)
+                and not are_dependent(TraceEvent("first call", first[1], fp_first), TraceEvent("second call", second[1], fp_second), ExplorerMode.FIELD_RW_DPOR)
+                and _rw_complete(fp_first, fp_second)
+            )
         if effective == ExplorerMode.LOSSY_STATE_ONLY_DIAGNOSTIC:
             return not are_dependent(TraceEvent(*first, fp_first), TraceEvent(*second, fp_second), effective)
         if effective == ExplorerMode.CERTIFIED_OBSERVER_DPOR:
@@ -473,16 +513,46 @@ def explore_workflow(
                         pending_d.append(cand)
                         backtracks += 1
 
-        def _race_detect_bt(last_idx: int) -> None:
+        def _reverse_bt(i: int, last_idx: int, k_hb: int) -> None:
+            """Ask for the order in which the newest step runs before step `i`."""
             nonlocal backtracks
+            fr_i, e_last = bt_trace[i], bt_trace[last_idx].choice
+            notdep = [m for m in range(i + 1, last_idx) if not (bt_hb[m] & (1 << i))]
+            notdep.append(last_idx)
+            v_mask = sum(1 << m for m in notdep)
+            initials = [
+                bt_trace[m].choice
+                for m in notdep
+                if not ((k_hb if m == last_idx else bt_hb[m]) & v_mask)
+                and bt_trace[m].choice in fr_i.enabled
+            ]
+            existing = set(bt_stack[i]) | bt_done[i] | bt_sleep[i]
+            if not initials:
+                for cand in bt_enabled[i]:
+                    if cand not in existing:
+                        bt_stack[i].append(cand)
+                        backtracks += 1
+            elif effective == ExplorerMode.SOURCE_DPOR:
+                if not any(c in existing for c in initials):
+                    bt_stack[i].append(initials[0])
+                    backtracks += 1
+            else:  # PERSISTENT_DPOR (Flanagan-Godefroid POPL 2005)
+                chosen_bt = e_last if e_last in initials else initials[0]
+                if chosen_bt not in existing:
+                    bt_stack[i].append(chosen_bt)
+                    backtracks += 1
+
+        def _race_detect_bt(last_idx: int) -> None:
             e_last = bt_trace[last_idx].choice
             fp_last = bt_trace[last_idx].footprint
             k_hb = 0
             for i in range(last_idx - 1, -1, -1):
-                if k_hb & (1 << i):
-                    continue
                 fr_i = bt_trace[i]
-                if fr_i.choice[0] == e_last[0]:
+                if k_hb & (1 << i):
+                    if _closed_the_guard(bt_trace, bt_hb, i, e_last, fp_last):
+                        _reverse_bt(i, last_idx, k_hb)
+                    continue
+                if _ordered_by_agent(bt_trace, bt_hb, i, e_last):
                     k_hb |= (1 << i) | bt_hb[i]
                     continue
                 if not _commutes_at(
@@ -497,30 +567,7 @@ def explore_workflow(
                     last_idx=last_idx,
                 ):
                     k_hb |= (1 << i) | bt_hb[i]
-                    notdep = [m for m in range(i + 1, last_idx) if not (bt_hb[m] & (1 << i))]
-                    notdep.append(last_idx)
-                    v_mask = sum(1 << m for m in notdep)
-                    initials = [
-                        bt_trace[m].choice
-                        for m in notdep
-                        if not ((k_hb if m == last_idx else bt_hb[m]) & v_mask)
-                        and bt_trace[m].choice in fr_i.enabled
-                    ]
-                    existing = set(bt_stack[i]) | bt_done[i] | bt_sleep[i]
-                    if not initials:
-                        for cand in bt_enabled[i]:
-                            if cand not in existing:
-                                bt_stack[i].append(cand)
-                                backtracks += 1
-                    elif effective == ExplorerMode.SOURCE_DPOR:
-                        if not any(c in existing for c in initials):
-                            bt_stack[i].append(initials[0])
-                            backtracks += 1
-                    else:  # PERSISTENT_DPOR (Flanagan-Godefroid POPL 2005)
-                        chosen_bt = e_last if e_last in initials else initials[0]
-                        if chosen_bt not in existing:
-                            bt_stack[i].append(chosen_bt)
-                            backtracks += 1
+                    _reverse_bt(i, last_idx, k_hb)
             bt_hb.append(k_hb)
 
         def dfs_bt(state, remaining, sleeping, signatures) -> None:
@@ -681,8 +728,10 @@ def explore_workflow(
         deferred_ww: list[tuple[int, int, frozenset[str]]] = []
         wakeup_stack: list[_WakeupNode] = []
         done_stack: list[set[tuple[str, str]]] = []
-        sleep_stack: list[set[tuple[str, str]]] = []
+        sleep_stack: list[dict[tuple[str, str], frozenset[tuple[str, str]]]] = []
         enabled_stack: list[list[tuple[str, str]]] = []
+
+        defers_writes = effective in (ExplorerMode.ODPOR_OBSERVERS, ExplorerMode.ALBERT_ODPOR_CS_OB)
 
         def _reopen_truncated() -> None:
             nonlocal backtracks
@@ -698,7 +747,7 @@ def explore_workflow(
             depth_idx: int,
             seq: list[tuple[str, str]],
             *,
-            force_awake_last: tuple[str, str] | None = None,
+            awake: frozenset[tuple[str, str]] = frozenset(),
         ) -> None:
             nonlocal backtracks
             if not seq:
@@ -707,20 +756,20 @@ def explore_workflow(
             cur_node = wakeup_stack[depth_idx]
             rem = list(seq)
             while rem:
-                cur_sleep = sleep_stack[cur_depth] if cur_depth < len(sleep_stack) else set()
-                if rem[0] in cur_sleep and rem[0] != force_awake_last and rem[0] not in cur_node.force_awake:
+                cur_sleep = sleep_stack[cur_depth] if cur_depth < len(sleep_stack) else {}
+                if rem[0] in cur_sleep and rem[0] not in awake and rem[0] not in cur_node.force_awake:
                     return
                 if rem[0] in cur_node.children:
                     nxt_node = cur_node.children[rem[0]]
-                    if force_awake_last is not None and len(rem) > 1:
-                        nxt_node.force_awake.add(force_awake_last)
+                    if len(rem) > 1:
+                        nxt_node.force_awake |= awake
                     is_active = cur_depth < len(wakeup_stack) and cur_node.active_child == rem[0]
                     if not is_active and not nxt_node.children and len(rem) > 1:
                         tail_node = nxt_node
                         for idx_t, act in enumerate(rem[1:]):
                             tail_node = tail_node.children.setdefault(act, _WakeupNode())
-                            if force_awake_last is not None and idx_t + 1 < len(rem) - 1:
-                                tail_node.force_awake.add(force_awake_last)
+                            if idx_t + 1 < len(rem) - 1:
+                                tail_node.force_awake |= awake
                         return
                     cur_node = nxt_node
                     rem = rem[1:]
@@ -744,8 +793,8 @@ def explore_workflow(
                         if can_swap:
                             rem = [rem[idx]] + rem[:idx] + rem[idx + 1 :]
                             cur_node = existing_node
-                            if force_awake_last is not None and len(rem) > 1:
-                                cur_node.force_awake.add(force_awake_last)
+                            if len(rem) > 1:
+                                cur_node.force_awake |= awake
                             rem = rem[1:]
                             cur_depth += 1
                             merged = True
@@ -756,19 +805,49 @@ def explore_workflow(
                 tail = cur_node
                 for idx_t, act in enumerate(rem):
                     nxt_n = _WakeupNode()
-                    if force_awake_last is not None and idx_t < len(rem) - 1:
-                        nxt_n.force_awake.add(force_awake_last)
+                    if idx_t < len(rem) - 1:
+                        nxt_n.force_awake |= awake
                     tail.children[act] = nxt_n
                     tail = nxt_n
                 if is_new_branch:
                     backtracks += 1
                 return
 
+        def _reverse_deferred(di: int, dj: int) -> None:
+            first = trace_stack[di]
+            between = [trace_stack[m].choice for m in range(di + 1, dj + 1) if not (hb_bits[m] & (1 << di))]
+            if between and between[0] in first.enabled:
+                _wu_insert(di, [*between, first.choice], awake=frozenset({first.choice}))
+
+        def _observed_writes(indices: list[int]) -> frozenset[tuple[str, str]]:
+            """Writes in this sequence that overwrite another one before a later step reads the value."""
+            found = set()
+            for k, z in enumerate(indices):
+                fp = trace_stack[z].footprint
+                reads = fp.field_reads | fp.guard_reads | fp.monitor_reads
+                for j, y in enumerate(indices[:k]):
+                    for x in indices[:j]:
+                        keys = trace_stack[x].footprint.field_writes & trace_stack[y].footprint.field_writes
+                        if keys & reads or _globs_overlap(fp.globs, keys):
+                            found.add(trace_stack[y].choice)
+            return frozenset(found)
+
+        def _reverse(i: int, last_idx: int) -> None:
+            """Ask for the order in which the newest step runs before step `i`."""
+            kept = [m for m in range(i + 1, last_idx) if not (hb_bits[m] & (1 << i))] + [last_idx]
+            v = [trace_stack[m].choice for m in kept]
+            if v[0] in trace_stack[i].enabled:
+                _wu_insert(i, v, awake=_observed_writes(kept) if defers_writes else frozenset())
+            else:
+                for cand in enabled_stack[i]:
+                    if cand not in done_stack[i] and cand not in sleep_stack[i]:
+                        _wu_insert(i, [cand])
+
         def _race_detect(last_idx: int) -> None:
             e_last = trace_stack[last_idx].choice
             fp_last = trace_stack[last_idx].footprint
             viol_last = trace_stack[last_idx].violations
-            use_defer = effective in (ExplorerMode.ODPOR_OBSERVERS, ExplorerMode.ALBERT_ODPOR_CS_OB)
+            use_defer = defers_writes
             if use_defer:
                 obs_keys = fp_last.field_reads | fp_last.guard_reads | fp_last.monitor_reads
                 for di, dj, ww_keys in list(deferred_ww):
@@ -783,21 +862,16 @@ def explore_workflow(
                             and _shifted_context_commutes(di, dj, fr_di.choice, fr_dj.choice)
                         ):
                             continue
-                        mid_seq = [
-                            trace_stack[m].choice
-                            for m in range(di + 1, dj + 1)
-                            if not (hb_bits[m] & (1 << di))
-                        ]
-                        v_obs = mid_seq + [fr_di.choice]
-                        if v_obs and v_obs[0] in fr_di.enabled:
-                            _wu_insert(di, v_obs, force_awake_last=fr_di.choice)
+                        _reverse_deferred(di, dj)
 
             k_hb = 0
             for i in range(last_idx - 1, -1, -1):
-                if k_hb & (1 << i):
-                    continue
                 fr_i = trace_stack[i]
-                if fr_i.choice[0] == e_last[0]:
+                if k_hb & (1 << i):
+                    if _closed_the_guard(trace_stack, hb_bits, i, e_last, fp_last):
+                        _reverse(i, last_idx)
+                    continue
+                if _ordered_by_agent(trace_stack, hb_bits, i, e_last):
                     k_hb |= (1 << i) | hb_bits[i]
                     continue
                 commutes = _commutes_at(
@@ -822,18 +896,7 @@ def explore_workflow(
                                 commutes = False
                 if not commutes:
                     k_hb |= (1 << i) | hb_bits[i]
-                    notdep = [
-                        trace_stack[m].choice
-                        for m in range(i + 1, last_idx)
-                        if not (hb_bits[m] & (1 << i))
-                    ]
-                    v = notdep + [e_last]
-                    if v[0] in fr_i.enabled:
-                        _wu_insert(i, v)
-                    else:
-                        for cand in enabled_stack[i]:
-                            if cand not in done_stack[i] and cand not in sleep_stack[i]:
-                                _wu_insert(i, [cand])
+                    _reverse(i, last_idx)
             hb_bits.append(k_hb)
 
         def dfs_optimal(state, remaining, sleeping, signatures, wu_node):
@@ -849,7 +912,12 @@ def explore_workflow(
                     reason = TerminalReason.BOUND_REACHED
                     _reopen_truncated()
                 elif workflow.has_unfinished_work(state):
+                    # A blocked step is not in the trace, so its races are not detected. Its guard
+                    # also reads the values whose write order was deferred for lack of a reader.
                     reason = TerminalReason.DEADLOCK
+                    _reopen_truncated()
+                    for di, dj, _keys in deferred_ww:
+                        _reverse_deferred(di, dj)
                 else:
                     reason = TerminalReason.COMPLETED
                 counts[reason] += 1
@@ -867,7 +935,9 @@ def explore_workflow(
                     edges[choice] = workflow.step_with_footprint(state, *choice)
                 return edges[choice]
 
-            local_sleep = set(sleeping) - set(wu_node.force_awake)
+            # Each sleeping step keeps the steps that could run right before and right after it. Only their
+            # write order was deferred by `_race_detect`. Any other write race was reversed at once.
+            local_sleep = {c: near for c, near in sleeping.items() if c not in wu_node.force_awake}
             if not wu_node.children:
                 first_cand = next((a for a in enabled if a not in local_sleep), None)
                 if first_cand is None:
@@ -897,7 +967,11 @@ def explore_workflow(
                         ]:
                             del wu_node.children[stale]
                         if not wu_node.children:
-                            break
+                            # The steps planned here were blocked. Still run one, or this branch is lost.
+                            awake = next((a for a in enabled if a not in local_sleep), None)
+                            if done_d or awake is None:
+                                break
+                            wu_node.children[awake] = _WakeupNode()
                         continue
 
                     child_wu = wu_node.children[choice]
@@ -922,8 +996,8 @@ def explore_workflow(
                         ExplorerMode.ALBERT_ODPOR_CS_OB,
                     ) and not violations
                     child_sleep = {
-                        other
-                        for other in local_sleep
+                        other: near
+                        for other, near in local_sleep.items()
                         if other in enabled_set
                         and other not in child_wu.force_awake
                         and _commutes_at(
@@ -934,7 +1008,7 @@ def explore_workflow(
                             fp,
                             edge(other)[3],
                             enabled_set,
-                            defer_ww=use_defer_sleep and not edge(other)[2],
+                            defer_ww=use_defer_sleep and choice in near and not edge(other)[2],
                         )
                     }
                     history.append(choice[1])
@@ -955,7 +1029,7 @@ def explore_workflow(
                         deferred_ww[:] = [item for item in deferred_ww if item[1] < len(trace_stack)]
                     wu_node.active_child = None
                     del wu_node.children[choice]
-                    local_sleep.add(choice)
+                    local_sleep[choice] = enabled_set & nxt_enabled
             finally:
                 enabled_stack.pop()
                 sleep_stack.pop()
@@ -965,7 +1039,7 @@ def explore_workflow(
         if measure_memory:
             tracemalloc.start()
         try:
-            dfs_optimal(workflow.initial_state(), bound, set(), frozenset(), _WakeupNode())
+            dfs_optimal(workflow.initial_state(), bound, {}, frozenset(), _WakeupNode())
         except BudgetExpired:
             timed_out = True
         finally:

@@ -49,4 +49,5 @@ It covers one model, three agents per workflow and reduced tool sets. It says no
 
 ## Deviations
 
-None yet.
+- **24 December 2026, before any live call.** The report also gives the ratio over replies that contain a tool call. In the rehearsal, the fixed follow-up messages in retail and BFCL added text-only replies, which raised those two ratios from 2.04 to 2.26 and from 2.00 to 2.52. The gate is unchanged. If it passes only because of text-only replies, the write-up must say so.
+- **24 December 2026, before any live call.** The DPOR explorer was corrected, because it could miss requests when an agent makes several calls in one reply. The check against full search found this. The scripted request and decision counts did not change. See iteration 6 in the [research log](research-log.md).

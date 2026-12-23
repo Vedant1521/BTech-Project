@@ -389,6 +389,21 @@ class StagedWorkflow:
                     choices.append((actor, f"{stage}/{job['id']}"))
         return choices
 
+    def separate_calls(self, first: str, second: str) -> bool:
+        """Two steps of one agent that belong to different calls of the same reply.
+
+        They interact only through what their footprints record, if the backend promises that.
+        Results are still delivered in the order of the calls.
+        """
+        if not getattr(self.backend, "calls_are_separate", False):
+            return False
+        (stage_a, _, job_a), (stage_b, _, job_b) = first.partition("/"), second.partition("/")
+        return (
+            job_a != job_b
+            and job_a.partition(".")[0] == job_b.partition(".")[0] != ""
+            and not stage_a == stage_b == "ObservationDeliver"
+        )
+
     def request(self, actor: str, lane: dict[str, Any]) -> dict[str, Any]:
         return dict(
             version=2,

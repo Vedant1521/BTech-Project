@@ -22,7 +22,9 @@ if str(REPO_ROOT / "src") not in sys.path:
 
 from dpor_explorer.derived import InferredFootprintWorkflow, reachable_signatures
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
+from dpor_explorer.models import EventFootprint
 from exhaustive_ref.engine import ViolationSignature, enumerate_workflow
+from exhaustive_ref.stateful import search_states
 
 
 @dataclass(frozen=True)
@@ -183,7 +185,137 @@ class RandomMultiAgentWorkflow:
         return {"pc": state.pc, "regs": state.regs, "flags": state.flags}
 
 
+SOUND_MODES = (
+    ExplorerMode.PERSISTENT_DPOR,
+    ExplorerMode.SOURCE_DPOR,
+    ExplorerMode.COARSE_RW_DPOR,
+    ExplorerMode.FIELD_RW_DPOR,
+    ExplorerMode.ODPOR_OBSERVERS,
+    ExplorerMode.ALBERT_ODPOR_CS_OB,
+    ExplorerMode.CERTIFIED_OBSERVER_DPOR,
+)
+
+
+class RandomCallsWorkflow:
+    """Random agents with hand-written footprints, so that DPOR's own race detection is what gets tested.
+
+    `InferredFootprintWorkflow` sends every mode to a plain sleep-set search, so tests that use it say
+    nothing about backtracking or wakeup trees.
+
+    - "one": each agent has one call open and takes its steps in order.
+    - "open": an agent may have several calls open, as after a reply with several tool calls. Only the
+      steps within a call are ordered.
+    - "declared": as "open", and the workflow promises that open calls meet only through their footprints.
+
+    A step may read a register, write a value that depends on what its call has read, wait for a flag,
+    and report a violation when a register has a given value.
+    """
+
+    def __init__(self, seed: int, kind: str) -> None:
+        rng = random.Random(seed)
+        self.name = f"random_calls:{kind}:{seed}"
+        self.start = tuple(rng.randint(0, 1) for _ in range(3))
+        self.flag = rng.choice((False, True))
+        self.calls: list[tuple[str, list[dict[str, Any]]]] = []
+        for agent in range(rng.choice((2, 3))):
+            for _ in range(rng.choice((1, 2)) if agent else 2):  # agent 0 always has two calls open
+                room = 6 - sum(len(steps) for _agent, steps in self.calls)
+                steps = [
+                    {
+                        "gate": rng.random() < 0.15,
+                        "read": rng.choice((None, 0, 1, 2)),
+                        "write": rng.choice((None, 0, 1, 2, "flag")),
+                        "value": rng.randint(0, 2),
+                        "bad": rng.choice((None, None, (rng.randrange(3), rng.randint(0, 2)))),
+                    }
+                    for _ in range(min(rng.choice((1, 2)), room))
+                ]
+                if steps:
+                    self.calls.append((f"agent_{agent}", steps))
+        if kind == "one":
+            merged: dict[str, list[dict[str, Any]]] = {}
+            for name, steps in self.calls:
+                merged.setdefault(name, []).extend(steps)
+            self.calls = list(merged.items())
+        self.max_depth = sum(len(steps) for _agent, steps in self.calls) + 1
+        if kind == "declared":
+            self.separate_calls = lambda first, second: first.split(".")[0] != second.split(".")[0]
+
+    def initial_state(self) -> Any:
+        return self.start, self.flag, ((),) * len(self.calls)
+
+    def enabled_actions(self, state: Any) -> list[tuple[str, str]]:
+        _regs, flag, seen = state
+        return [
+            (agent, f"call{i}.{len(seen[i])}")
+            for i, (agent, steps) in enumerate(self.calls)
+            if len(seen[i]) < len(steps) and (flag or not steps[len(seen[i])]["gate"])
+        ]
+
+    def step_with_footprint(self, state: Any, actor: str, action: str) -> Any:
+        regs, flag, seen = state
+        call, position = map(int, action.removeprefix("call").split("."))
+        op = self.calls[call][1][position]
+        reply = "ack" if op["read"] is None else regs[op["read"]]
+        violations = ()
+        if op["bad"] is not None and regs[op["bad"][0]] == op["bad"][1]:
+            violations = (ViolationSignature(self.name, action, actor, f"{reply}"),)
+        if op["write"] == "flag":
+            after = regs, op["value"] > 0
+        elif op["write"] is not None:
+            carried = sum(value for value in seen[call] if value != "ack")
+            after = (*regs[: op["write"]], (op["value"] + carried) % 3, *regs[op["write"] + 1 :]), flag
+        else:
+            after = regs, flag
+        reads = frozenset() if op["read"] is None else frozenset({f"reg{op['read']}"})
+        writes = frozenset() if op["write"] is None else frozenset({"flag" if op["write"] == "flag" else f"reg{op['write']}"})
+        footprint = EventFootprint(
+            reads, writes, reads, writes, writes, "declared", deliveries=(), complete_rw=True,
+            guard_reads=frozenset({"flag"} if op["gate"] else ()),
+            monitor_reads=frozenset() if op["bad"] is None else frozenset({f"reg{op['bad'][0]}"}),
+        )
+        return (*after, (*seen[:call], (*seen[call], reply), *seen[call + 1 :])), reply, violations, footprint
+
+    def has_unfinished_work(self, state: Any) -> bool:
+        return any(len(done) < len(steps) for done, (_agent, steps) in zip(state[2], self.calls))
+
+    def summarize(self, state: Any) -> dict[str, Any]:
+        return {"state": state}
+
+
+def wrong_modes(seed: int, kind: str) -> tuple[list[str], dict[str, int]]:
+    """Modes whose violations differ from the stateful reference, and the schedules that each explored.
+
+    "cut" is "declared" with a depth limit that stops runs one to three steps early.
+    """
+    workflow = RandomCallsWorkflow(seed, "declared" if kind == "cut" else kind)
+    if kind == "cut":
+        workflow.max_depth = max(1, workflow.max_depth - 2 - seed % 3)
+    truth = search_states(workflow)
+    found = {mode.value: explore_workflow(workflow, mode) for mode in SOUND_MODES}
+    counts = {"buggy": int(bool(truth.signatures)), "exhaustive": truth.schedules}
+    counts |= {mode: result.schedules_explored for mode, result in found.items()}
+    return [mode for mode, result in found.items() if result.signatures != truth.signatures], counts
+
+
+# Seeds that exposed a miss on 24 December 2026, in the original explorer or in a first version of its fix.
+FIXED_MISSES = {"one": (11, 490, 1994, 2560, 9791, 26008), "open": (11, 2969), "declared": (11, 762), "cut": (1952,)}
+
+
 class RandomizedDPORSoundnessTests(unittest.TestCase):
+    def test_every_mode_matches_the_stateful_reference_with_hand_written_footprints(self) -> None:
+        schedules = {}
+        for kind, known in FIXED_MISSES.items():
+            total: dict[str, int] = {}
+            for seed in sorted({*range(int(os.environ.get("DPOR_STRESS_SEEDS", "150"))), *known}):
+                wrong, counts = wrong_modes(seed, kind)
+                self.assertEqual(wrong, [], msg=(kind, seed))
+                total = {label: total.get(label, 0) + count for label, count in counts.items()}
+            self.assertGreater(total["buggy"], 30)
+            self.assertLess(total["field_rw_dpor"], total["exhaustive"])
+            schedules[kind] = total["field_rw_dpor"]
+        self.assertLess(schedules["declared"], schedules["open"])  # the promise is what saves schedules
+
     def test_another_actor_can_enable_a_second_choice_for_the_same_actor(self):
         class LateChoice:
             name = "late_choice"

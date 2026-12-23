@@ -125,7 +125,7 @@ def main() -> None:
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
 
-    slowest_first = sorted(PORTS, key=lambda name: -PORTS[name].max_depth)
+    slowest_first = sorted(PORTS, key=lambda name: -PORTS[name].depth())
     with ProcessPoolExecutor(min(len(PORTS), max(1, (os.cpu_count() or 2) - 2))) as pool:
         results = sorted(pool.map(measure, slowest_first), key=lambda r: list(PORTS).index(r["workflow"]))
 

@@ -1,6 +1,14 @@
-"""Compare the bounded explorers against independent DFS across reproducible seeds."""
+"""Compare the bounded explorers against independent searches across reproducible seeds.
+
+By default footprints are inferred, which sends every mode to a plain sleep-set search. Use
+`--own-footprints` to test race detection, backtracking and wakeup trees:
+
+  PYTHONHASHSEED=0 python3 scripts/run_soundness_stress.py --own-footprints --seeds 20000 --out FILE
+"""
 import argparse
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -8,19 +16,55 @@ from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
-from test_randomized_dpor_soundness import RandomMultiAgentWorkflow
+from test_randomized_dpor_soundness import FIXED_MISSES, RandomMultiAgentWorkflow, wrong_modes
 from dpor_explorer.derived import InferredFootprintWorkflow, reachable_signatures
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from exhaustive_ref.engine import enumerate_workflow
+
+
+def own_footprints(job):
+    kind, first, last = job
+    totals, failures = Counter(), []
+    for seed in range(first, last):
+        wrong, counts = wrong_modes(seed, kind)
+        totals.update(counts)
+        failures += [{"seed": seed, "modes": wrong}] if wrong else []
+    return kind, totals, failures
+
+
+def run_own_footprints(seeds, workers, out):
+    jobs = [(kind, first, min(first + 250, seeds)) for kind in FIXED_MISSES for first in range(0, seeds, 250)]
+    result = {kind: {"seeds": seeds, "totals": Counter(), "failures": []} for kind in FIXED_MISSES}
+    with ProcessPoolExecutor(workers) as pool:
+        for kind, totals, failures in pool.map(own_footprints, jobs):
+            result[kind]["totals"].update(totals)
+            result[kind]["failures"] += failures
+    sources = ("src/dpor_explorer/explorer.py", "src/exhaustive_ref/stateful.py", "tests/test_randomized_dpor_soundness.py")
+    record = {
+        "python": sys.version.split()[0],
+        "sources": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources},
+        "result": result,
+    }
+    text = json.dumps(record, indent=1, sort_keys=True) + "\n"
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+    print(text)
+    return int(any(part["failures"] for part in result.values()))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, default=3000)
     parser.add_argument("--include-baselines", action="store_true")
+    parser.add_argument("--own-footprints", action="store_true")
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.seeds < 1:
         parser.error("--seeds must be positive")
+    if args.own_footprints:
+        return run_own_footprints(args.seeds, args.workers, args.out)
     modes = [ExplorerMode.FIELD_RW_DPOR, ExplorerMode.CERTIFIED_OBSERVER_DPOR]
     if args.include_baselines:
         modes = [

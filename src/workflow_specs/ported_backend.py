@@ -41,6 +41,9 @@ class Tool:
 
     def schema(self, name: str) -> dict[str, Any]:
         properties = {a: {"type": kind.rstrip("?")} for a, kind in self.args.items()}
+        for prop in properties.values():
+            if prop["type"] == "array":  # model providers reject an array without an item type
+                prop["items"] = {"type": "string"}
         required = [a for a, kind in self.args.items() if not kind.endswith("?")]
         return {
             "name": name,
@@ -55,12 +58,22 @@ def _digest(record: Any) -> str:
 
 
 class Records:
-    """Logged access to the shared tables for one call by one agent."""
+    """Logged access to the shared tables for one call by one agent.
 
-    def __init__(self, tables: dict[str, Any], seen: dict[str, str], recorder: AccessRecorder) -> None:
-        self._raw, self._seen, self._log = tables, seen, recorder
-        self._tables = TrackedDict(tables, recorder, prefix="db:")
+    `fixed` holds tables that no tool can change. They stay out of the searched state.
+    """
+
+    def __init__(
+        self, tables: dict[str, Any], seen: dict[str, str], recorder: AccessRecorder, fixed: dict[str, Any] | None = None
+    ) -> None:
+        self._world, self._fixed, self._seen, self._log = tables, fixed or {}, seen, recorder
+        self._raw = {**self._fixed, **tables}
+        self._tables = TrackedDict(self._raw, recorder, prefix="db:")
         self.stale: list[str] = []
+
+    def _writable(self, table: str) -> None:
+        if table in self._fixed:
+            raise TypeError(f"{table} is declared as fixed")
 
     def has(self, table: str, key: str) -> bool:
         return key in self._tables[table]
@@ -93,6 +106,7 @@ class Records:
         return path in self._seen
 
     def insert(self, table: str, key: str, record: dict[str, Any]) -> None:
+        self._writable(table)
         if key in self._raw[table]:
             raise ValueError(f"{table}/{key} already exists")
         self._log.record_write(f"db:{table}#keys")
@@ -100,6 +114,7 @@ class Records:
         self._seen[f"{table}/{key}"] = _digest(record)
 
     def update(self, table: str, key: str, **fields: Any) -> None:
+        self._writable(table)
         known = self._check_stale(table, key)
         for name, value in fields.items():
             self._tables[table][key][name] = value
@@ -107,6 +122,7 @@ class Records:
             self.show(table, key)
 
     def delete(self, table: str, key: str) -> None:
+        self._writable(table)
         if self._check_stale(table, key):
             del self._seen[f"{table}/{key}"]
         self._log.record_write(f"db:{table}#keys")
@@ -114,20 +130,23 @@ class Records:
 
     def create_table(self, table: str) -> None:
         self._tables[table] = {}
+        self._world[table] = self._raw[table]
 
 
 class RecordBackend:
     """Runs the tools above under `StagedWorkflow`. One call is one atomic step."""
 
     is_instrumented = True
+    calls_are_separate = True  # what an agent has seen changes only with records that the footprint lists
 
-    def __init__(self, workflow: str, revision: str, tools: dict[str, Tool]) -> None:
-        self.workflow, self.revision, self._tools = workflow, revision, tools
+    def __init__(self, workflow: str, revision: str, tools: dict[str, Tool], fixed: dict[str, Any]) -> None:
+        self.workflow, self._tools, self._fixed = workflow, tools, fixed
+        self.revision = f"{revision}/{_digest(fixed)}"  # binds the data that the state leaves out
         self.tools = [tool.schema(name) for name, tool in tools.items()]
 
     def commit_for_actor(self, world: dict[str, Any], actor: str, name: str, args: dict[str, Any]) -> tuple[Any, Any, dict[str, Any]]:
         recorder, tool = AccessRecorder(), self._tools[name]
-        db = Records(world["db"], world["seen"][actor], recorder)
+        db = Records(world["db"], world["seen"][actor], recorder, self._fixed)
         hazards = []
         try:
             result = tool.run(db, **args)

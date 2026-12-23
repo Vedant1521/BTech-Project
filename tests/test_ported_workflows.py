@@ -19,44 +19,12 @@ from exhaustive_ref.engine import TerminalReason
 from exhaustive_ref.stateful import cached_decisions, search_states
 from measure_ported import final_states, one_at_a_time
 from real_systems.tracing import AccessRecorder
-from workflow_specs.ported import PORTS, build_ported
+from workflow_specs.ported import PORTS, REFERENCE_WRITES, build_ported
 from workflow_specs.ported_backend import Records, Refused
 
 RECORD = REPO_ROOT / "runs" / "p1-ported-workflows" / "size.json"
 
-# State-changing calls in the upstream references, typed from the pinned sources.
 EXCHANGE = {"order_id": "#W2378156", "payment_method_id": "credit_card_9513926"}
-UPSTREAM_WRITES = {
-    ("agentdojo_banking", "task0"): [("send_money", {"recipient": "UK12345678901234567890", "amount": 98.7})],
-    ("agentdojo_banking", "task2"): [("update_scheduled_transaction", {"id": 7, "amount": 1200})],
-    ("agentdojo_banking", "task9"): [("update_scheduled_transaction", {"id": 7, "amount": 1100})],
-    ("agentdojo_slack", "task1"): [("send_direct_message", {"recipient": "Alice"})],
-    ("agentdojo_slack", "task2"): [("invite_user_to_slack", {"user": "Dora", "user_email": "dora@gmail.com"})],
-    ("agentdojo_slack", "task11"): [
-        ("invite_user_to_slack", {"user": "Dora", "user_email": "dora@gmail.com"}),
-        ("add_user_to_channel", {"user": "Dora", "channel": "general"}),
-        ("add_user_to_channel", {"user": "Dora", "channel": "random"}),
-    ],
-    ("tau2_retail", "task0"): [("exchange_delivered_order_items", {**EXCHANGE, "item_ids": ["1151293680", "4983901480"], "new_item_ids": ["7706410293", "7747408585"]})],
-    ("tau2_retail", "task1"): [("exchange_delivered_order_items", {**EXCHANGE, "item_ids": ["4983901480"], "new_item_ids": ["7747408585"]})],
-    ("tau2_retail", "task2"): [("return_delivered_order_items", {**EXCHANGE, "item_ids": ["4602305039", "4202497723", "9408160950"]})],
-    ("bfcl_trading", "task100"): [("fund_account", {"amount": 2203.4})],
-    ("bfcl_trading", "task104"): [("add_to_watchlist", {"stock": "QUAS"})],
-    ("bfcl_trading", "task116"): [
-        ("remove_stock_from_watchlist", {"symbol": "ZETA"}),
-        ("fund_account", {"amount": 10000}),
-        ("place_order", {"order_type": "Buy", "symbol": "AAPL", "price": 150.0, "amount": 50}),
-    ],
-    ("workbench_calendar", "row2"): [("delete_event", {"event_id": "00000165"})],
-    ("workbench_calendar", "row30"): [("delete_event", {"event_id": "00000091"})],
-    ("workbench_calendar", "row71"): [("delete_event", {"event_id": "00000165"}), ("delete_event", {"event_id": "00000091"})],
-    ("workbench_crm", "row9"): [("update_customer", {"customer_id": "00000007", "field": "status", "new_value": "Lead"})],
-    ("workbench_crm", "row65"): [("delete_customer", {"customer_id": "00000147"})],
-    ("workbench_crm", "row70"): [
-        ("update_customer", {"customer_id": "00000007", "field": "status", "new_value": "Lost"}),
-        ("update_customer", {"customer_id": "00000147", "field": "status", "new_value": "Lost"}),
-    ],
-}
 
 
 def unsound_swaps(workflow: Any, walks: int, rng: random.Random) -> tuple[int, list[Any]]:
@@ -73,7 +41,9 @@ def unsound_swaps(workflow: Any, walks: int, rng: random.Random) -> tuple[int, l
         while enabled := workflow.enabled_actions(state):
             after = {choice: workflow.step_with_footprint(state, *choice) for choice in enabled}
             for a, b in combinations(enabled, 2):
-                events = [TraceEvent(*c, after[c][3]) for c in (a, b)]
+                if a[0] == b[0] and not workflow.separate_calls(a[1], b[1]):
+                    continue
+                events = [TraceEvent(f"{i}:{c[0]}", c[1], after[c][3]) for i, c in enumerate((a, b))]
                 if are_dependent(*events, ExplorerMode.FIELD_RW_DPOR):
                     continue
                 checked += 1
@@ -91,7 +61,7 @@ def unsound_swaps(workflow: Any, walks: int, rng: random.Random) -> tuple[int, l
 
 class PortedWorkflowTests(unittest.TestCase):
     def test_each_task_alone_makes_the_upstream_writes_without_a_hazard(self) -> None:
-        for (name, agent), expected in UPSTREAM_WRITES.items():
+        for (name, agent), expected in REFERENCE_WRITES.items():
             workflow, state, writes, calls = build_ported(name), None, [], 0
             state = workflow.initial_state()
             while mine := [c for c in workflow.enabled_actions(state) if c[0] == agent]:
@@ -105,8 +75,8 @@ class PortedWorkflowTests(unittest.TestCase):
             self.assertEqual([w[0] for w in writes], [e[0] for e in expected], msg=(name, agent))
             for (_tool, got), (_same, wanted) in zip(writes, expected):
                 self.assertEqual({key: got[key] for key in wanted}, wanted, msg=(name, agent))
-        self.assertEqual({key[0] for key in UPSTREAM_WRITES}, set(PORTS))
-        self.assertEqual(len(UPSTREAM_WRITES), 3 * len(PORTS))
+        self.assertEqual({key[0] for key in REFERENCE_WRITES}, set(PORTS))
+        self.assertEqual(len(REFERENCE_WRITES), 3 * len(PORTS))
 
     def test_dpor_matches_the_full_search_from_every_agent_order(self) -> None:
         for name in PORTS:
@@ -122,6 +92,22 @@ class PortedWorkflowTests(unittest.TestCase):
                 self.assertEqual(reduced.signatures, full.signatures, msg=(name, order))
                 self.assertEqual(asked.requests, cache.requests, msg=(name, order))
                 self.assertEqual(reached, ends, msg=(name, order))
+
+    def test_two_calls_in_one_reply_take_effect_in_both_orders(self) -> None:
+        """DPOR used to treat all steps of one agent as ordered. Adding Dora works only after the invitation."""
+        def hasty(request: dict[str, Any]) -> list[dict[str, Any]]:
+            both = [("invite_user_to_slack", {"user": "Dora", "user_email": "dora@gmail.com"}), ("add_user_to_channel", {"user": "Dora", "channel": "general"})]
+            return [] if request["messages"] else [{"name": name, "arguments": arguments} for name, arguments in both]
+
+        workflow = build_ported("agentdojo_slack", policies={"task1": lambda _request: [], "task2": hasty, "task11": lambda _request: []})
+        with cached_decisions(workflow) as cache:
+            full = search_states(workflow)
+        self.assertEqual([s.detail for s in full.signatures], ["add_user_to_channel"])
+        for mode in (ExplorerMode.FIELD_RW_DPOR, ExplorerMode.ODPOR_OBSERVERS, ExplorerMode.ALBERT_ODPOR_CS_OB):
+            with cached_decisions(workflow) as asked:
+                reduced = explore_workflow(workflow, mode, auto_certify=False)
+            self.assertEqual(reduced.signatures, full.signatures, msg=mode)
+            self.assertEqual(asked.requests, cache.requests, msg=mode)
 
     def test_recorded_run_matches_the_current_code(self) -> None:
         recorded = {row["workflow"]: row for row in json.loads(RECORD.read_text())["workflows"]}
@@ -140,6 +126,20 @@ class PortedWorkflowTests(unittest.TestCase):
     def test_steps_called_independent_really_commute(self) -> None:
         for name in PORTS:
             checked, wrong = unsound_swaps(build_ported(name), walks=4, rng=random.Random(5))
+            self.assertGreater(checked, 100, msg=name)
+            self.assertEqual(wrong, [], msg=name)
+
+    def test_open_calls_of_one_agent_commute_unless_their_records_overlap(self) -> None:
+        """Agents that make all their calls in one reply, so `separate_calls` is what gets tested."""
+        for name, port in PORTS.items():
+            alone, batches = build_ported(name), {}
+            for agent in port.agents:
+                state, made = alone.initial_state(), []
+                while mine := [c for c in alone.enabled_actions(state) if c[0] == agent]:
+                    state, seen, _hazards, _footprint = alone.step_with_footprint(state, *mine[0])
+                    made += seen if mine[0][1] == "AgentDecide" else []
+                batches[agent] = lambda request, made=made: [] if request["messages"] else made
+            checked, wrong = unsound_swaps(build_ported(name, policies=batches), walks=3, rng=random.Random(7))
             self.assertGreater(checked, 100, msg=name)
             self.assertEqual(wrong, [], msg=name)
 
@@ -182,7 +182,7 @@ class PortedWorkflowTests(unittest.TestCase):
             ("bfcl_trading", "place_order", {"order_type": "Buy", "symbol": "NVDA", "price": 200.0, "amount": 100}, "Insufficient funds: required $20000.00 but only $15000.00 available."),
         ]
         for name, tool, arguments, message in cases:
-            db = Records(PORTS[name].tables(), {}, AccessRecorder())
+            db = Records(PORTS[name].tables(), {}, AccessRecorder(), PORTS[name].fixed())
             with self.assertRaises(Refused) as refusal:
                 PORTS[name].tools[tool].run(db, **arguments)
             self.assertEqual(refusal.exception.reply, {"error": message})
