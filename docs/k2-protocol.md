@@ -49,12 +49,12 @@ One model needs 18 × 6 × 10 = **1,080 draws**. The first 12 K1 replies cost ab
 
 ## Models
 
-The first family is Qwen, with the model and settings of K1. The second is NVIDIA's Nemotron, planned as `nvidia/nemotron-3-ultra-550b-a55b`. Before a model's first call, add its name and settings here in the form that `scripts/run_k2.py` checks, and commit.
+The first family is NVIDIA's Nemotron, with the model and settings of K1. The second is Qwen, planned as `qwen/qwen4-35b-a3b`, if it answers by then. If not, it is `z-ai/glm-5.3-flash`. Before a model's first call, add its name and settings here in the form that `scripts/run_k2.py` checks, and commit.
 
-- **Model: qwen/qwen4-35b-a3b** with **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
+- **Model: nvidia/nemotron-3.5-lightning-30b-a3b** with **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
 
 ```bash
-PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-qwen --out runs/k2-qwen --model qwen/qwen4-35b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --probe
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-nemotron --out runs/k2-nemotron --model nvidia/nemotron-3.5-lightning-30b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --probe
 ```
 
 ## What the result cannot show
@@ -67,3 +67,4 @@ PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k2.py --k1 runs/k1-
 ## Deviations
 
 - **24 December 2026, before any K2 call and before K1 had a result.** `updated_at` is a fourth field, and a model must ignore it to pass. The survey found this kind of field in real servers and none of the three tested before. The gate was "at least two of three" and is now stricter. The user made this decision. Draws per model rise from 900 to 1,080.
+- **24 December 2026, before any K2 call and before K1 had a result.** The order of the two model families is swapped, because the hosted Qwen model does not answer. See the last deviation in [k1-protocol.md](k1-protocol.md).

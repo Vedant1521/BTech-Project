@@ -22,7 +22,7 @@ Also reported, but not used for the gate: the ratio when the free-text arguments
 
 ## Setup
 
-- **Model:** one model, written here before the first live call. **Model: qwen/qwen4-35b-a3b**
+- **Model:** one model, written here before the first live call. **Model: nvidia/nemotron-3.5-lightning-30b-a3b**
 - **Settings:** the sampling values its developer recommends for thinking, room for long thinking, and one draw per distinct request. A repeated request reuses the stored reply. **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
 - **Texts:** system prompts, task texts, pages and files come from the pinned upstream commits and are checked by SHA-256.
   - τ²-bench simulates its customer with a second model. Here the customer's notes are the first message. If the agent then replies without a tool call, it gets one fixed answer: "Yes, I confirm. Please go ahead with anything that is still left to do."
@@ -41,7 +41,7 @@ Field-level DPOR explores each workflow and calls the model for each new request
 The key goes into `.env` as `NVIDIA_API_KEY`. The service is free, so the prices and the spending limit are zero. Run this with `--probe` added first. It makes three small requests on a made-up tool, so it shows nothing about K1. Then run it without.
 
 ```bash
-PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k1.py --out runs/k1-qwen --model qwen/qwen4-35b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --parallel 3
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_k1.py --out runs/k1-nemotron --model nvidia/nemotron-3.5-lightning-30b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --parallel 3
 ```
 
 ## When a run counts
@@ -66,7 +66,7 @@ It covers one model, three agents per workflow and reduced tool sets. It says no
   - **One call at a time is no longer requested.** Google's page on the OpenAI-style endpoint does not list that setting. Several calls in one reply are handled.
   - **Thought signatures are part of the request.** Gemini rejects a tool call that comes back without the signature it was issued with. A signature belongs to one stored reply, and equal conversations share their stored replies, so signatures cannot split equal requests. A test with random signatures gives the same counts as the rehearsal.
   - **The name is not a dated version.** Google can change the model behind it. The log keeps the name that answered, and a run answered by any other name gets no verdict.
-- **24 December 2026, after 12 Gemini replies and before any result.** The model changes to `qwen/qwen4-35b-a3b`, served free of charge by NVIDIA.
+- **24 December 2026, after 12 Gemini replies and before any result (model replaced by the last entry).** The model changes to `qwen/qwen4-35b-a3b`, served free of charge by NVIDIA.
   - **Why:** a Gemini key without billing allows 20 requests a day, so K1 would take over ten days and K2 about 45. The team does not want to pay at this point. The choice has nothing to do with the replies: no ratio was computed from them.
   - **The 12 Gemini replies** stay in `runs/k1-live` and are not mixed with the new run.
   - **Why this model:** NVIDIA's [page](https://build.nvidia.com/qwen/qwen4-35b-a3b/modelcard) lists tool calling, and the weights are public under Apache 2.0 (Hugging Face `Qwen/Qwen4-35B-A3B`, revision `c93e56b8`), so the run can be repeated on our own machine. NVIDIA hosts it, so we cannot prove that exactly this revision answers.
@@ -74,3 +74,9 @@ It covers one model, three agents per workflow and reduced tool sets. It says no
   - **The model's own reasoning is sent back** with its earlier replies, as the developer recommends. Like a signature, it belongs to one stored reply and cannot split equal requests.
   - **If fewer than 12 of the 18 agents make the reference changes**, the stronger model to try is `nvidia/nemotron-3-ultra-550b-a55b`, named here in advance. Both results are then reported.
 - **24 December 2026, before any result.** K1 no longer decides alone. The rule is in [updated_plan.md](updated_plan.md#how-k1-and-k2-decide-together). The threshold of 3 and everything above are unchanged.
+- **24 December 2026, before any K1 reply from an NVIDIA-hosted model.** The model changes to `nvidia/nemotron-3.5-lightning-30b-a3b`. The settings stay the same.
+  - **Why:** `qwen/qwen4-35b-a3b` never answered. Three check requests got nothing in 180 seconds each, and four one-line requests got nothing in 75 seconds each. The key works, because other models answered. Other users of free accounts [report the same](https://forums.developer.nvidia.com/t/388228) for some models.
+  - **Why this model:** four other models were tried with one-line questions and a made-up parcel tool, never with a K1 task. `nvidia/nemotron-3-ultra-550b-a55b` left two of five requests unanswered after 100 seconds. `nvidia/nemotron-3.5-super-vl-120b-a12b` answers under another name, which this protocol does not accept. `z-ai/glm-5.3-flash` took 42 seconds for one line. This model answered within about seven seconds, under its own name.
+  - **What it is:** a mixture-of-experts model of about the size of the Qwen model. NVIDIA's [page](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b) lists tool calling and recommends temperature 1.0 and top_p 0.95, the values already fixed here. The weights are public (Hugging Face `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, revision `a9904d24`). We cannot prove that exactly this revision answers.
+  - **This model's run is the K1 result.** If Qwen answers later, a run with it is reported next to this one and does not replace it.
+  - **The rule for fewer than 12 of 18 agents** still names `nvidia/nemotron-3-ultra-550b-a55b`, which is slow at present.
