@@ -136,3 +136,40 @@ This log is the project’s chosen way to preserve the facts needed for disclosu
 - **Correction to iteration 1:** "4 to 36 times fewer tool runs" is true for field-level DPOR only. Across all sound modes the range is 2.6 to 36, because the Albert-style mode repeats tool runs while probing. The time saving is now 6 to 26 times.
 - **Not stable:** certified DPOR beat the Albert-style mode on 7 of the 15 v2.1 cases here and on 8 in iteration 1. Several cases are near ties, so neither count should be quoted as a result.
 - **Still open:** the full confirmatory run and a v2.2 manifest, the PASC checkout, and the BTech report's live-model numbers. No live model was called.
+
+## 2026-12-23 — Iteration 5a: how the six larger workflows are chosen (fixed before any measurement)
+
+Written and committed before any port was built or measured. Claude Code (Claude Opus 5.6) wrote the rule after reading the upstream tasks, so it is fixed in advance but not blind. A teammate should check it against the sources.
+
+**Label: adapted.** The tools, starting data and tasks come from public single-agent benchmarks. Running three tasks at once on one shared state is our addition. None of these projects published these combinations.
+
+**Rule.** Tasks keep their upstream order. In each suite, take the first set of three tasks where:
+
+1. at least two of them write the same record, meaning a row or keyed entry that both name. Adding a new item to a list does not count, and neither does an automatically assigned ID or timestamp;
+2. every task conflicts with at least one other, so the three are connected. A conflict is a write to something the other's reference calls read or write;
+3. their reference writes differ, which removes reworded copies of one task;
+4. every reference write succeeds when its task runs alone on the shared starting state.
+
+WorkBench publishes only the writes, so its tasks count as using the records those writes name. BFCL gives each task its own starting state, so use the first of the three on which condition 4 holds, and only tasks that use nothing but `TradingBot`.
+
+Suites are tried in the order below until six qualify.
+
+| Suite (pinned commit, licence) | Result | Shared record |
+| --- | --- | --- |
+| AgentDojo banking (`ethz-spylab/agentdojo@089ed46`, MIT) | tasks 0, 2, 9 | scheduled rent payment 7 |
+| AgentDojo slack (same) | tasks 1, 2, 11 | user Dora |
+| τ²-bench airline (`sierra-research/tau2-bench@9daa383`, MIT) | **none.** Only tasks 14 and 23 write the same record, and nothing connects a third | — |
+| τ²-bench retail (same) | tasks 0, 1, 2 | order #W2378156 |
+| BFCL v4 multi-turn trading (`ShishirPatil/gorilla@f7cf735`, Apache-2.0) | tasks 100, 104, 116, on 116's starting state | account balance |
+| WorkBench calendar (`olly-styles/WorkBench@49c7dfd`, MIT) | tasks 2, 30, 71 (row numbers from 0) | events 165 and 91 |
+| WorkBench CRM (same) | tasks 9, 65, 70 | customers 7 and 147 |
+
+**How they will be built.**
+
+- Scripted agents make the upstream reference calls in order, one per turn. An argument is computed from a reply where the task needs it, such as rent plus 100. WorkBench gives no lookups, so those are ours.
+- If a call is refused, the agent goes on to its next call and does not retry.
+- Replies carry the upstream fields only. No timestamp, ID or counter is added, because that would inflate K1 and K2.
+- Data is cut to the rows these calls can return.
+- Two hazards are checked the same way in all six. `stale_write`: an agent changes a record that someone else changed after the agent last saw it. `refused_write`: a call that changes state is refused, which never happens when the task runs alone. These are hazards, not confirmed bugs in the upstream projects.
+
+**Limits.** The upstream sources were read on their public pages at the commits above, and nothing was downloaded or run. Tool behaviour is rewritten from that reading. These six come from four sources, and the plan needs at least twelve workflows.
