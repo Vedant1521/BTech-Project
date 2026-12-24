@@ -11,10 +11,11 @@ In the [live pilot](live-pilot-protocol.md#result), agents that worked at the sa
 
 Details:
 
-- An agent has **seen** a record if a tool reply showed it, or if the agent changed it itself. Looking up one field counts.
+- An agent has **seen** a record if a tool reply showed it, or if the agent wrote to it itself. Looking up one field counts.
 - An agent that has never seen the record, or never searched the calendar, is not refused.
 - Its own changes never count against it.
-- A change counts only if the record is different afterwards. So a call that writes what is already there is not refused.
+- What the other agent did counts as a change only if the record is different afterwards.
+- A write to a changed record is refused even if it writes what is already there. Otherwise two agents that both move a task one list further would lose one of the two moves.
 - If WorkBench's own tool refuses a call, the checks have nothing to do.
 
 ## How the runs are replayed
