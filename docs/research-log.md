@@ -885,3 +885,71 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 **An idea, not agreed.** Test how reliably agents pass a version themselves, and how often they leave out a check that is optional.
 
 **AI use.** Claude Code (Claude Opus 5.6) proposed the step, wrote the rules, read the code and wrote this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 20: live agents and tools that refuse outdated changes (step 4.9)
+
+**Asked for:** "Yes, all three", meaning the two checks of step 4.8 and a broader calendar check, now with live agents. It ran on the free NVIDIA service, with no download and no cost.
+
+**The question.** Step 4.8 could only say when a check refuses, because the replay stops there. What does a live agent do next: look again, push its old change through, or give up?
+
+**The broader check** also refuses changing and cancelling a meeting if the calendar has changed since the agent looked, not only booking one.
+
+**Built**
+
+- `scripts/run_live_checks.py` goes on from the runs of the [pilot](live-pilot-protocol.md#result), with the same stored replies. So a run is the same in all settings until a check refuses, and only what follows is new.
+- The tools now remember what they have shown to each agent. `src/workflow_specs/write_checks.py` holds the rules of all three checks. The replay of step 4.8 uses them too, and its reports did not change.
+- `scripts/read_live_pair.py` can also show these runs.
+- The [rules and expectations](live-checks-protocol.md) were committed before the first request.
+
+**Result: every refused agent recovers, and most of the damage is gone.** Model Inkling 2 Small, 23 pairs, three reply sets, 518 new replies, from 01:48 to 02:47.
+
+| | No check | Two checks | Broader |
+| --- | --- | --- | --- |
+| Damaged runs in all pairs, of 69,000 | 9,850 | 403 | 32 |
+| Damage removed in the risky pairs, on average | – | 76% | 83% |
+| Double bookings, if the search shows all meetings | 33% of the runs | none | none |
+| Refused runs that end like taking turns | – | 100% | 100% |
+
+- **Agents look again first.** All 146 first replies after a refusal only look something up, and all 169 with the broader check.
+- **They change their mind when they have to.** In the 9,447 refused runs that used to end damaged, no agent made its old change again. In the 2,708 that were fine anyway, all of them did. The pairs with WorkBench's original search are left out here, because they book twice either way.
+- **It costs little:** 1.3 to 4 more replies per refused run.
+- **They tell the user.** All 108 different last messages of refused agents mention the change or the refusal. In the pilot it was one of 148. With the broader check, 3 of 121 leave it out.
+- **What is left had no refusal.** In one pair an agent cancels from an old list, which the broader check stops. In another, an agent reads in the middle of a bulk change, which no check here can stop.
+- **Every order, not only the timed runs.** Without checks, 13 of 15 pairs have an order that ends damaged. (This leaves out the original search and the two pairs that share no table.) With the two checks it is 3, with the broader one 2. In no order does a refused run end damaged.
+- **A check can also do harm.** WorkBench's original search hides new meetings. In one reply set the agent would have found the clash afterwards. With the check it looked again beforehand, as it was told, saw nothing new and trusted that.
+- **The refusal should probably say what changed.** In one pair an agent looked up only fields that were still the same, and missed that the task had a new owner. In another, an agent searched only its own day again. Then it told its user about two meetings on another day that the other agent had just cancelled.
+
+**What it means.** The replay of step 4.8 forecast these numbers, because every refused agent recovered. So for such a model, the main study can tell from stored runs what a check would have prevented. The paper can recommend the check, but not claim it as our idea ([step 4.10](server-checks.md#result)).
+
+**Expectations.** All of them held. The agents did better than I expected: I had written "most", and it was all. I had not expected a check to do harm.
+
+**Mistakes I caught in my own work**
+
+- The first 21 replies went to the WorkBench folder, because two threads loaded the benchmark at once. The replies were moved and the program was repaired (`222aebb`).
+- The run was slow, because most threads waited for the same replies. It would have taken three to four hours. With a new order of work, all of it took about one (`7bc0cde`).
+- My first tool for reading the refused runs quoted a last message from another run. It looked as if agents had pushed their change through and hidden it. The words did not fit the calls, so I checked. The committed script was right all along.
+- My first count said that half of the refused agents do not mention the conflict. The messages were cut off and the word list was too short. In full, every one mentions it.
+- My draft said that nothing relevant had changed for the agent that named two cancelled meetings. The raw runs showed that its message was out of date.
+- One statement of the report would have said "yes" even with nothing to judge. This was fixed before the run.
+- I wrote at first that agents repeat their change "if the run was fine anyway", and counted the pairs with the original search as fine. Those book twice either way, so they are left out now.
+
+**Checks**
+
+- Without checks, the program repeats the pilot's numbers in all 69 searches.
+- The first refusal comes where step 4.8 predicts it, in all 138,000 timed runs with checks. Agents that take turns are never refused.
+- A second program shares no code with the first for the search, the agents, the timing or the checks. It gives the same end for all 207,000 timed runs.
+- New tests tie the committed report to the pilot, to step 4.8 and to the table in the document.
+- 66 planted faults are caught, 13 of them in the report and its document.
+- In the full suite 309 tests pass, 6 are skipped and 1 fails. That one needs the `PASC/` folder. Without the benchmarks, 227 pass, 88 are skipped and the same one fails. Both ran on a clean copy of the repository.
+
+**Limits**
+
+- One good model, three reply sets, and pairs that were picked as risky. No number here is a rate.
+- The timed runs repeat the same conversations. Behind the 12,155 refused runs of the second bullet are 81 different ones, so rarer failures can be missing.
+- One wording of the refusal, and it tells the agent to look again.
+- The tools remember what each agent has seen. Most real ones leave that to the agent.
+- Only Claude Code has read the runs. A person has to repeat it (step 4.6).
+
+**Two proposals, not agreed.** Test the checks with more models, best inside the main study (4.33). Let the agent pass the version itself, as real tools do (4.34).
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the code, the tests and this entry, ran the test and read the runs. No teammate has checked it yet.

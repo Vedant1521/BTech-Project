@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Running:** step 4.9, the write checks with live agents.
+- **Next for Claude Code:** step 4.15, the program for the whole study. It needs neither the host nor a real model yet.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -115,10 +115,10 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.3 Run WorkBench's own tools** (iteration 15). Order can matter in 2,549 of 237,633 pairs. Without double bookings, 241 can go wrong, and the tools rarely complain.
 - [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
 - [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
-- [ ] **4.6 Team: repeat the reading of the live runs** with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
+- [ ] **4.6 Team: repeat the reading of the live runs** of steps 4.4, 4.5 and 4.9 with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
 - [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
 - [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
-- [ ] **4.9 Test these checks with live agents** ([rules](live-checks-protocol.md)). Only this shows whether an agent recovers after a refusal. The paper could then offer a remedy, not only a problem. A third, broader calendar check covers every change, because "cancel all meetings" misses one that was booked after the search.
+- [x] **4.9 Test these checks with live agents** (iteration 20, [result](live-checks-protocol.md#result)). The two checks remove 76% of the damage in the risky pairs and every double booking, if the search shows all meetings. A broader calendar check also stops an outdated "cancel all meetings". Every refused agent looked again and ended as if the agents had taken turns, and nearly all told their user. This is one good model.
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
@@ -157,6 +157,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.30 Team: two people read up to 100 final messages** independently and note whether an agent saw the problem.
 - [ ] **4.31 Team: someone recounts the main numbers** from the raw logs with their own code.
 - [ ] **4.32 If time allows: a few groups of three agents.**
+- [ ] **4.33 Proposal: test the checks live with more models.** So far only one good model has shown that it recovers. Best inside the main study, on the pairs with confirmed errors.
+- [ ] **4.34 Proposal: let the agent pass the version itself,** as almost all real tools do. Does it pass the right one, and how often does it leave out a check that is optional?
 
 ## Part 5: Paper and submission
 
@@ -199,3 +201,5 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 4.9 runs both checks with live agents, and a broader calendar check | Only live agents show what happens after a refusal. Step 4.8 showed damage that gets past both checks | Yes, by the user |
 | 25 December | Step 4.10 looks at the 20 surveyed servers again, while the live run of 4.9 goes on | It shows whether the remedy exists outside benchmarks. It only reads public source code | Yes, by the user |
 | 25 December | Step 3.9 also covers the table of step 4.10 | That table, too, has had only one reader | Added by Claude Code, then reported |
+| 25 December | Step 4.6 also covers the runs of step 4.9 | The rules of that step ask a person to repeat the reading | Added by Claude Code, then reported |
+| 25 December | Two proposals: 4.33 and 4.34 | Steps 4.9 and 4.10 leave open whether other models recover, and whether agents use the checks that real tools have | **Not yet** |

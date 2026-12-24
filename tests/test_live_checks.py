@@ -1,4 +1,4 @@
-"""Iteration 19: live agents and tools that refuse outdated changes, tested with stand-in models that send nothing."""
+"""Iteration 20: live agents and tools that refuse outdated changes, tested with stand-in models that send nothing."""
 from __future__ import annotations
 
 import contextlib
@@ -9,6 +9,7 @@ import random
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from collections.abc import Callable
 from contextlib import redirect_stdout
 from itertools import combinations
@@ -39,6 +40,7 @@ if HAS_WORKBENCH:
 
 PROTOCOL = REPO_ROOT / "docs" / "live-checks-protocol.md"
 PILOT = REPO_ROOT / "runs" / "live-pilot" / "inkling"
+CHECKED = REPO_ROOT / "runs" / "live-checks" / "inkling"
 Messages = list[dict[str, Any]]
 Answer = Callable[[Messages], dict[str, Any]]
 
@@ -504,6 +506,98 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual((len(pairs), len(done)), (24, 23))
         self.assertIn("**Pairs:** the 23 that this model finished in the pilot.", PROTOCOL.read_text(encoding="utf-8"))
         self.assertIn({"calendar-87", "multi_domain-178"}, [set(pair["tasks"]) for pair in done])
+
+
+class RecordTests(unittest.TestCase):
+    """The committed numbers. Only the test of the summary needs WorkBench, and none needs the replies."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.report = json.loads((CHECKED / "report.json").read_text())
+        cls.pilot, cls.replay = (json.loads((PILOT / name).read_text()) for name in ("report.json", "write-checks.json"))
+        cls.pairs = cls.report["pairs"]
+
+    @staticmethod
+    def of(report: dict[str, Any], pair: dict[str, Any]) -> list[dict[str, Any]]:
+        """The reply sets of the same pair in an earlier report."""
+        return next(p["sets"] for p in report["pairs"] if (p["group"], p["tasks"]) == (pair["group"], pair["tasks"]))
+
+    def sets(self) -> list[tuple[dict[str, Any], int, dict[str, Any]]]:
+        return [(pair, n, one) for pair in self.pairs for n, one in enumerate(pair["sets"])]
+
+    def test_the_run_kept_its_rules_and_continued_the_pilot(self) -> None:
+        settings = json.loads((CHECKED / "settings.json").read_text())
+        rules = PROTOCOL.read_text(encoding="utf-8").split("\n## Deviations")[0]
+        self.assertEqual(settings["protocol_sha256"], hashlib.sha256(rules.encode()).hexdigest())
+        self.assertEqual({self.report["earlier_log_sha256"], settings["earlier_log_sha256"]}, {self.pilot["log_sha256"]})
+        self.assertEqual(self.pilot["model_answering"], [self.report["model_answering"]])
+        self.assertEqual(self.report["model_answering"], settings["model"])
+        self.assertEqual((len(self.pairs), len(self.sets())), (23, 69))
+        self.assertEqual([[pair["group"], *pair["tasks"]] for pair in self.pairs], settings["pairs"])
+
+    def test_without_checks_it_repeats_the_pilot(self) -> None:
+        for pair, n, one in self.sets():
+            was, ends = self.of(self.pilot, pair)[n], Counter()
+            for row in one["no check"]["runs"]:
+                ends[row["end"]] += row["runs"]
+                self.assertEqual((row["refused"], row["damaged_without_checks"]), (False, row["end"] not in one["no check"]["in_turn"]))
+            with self.subTest(tasks=pair["tasks"], reply_set=n):
+                self.assertEqual(dict(ends), {end: round(10 * found["percent"]) for end, found in was["ends"].items() if found["percent"]})
+
+    def test_it_refuses_what_step_4_8_predicts(self) -> None:
+        for pair, n, one in self.sets():
+            if "unfinished" in one["two checks"]:
+                continue
+            predicted = self.of(self.replay, pair)[n]["both"]["runs"]
+            for damaged, name in ((True, "damaged"), (False, "not damaged")):
+                refused = sum(row["runs"] for row in one["two checks"]["runs"] if row["refused"] and row["damaged_without_checks"] == damaged)
+                with self.subTest(tasks=pair["tasks"], reply_set=n, runs=name):
+                    self.assertEqual(refused, sum(count for what, count in predicted[name].items() if what != "let through"))
+
+    def test_turn_taking_never_meets_a_check(self) -> None:
+        for pair, n, one in self.sets():
+            for setting, found in one.items():
+                if "unfinished" in found:
+                    continue
+                with self.subTest(tasks=pair["tasks"], reply_set=n, setting=setting):
+                    self.assertEqual(sum(row["runs"] for row in found["runs"]), 1000)
+                    self.assertTrue(found["in_turn_as_without_checks"])
+                    self.assertEqual(found["in_turn"], one["no check"]["in_turn"])
+                    if pair["group"] == "share no table":
+                        self.assertEqual((found["runs"], found["new_requests"]), (one["no check"]["runs"], 0))
+
+    @staticmethod
+    def rows_of_the_document(pairs: list[dict[str, Any]]) -> list[str]:
+        """The rows of the result's table: damaged runs in each setting, refused runs, and what a refused run costs."""
+        rows = []
+        for pair in pairs:
+            if pair["group"] not in ("risky", "book, all meetings shown"):
+                continue
+            (first, second), found = pair["tasks"], [pair["together"][setting] for setting in ("no check", "two checks", "broader")]
+            short = second.removeprefix(first.rpartition("-")[0]) if first.rpartition("-")[0] == second.rpartition("-")[0] else second
+            damaged = " | ".join(f"{one['percent_damaged']:g}" for one in found)
+            refused = " | ".join(f"{one['percent_refused']:g}" for one in found[1:])
+            more = " | ".join(f"{one['more_replies_per_refused_run']:g}" if one["percent_refused"] else "–" for one in found[1:])
+            rows.append(f"| `{first}` with `{short}` | {damaged} | {refused} | {more} |")
+        return rows
+
+    def test_the_document_shows_the_numbers_of_the_report(self) -> None:
+        result = PROTOCOL.read_text(encoding="utf-8").split("\n## Result\n")[1]
+        rows = self.rows_of_the_document(self.pairs)
+        self.assertEqual(len(rows), 13)
+        for row in rows:
+            with self.subTest(row=row):
+                self.assertIn(row, result.splitlines())
+
+    @needs_workbench
+    def test_the_summary_follows_from_the_counts(self) -> None:
+        def rounded(value: Any) -> Any:
+            return json.loads(json.dumps(value), parse_float=lambda number: round(float(number), 1))
+
+        together = [{setting: live.together([one[setting] for one in pair["sets"]]) for setting in live.SETTINGS} for pair in self.pairs]
+        for pair, found in zip(self.pairs, together, strict=True):
+            self.assertEqual(rounded(found), pair["together"], pair["tasks"])
+        self.assertEqual(rounded(live.summary([{**pair, "together": found} for pair, found in zip(self.pairs, together, strict=True)])), self.report["summary"])
 
 
 if __name__ == "__main__":

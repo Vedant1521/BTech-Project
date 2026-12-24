@@ -135,5 +135,6 @@ In all three, the list belongs to one record that has a revision of its own. TRE
 ### What it means for the paper
 
 - **The check itself is not our idea.** Real servers have it. What we add is how much damage it prevents, what it costs, and what agents do after a refusal.
+- **Agents can use such a check.** In our [live test](live-checks-protocol.md#result), every refused agent looked again and ended as if the agents had taken turns. That was one good model.
 - **There is something to recommend.** 11 of 20 servers have no such check, and in the others most tools lack it. OpenMetadata shows how it gets lost: the tool leaves out a check that its API has.
 - **Our live test is kinder than most real tools.** In [step 4.9](live-checks-protocol.md), the tools remember what each agent has seen. In 37 of the 38 real tools the agent has to pass the version itself, and in 16 it can leave it out. Whether agents do this reliably is not tested.

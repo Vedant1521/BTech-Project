@@ -175,7 +175,7 @@ Had the agent been shown the other one's change? For the same timed runs, every 
 
 So runs mostly end well once the change is shown, and the tools often do not show it. We thought of this after seeing the data. It is a lead for the study, not a finding.
 
-On 25 December we also replayed these runs with two checks in the tools. The rules and the result are in [write-checks.md](write-checks.md#result).
+On 25 December we also replayed these runs with two checks in the tools ([result](write-checks.md#result)). After that, live agents went on from the same runs with these checks switched on ([result](live-checks-protocol.md#result)).
 
 ### Deviations during the run
 

@@ -1,0 +1,128 @@
+{
+ "base_url": "https://integrate.api.nvidia.com/v1",
+ "earlier_log_sha256": "c527c08cbde88a40f2964606520832b66914b9287c1f17ce9eee991ad4d8e760",
+ "model": "thinkingmachines/inkling-2-small",
+ "options": {
+  "max_tokens": 16384,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "pairs": [
+  [
+   "book",
+   "multi_domain-157",
+   "multi_domain-9"
+  ],
+  [
+   "book",
+   "multi_domain-9",
+   "multi_domain-80"
+  ],
+  [
+   "book",
+   "multi_domain-80",
+   "calendar-64"
+  ],
+  [
+   "book",
+   "calendar-64",
+   "multi_domain-174"
+  ],
+  [
+   "book",
+   "multi_domain-174",
+   "multi_domain-195"
+  ],
+  [
+   "book",
+   "multi_domain-195",
+   "multi_domain-201"
+  ],
+  [
+   "book, all meetings shown",
+   "multi_domain-157",
+   "multi_domain-9"
+  ],
+  [
+   "book, all meetings shown",
+   "multi_domain-9",
+   "multi_domain-80"
+  ],
+  [
+   "book, all meetings shown",
+   "multi_domain-80",
+   "calendar-64"
+  ],
+  [
+   "book, all meetings shown",
+   "calendar-64",
+   "multi_domain-174"
+  ],
+  [
+   "book, all meetings shown",
+   "multi_domain-174",
+   "multi_domain-195"
+  ],
+  [
+   "book, all meetings shown",
+   "multi_domain-195",
+   "multi_domain-201"
+  ],
+  [
+   "risky",
+   "calendar-26",
+   "calendar-29"
+  ],
+  [
+   "risky",
+   "calendar-87",
+   "multi_domain-178"
+  ],
+  [
+   "risky",
+   "customer_relationship_manager-30",
+   "customer_relationship_manager-40"
+  ],
+  [
+   "risky",
+   "customer_relationship_manager-9",
+   "customer_relationship_manager-70"
+  ],
+  [
+   "risky",
+   "project_management-3",
+   "project_management-47"
+  ],
+  [
+   "risky",
+   "project_management-26",
+   "project_management-70"
+  ],
+  [
+   "risky",
+   "project_management-71",
+   "project_management-73"
+  ],
+  [
+   "mild",
+   "calendar-51",
+   "multi_domain-194"
+  ],
+  [
+   "mild",
+   "calendar-70",
+   "calendar-79"
+  ],
+  [
+   "share no table",
+   "multi_domain-178",
+   "email-19"
+  ],
+  [
+   "share no table",
+   "calendar-64",
+   "email-19"
+  ]
+ ],
+ "protocol_sha256": "906b12c02bc9eacd3108e22f01b75ea2a9ce7e4045c40a923183e3cf8895599f"
+}
