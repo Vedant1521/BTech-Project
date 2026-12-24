@@ -20,7 +20,8 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Running:** step 4.8, both write checks on the stored live runs.
+- **Running:** nothing.
+- **Next:** step 4.9, the same checks with live agents, if the user agrees.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -117,8 +118,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
 - [ ] **4.6 Team: repeat the reading of the live runs** with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
 - [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
-- [ ] **4.8 Test on the stored runs which write check would have helped** ([rules](write-checks.md)). The first check refuses a change if the record changed since the agent read it. The second is against double bookings, because a new meeting is a new record. It refuses a booking if the calendar changed since the agent looked.
-- [ ] **4.9 Proposal: test these checks with live agents.** Only this shows whether an agent recovers after a refusal. The paper would then offer a remedy, not only a problem.
+- [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
+- [ ] **4.9 Proposal: test these checks with live agents.** Only this shows whether an agent recovers after a refusal. The paper would then offer a remedy, not only a problem. It could include a broader calendar check that covers every change, because "cancel all meetings" misses one that was booked after the search.
 - [ ] **4.10 Proposal: look at the 20 surveyed servers again.** How many can refuse a change if someone else was faster? One is known to do it. This shows whether the remedy exists outside benchmarks.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
@@ -196,3 +197,4 @@ Not planned at the moment, so these have no box.
 | 24 December | Backup paper instead of the first idea | K2 did not pass | Follows from the agreed rule. The team has to confirm |
 | 24 December | Four proposals: 4.9, 4.10, 5.9 and the second check in 4.8 | They would make the paper stronger | **Not yet,** except the second check (next row) |
 | 25 December | Step 4.8 tests both checks | The first one cannot stop double bookings | Yes, by the user |
+| 25 December | Step 4.9 could include a broader calendar check | Step 4.8 showed damage that gets past both checks | **Not yet** |

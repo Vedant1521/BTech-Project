@@ -133,20 +133,26 @@ class EveryOrder:
                 state = self.moves[state][agent].after
         return state
 
-    def timed_run(self, rng: random.Random) -> tuple[str, bool]:
-        """Both agents start together, and every reply takes a random time. Gives the result and whether a tool refused."""
+    def timed_steps(self, rng: random.Random) -> list[tuple[str, int]]:
+        """Both agents start together, and every reply takes a random time. Gives each state and the agent that acts in it."""
         from size_order_study import SPREAD, THINK_MEDIAN_S, TOOL_S
 
         def wait(thinks: bool) -> float:
             return (rng.lognormvariate(math.log(THINK_MEDIAN_S), SPREAD) if thinks else 0.0) + rng.uniform(0, 2 * TOOL_S)
 
-        state, due, complained = self.start, [wait(True), wait(True)], False
+        state, due, steps = self.start, [wait(True), wait(True)], []
         while moves := self.moves[state]:
             agent = min(moves, key=due.__getitem__)
-            state, complained = moves[agent].after, complained or moves[agent].refused
+            steps.append((state, agent))
+            state = moves[agent].after
             upcoming = self.moves[state].get(agent)
             due[agent] += wait(upcoming is None or upcoming.thinks)
-        return self.ends[state], complained
+        return steps
+
+    def timed_run(self, rng: random.Random) -> tuple[str, bool]:
+        """The result of such a run and whether a tool refused."""
+        moves = [self.moves[state][agent] for state, agent in self.timed_steps(rng)]
+        return self.ends[moves[-1].after if moves else self.start], any(move.refused for move in moves)
 
     def outcome(self) -> dict[str, Any]:
         found = set(self.ends.values())

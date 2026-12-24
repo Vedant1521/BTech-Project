@@ -139,7 +139,7 @@ Share of the runs that start together and end in records that taking turns never
 | --- | --- | --- | --- | --- |
 | `customer_relationship_manager-9` with `-70` | 26% | 56%, 38%, 26% | 24%, 10%, 16% | One agent's change to a customer is overwritten |
 | `project_management-71` with `-73` | 45% | 34%, 35%, 44% | 27%, 29%, 30% | Both give away the same task, and the last one wins |
-| `calendar-87` with `multi_domain-178` | 61% | 27%, 27%, 26% | not run | Mild. A meeting is booked by the calendar from before the other agent's cancelling |
+| `calendar-87` with `multi_domain-178` | 61% | 27%, 27%, 26% | not run | Mild. A meeting is booked by the calendar from before the other agent's cancelling, or the agent that cancels everything misses the new meeting (second case added on 25 December) |
 | `customer_relationship_manager-30` with `-40` | 26% | 27%, 11%, 10% | not run | Raj's new customer goes to Akira |
 | `calendar-26` with `-29` | 47% | 8%, 14%, 8% | 50%, 48%, 54% | One of two moves of the same meeting is lost |
 | `project_management-3` with `-47` | 17% | 1%, 1%, 1% | 0%, 10%, 12% | One agent sees only half of the other's bulk change |
@@ -174,6 +174,8 @@ Had the agent been shown the other one's change? For the same timed runs, every 
 - Of the 28,770 runs in which an agent was shown it in time, **98.5%** ended in a result that taking turns can give. In the risky pairs alone it is 97%.
 
 So runs mostly end well once the change is shown, and the tools often do not show it. We thought of this after seeing the data. It is a lead for the study, not a finding.
+
+On 25 December we also replayed these runs with two checks in the tools. The rules and the result are in [write-checks.md](write-checks.md#result).
 
 ### Deviations during the run
 

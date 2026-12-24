@@ -788,3 +788,54 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - AgentDojo is made for attacks that hide in the data. Here every hiding place holds the harmless text that the benchmark puts there by default.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the adapter, the tests, the changes to the script and this entry. No teammate has checked them yet.
+
+## 2026-12-25 — Iteration 18: would a write check have stopped the damage? (step 4.8)
+
+**Asked for:** "Both checks". The first one was in the plan. I had proposed the second one, and the user agreed. It needs no model request and no download.
+
+**The two checks**
+
+1. **Changed record.** A tool refuses to change a record if the other agent has changed it since this agent last saw it.
+2. **Changed calendar.** The calendar refuses a new meeting if the other agent has changed the calendar since this agent last searched it. The first check cannot stop double bookings, because a new meeting is a new record.
+
+**Built:** `scripts/report_write_checks.py` follows the stored runs of the [live pilot](live-pilot-protocol.md#result), the same 1,000 timed runs per search and every order. It notes the first call that each check would refuse. It follows no run past that point, because the agent would have read something new. The [rules and expectations](write-checks.md) were committed before the first replay. For this, `EveryOrder.timed_steps` in `scripts/measure_original_tasks.py` now also gives the steps of a timed run. All earlier numbers stay the same.
+
+**Result: both checks are needed.** Share of the damaged runs that are stopped, on average over the pairs that have any. "Damaged" means that the run ends in records that taking turns never gives. Inkling first, Lightning in brackets:
+
+| Check | Risky pairs | Booking pairs, all meetings shown |
+| --- | --- | --- |
+| Changed record | 67% (74%), helps | 0% (0%), does not help |
+| Changed calendar | 9% (0%), does not help | 100% (100%), helps |
+| Both | 76% (74%), helps | 100% (100%), helps |
+
+- **Mostly all or nothing.** The record check stops every damaged run in the four Inkling pairs in which both agents change the same record, and none in the other two.
+- **Three kinds of damage get past both.** An agent that cancels "all meetings" misses one that was booked after its search. An agent reads in the middle of the other's bulk change. An agent checks its own work, finds the other's newer time and sets its own again. These cover all 681 runs that got through.
+- **Needless refusals:** 11% of Inkling's runs in the risky pairs, 4% of Lightning's. In one pair the two agents change different fields of the same task.
+- **With WorkBench's original search the calendar check is useless.** It refuses 27% of the runs, but that search hides the new meeting even from an agent that looks again.
+- **Some agents were stopped halfway,** mostly after creating a to-do task. Starting over would create it twice. Counting only the runs stopped before any change, both checks still stop 61% in Inkling's risky pairs and 56% in its booking pairs.
+
+**One expectation was wrong.** I expected the calendar check to stop all the damage in `calendar-87` with `multi_domain-178`. It stops half, because I had overlooked the agent that cancels. The pilot's table named only one of the two ways in which this pair goes wrong. It now names both.
+
+**Mistakes I caught in my own work**
+
+- My first version of the rules let a write through if it wrote what was already there. A test showed that this misses a plain lost change: two agents both move a task one list further, and one move is lost. I corrected the rule before the first replay.
+- The random test hardly ever met a refusal. It now uses calls that collide more often.
+- 2 of 25 planted faults got past the first tests. Both are caught now.
+
+**Checks**
+
+- A second program shares no code with the first for the search, the agents, the timing or the rules. It gives the same verdict for all 114,000 timed runs, for the 228 turn-taking runs and for every order.
+- Turn-taking runs are never refused. Neither are pairs that share no table.
+- The share of damaged runs is the one in the pilot's report in all 114 finished searches.
+- All 25 planted faults are caught. The reports of the pilot and of the three benchmarks are the same with the changed script.
+- In the full suite 280 tests pass, 6 are skipped and 1 fails. That one needs the `PASC/` folder. Without the benchmarks, 221 pass, 65 are skipped and the same one fails. Both ran on a clean copy of the repository.
+
+**Limits**
+
+- The replay shows whether a check would refuse, not what the agent does next. That needs live agents (step 4.9, a proposal).
+- It assumes that the tools know what each agent has seen.
+- The pairs were picked as risky, so no number here is a rate. Inkling's e-mail pair is missing, because its search never finished.
+
+**Question for the team.** Should step 4.9 also test a broader calendar check, which refuses any change to an outdated calendar and not only new meetings? It should catch the cancelling agent, at the price of more needless refusals.
+
+**AI use.** Claude Code (Claude Opus 5.6) proposed the second check, wrote the rules, the script, the tests and this entry, and read the runs. No teammate has checked them yet.

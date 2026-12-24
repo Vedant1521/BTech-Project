@@ -17,7 +17,7 @@ Release branch **`unified/publication-v1`** completes Steps 1–9 of the publica
 - [`docs/progress-checklist.md`](docs/progress-checklist.md) — Start here: every step from `M01` to submission, with a cross in front of the finished ones, and what comes next.
 - [`docs/plan.md`](docs/plan.md) — Technical research plan, prior-work audit, execution model, independence obligations, paired tool-response experiments, baselines, and milestones.
 - [`docs/updated_plan.md`](docs/updated_plan.md) — Current plan since 23 December 2026: audit, novelty analysis, decision rule for the paper's direction, and dates.
-- [`docs/order-study-plan.md`](docs/order-study-plan.md) — Study plan for the second direction, how much order matters when live agents work at the same time. Its pilot has [fixed rules and a result](docs/live-pilot-protocol.md).
+- [`docs/order-study-plan.md`](docs/order-study-plan.md) — Study plan for the second direction, how much order matters when live agents work at the same time. Its pilot has [fixed rules and a result](docs/live-pilot-protocol.md), and was replayed with [two write checks](docs/write-checks.md).
 - [`docs/milestones.md`](docs/milestones.md) — `M01`–`M21` milestone plan, review checkpoints, and evidence deliverables mapped to `RQ1`–`RQ4`.
 - [`docs/protocol-v2.1.md`](docs/protocol-v2.1.md) — Frozen prospective confirmatory protocol over unseen corpus `U1–U4`, `M15` cache scaling, `M17` power/hygiene rules, `M18` pre-fork gating, and the `M19` retreat rule.
 - [`docs/m19-claim-decision.md`](docs/m19-claim-decision.md) — Final pre-registered `M19` claim disposition recorded against manifest `e5c97811f464edaabfcd05f549ec713b83f26f9bc35781ac58f5d4641be1b2be`.

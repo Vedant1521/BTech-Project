@@ -74,17 +74,22 @@ def report_one(job: tuple[Stored, Job, int]) -> dict[str, Any]:
     return count_runs(orders, random.Random(f"{SEED}/{pair}/{reply_set}"))
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("run", type=Path, help="folder of a finished live pilot run with its replies")
-    folder = parser.parse_args().run
+def stored_run(folder: Path) -> tuple[dict[str, Any], list[tuple[Stored, Job, int]]]:
+    """The report of a finished live pilot run, and every search behind it."""
     settings = json.loads((folder / "settings.json").read_text())
     pilot = json.loads((folder / "report.json").read_text())
     log = folder / "replies.jsonl"
     if hashlib.sha256(log.read_bytes()).hexdigest() != pilot["log_sha256"]:
         sys.exit("The replies are not the ones behind report.json.")
     stored = Stored(log, settings["model"], json.dumps(settings["options"]), 0)
-    jobs = [(stored, (pair["group"], *pair["tasks"]), reply_set) for pair in pilot["pairs"] for reply_set in range(len(pair["sets"]))]
+    return pilot, [(stored, (pair["group"], *pair["tasks"]), reply_set) for pair in pilot["pairs"] for reply_set in range(len(pair["sets"]))]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("run", type=Path, help="folder of a finished live pilot run with its replies")
+    folder = parser.parse_args().run
+    pilot, jobs = stored_run(folder)
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         found = list(pool.map(report_one, jobs, chunksize=4))
     pairs, total = [], {}

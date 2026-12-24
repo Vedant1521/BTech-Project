@@ -146,6 +146,27 @@ def first_free_time(shown: str) -> str:
     return f"2023-12-01 {start // 60:02}:{start % 60:02}:00"
 
 
+def books_first_free_time(folder: str, look_again: bool = False) -> OneReplyPerSet:
+    """A model that looks at tomorrow's calendar and books the first free time. It can check that time once more."""
+    source = workbench()
+    meetings = {source.texts[t]: next(a for n, a in source.tasks[t] if n == "calendar_create_event") for t in pilot.drawn()[pilot.BOOK]}
+    day = ("calendar_search_events", {"time_min": "2023-12-01 00:00:00", "time_max": "2023-12-01 23:59:59"})
+
+    def answer(messages: list[dict[str, Any]]) -> dict[str, Any]:
+        told = [m["content"] for m in messages if m["role"] == "tool"]
+        if not told:
+            return said([day])
+        start = first_free_time(told[0])
+        if look_again and len(told) == 1:
+            return said([("calendar_search_events", {"time_min": start, "time_max": f"{start[:14]}59:00"})])
+        if len(told) == 1 + look_again:
+            both = json.dumps([row for text in told for row in json.loads(text)])
+            return said([("calendar_create_event", {**meetings[messages[1]["content"]], "event_start": first_free_time(both)})])
+        return said(content="Booked.")
+
+    return stand_in(answer, folder)
+
+
 @needs_workbench
 class PilotTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -154,24 +175,7 @@ class PilotTests(unittest.TestCase):
         self.folder = folder.name
 
     def books_first_free_time(self, look_again: bool = False) -> OneReplyPerSet:
-        """A model that looks at tomorrow's calendar and books the first free time. It can check that time once more."""
-        source = workbench()
-        meetings = {source.texts[t]: next(a for n, a in source.tasks[t] if n == "calendar_create_event") for t in pilot.drawn()[pilot.BOOK]}
-        day = ("calendar_search_events", {"time_min": "2023-12-01 00:00:00", "time_max": "2023-12-01 23:59:59"})
-
-        def answer(messages: list[dict[str, Any]]) -> dict[str, Any]:
-            told = [m["content"] for m in messages if m["role"] == "tool"]
-            if not told:
-                return said([day])
-            start = first_free_time(told[0])
-            if look_again and len(told) == 1:
-                return said([("calendar_search_events", {"time_min": start, "time_max": f"{start[:14]}59:00"})])
-            if len(told) == 1 + look_again:
-                both = json.dumps([row for text in told for row in json.loads(text)])
-                return said([("calendar_create_event", {**meetings[messages[1]["content"]], "event_start": first_free_time(both)})])
-            return said(content="Booked.")
-
-        return stand_in(answer, self.folder)
+        return books_first_free_time(self.folder, look_again)
 
     def orders(self, model: OneReplyPerSet, group: str, pair: tuple[str, str] = ("multi_domain-9", "multi_domain-80")) -> Any:
         return pilot.search(model, (group, *pair), 0)

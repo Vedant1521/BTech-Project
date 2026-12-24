@@ -1,0 +1,3638 @@
+{
+  "label": "replay of the live pilot, not part of the study's data. Rules: docs/write-checks.md",
+  "log_sha256": "c527c08cbde88a40f2964606520832b66914b9287c1f17ce9eee991ad4d8e760",
+  "pairs": [
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 743,
+                "stopped before any change": 257
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 743,
+                "stopped before any change": 257
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 741,
+                "stopped before any change": 259
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 741,
+                "stopped before any change": 259
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 734,
+                "stopped before any change": 266
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 734,
+                "stopped before any change": 266
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 26.1,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 26.1,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 730,
+                "stopped before any change": 270
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 730,
+                "stopped before any change": 270
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 716,
+                "stopped before any change": 284
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 716,
+                "stopped before any change": 284
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 717,
+                "stopped before any change": 283
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 717,
+                "stopped before any change": 283
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.9,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.9,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 739,
+                "stopped before any change": 261
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 739,
+                "stopped before any change": 261
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 767,
+                "stopped before any change": 233
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 767,
+                "stopped before any change": 233
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 749,
+                "stopped before any change": 251
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 749,
+                "stopped before any change": 251
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 24.8,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 24.8,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 731,
+                "stopped before any change": 136,
+                "stopped halfway": 133
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 731,
+                "stopped before any change": 136,
+                "stopped halfway": 133
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 773,
+                "stopped before any change": 110,
+                "stopped halfway": 117
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 773,
+                "stopped before any change": 110,
+                "stopped halfway": 117
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 720,
+                "stopped before any change": 126,
+                "stopped halfway": 154
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 720,
+                "stopped before any change": 126,
+                "stopped halfway": 154
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 25.9,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 25.9,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 647,
+                "stopped halfway": 353
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 647,
+                "stopped halfway": 353
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 757,
+                "stopped halfway": 243
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 757,
+                "stopped halfway": 243
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 772,
+                "stopped halfway": 228
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 772,
+                "stopped halfway": 228
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.5,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.5,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 664,
+                "stopped halfway": 336
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 664,
+                "stopped halfway": 336
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 749,
+                "stopped halfway": 251
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 749,
+                "stopped halfway": 251
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 758,
+                "stopped halfway": 242
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 758,
+                "stopped halfway": 242
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.6,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.6,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 300
+              },
+              "not damaged": {
+                "let through": 700
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 300
+              },
+              "not damaged": {
+                "let through": 700
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 300
+              },
+              "not damaged": {
+                "let through": 700
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 263
+              },
+              "not damaged": {
+                "let through": 737
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 263
+              },
+              "not damaged": {
+                "let through": 737
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 263
+              },
+              "not damaged": {
+                "let through": 737
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 279
+              },
+              "not damaged": {
+                "let through": 721
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 279
+              },
+              "not damaged": {
+                "let through": 721
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 279
+              },
+              "not damaged": {
+                "let through": 721
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 28.1,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 28.1,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 28.1,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 28.1,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 28.1,
+          "percent_damaged_and_let_through": 28.1,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 265
+              },
+              "not damaged": {
+                "let through": 735
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 265
+              },
+              "not damaged": {
+                "let through": 735
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 265
+              },
+              "not damaged": {
+                "let through": 735
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 266
+              },
+              "not damaged": {
+                "let through": 734
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 266
+              },
+              "not damaged": {
+                "let through": 734
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 266
+              },
+              "not damaged": {
+                "let through": 734
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 288
+              },
+              "not damaged": {
+                "let through": 712
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 288
+              },
+              "not damaged": {
+                "let through": 712
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 288
+              },
+              "not damaged": {
+                "let through": 712
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 27.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 27.3,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 27.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 27.3,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 27.3,
+          "percent_damaged_and_let_through": 27.3,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 227
+              },
+              "not damaged": {
+                "let through": 773
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 227
+              },
+              "not damaged": {
+                "let through": 773
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 227
+              },
+              "not damaged": {
+                "let through": 773
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 247
+              },
+              "not damaged": {
+                "let through": 753
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 247
+              },
+              "not damaged": {
+                "let through": 753
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 247
+              },
+              "not damaged": {
+                "let through": 753
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 278
+              },
+              "not damaged": {
+                "let through": 722
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 278
+              },
+              "not damaged": {
+                "let through": 722
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 278
+              },
+              "not damaged": {
+                "let through": 722
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 25.1,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 25.1,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 25.1,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 25.1,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 25.1,
+          "percent_damaged_and_let_through": 25.1,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 83,
+                "stopped halfway": 110
+              },
+              "not damaged": {
+                "let through": 807
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 83,
+                "stopped halfway": 110
+              },
+              "not damaged": {
+                "let through": 807
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 193
+              },
+              "not damaged": {
+                "let through": 807
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 81,
+                "stopped halfway": 375
+              },
+              "not damaged": {
+                "let through": 544
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 81,
+                "stopped halfway": 375
+              },
+              "not damaged": {
+                "let through": 544
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 456
+              },
+              "not damaged": {
+                "let through": 544
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 162,
+                "stopped halfway": 158
+              },
+              "not damaged": {
+                "let through": 680
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 162,
+                "stopped halfway": 158
+              },
+              "not damaged": {
+                "let through": 680
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 320
+              },
+              "not damaged": {
+                "let through": 680
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 32.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.9,
+          "percent_damaged_and_stopped_halfway": 21.4,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 32.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.9,
+          "percent_damaged_and_stopped_halfway": 21.4,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 32.3,
+          "percent_damaged_and_let_through": 32.3,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 403
+              },
+              "not damaged": {
+                "let through": 597
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 403
+              },
+              "not damaged": {
+                "let through": 597
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 403
+              },
+              "not damaged": {
+                "let through": 597
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 536
+              },
+              "not damaged": {
+                "let through": 464
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 536
+              },
+              "not damaged": {
+                "let through": 464
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 536
+              },
+              "not damaged": {
+                "let through": 464
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 344
+              },
+              "not damaged": {
+                "let through": 656
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 344
+              },
+              "not damaged": {
+                "let through": 656
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 344
+              },
+              "not damaged": {
+                "let through": 656
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 42.8,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 42.8,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 42.8,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 42.8,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 42.8,
+          "percent_damaged_and_let_through": 42.8,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "book, all meetings shown",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 437
+              },
+              "not damaged": {
+                "let through": 563
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 437
+              },
+              "not damaged": {
+                "let through": 563
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 437
+              },
+              "not damaged": {
+                "let through": 563
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 460
+              },
+              "not damaged": {
+                "let through": 540
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 460
+              },
+              "not damaged": {
+                "let through": 540
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 460
+              },
+              "not damaged": {
+                "let through": 540
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 343
+              },
+              "not damaged": {
+                "let through": 657
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped halfway": 343
+              },
+              "not damaged": {
+                "let through": 657
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 343
+              },
+              "not damaged": {
+                "let through": 657
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 41.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 41.3,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 41.3,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 41.3,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 41.3,
+          "percent_damaged_and_let_through": 41.3,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 75
+              },
+              "not damaged": {
+                "let through": 708,
+                "stopped before any change": 217
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 75
+              },
+              "not damaged": {
+                "let through": 925
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 75
+              },
+              "not damaged": {
+                "let through": 708,
+                "stopped before any change": 217
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 140
+              },
+              "not damaged": {
+                "let through": 533,
+                "stopped before any change": 327
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 140
+              },
+              "not damaged": {
+                "let through": 860
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 140
+              },
+              "not damaged": {
+                "let through": 533,
+                "stopped before any change": 327
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 85
+              },
+              "not damaged": {
+                "let through": 734,
+                "stopped before any change": 181
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 85
+              },
+              "not damaged": {
+                "let through": 915
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 85
+              },
+              "not damaged": {
+                "let through": 734,
+                "stopped before any change": 181
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-26",
+        "calendar-29"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 10.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 24.2,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 10.0,
+          "percent_damaged_and_let_through": 10.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 10.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 24.2,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 119,
+                "stopped halfway": 152
+              },
+              "not damaged": {
+                "let through": 729
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 119,
+                "stopped halfway": 152
+              },
+              "not damaged": {
+                "let through": 729
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 271
+              },
+              "not damaged": {
+                "let through": 729
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 141,
+                "stopped halfway": 131
+              },
+              "not damaged": {
+                "let through": 726,
+                "stopped halfway": 2
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 141,
+                "stopped halfway": 131
+              },
+              "not damaged": {
+                "let through": 726,
+                "stopped halfway": 2
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 272
+              },
+              "not damaged": {
+                "let through": 728
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 111,
+                "stopped halfway": 148
+              },
+              "not damaged": {
+                "let through": 739,
+                "stopped halfway": 2
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 111,
+                "stopped halfway": 148
+              },
+              "not damaged": {
+                "let through": 739,
+                "stopped halfway": 2
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 259
+              },
+              "not damaged": {
+                "let through": 741
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-87",
+        "multi_domain-178"
+      ],
+      "together": {
+        "both": {
+          "complete": false,
+          "percent_damaged": 26.7,
+          "percent_damaged_and_let_through": 12.4,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 14.4,
+          "percent_of_the_damaged_runs_stopped": 53.7,
+          "percent_refused_needlessly": 0.1,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 26.7,
+          "percent_damaged_and_let_through": 12.4,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 14.4,
+          "percent_of_the_damaged_runs_stopped": 53.7,
+          "percent_refused_needlessly": 0.1,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 26.7,
+          "percent_damaged_and_let_through": 26.7,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 112,
+                "stopped halfway": 161
+              },
+              "not damaged": {
+                "let through": 602,
+                "stopped before any change": 125
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 273
+              },
+              "not damaged": {
+                "let through": 727
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 112,
+                "stopped halfway": 161
+              },
+              "not damaged": {
+                "let through": 602,
+                "stopped before any change": 125
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 112
+              },
+              "not damaged": {
+                "let through": 762,
+                "stopped before any change": 126
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 112
+              },
+              "not damaged": {
+                "let through": 888
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 112
+              },
+              "not damaged": {
+                "let through": 762,
+                "stopped before any change": 126
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 95
+              },
+              "not damaged": {
+                "let through": 771,
+                "stopped before any change": 134
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 95
+              },
+              "not damaged": {
+                "let through": 905
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 95
+              },
+              "not damaged": {
+                "let through": 771,
+                "stopped before any change": 134
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "customer_relationship_manager-30",
+        "customer_relationship_manager-40"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 16.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.6,
+          "percent_damaged_and_stopped_halfway": 5.4,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 12.8,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 16.0,
+          "percent_damaged_and_let_through": 16.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 16.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 10.6,
+          "percent_damaged_and_stopped_halfway": 5.4,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 12.8,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 563
+              },
+              "not damaged": {
+                "let through": 343,
+                "stopped before any change": 94
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 563
+              },
+              "not damaged": {
+                "let through": 437
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 563
+              },
+              "not damaged": {
+                "let through": 343,
+                "stopped before any change": 94
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 378
+              },
+              "not damaged": {
+                "let through": 561,
+                "stopped before any change": 61
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 378
+              },
+              "not damaged": {
+                "let through": 622
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 378
+              },
+              "not damaged": {
+                "let through": 561,
+                "stopped before any change": 61
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 257
+              },
+              "not damaged": {
+                "let through": 597,
+                "stopped before any change": 146
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 257
+              },
+              "not damaged": {
+                "let through": 743
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 257
+              },
+              "not damaged": {
+                "let through": 597,
+                "stopped before any change": 146
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "customer_relationship_manager-9",
+        "customer_relationship_manager-70"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 39.9,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 39.9,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 10.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 39.9,
+          "percent_damaged_and_let_through": 39.9,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 39.9,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 39.9,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 10.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "unfinished": true
+        },
+        {
+          "unfinished": true
+        },
+        {
+          "unfinished": true
+        }
+      ],
+      "tasks": [
+        "email-19",
+        "email-86"
+      ],
+      "together": {
+        "unfinished": true
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 9
+              },
+              "not damaged": {
+                "let through": 991
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 14
+              },
+              "not damaged": {
+                "let through": 986
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 14
+              },
+              "not damaged": {
+                "let through": 986
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 14
+              },
+              "not damaged": {
+                "let through": 986
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "project_management-3",
+        "project_management-47"
+      ],
+      "together": {
+        "both": {
+          "complete": false,
+          "percent_damaged": 1.1,
+          "percent_damaged_and_let_through": 1.1,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 1.1,
+          "percent_damaged_and_let_through": 1.1,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 1.1,
+          "percent_damaged_and_let_through": 1.1,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 859,
+                "stopped before any change": 141
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 859,
+                "stopped before any change": 141
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 726,
+                "stopped before any change": 274
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 726,
+                "stopped before any change": 274
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 577,
+                "stopped before any change": 423
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 577,
+                "stopped before any change": 423
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "project_management-26",
+        "project_management-70"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.9,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 27.9,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "risky",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 340
+              },
+              "not damaged": {
+                "let through": 660
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 340
+              },
+              "not damaged": {
+                "let through": 660
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 340
+              },
+              "not damaged": {
+                "let through": 660
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 349
+              },
+              "not damaged": {
+                "let through": 651
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 349
+              },
+              "not damaged": {
+                "let through": 651
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 349
+              },
+              "not damaged": {
+                "let through": 651
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 444
+              },
+              "not damaged": {
+                "let through": 556
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {
+                "let through": 444
+              },
+              "not damaged": {
+                "let through": 556
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {
+                "stopped before any change": 444
+              },
+              "not damaged": {
+                "let through": 556
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "project_management-71",
+        "project_management-73"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 37.8,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 37.8,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 37.8,
+          "percent_damaged_and_let_through": 37.8,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 0.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 37.8,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 37.8,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": 100.0,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "mild",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 810,
+                "stopped halfway": 190
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 810,
+                "stopped halfway": 190
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 900,
+                "stopped halfway": 100
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 900,
+                "stopped halfway": 100
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 835,
+                "stopped halfway": 165
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 835,
+                "stopped halfway": 165
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-51",
+        "multi_domain-194"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 15.2,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 15.2,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "mild",
+      "sets": [
+        {
+          "both": {
+            "complete": false,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": false,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": false,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-70",
+        "calendar-79"
+      ],
+      "together": {
+        "both": {
+          "complete": false,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": false,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": false,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "share no table",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "multi_domain-178",
+        "email-19"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    },
+    {
+      "group": "share no table",
+      "sets": [
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        },
+        {
+          "both": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed calendar": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          },
+          "changed record": {
+            "complete": true,
+            "runs": {
+              "damaged": {},
+              "not damaged": {
+                "let through": 1000
+              }
+            },
+            "turn_taking_runs_refused": 0
+          }
+        }
+      ],
+      "tasks": [
+        "calendar-64",
+        "email-19"
+      ],
+      "together": {
+        "both": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed calendar": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        },
+        "changed record": {
+          "complete": true,
+          "percent_damaged": 0.0,
+          "percent_damaged_and_let_through": 0.0,
+          "percent_damaged_and_stopped_before_any_change": 0.0,
+          "percent_damaged_and_stopped_halfway": 0.0,
+          "percent_of_the_damaged_runs_stopped": null,
+          "percent_refused_needlessly": 0.0,
+          "turn_taking_runs_refused": 0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "book": {
+      "both": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 6,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 26.6,
+        "turn_taking_runs_refused": 0
+      },
+      "changed calendar": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 6,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 26.6,
+        "turn_taking_runs_refused": 0
+      },
+      "changed record": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 6,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0
+      }
+    },
+    "book, all meetings shown": {
+      "both": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 6,
+        "percent_of_the_damaged_runs_stopped": 100.0,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 55.6,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0,
+        "verdict": "helps"
+      },
+      "changed calendar": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 6,
+        "percent_of_the_damaged_runs_stopped": 100.0,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 55.6,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0,
+        "verdict": "helps"
+      },
+      "changed record": {
+        "pairs": 6,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 0,
+        "percent_of_the_damaged_runs_stopped": 0.0,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 0.0,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0,
+        "verdict": "does not help"
+      }
+    },
+    "mild": {
+      "both": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 1,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 7.6,
+        "turn_taking_runs_refused": 0
+      },
+      "changed calendar": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 1,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 7.6,
+        "turn_taking_runs_refused": 0
+      },
+      "changed record": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 1,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0
+      }
+    },
+    "risky": {
+      "both": {
+        "pairs": 7,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 5,
+        "percent_of_the_damaged_runs_stopped": 75.6,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 61.1,
+        "percent_refused_needlessly": 10.7,
+        "turn_taking_runs_refused": 0,
+        "verdict": "helps"
+      },
+      "changed calendar": {
+        "pairs": 7,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 1,
+        "percent_of_the_damaged_runs_stopped": 9.0,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 0.0,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0,
+        "verdict": "does not help"
+      },
+      "changed record": {
+        "pairs": 7,
+        "pairs_with_damaged_runs": 6,
+        "pairs_without_damage_in_any_order_let_through": 5,
+        "percent_of_the_damaged_runs_stopped": 66.7,
+        "percent_of_the_damaged_runs_stopped_before_any_change": 61.1,
+        "percent_refused_needlessly": 10.7,
+        "turn_taking_runs_refused": 0,
+        "verdict": "helps"
+      }
+    },
+    "share no table": {
+      "both": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 2,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0
+      },
+      "changed calendar": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 2,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0
+      },
+      "changed record": {
+        "pairs": 2,
+        "pairs_with_damaged_runs": 0,
+        "pairs_without_damage_in_any_order_let_through": 2,
+        "percent_of_the_damaged_runs_stopped": null,
+        "percent_of_the_damaged_runs_stopped_before_any_change": null,
+        "percent_refused_needlessly": 0.0,
+        "turn_taking_runs_refused": 0
+      }
+    }
+  },
+  "timed_runs_per_pair_and_set": 1000
+}
