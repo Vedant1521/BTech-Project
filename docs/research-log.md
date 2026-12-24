@@ -561,3 +561,63 @@ A very noisy model can fail although it ignores the fields. More draws would red
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the adapter, scripts, tests and both entries (13 and 14), and ran the live test with the user's own key.
 
+
+## 2026-12-24 — Iteration 15: WorkBench's own tools, and agents that look before they write
+
+**Approved and done:** the user approved four Python packages. pandas 3.1.2, docstring-parser 0.18.0, deepdiff 9.3.0 and email-validator 2.4.0 are now in the `benchmarks` extra. The lock file grew from 60 to 68 packages, and none of the old ones changed. WorkBench's own 96 tool tests pass with them.
+
+**Built:** `src/workflow_specs/original_workbench.py` runs all 27 WorkBench tools unchanged. A state holds only what differs from the start tables: changed cells, deleted and new records, and the type of each column.
+
+**Agents can now look first.** WorkBench's reference answers list only the changes, not what to look up. But the benchmark contains the programs that worked these answers out from its tables. The adapter repeats their random choices and runs them on the *current* tables. So a scripted agent can ask what is right at this moment and then do it. This works for all 690 tasks and needs no model.
+
+**It behaves like the untouched benchmark.**
+
+- All 690 published tasks and answers are produced again, word for word.
+- 12,740 calls in random order gave the same replies, crashes and tables as a second copy that was never saved or restored. So did 5,095 more after the last change to the code.
+- Our two hand-written WorkBench ports (calendar and CRM) give the same replies as the original tools in a complete search, over 1,692 and 1,377 calls. The only difference is that an empty field is `null` in the port and `NaN` in the original. The banking, slack and trading ports are still unchecked.
+
+**Are the answers right on changed tables?** The programs were written for the start tables, so I checked this separately. `tests/test_workbench_answers.py` holds rules for 44 of the 69 kinds of tasks, written from the task texts and sharing no code with the programs. In the states that the measurement below reaches, 9,980 of 10,736 answers have a rule, and all of them agree. In 6,004 of these, the other agent had changed the right answer. Of the 756 answers without a rule, 537 never change (add a customer, or create a given meeting). The other 219 rest on the benchmark's programs alone.
+
+**For which pairs can order matter?** Every pair in every order, with `scripts/measure_original_tasks.py`:
+
+| | τ²-bench, fixed calls | WorkBench, fixed calls | WorkBench, looks first |
+| --- | --- | --- | --- |
+| Pairs, without the same job twice | 7,434 | 237,633 | 237,633 |
+| Pairs that meet (order changes a reply or the records) | 107 (1.4%) | 258 (0.1%) | 2,549 (1.1%) |
+| Order changes the final records | 57 | 61 | 2,459 |
+| Some order gives records that taking turns never gives | 3 | 15 | **1,513** |
+| Runs that end that way, on average over the pairs that meet | 0.5% | 1.6% | **31.1%** |
+| The same, and no tool refused a call | 0% | 1.6% | **30.8%** |
+
+For the last two rows, both agents start together and every reply takes a random time, as in the sizing of iteration 12.
+
+- **Pairs meet about as rarely as in τ²-bench, but the damage is of another size.** Three in five pairs that meet can end in records that taking turns never gives.
+- **Nobody would notice.** WorkBench's tools accept a meeting at a time that is taken, and a change to a record that has just changed. In τ²-bench a tool refused a call in every such run, and none of those six tasks is refused anything when it runs alone.
+- **1,272 of the 1,513 are double bookings.** 51 tasks want "the first time I'm free tomorrow". WorkBench has one calendar and one fixed date, so two such agents both look, both find 13:00 and both book it.
+- **The other 241 pairs are of 50 kinds,** mostly bulk changes that mix. One agent hands Lena's leads to Akira while the other deletes all of Akira's leads. Some of the leads are then deleted and the rest are not.
+- **Agents that do not react hide the problem.** With fixed calls the same tasks give 15 pairs instead of 1,513. So the 3 of 107 from iteration 13 is probably too low as well. τ²-bench has no answer programs, so only live agents can tell.
+
+**What this means for Fallback A.** I expected that order decides who wins and that damage is rare. For WorkBench that expectation is probably wrong. The [plan](order-study-plan.md) now says so, and describes a sharper question: does overlap do silent damage only where the tools do not check? It also changes two methods. The benchmark's programs can judge live runs, because they give the right records for both turn-taking orders. And the sample should be drawn by kind of pair, or half of it would be the same double booking.
+
+**Faults in WorkBench that live agents will run into**
+
+- **One customer without an e-mail address breaks the search for everyone.** All 20 reference answers that add a customer leave the address out. From then on, every search by address crashes, for all agents, until that customer is deleted. Seen with pandas 3.1.2, not checked with the version that WorkBench pins.
+- A start time in the wrong format breaks everyone's calendar search in the same way.
+- **The searches return at most five records.** The program for "rename the last event" therefore picks the wrong meeting on a day with six. This touches one measured pair (`calendar-19` with `multi_domain-26`). It counts as meeting although it should not, and it is not one of the 1,513.
+
+**Mistakes I caught in my own code**
+
+- "Push back my first meeting by two hours": the program shortens the delay if it would end after 6 pm. After another agent's change it answered a different task. That agent now does nothing, because the delay no longer fits.
+- The first version took every failure of a program to mean that the record is gone. I listed all of these cases, and each was genuine. Now only that case is accepted, and anything else stops the run.
+
+**Checks.** The full search, DPOR and the direct enumeration agree on 270 pairs, also for agents that look first. As a control, 600 pairs that share no written table were run in every order, and order never mattered. Eleven deliberate faults were all caught. τ²-bench gives the same counts as in iteration 13 with the generalised code. In the full suite 232 tests pass, 6 are skipped and 1 fails. That one needs the `PASC/` folder.
+
+**Limits**
+
+- The agents are scripted. They look exactly once, and then write without looking again. A live agent may do better or worse.
+- One calendar, one fixed date and ten tasks from each template make double bookings far more common than in real life. The 2,549 pairs are 206 kinds, and 85 of these can go wrong. Averaged over kinds, 14% of the runs do.
+- Which records a call depends on is known only per table. That makes the search slower but not wrong.
+- If a tool crashes, the agent is told. WorkBench itself would end its run.
+- In two pairs, two tasks become equally urgent. The benchmark then has no answer, and the agent does nothing.
+
+**AI use.** Claude Code (Claude Opus 5.6) installed the packages and wrote the adapter, the rules, the tests, the script and this entry. No teammate has checked them yet.

@@ -7,7 +7,8 @@ in memory. A state holds only the records that differ from it, so it is small en
 Which records a call reads and writes is observed while the tool runs, not declared by us.
 
 The benchmarks are downloaded next to this repository by `scripts/get_benchmarks.sh` and never
-copied into it. So far this covers the retail and airline domains of tau2-bench.
+copied into it. This file covers the retail and airline domains of tau2-bench, `original_workbench.py`
+covers WorkBench.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import importlib.util
 import json
 import os
 import sys
-from collections.abc import ItemsView, Iterable, Iterator, KeysView, ValuesView
+from collections.abc import Generator, ItemsView, Iterable, Iterator, KeysView, ValuesView
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -37,8 +38,9 @@ TAU2_FILES = {  # hash over the code and data that a domain uses, see `_fingerpr
     "airline": "3e48c1e6538890fabf2c0d96605aad131efeae0b0453c97a2379d4a21dbf14da",
 }
 
-Changed = dict[str, dict[str, str]]  # table -> record ID -> the record as JSON, where it differs from the start
+Changed = dict[str, Any]  # table -> what differs from the start, in a form that JSON can hold
 Call = tuple[str, dict[str, Any]]
+ANSWER = "benchmark_answer"  # not a tool: the reply lists the calls that the benchmark finds right at this moment
 
 
 class AdapterFault(BaseException):
@@ -110,11 +112,49 @@ class Reply(NamedTuple):
     writes: frozenset[str]
 
 
-class Tau2Tools:
-    """One tau2-bench domain: its tools, start database, wording and tasks."""
+class OriginalTools:
+    """What the search and the measurements need to know about a benchmark."""
+
+    revision: str
+    policy: str  # the system prompt
+    names: list[str]
+    tasks: dict[str, list[Call]]  # the reference answers
+
+    def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
+        """Run one tool and return what it said, the changed records after it, and what it touched."""
+        raise NotImplementedError
+
+    def told(self, reply: Reply) -> str:
+        """What a reply says, comparable between orders."""
+        raise NotImplementedError
+
+    def result(self, changed: Changed) -> str:
+        """The final records, comparable between orders."""
+        raise NotImplementedError
+
+    def schemas(self) -> list[dict[str, Any]]:
+        """The tool descriptions a model sees."""
+        raise NotImplementedError
+
+    def run(self, calls: Iterable[Call], changed: Changed | None = None) -> tuple[list[Reply], Changed]:
+        """One agent on its own."""
+        replies, changed, left = [], changed or {}, list(calls)
+        while left:
+            replies.append(self.call(changed, *left[0]))
+            changed, left = replies[-1].changed, calls_left(left, replies[-1].text)
+        return replies, changed
+
+
+def calls_left(calls: list[Call], text: str) -> list[Call]:
+    """An agent is a list of calls. The reply to `ANSWER` is the rest of the list."""
+    return json.loads(text) if calls[0][0] == ANSWER else calls[1:]
+
+
+class Tau2Tools(OriginalTools):
+    """One tau2-bench domain. A record that differs from the start is kept as JSON text, or null if it is gone."""
 
     def __init__(self, domain: str, root: Path) -> None:
-        if (found := _fingerprint(root, domain)) != TAU2_FILES[domain]:
+        if (found := _fingerprint(root, _tau2_files(root, domain))) != TAU2_FILES[domain]:
             raise ValueError(f"{root} does not hold the pinned {domain} files ({found})")
         with _tau2_imports(root):
             self._environment = importlib.import_module(f"tau2.domains.{domain}.environment").get_environment()
@@ -158,7 +198,6 @@ class Tau2Tools:
                     self._put(name, key, self._start[name].get(key))
 
     def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
-        """Run one tool and return what it said, the changed records after it, and what it touched."""
         after = {table: dict(rows) for table, rows in changed.items()}
         reads, writes = set(), set()
         with self._loaded(changed):
@@ -186,13 +225,6 @@ class Tau2Tools:
         kept = {table: dict(sorted(rows.items())) for table, rows in sorted(after.items()) if rows}
         return Reply(message.content, message.error, kept, frozenset(reads), frozenset(writes))
 
-    def run(self, calls: Iterable[Call], changed: Changed | None = None) -> tuple[list[Reply], Changed]:
-        replies, changed = [], changed or {}
-        for name, arguments in calls:
-            replies.append(self.call(changed, name, arguments))
-            changed = replies[-1].changed
-        return replies, changed
-
     def database_hash(self, changed: Changed) -> str:
         """The benchmark's own hash of the whole database, which it uses to grade an answer."""
         with self._loaded(changed):
@@ -206,21 +238,19 @@ class Tau2Tools:
         }
 
     def told(self, reply: Reply) -> str:
-        """What a reply says, comparable between orders."""
         text = reply.text
         for key, label in self._labels(reply.changed).items():
             text = text.replace(key, label)
         return text
 
     def result(self, changed: Changed) -> str:
-        """The final records, comparable between orders."""
         plain = json.dumps([[table, key, json.loads(text)] for table, rows in changed.items() for key, text in rows.items()], sort_keys=True)
         for key, label in self._labels(changed).items():
             plain = plain.replace(f'"{key}"', f'"{label}"')
         return json.dumps(sorted(json.loads(plain), key=json.dumps), sort_keys=True)
 
     def schemas(self) -> list[dict[str, Any]]:
-        """The tool descriptions a model sees. Building them needs the `docstring-parser` package."""
+        """Building them needs the `docstring-parser` package."""
         described = (tool.openai_schema["function"] for tool in self._environment.get_tools())
         return [
             {"name": d["name"], "description": d["description"], "inputSchema": d["parameters"], "return_schema": {}}
@@ -234,7 +264,7 @@ class OriginalBackend:
     is_instrumented = True
     calls_are_separate = True  # a call depends on earlier ones only through the records it touches
 
-    def __init__(self, source: Tau2Tools, *, described: bool = False) -> None:
+    def __init__(self, source: OriginalTools, *, described: bool = False) -> None:
         self.source, self.revision = source, source.revision
         # Scripted agents do not read descriptions. A live model must get the benchmark's own.
         self.tools = source.schemas() if described else [
@@ -251,8 +281,10 @@ def tau2(domain: str) -> Tau2Tools:
     return Tau2Tools(domain, BENCHMARKS / "tau2-bench")
 
 
-def fixed_calls(source: Tau2Tools, agents: dict[str, list[Call]]) -> StagedWorkflow:
-    """Agents that make these calls in this order, whatever they read."""
+def fixed_calls(source: OriginalTools, agents: dict[str, list[Call]]) -> StagedWorkflow:
+    """Agents that make these calls in this order, whatever they read. Only `ANSWER` depends on the records."""
+    # The longest reference answer has 12 calls, so 40 leaves room for an answer that grew.
+    length = {agent: len(calls) + 40 * sum(name == ANSWER for name, _ in calls) for agent, calls in agents.items()}
     return StagedWorkflow(
         name=f"original:{source.revision}",
         configs={agent: ActorConfig(system=agent, provider="scripted", model="fixed-calls", policy_version="1") for agent in agents},
@@ -261,24 +293,28 @@ def fixed_calls(source: Tau2Tools, agents: dict[str, list[Call]]) -> StagedWorkf
         initial_world={"db": {}},
         monitor=lambda *_args: (),  # the study compares final records instead of checking a rule
         monitor_version="none",
-        max_depth=sum(4 * len(calls) + 1 for calls in agents.values()),
+        max_depth=sum(4 * calls + 1 for calls in length.values()),
     )
 
 
-def _in_order(calls: list[Call]) -> Iterator[Call]:
-    for call in calls:  # `yield from` would hand the replies to the list
-        yield call
+def _in_order(calls: list[Call]) -> Generator[Call, str, None]:
+    while calls:
+        text = yield tuple(calls[0])
+        calls = calls_left(calls, text)
 
 
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def _fingerprint(root: Path, domain: str) -> str:
-    code = [p for part in (f"domains/{domain}", "environment", "utils", "data_model") for p in (root / "src/tau2" / part).rglob("*.py")]
-    data = [root / f"data/tau2/domains/{domain}" / name for name in ("db.json", "policy.md", "tasks.json")]
-    files = sorted(str(p.relative_to(root)) for p in (*code, *data))
+def _fingerprint(root: Path, paths: Iterable[Path]) -> str:
+    files = sorted(str(p.relative_to(root)) for p in paths)
     return hashlib.sha256("".join(f"{hashlib.sha256((root / f).read_bytes()).hexdigest()}  {f}\n" for f in files).encode()).hexdigest()
+
+
+def _tau2_files(root: Path, domain: str) -> list[Path]:
+    code = [p for part in (f"domains/{domain}", "environment", "utils", "data_model") for p in (root / "src/tau2" / part).rglob("*.py")]
+    return code + [root / f"data/tau2/domains/{domain}" / name for name in ("db.json", "policy.md", "tasks.json")]
 
 
 class _Quiet:

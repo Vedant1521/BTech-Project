@@ -18,6 +18,12 @@ ranking = [
 langgraph = [
     "langgraph>=1.3.1",
 ]
+benchmarks = [  # what the tools of WorkBench, AgentDojo and tau2-bench import
+    "deepdiff>=9.3.0",
+    "docstring-parser>=0.18.0",
+    "email-validator>=2.4.0",
+    "pandas>=3.1.2",
+]
 
 [tool.uv]
 package = false

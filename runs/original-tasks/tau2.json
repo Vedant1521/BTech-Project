@@ -8,6 +8,7 @@
    "controls_run": 300,
    "counts": {
     "both_write_one_record": 28,
+    "meet": 14,
     "order_changes_a_reply": 14,
     "order_changes_the_result": 7,
     "result_never_in_turn": 0,
@@ -26,135 +27,24 @@
     ]
    ],
    "pairs_that_meet": [
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "4",
-      "8"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "4",
-      "44"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "8",
-      "23"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "8",
-      "44"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "14",
-      "23"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "20",
-      "23"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "23",
-      "24"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "23",
-      "25"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "23",
-      "29"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "23",
-      "35"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "39",
-      "41"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "40",
-      "48"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "40",
-      "49"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "44",
-      "47"
-     ]
-    }
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "4", "8" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "4", "44" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "8", "23" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "8", "44" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "14", "23" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "20", "23" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "23", "24" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "23", "25" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "23", "29" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "23", "35" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "39", "41" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "40", "48" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "40", "49" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "44", "47" ] }
    ],
    "percent": {
     "both_write_one_record": 2.29,
+    "meet": 1.14,
     "order_changes_a_reply": 1.14,
     "order_changes_the_result": 0.57,
     "result_never_in_turn": 0.0,
@@ -162,12 +52,17 @@
    },
    "tasks": 50,
    "tasks_that_change_nothing": 24,
-   "tasks_with_a_refused_lookup": 0
+   "tasks_with_a_refused_lookup": 0,
+   "timed_runs_average_over_pairs_that_meet": {
+    "percent_of_runs_never_in_turn": 0.0,
+    "percent_of_runs_never_in_turn_and_no_tool_refused": 0.0
+   }
   },
   "retail": {
    "controls_run": 300,
    "counts": {
     "both_write_one_record": 64,
+    "meet": 93,
     "order_changes_a_reply": 93,
     "order_changes_the_result": 50,
     "result_never_in_turn": 3,
@@ -205,846 +100,103 @@
     ]
    ],
    "pairs_that_meet": [
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "0",
-      "1"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "0",
-      "2"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "0",
-      "3"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "0",
-      "4"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "1",
-      "2"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "1",
-      "3"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "1",
-      "4"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "2",
-      "3"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "2",
-      "4"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "3",
-      "4"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "5",
-      "6"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "5",
-      "7"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "5",
-      "8"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "5",
-      "9"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "6",
-      "7"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "6",
-      "8"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "6",
-      "9"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "7",
-      "8"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "7",
-      "9"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "8",
-      "9"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "10",
-      "11"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "10",
-      "13"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "10",
-      "14"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "11",
-      "12"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "11",
-      "13"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "11",
-      "14"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "12",
-      "13"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "12",
-      "14"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "13",
-      "14"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "15",
-      "16"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "15",
-      "17"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "16",
-      "17"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "18",
-      "19"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "20",
-      "21"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "20",
-      "22"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "21",
-      "22"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "23",
-      "70"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "25",
-      "26"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "25",
-      "27"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "25",
-      "28"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "25",
-      "29"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "26",
-      "27"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "26",
-      "28"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "26",
-      "29"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "27",
-      "28"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "27",
-      "29"
-     ]
-    },
-    {
-     "results": 4,
-     "results_never_in_turn": 2,
-     "some_reply_differs": true,
-     "tasks": [
-      "28",
-      "29"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "30",
-      "31"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "30",
-      "32"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "31",
-      "32"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "33",
-      "34"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "36",
-      "38"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "37",
-      "38"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "44",
-      "49"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "45",
-      "46"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "45",
-      "47"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "45",
-      "48"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "46",
-      "47"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "46",
-      "48"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "47",
-      "48"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "51",
-      "52"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "51",
-      "53"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "51",
-      "98"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "51",
-      "99"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "52",
-      "53"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "52",
-      "98"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "52",
-      "99"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "53",
-      "98"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "53",
-      "99"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "54",
-      "55"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "56",
-      "58"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "60",
-      "61"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "60",
-      "62"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "60",
-      "63"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "61",
-      "62"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "61",
-      "63"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "62",
-      "63"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "67",
-      "101"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "68",
-      "101"
-     ]
-    },
-    {
-     "results": 3,
-     "results_never_in_turn": 1,
-     "some_reply_differs": true,
-     "tasks": [
-      "78",
-      "113"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "82",
-      "83"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "82",
-      "84"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "85",
-      "86"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "85",
-      "87"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "86",
-      "87"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "91",
-      "92"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "93",
-      "95"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "94",
-      "95"
-     ]
-    },
-    {
-     "results": 4,
-     "results_never_in_turn": 2,
-     "some_reply_differs": true,
-     "tasks": [
-      "98",
-      "99"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "101",
-      "102"
-     ]
-    },
-    {
-     "results": 1,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "103",
-      "104"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "109",
-      "110"
-     ]
-    },
-    {
-     "results": 2,
-     "results_never_in_turn": 0,
-     "some_reply_differs": true,
-     "tasks": [
-      "111",
-      "112"
-     ]
-    }
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "0", "1" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "0", "2" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "0", "3" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "0", "4" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "1", "2" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "1", "3" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "1", "4" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "2", "3" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "2", "4" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "3", "4" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "5", "6" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "5", "7" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "5", "8" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "5", "9" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "6", "7" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "6", "8" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "6", "9" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "7", "8" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "7", "9" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "8", "9" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "10", "11" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "10", "13" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "10", "14" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "11", "12" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "11", "13" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "11", "14" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "12", "13" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "12", "14" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "13", "14" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "15", "16" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "15", "17" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "16", "17" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "18", "19" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "20", "21" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "20", "22" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "21", "22" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "23", "70" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "25", "26" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "25", "27" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "25", "28" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "25", "29" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "26", "27" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "26", "28" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "26", "29" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "27", "28" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "27", "29" ] },
+    { "percent_of_runs_never_in_turn": 11.2, "percent_of_runs_never_in_turn_and_no_tool_refused": 0.0, "results": 4, "results_never_in_turn": 2, "some_reply_differs": true, "tasks": [ "28", "29" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "30", "31" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "30", "32" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "31", "32" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "33", "34" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "36", "38" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "37", "38" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "44", "49" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "45", "46" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "45", "47" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "45", "48" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "46", "47" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "46", "48" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "47", "48" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "51", "52" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "51", "53" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "51", "98" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "51", "99" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "52", "53" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "52", "98" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "52", "99" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "53", "98" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "53", "99" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "54", "55" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "56", "58" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "60", "61" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "60", "62" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "60", "63" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "61", "62" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "61", "63" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "62", "63" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "67", "101" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "68", "101" ] },
+    { "percent_of_runs_never_in_turn": 21.3, "percent_of_runs_never_in_turn_and_no_tool_refused": 0.0, "results": 3, "results_never_in_turn": 1, "some_reply_differs": true, "tasks": [ "78", "113" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "82", "83" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "82", "84" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "85", "86" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "85", "87" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "86", "87" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "91", "92" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "93", "95" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "94", "95" ] },
+    { "percent_of_runs_never_in_turn": 24.0, "percent_of_runs_never_in_turn_and_no_tool_refused": 0.0, "results": 4, "results_never_in_turn": 2, "some_reply_differs": true, "tasks": [ "98", "99" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "101", "102" ] },
+    { "results": 1, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "103", "104" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "109", "110" ] },
+    { "results": 2, "results_never_in_turn": 0, "some_reply_differs": true, "tasks": [ "111", "112" ] }
    ],
    "percent": {
     "both_write_one_record": 1.03,
+    "meet": 1.5,
     "order_changes_a_reply": 1.5,
     "order_changes_the_result": 0.81,
     "result_never_in_turn": 0.05,
@@ -1052,15 +204,19 @@
    },
    "tasks": 114,
    "tasks_that_change_nothing": 10,
-   "tasks_with_a_refused_lookup": 13
+   "tasks_with_a_refused_lookup": 13,
+   "timed_runs_average_over_pairs_that_meet": {
+    "percent_of_runs_never_in_turn": 0.6,
+    "percent_of_runs_never_in_turn_and_no_tool_refused": 0.0
+   }
   }
  },
  "jsonschema": "4.26.0",
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "74bde7d3c93271358b0094ddd05a387a1ff0acf9",
+ "revision": "af90738246ac013e3d6885be5453ef018610013b",
  "sources": {
-  "scripts/measure_original_tasks.py": "30b95791aec8e21bf4eb24f13ef61593436f864bcd46d17ca98d32df2c20c61b",
+  "scripts/measure_original_tasks.py": "83c60c418efefd0dc0d1782d27372aa1715da0fd44fb286bd2eca7a97a1d71e8",
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
@@ -1094,7 +250,7 @@
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
   "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
-  "src/live_agents/k2.py": "50b6e6e4221322fcbce7193141986d593b821adac1f7b9dd32c488335f66699a",
+  "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
@@ -1117,7 +273,8 @@
   "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
   "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
-  "src/workflow_specs/original_tools.py": "3b44c76f6ab8c4a4d72ad0cecae84756d0a4e9c6a1339684b785a51620adc342",
+  "src/workflow_specs/original_tools.py": "471ae1977ede3fe8c6341ec10540064c9100c60c32b2b5c34a9e5cabde413c50",
+  "src/workflow_specs/original_workbench.py": "38aae35a328e0564a740803cb86fe71f57cebccef1af65521a1c5e8d508f0de9",
   "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
   "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
   "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",

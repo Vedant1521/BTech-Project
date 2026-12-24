@@ -8,7 +8,7 @@
 - **What is open.** Others have shown that overlapping agents go wrong when one task depends on the other. One paper also measured how often a task changes what another one sees. I found none that measures how often the *result* is wrong for tasks nobody chose to conflict, or that separates order from randomness in live multi-agent runs.
 - **Idea.** Store one reply for every request, then run *every* order on the stored replies. Do this again with fresh replies, ten times. Within one set of replies only the order changes. Between sets only the replies change.
 - **Our advantage.** The explorer, the K1 runner and the staged runtime already do this for one set of replies.
-- **Most likely result.** Order often decides who wins, and only now and then loses someone's work. A clear "rarely wrong" is still worth publishing, but it is a harder paper to place than "often wrong".
+- **Most likely result.** It depends on the tools. τ²-bench's tools check before they write, so overlap rarely does damage and a tool complains when it does. WorkBench's tools do not check. There, scripted agents double-book and mix up each other's bulk changes, and a tool almost never complains. Whether live agents do the same is what the study has to show.
 - **What it needs from the team.** Four decisions, listed in [section 11](#11-decisions-for-the-team). The most urgent is where to run the models, because NVIDIA's trial terms may not let us publish the replies.
 
 ## 2. Example: a change that disappears
@@ -59,17 +59,23 @@ These numbers size the study. They are not results, because we picked the tasks 
 | Finding | Numbers | Record |
 | --- | --- | --- |
 | **Two tasks rarely write the same record.** Share of all task pairs, from the benchmarks' reference answers | WorkBench calendar 2.1% of 5,973 pairs. WorkBench CRM 0.6% of 3,159. τ²-bench retail 1.0% of 6,436 | [report](../runs/task-overlap/report.json) |
-| **Two random tasks seldom meet.** Both agents make the calls of the reference answers, in every order, on the benchmark's own tools | Retail: 93 of 6,211 pairs meet (1.5%), and in 50 the final records depend on the order. Airline: 14 of 1,223 meet (1.1%), and in 7 | [report](../runs/original-tasks/tau2.json) |
-| **Few of those can end in records that taking turns never gives** | 3 of the 107 pairs that meet, all in retail | [report](../runs/original-tasks/tau2.json) |
+| **Two random tasks seldom meet.** Scripted agents, in every order, on the benchmarks' own tools | Retail: 93 of 6,211 pairs (1.5%). Airline: 14 of 1,223 (1.1%). WorkBench: 2,549 of 237,633 (1.1%) | [τ²-bench](../runs/original-tasks/tau2.json), [WorkBench](../runs/original-tasks/workbench.json) |
+| **What can go wrong then depends on the benchmark.** Pairs that can end in records that taking turns never gives | τ²-bench: 3 of the 107 pairs that meet. WorkBench: 1,513 of 2,549, among them 1,272 double bookings | same |
+| **In WorkBench it would happen often.** Share of runs that end that way if both agents start together, averaged over the pairs that meet | Retail 0.6%, airline 0%. WorkBench 31.1% | same |
+| **In WorkBench nobody would notice** | In 30.8 of these 31.1 points, no tool refused a call. In τ²-bench a tool refused one every time | same |
 | **Order often decides who wins** | 8 of 18 live pairs have more than one possible result. For those, two runs differ 8% to 50% of the time | [live](../runs/order-study-sizing/one-reply-set.json) |
 | **It rarely damages anything.** Pairs that can end in a result taking turns never gives | Live agents: 0 of 18 pairs and 0 of 6 trios. Scripted agents: 1 of 18 and 1 of 6 | [live](../runs/order-study-sizing/one-reply-set.json), [scripted](../runs/order-study-sizing/scripted-agents.json) |
 | **The model's own randomness is large** | Two identical requests get the same decision 57% of the time. 14 of 18 agents changed their mind at least once in ten tries | [K2 on Lightning](../runs/k2-nemotron/report.json) |
 | **Repeating all orders is affordable** | A pair makes 12.7 requests when its agents run alone, and 8.1 more if they affect each other | [live](../runs/order-study-sizing/one-reply-set.json) |
 
-- **These shares do not say how often tasks meet.** WorkBench's answers list only writes. TMerge's 62% suggests that its tasks see each other's changes far more often. In retail, where the answers list reads too, counting them gives 1.5%.
+- **The scripted agents differ between the benchmarks.** In τ²-bench they make the calls of the reference answer and do not react to anything. In WorkBench they look once, using the benchmark's own answer program, and then make the changes that were right at that moment. With fixed calls, WorkBench gives 15 pairs that can go wrong instead of 1,513. So 3 of 107 is probably too low for τ²-bench.
+- **Most of WorkBench's damage is one mechanism.** 51 tasks look for "the first time I'm free tomorrow". WorkBench has one calendar and one fixed date, so two such agents both find 13:00 and book it twice. Without the double bookings, 241 of the other 1,277 pairs that meet (19%) can still go wrong. For example, one agent hands Lena's leads to Akira while the other deletes all of Akira's leads.
+- **Count kinds of pairs too.** WorkBench makes ten tasks from each of its 69 templates. The 2,549 pairs are only 206 kinds, and 85 of these can go wrong. Averaged over kinds instead of pairs, 14% of runs do.
+- **What counts as meeting matters.** TMerge reports that one task changed what a later one saw in 62% of WorkBench runs. It counts anything seen, in groups of tasks. We count only what changes the right answer, a reply or the records, for two tasks at a time.
 - **In retail, only tasks of the same customer meet:** 93 of the 104 such pairs, and no others. The 1.5% therefore mostly says how often the benchmark reuses a customer. In the paper, also give the rate among tasks that concern the same customer.
 - **The three pairs are mild.** In two of them (28 with 29, 98 with 99), two requests of one customer cover the same two orders. Each agent wins one order, so both requests end up half done. In the third (78 with 113), an order gets a new address and is then cancelled, which harms nobody.
-- **τ²-bench's tools are careful.** They check an order's status before every change and refuse the second one. WorkBench's tools do not check, and the lost change in section 2 comes from there. So expect more damage in WorkBench than here.
+- **Why the benchmarks differ.** τ²-bench's tools check an order's status before every change and refuse the second one. WorkBench's tools accept a meeting at a time that is taken, and a change to a record that someone else has just changed. The lost change in section 2 comes from there.
+- **A scripted agent looks once and never again.** A live agent may look again before it writes, or may take longer between looking and writing. So 31% can be too high or too low for live agents.
 - The live zero may flatter the agents. Only 11 of 18 did their task in that run, and an agent that does nothing cannot clash. The scripted agents do their tasks.
 - **Correction to iteration 11.** The nine ordering problems in the first live run are real, but none changes the final records beyond what taking turns can give. They are refused calls and writes based on old information.
 
@@ -98,6 +104,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 - **Order effect.** Zero means that order does not change the chance of any result. A race between two results reaches at most 50 points.
 - **Unusual** means not seen when the agents take turns in any of the *other* nine reply sets. Judging against other sets treats a model mistake the same way in both arms, so noise cancels out on average.
 - We also report CoAgent's test, whether taking turns with the *same* replies gives the result, so that numbers can be compared.
+- **WorkBench offers a second judge.** The benchmark's answer program works on changed records too. So it gives the right records for both turn-taking orders, and a run is right if it ends in one of them. This needs no other live run to compare with. τ²-bench has only fixed answers.
 - **How order acts (part of RQ2).** The log shows whether both agents made the same calls and only the last write differed, or whether one of them read something else and decided differently.
 - **Silent errors (part of RQ3).** An error is silent if no tool refused a call and no agent mentions a problem. Refusals are counted automatically. Two people read the agents' last messages independently, up to 100 of them, and we report how often they agree.
 - **What would have helped (part of RQ3).** For each error, check offline whether refusing writes to records changed since they were read would have stopped it. [Ten of the 20 servers we surveyed](reply-survey.md) return a time that would allow this.
@@ -108,14 +115,16 @@ Within a reply set the model is a fixed function, so our full search applies unc
 1. **Run the benchmarks' own tools.** One adapter stores the benchmark's database, runs its original tool code and restores the database. This replaces hand-written ports, which would not scale to hundreds of tasks. A task stays in only if its reference answer gives the expected end state.
    - WorkBench: 690 tasks. τ²-bench: 114 retail and 50 airline tasks. AgentDojo: 97 tasks. AppWorld (750) if time allows.
    - **τ²-bench is done** ([iteration 13](research-log.md)). 112 of 114 retail tasks and all 50 airline tasks stay in. In retail tasks 64 and 105 the reference answer itself contains a change that the tools refuse.
-   - WorkBench and AgentDojo need four Python packages that we have not installed yet: pandas, docstring-parser, deepdiff and email-validator.
+   - **WorkBench is done** ([iteration 15](research-log.md)). All 690 tasks stay in. AgentDojo is next, and the packages it needs are installed.
    - BFCL is left out, because each task starts from its own data.
    - WorkBench repeats jobs in other words. Keep one task per job.
    - **Pick the main model before the pilot.** Nemotron 3.5 Lightning did only 11 of 18 tasks and is very noisy, so it is a poor choice. Run the 18 agents of the ported workflows alone, three times, on each free model that answers (about 350 requests each). Take the one that completes the most tasks. This rule looks only at the agents working alone, so it cannot favour a result.
 2. **Run each task alone,** in three reply sets, with the main model.
 3. **Find the pairs that meet.** For every pair on one database, run all orders on the stored replies. If no order needs a reply we do not have, the pair is settled without a model call. This gives RQ1 for all pairs at the cost of single runs.
 4. **Draw the sample** with a seed committed beforehand: 48 pairs that meet, 16 per benchmark, no task used twice, and only tasks the main model completes alone in at least two of three sets. Add 6 pairs that share no table. Order cannot change their results, so any effect means a fault in our code.
-   - **Proposed change, to be decided before any live call.** If only 3 in 107 pairs can give a result that taking turns never gives, 16 pairs drawn at random contain none of them in 6 of 10 draws, and RQ3 has nothing to measure. Instead, sort all pairs first by what the reference answers can do: give such a result, change the final records, or change only a reply. Draw a fixed number from each group and weight the groups back. The sorting costs no model call, and the estimate stays fair because the groups are fixed beforehand.
+   - **Proposed change, to be decided before any live call.** Sort all pairs first by what the scripted agents can do: book twice, give another result that taking turns never gives, change the final records, or change only a reply. Pairs that meet only with live agents are the last group. Draw a fixed number from each group and weight the groups back. The sorting costs no model call, and the estimate stays fair because the groups are fixed beforehand.
+     - τ²-bench needs this because 16 of its pairs, drawn at random, contain none of the three in 6 of 10 draws. RQ3 would have nothing to measure.
+     - WorkBench needs it because half of its pairs that meet are the same double booking. There, draw kinds of pairs, each at most once, and then one pair of each kind. That leaves enough: random draws found 51 to 60 pairs that can go wrong, or 30 to 38 without double bookings.
 5. **Run every order** of each pair in 10 reply sets, asking the model only for missing replies. Repeat with two more model families on the same pairs.
 6. **Confirm.** Every pair with excess error gets 20 fresh reply sets, comparing its worst order with taking turns. A pair counts as an error only if its worst order is unusual more often than taking turns in the fresh sets (exact paired test at 5%, Holm over the pairs tested).
 
@@ -150,7 +159,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 | --- | --- | --- |
 | **Start** | The K1 and K2 rule or the team chooses this plan, and we have a host whose replies we may publish | Keep to the main idea, or fix the host first |
 | **After the pilot** | Every search finishes, the log reproduces the numbers, and two runs in the same turn-taking order agree at least half the time | Coarsen the definition of "result" once and repeat the pilot. If that fails, stop |
-| **After step 3** | 48 pairs can be drawn from three benchmarks without using a task twice. On the reference answers, τ²-bench alone offers at least 38 | Add AppWorld. If that is not enough, publish RQ1 as a short paper |
+| **After step 3** | 48 pairs can be drawn from three benchmarks without using a task twice. With scripted agents, τ²-bench offers at least 38, and WorkBench at least 51 that can go wrong | Add AppWorld. If that is not enough, publish RQ1 as a short paper |
 | **After the first model** | In the 6 pairs that share no table, order changes nothing within any reply set | Find the fault before any other model runs |
 
 ### What each outcome would mean
@@ -161,11 +170,12 @@ Within a reply set the model is a fixed function, so our full search applies unc
 | Order matters, errors are rare | Agents race but seldom corrupt data. Simple write checks may be enough | Good if the bounds are tight. It questions a current trend |
 | Order effect is within noise | A single run cannot tell order from luck, so evaluations need repeats | Best as a registered report or in EMSE |
 
-From section 4, I expect the second outcome. Stronger models may move it towards the first, because they finish more of their tasks.
+From section 4, I expect the second outcome for τ²-bench and the first for WorkBench. Before iteration 15 I expected the second for both. If live agents confirm the difference, the paper has a sharper message: **whether overlap does silent damage depends on the checks inside the tools, not only on the agents.** Until then this is a guess.
 
 ## 10. Weak points a reviewer will raise
 
-- **Benchmarks are not companies.** Small databases make contact more likely, and tasks written one at a time make it less likely. RQ1 is a rate for these benchmarks only.
+- **Benchmarks are not companies.** Small databases make contact more likely, and tasks written one at a time make it less likely. WorkBench also puts every task on the same day and in one calendar, so double bookings are far more likely than in real life. RQ1 is a rate for these benchmarks only.
+- **Ten tasks from one template are not ten tasks.** For WorkBench, resample templates instead of tasks for the intervals, and report the average over kinds of pairs next to the average over pairs.
 - **Two agents that do not talk to each other.** Results do not carry over to teams that coordinate. A few trios can show whether more agents change the picture.
 - **Whole tool calls.** Tools that can be interrupted halfway may behave worse.
 - **Weak models.** Agents that fail their own task cannot clash, so the sample uses only tasks the main model completes alone.
@@ -175,13 +185,13 @@ From section 4, I expect the second outcome. Stronger models may move it towards
 
 ## 11. Decisions for the team
 
-1. **Is this the main paper?** I recommend waiting for K1 and K2, then deciding by the rule already agreed. The adapter and step 2 are useful either way.
+1. **Is this the main paper?** K2 did not pass, so the rule we agreed on says yes. I recommend confirming it.
 2. **Where do the final runs happen?** Reviewers will expect the replies.
    - **Ask NVIDIA** whether the replies may be published with a paper. It costs one e-mail and keeps the current setup.
    - **Use our own GPU.** Ask the institute for one with 24 GB or more, for a model of about 30B parameters in 4-bit form. This Mac has 8 GB, which is too little.
    - **Groq** leaves the rights to outputs with the customer ([terms](https://console.groq.com/docs/legal/services-agreement)), but its free plan stops at 100 requests a day per model. That is enough for a small public subset only.
    - Mistral's free plan no longer includes the API, and Cerebras now asks for a payment method.
-3. ~~May I download the benchmarks?~~ **Done on 24 December**, with the user's approval. `scripts/get_benchmarks.sh` fetches the pinned versions of WorkBench, AgentDojo and τ²-bench (64 MB, all MIT) into a folder next to the repository. AppWorld (6 MB, Apache 2.0) can follow later.
+3. **Do we draw the sample by group?** See step 4 in [section 7](#7-method). I recommend it, and it has to be fixed before any live call. WorkBench makes it more important, because half of its pairs that meet are one kind of error.
 4. **Which route?** See below. I recommend ICSE 2028.
 
 ### Dates
@@ -205,6 +215,6 @@ From section 4, I expect the second outcome. Stronger models may move it towards
 
 ## 12. How this draft was made
 
-The numbers come from [measure_task_overlap.py](../scripts/measure_task_overlap.py) and [size_order_study.py](../scripts/size_order_study.py). The live numbers need the reply log of the first live K1 run, which stays on the team's machine. Its hash is in the record. Separate code gives the same results for the six trios.
+The numbers come from [measure_original_tasks.py](../scripts/measure_original_tasks.py), [measure_task_overlap.py](../scripts/measure_task_overlap.py) and [size_order_study.py](../scripts/size_order_study.py). The first one needs the benchmarks, which `scripts/get_benchmarks.sh` fetches into a folder next to the repository (64 MB, all MIT). AppWorld (6 MB, Apache 2.0) can follow later. The live numbers need the reply log of the first live K1 run, which stays on the team's machine. Its hash is in the record. Separate code gives the same results for the six trios.
 
 Claude Code (Claude Opus 5.6) searched the literature, wrote the scripts and drafted this plan. The team has not reviewed it yet.
