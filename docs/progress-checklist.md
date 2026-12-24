@@ -1,6 +1,6 @@
 # Project checklist: what is done and what comes next
 
-**As of 24 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 25 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **How to read it**
 
@@ -20,8 +20,8 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Running:** step 4.5, the live test with a second model.
-- **Next:** step 4.7, AgentDojo's own tools. It starts when the user says so.
+- **Running:** step 4.7, AgentDojo's own tools.
+- **Next:** the planned half of step 4.8, the write check. It starts when the user says so.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -115,7 +115,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.2 Run τ²-bench's own tools in our checker** (iteration 13). Order can matter in 107 of 7,434 pairs of tasks. Only 3 can go wrong, and then a tool always refuses a call.
 - [x] **4.3 Run WorkBench's own tools** (iteration 15). Order can matter in 2,549 of 237,633 pairs. Without double bookings, 241 can go wrong, and the tools rarely complain.
 - [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
-- [ ] **4.5 The same test with a second model,** Nemotron 3.5 Lightning. Running now, slowly, because NVIDIA refuses most of its requests.
+- [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
 - [ ] **4.6 Team: repeat the reading of the live runs** with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
 - [ ] **4.7 Run AgentDojo's own tools in our checker (next step).** 97 tasks, no model requests, no cost. Done when the tools behave as in the untouched benchmark and every pair is measured.
 - [ ] **4.8 Test on the stored runs which write check would have helped.** The plan has one: refuse a change if the record changed since the agent read it. **Proposal:** add a second one against double bookings, because a new meeting is a new record. It refuses a booking if the calendar changed since the agent looked.

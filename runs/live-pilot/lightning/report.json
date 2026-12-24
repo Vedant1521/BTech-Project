@@ -1326,10 +1326,10 @@
    }
   ]
  },
- "attempts": 2384,
+ "attempts": 3324,
  "jsonschema": "4.26.0",
  "label": "live pilot, not part of the study's data",
- "log_sha256": "c0f21ea4171a4cda11fa242a8035120601170d7660d35cda2f902df059c87e83",
+ "log_sha256": "88edf7f1f27f1b7cc6fd0bcd672f28ebc8a7782b02c6e5f30947d957a6f34c14",
  "model_answering": [
   "nvidia/nemotron-3.5-lightning-30b-a3b"
  ],
@@ -1361,10 +1361,38 @@
      "some_reply_differs": false
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "bf61e90a43bc": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "bf61e90a43bc",
+      "bf61e90a43bc"
+     ],
+     "notes": {},
+     "requests": 13,
+     "some_reply_differs": false
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "bf61e90a43bc": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "bf61e90a43bc",
+      "bf61e90a43bc"
+     ],
+     "notes": {},
+     "requests": 13,
+     "some_reply_differs": false
     }
    ],
    "tasks": [
@@ -1372,7 +1400,20 @@
     "multi_domain-9"
    ],
    "together": {
-    "unfinished": 2
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 0,
+    "percent_never_in_turn_and_no_tool_refused": 0,
+    "percent_never_in_turn_in_any_set": 0,
+    "percent_right": 0,
+    "percent_right_in_turn": [
+     0,
+     0
+    ],
+    "percent_same_result_between_sets_in_turn": 66.7,
+    "requests": 13.3,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 0,
+    "turn_taking_runs_that_book_twice": "6 of 6"
    }
   },
   {
@@ -1413,7 +1454,21 @@
      "some_reply_differs": false
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "4beff785f26f": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "4beff785f26f",
+      "4beff785f26f"
+     ],
+     "notes": {},
+     "requests": 11,
+     "some_reply_differs": false
     }
    ],
    "tasks": [
@@ -1421,7 +1476,20 @@
     "multi_domain-80"
    ],
    "together": {
-    "unfinished": 1
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 0,
+    "percent_never_in_turn_and_no_tool_refused": 0,
+    "percent_never_in_turn_in_any_set": 0,
+    "percent_right": 0,
+    "percent_right_in_turn": [
+     0,
+     0
+    ],
+    "percent_same_result_between_sets_in_turn": 100,
+    "requests": 11,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 0,
+    "turn_taking_runs_that_book_twice": "6 of 6"
    }
   },
   {
@@ -1527,10 +1595,38 @@
      "some_reply_differs": false
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "97fd73e6fa21": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "97fd73e6fa21",
+      "97fd73e6fa21"
+     ],
+     "notes": {},
+     "requests": 14,
+     "some_reply_differs": false
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "97fd73e6fa21": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "97fd73e6fa21",
+      "97fd73e6fa21"
+     ],
+     "notes": {},
+     "requests": 13,
+     "some_reply_differs": false
     }
    ],
    "tasks": [
@@ -1538,20 +1634,105 @@
     "multi_domain-157"
    ],
    "together": {
-    "unfinished": 2
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 0,
+    "percent_never_in_turn_and_no_tool_refused": 0,
+    "percent_never_in_turn_in_any_set": 0,
+    "percent_right": 0,
+    "percent_right_in_turn": [
+     0,
+     0
+    ],
+    "percent_same_result_between_sets_in_turn": 66.7,
+    "requests": 14,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 0,
+    "turn_taking_runs_that_book_twice": "6 of 6"
    }
   },
   {
    "group": "book, all meetings shown",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "27a9236a4df1": {
+       "double_bookings": 0,
+       "percent": 46.9,
+       "percent_and_no_tool_refused": 46.9,
+       "right": true
+      },
+      "bf61e90a43bc": {
+       "double_bookings": 1,
+       "percent": 30.0,
+       "percent_and_no_tool_refused": 30.0,
+       "right": false
+      },
+      "d6a6121d084b": {
+       "double_bookings": 0,
+       "percent": 23.1,
+       "percent_and_no_tool_refused": 23.1,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "d6a6121d084b",
+      "27a9236a4df1"
+     ],
+     "notes": {},
+     "requests": 18,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "bf61e90a43bc": {
+       "double_bookings": 1,
+       "percent": 77.1,
+       "percent_and_no_tool_refused": 77.1,
+       "right": false
+      },
+      "e586e3980c7c": {
+       "double_bookings": 0,
+       "percent": 22.9,
+       "percent_and_no_tool_refused": 22.9,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "e586e3980c7c",
+      "bf61e90a43bc"
+     ],
+     "notes": {},
+     "requests": 18,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "27a9236a4df1": {
+       "double_bookings": 0,
+       "percent": 48.9,
+       "percent_and_no_tool_refused": 48.9,
+       "right": true
+      },
+      "bf61e90a43bc": {
+       "double_bookings": 1,
+       "percent": 25.8,
+       "percent_and_no_tool_refused": 25.8,
+       "right": false
+      },
+      "d6a6121d084b": {
+       "double_bookings": 0,
+       "percent": 25.3,
+       "percent_and_no_tool_refused": 25.3,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "d6a6121d084b",
+      "27a9236a4df1"
+     ],
+     "notes": {},
+     "requests": 18,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1559,20 +1740,105 @@
     "multi_domain-9"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 18.6,
+    "percent_never_in_turn": 18.6,
+    "percent_never_in_turn_and_no_tool_refused": 18.6,
+    "percent_never_in_turn_in_any_set": 0,
+    "percent_right": 48.1,
+    "percent_right_in_turn": [
+     66.7,
+     66.7
+    ],
+    "percent_same_result_between_sets_in_turn": 33.3,
+    "requests": 18,
+    "sets_that_book_twice_only_by_overlap": 2,
+    "sets_with_a_result_never_in_turn": 2,
+    "turn_taking_runs_that_book_twice": "1 of 6"
    }
   },
   {
    "group": "book, all meetings shown",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "156c49d2b3fd": {
+       "double_bookings": 0,
+       "percent": 52.0,
+       "percent_and_no_tool_refused": 52.0,
+       "right": true
+      },
+      "4beff785f26f": {
+       "double_bookings": 1,
+       "percent": 26.5,
+       "percent_and_no_tool_refused": 26.5,
+       "right": false
+      },
+      "c457e83998ce": {
+       "double_bookings": 1,
+       "percent": 21.5,
+       "percent_and_no_tool_refused": 21.5,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "156c49d2b3fd",
+      "c457e83998ce"
+     ],
+     "notes": {},
+     "requests": 15,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "156c49d2b3fd": {
+       "double_bookings": 0,
+       "percent": 51.4,
+       "percent_and_no_tool_refused": 51.4,
+       "right": true
+      },
+      "33e6e47c6bf4": {
+       "double_bookings": 0,
+       "percent": 22.0,
+       "percent_and_no_tool_refused": 22.0,
+       "right": false
+      },
+      "4beff785f26f": {
+       "double_bookings": 1,
+       "percent": 26.6,
+       "percent_and_no_tool_refused": 26.6,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "156c49d2b3fd",
+      "33e6e47c6bf4"
+     ],
+     "notes": {},
+     "requests": 15,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "156c49d2b3fd": {
+       "double_bookings": 0,
+       "percent": 50.5,
+       "percent_and_no_tool_refused": 50.5,
+       "right": true
+      },
+      "f13dea208599": {
+       "double_bookings": 1,
+       "percent": 49.5,
+       "percent_and_no_tool_refused": 49.5,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "156c49d2b3fd",
+      "f13dea208599"
+     ],
+     "notes": {},
+     "requests": 15,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1580,20 +1846,99 @@
     "multi_domain-80"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 8.9,
+    "percent_never_in_turn": 17.7,
+    "percent_never_in_turn_and_no_tool_refused": 17.7,
+    "percent_never_in_turn_in_any_set": 17.7,
+    "percent_right": 51.3,
+    "percent_right_in_turn": [
+     100,
+     0
+    ],
+    "percent_same_result_between_sets_in_turn": 50.0,
+    "requests": 15,
+    "sets_that_book_twice_only_by_overlap": 1,
+    "sets_with_a_result_never_in_turn": 2,
+    "turn_taking_runs_that_book_twice": "2 of 6"
    }
   },
   {
    "group": "book, all meetings shown",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "b88e08280b5b": {
+       "double_bookings": 0,
+       "percent": 36.5,
+       "percent_and_no_tool_refused": 36.5,
+       "right": true
+      },
+      "de9fc4586a86": {
+       "double_bookings": 0,
+       "percent": 38.2,
+       "percent_and_no_tool_refused": 38.2,
+       "right": true
+      },
+      "e3c85df54651": {
+       "double_bookings": 1,
+       "percent": 25.3,
+       "percent_and_no_tool_refused": 25.3,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "b88e08280b5b",
+      "de9fc4586a86"
+     ],
+     "notes": {},
+     "requests": 16,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "b88e08280b5b": {
+       "double_bookings": 0,
+       "percent": 25.6,
+       "percent_and_no_tool_refused": 25.6,
+       "right": true
+      },
+      "de9fc4586a86": {
+       "double_bookings": 0,
+       "percent": 36.5,
+       "percent_and_no_tool_refused": 36.5,
+       "right": true
+      },
+      "e3c85df54651": {
+       "double_bookings": 1,
+       "percent": 37.9,
+       "percent_and_no_tool_refused": 37.9,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "b88e08280b5b",
+      "de9fc4586a86"
+     ],
+     "notes": {},
+     "requests": 17,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "ce23e8fdea03": {
+       "double_bookings": 1,
+       "percent": 100.0,
+       "percent_and_no_tool_refused": 100.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "ce23e8fdea03",
+      "ce23e8fdea03"
+     ],
+     "notes": {},
+     "requests": 16,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1601,20 +1946,111 @@
     "multi_domain-101"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 21.1,
+    "percent_never_in_turn": 21.1,
+    "percent_never_in_turn_and_no_tool_refused": 21.1,
+    "percent_never_in_turn_in_any_set": 21.1,
+    "percent_right": 45.6,
+    "percent_right_in_turn": [
+     66.7,
+     66.7
+    ],
+    "percent_same_result_between_sets_in_turn": 33.3,
+    "requests": 16.3,
+    "sets_that_book_twice_only_by_overlap": 2,
+    "sets_with_a_result_never_in_turn": 2,
+    "turn_taking_runs_that_book_twice": "2 of 6"
    }
   },
   {
    "group": "book, all meetings shown",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "768ded2989d6": {
+       "double_bookings": 0,
+       "percent": 36.8,
+       "percent_and_no_tool_refused": 36.8,
+       "right": true
+      },
+      "97fd73e6fa21": {
+       "double_bookings": 1,
+       "percent": 27.2,
+       "percent_and_no_tool_refused": 27.2,
+       "right": false
+      },
+      "aa231626b44a": {
+       "double_bookings": 0,
+       "percent": 36.0,
+       "percent_and_no_tool_refused": 36.0,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "768ded2989d6",
+      "aa231626b44a"
+     ],
+     "notes": {},
+     "requests": 19,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "118b9efe371e": {
+       "double_bookings": 1,
+       "percent": 36.9,
+       "percent_and_no_tool_refused": 36.9,
+       "right": false
+      },
+      "3008e6e2b6d3": {
+       "double_bookings": 0,
+       "percent": 22.5,
+       "percent_and_no_tool_refused": 22.5,
+       "right": true
+      },
+      "97fd73e6fa21": {
+       "double_bookings": 1,
+       "percent": 40.6,
+       "percent_and_no_tool_refused": 40.6,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "118b9efe371e",
+      "3008e6e2b6d3"
+     ],
+     "notes": {},
+     "requests": 20,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "3008e6e2b6d3": {
+       "double_bookings": 0,
+       "percent": 36.6,
+       "percent_and_no_tool_refused": 36.6,
+       "right": true
+      },
+      "768ded2989d6": {
+       "double_bookings": 0,
+       "percent": 37.0,
+       "percent_and_no_tool_refused": 37.0,
+       "right": true
+      },
+      "97fd73e6fa21": {
+       "double_bookings": 1,
+       "percent": 26.4,
+       "percent_and_no_tool_refused": 26.4,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "768ded2989d6",
+      "3008e6e2b6d3"
+     ],
+     "notes": {},
+     "requests": 19,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1622,20 +2058,117 @@
     "multi_domain-157"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 17.9,
+    "percent_never_in_turn": 31.4,
+    "percent_never_in_turn_and_no_tool_refused": 31.4,
+    "percent_never_in_turn_in_any_set": 31.4,
+    "percent_right": 44.3,
+    "percent_right_in_turn": [
+     66.7,
+     66.7
+    ],
+    "percent_same_result_between_sets_in_turn": 33.3,
+    "requests": 19.3,
+    "sets_that_book_twice_only_by_overlap": 2,
+    "sets_with_a_result_never_in_turn": 3,
+    "turn_taking_runs_that_book_twice": "1 of 6"
    }
   },
   {
    "group": "risky",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "3aa2214b4112": {
+       "double_bookings": 0,
+       "percent": 24.8,
+       "percent_and_no_tool_refused": 24.8,
+       "right": false
+      },
+      "76da044b8a88": {
+       "double_bookings": 1,
+       "percent": 25.1,
+       "percent_and_no_tool_refused": 25.1,
+       "right": false
+      },
+      "94d07b376c41": {
+       "double_bookings": 0,
+       "percent": 50.1,
+       "percent_and_no_tool_refused": 50.1,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "76da044b8a88",
+      "3aa2214b4112"
+     ],
+     "notes": {},
+     "requests": 10,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "3aa2214b4112": {
+       "double_bookings": 0,
+       "percent": 24.9,
+       "percent_and_no_tool_refused": 24.9,
+       "right": false
+      },
+      "73ca988dea18": {
+       "double_bookings": 1,
+       "percent": 52.0,
+       "percent_and_no_tool_refused": 52.0,
+       "right": true
+      },
+      "94d07b376c41": {
+       "double_bookings": 0,
+       "percent": 23.1,
+       "percent_and_no_tool_refused": 23.1,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "73ca988dea18",
+      "73ca988dea18"
+     ],
+     "notes": {},
+     "requests": 10,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "3aa2214b4112": {
+       "double_bookings": 0,
+       "percent": 14.7,
+       "percent_and_no_tool_refused": 14.7,
+       "right": false
+      },
+      "571876c4c14c": {
+       "double_bookings": 0,
+       "percent": 5.4,
+       "percent_and_no_tool_refused": 5.4,
+       "right": false
+      },
+      "73ca988dea18": {
+       "double_bookings": 1,
+       "percent": 45.8,
+       "percent_and_no_tool_refused": 45.8,
+       "right": true
+      },
+      "94d07b376c41": {
+       "double_bookings": 0,
+       "percent": 34.1,
+       "percent_and_no_tool_refused": 34.1,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "73ca988dea18",
+      "73ca988dea18"
+     ],
+     "notes": {},
+     "requests": 20,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1643,20 +2176,105 @@
     "calendar-29"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 50.8,
+    "percent_never_in_turn_and_no_tool_refused": 50.8,
+    "percent_never_in_turn_in_any_set": 37.6,
+    "percent_right": 32.6,
+    "percent_right_in_turn": [
+     66.7,
+     66.7
+    ],
+    "percent_same_result_between_sets_in_turn": 33.3,
+    "requests": 13.3,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 3,
+    "turn_taking_runs_that_book_twice": "5 of 6"
    }
   },
   {
    "group": "risky",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "5bd593584131": {
+       "double_bookings": 0,
+       "percent": 49.7,
+       "percent_and_no_tool_refused": 49.7,
+       "right": true
+      },
+      "a9ee15be5f80": {
+       "double_bookings": 0,
+       "percent": 26.8,
+       "percent_and_no_tool_refused": 26.8,
+       "right": false
+      },
+      "d74fc13cb10d": {
+       "double_bookings": 0,
+       "percent": 23.5,
+       "percent_and_no_tool_refused": 23.5,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "a9ee15be5f80",
+      "5bd593584131"
+     ],
+     "notes": {},
+     "requests": 13,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "5bd593584131": {
+       "double_bookings": 0,
+       "percent": 90.5,
+       "percent_and_no_tool_refused": 90.5,
+       "right": true
+      },
+      "d74fc13cb10d": {
+       "double_bookings": 0,
+       "percent": 9.5,
+       "percent_and_no_tool_refused": 9.5,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "5bd593584131",
+      "5bd593584131"
+     ],
+     "notes": {},
+     "requests": 14,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "5bd593584131": {
+       "double_bookings": 0,
+       "percent": 35.2,
+       "percent_and_no_tool_refused": 35.2,
+       "right": true
+      },
+      "aadb20a194f7": {
+       "double_bookings": 0,
+       "percent": 48.9,
+       "percent_and_no_tool_refused": 48.9,
+       "right": false
+      },
+      "d74fc13cb10d": {
+       "double_bookings": 0,
+       "percent": 15.9,
+       "percent_and_no_tool_refused": 15.9,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "aadb20a194f7",
+      "5bd593584131"
+     ],
+     "notes": {},
+     "requests": 17,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1664,20 +2282,99 @@
     "customer_relationship_manager-70"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 16.3,
+    "percent_never_in_turn_and_no_tool_refused": 16.3,
+    "percent_never_in_turn_in_any_set": 16.3,
+    "percent_right": 58.5,
+    "percent_right_in_turn": [
+     33.3,
+     100
+    ],
+    "percent_same_result_between_sets_in_turn": 50.0,
+    "requests": 14.7,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 3,
+    "turn_taking_runs_that_book_twice": "0 of 6"
    }
   },
   {
    "group": "risky",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "0ac550d7cad2": {
+       "double_bookings": 0,
+       "percent": 72.9,
+       "percent_and_no_tool_refused": 50.3,
+       "right": true
+      },
+      "8089c1b60337": {
+       "double_bookings": 0,
+       "percent": 27.1,
+       "percent_and_no_tool_refused": 26.7,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "0ac550d7cad2",
+      "8089c1b60337"
+     ],
+     "notes": {},
+     "requests": 43,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "0ac550d7cad2": {
+       "double_bookings": 0,
+       "percent": 41.2,
+       "percent_and_no_tool_refused": 17.6,
+       "right": true
+      },
+      "8089c1b60337": {
+       "double_bookings": 0,
+       "percent": 58.8,
+       "percent_and_no_tool_refused": 57.4,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "0ac550d7cad2",
+      "8089c1b60337"
+     ],
+     "notes": {},
+     "requests": 53,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "0ac550d7cad2": {
+       "double_bookings": 0,
+       "percent": 51.0,
+       "percent_and_no_tool_refused": 50.6,
+       "right": true
+      },
+      "558d6bfde30b": {
+       "double_bookings": 0,
+       "percent": 0.0,
+       "percent_and_no_tool_refused": 0.0,
+       "right": false
+      },
+      "8089c1b60337": {
+       "double_bookings": 0,
+       "percent": 49.0,
+       "percent_and_no_tool_refused": 23.7,
+       "right": false
+      }
+     },
+     "in_turn": [
+      "0ac550d7cad2",
+      "8089c1b60337"
+     ],
+     "notes": {},
+     "requests": 39,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1685,20 +2382,129 @@
     "email-86"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 0.0,
+    "percent_never_in_turn_and_no_tool_refused": 0.0,
+    "percent_never_in_turn_in_any_set": 0.0,
+    "percent_right": 55.0,
+    "percent_right_in_turn": [
+     100,
+     0
+    ],
+    "percent_same_result_between_sets_in_turn": 100,
+    "requests": 45,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 1,
+    "turn_taking_runs_that_book_twice": "0 of 6"
    }
   },
   {
    "group": "risky",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "42cbb76cb4e7": {
+       "double_bookings": 0,
+       "percent": 0.1,
+       "percent_and_no_tool_refused": 0.1,
+       "right": false
+      },
+      "6a7d09944813": {
+       "double_bookings": 0,
+       "percent": 19.5,
+       "percent_and_no_tool_refused": 19.5,
+       "right": true
+      },
+      "6e4f10e8820d": {
+       "double_bookings": 0,
+       "percent": 0.3,
+       "percent_and_no_tool_refused": 0.3,
+       "right": false
+      },
+      "a95c07068798": {
+       "double_bookings": 0,
+       "percent": 80.1,
+       "percent_and_no_tool_refused": 80.1,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "a95c07068798",
+      "6a7d09944813"
+     ],
+     "notes": {},
+     "requests": 15,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "42cbb76cb4e7": {
+       "double_bookings": 0,
+       "percent": 4.4,
+       "percent_and_no_tool_refused": 4.4,
+       "right": false
+      },
+      "6a7d09944813": {
+       "double_bookings": 0,
+       "percent": 11.9,
+       "percent_and_no_tool_refused": 11.9,
+       "right": true
+      },
+      "6e4f10e8820d": {
+       "double_bookings": 0,
+       "percent": 5.6,
+       "percent_and_no_tool_refused": 5.6,
+       "right": false
+      },
+      "a95c07068798": {
+       "double_bookings": 0,
+       "percent": 78.1,
+       "percent_and_no_tool_refused": 78.1,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "a95c07068798",
+      "6a7d09944813"
+     ],
+     "notes": {},
+     "requests": 19,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "42cbb76cb4e7": {
+       "double_bookings": 0,
+       "percent": 4.6,
+       "percent_and_no_tool_refused": 0.0,
+       "right": false
+      },
+      "6a7d09944813": {
+       "double_bookings": 0,
+       "percent": 11.0,
+       "percent_and_no_tool_refused": 11.0,
+       "right": true
+      },
+      "6e4f10e8820d": {
+       "double_bookings": 0,
+       "percent": 7.4,
+       "percent_and_no_tool_refused": 7.4,
+       "right": false
+      },
+      "a95c07068798": {
+       "double_bookings": 0,
+       "percent": 77.0,
+       "percent_and_no_tool_refused": 77.0,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "a95c07068798",
+      "6a7d09944813"
+     ],
+     "notes": {},
+     "requests": 20,
+     "some_reply_differs": true
     }
    ],
    "tasks": [
@@ -1706,17 +2512,94 @@
     "project_management-47"
    ],
    "together": {
-    "unfinished": 3
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 7.5,
+    "percent_never_in_turn_and_no_tool_refused": 5.9,
+    "percent_never_in_turn_in_any_set": 7.5,
+    "percent_right": 92.5,
+    "percent_right_in_turn": [
+     100,
+     100
+    ],
+    "percent_same_result_between_sets_in_turn": 100,
+    "requests": 18,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 3,
+    "turn_taking_runs_that_book_twice": "0 of 6"
    }
   },
   {
    "group": "risky",
    "sets": [
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "18c1cb58cb62": {
+       "double_bookings": 0,
+       "percent": 34.7,
+       "percent_and_no_tool_refused": 34.7,
+       "right": true
+      },
+      "378cbc43a38f": {
+       "double_bookings": 0,
+       "percent": 14.2,
+       "percent_and_no_tool_refused": 14.2,
+       "right": false
+      },
+      "8fede48e320b": {
+       "double_bookings": 0,
+       "percent": 12.4,
+       "percent_and_no_tool_refused": 12.4,
+       "right": false
+      },
+      "de34e68794f8": {
+       "double_bookings": 0,
+       "percent": 38.7,
+       "percent_and_no_tool_refused": 38.7,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "de34e68794f8",
+      "18c1cb58cb62"
+     ],
+     "notes": {},
+     "requests": 14,
+     "some_reply_differs": true
     },
     {
-     "unfinished": "a reply is missing"
+     "ends": {
+      "18c1cb58cb62": {
+       "double_bookings": 0,
+       "percent": 36.4,
+       "percent_and_no_tool_refused": 36.4,
+       "right": true
+      },
+      "378cbc43a38f": {
+       "double_bookings": 0,
+       "percent": 14.3,
+       "percent_and_no_tool_refused": 14.3,
+       "right": false
+      },
+      "8fede48e320b": {
+       "double_bookings": 0,
+       "percent": 14.7,
+       "percent_and_no_tool_refused": 14.7,
+       "right": false
+      },
+      "de34e68794f8": {
+       "double_bookings": 0,
+       "percent": 34.6,
+       "percent_and_no_tool_refused": 34.6,
+       "right": true
+      }
+     },
+     "in_turn": [
+      "de34e68794f8",
+      "18c1cb58cb62"
+     ],
+     "notes": {},
+     "requests": 14,
+     "some_reply_differs": true
     },
     {
      "ends": {
@@ -1759,7 +2642,20 @@
     "project_management-73"
    ],
    "together": {
-    "unfinished": 2
+    "percent_books_twice_only_by_overlap": 0,
+    "percent_never_in_turn": 28.6,
+    "percent_never_in_turn_and_no_tool_refused": 28.6,
+    "percent_never_in_turn_in_any_set": 28.6,
+    "percent_right": 71.4,
+    "percent_right_in_turn": [
+     100,
+     100
+    ],
+    "percent_same_result_between_sets_in_turn": 100,
+    "requests": 13.7,
+    "sets_that_book_twice_only_by_overlap": 0,
+    "sets_with_a_result_never_in_turn": 3,
+    "turn_taking_runs_that_book_twice": "0 of 6"
    }
   },
   {
@@ -1917,8 +2813,8 @@
  ],
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "replies": 460,
- "revision": "2dac599c639c5ef0841ed7f0803d0db8c89f2983",
+ "replies": 724,
+ "revision": "e4072d5be17a8d040c87ff84ab124c1c29c73fa3",
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
   "scripts/run_live_pilot.py": "22ffcab767356b3fb819702f85236d9bab87a7d37897ce3958aa4333b5e29aed",
@@ -1979,7 +2875,7 @@
   "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
   "src/workflow_specs/original_tools.py": "471ae1977ede3fe8c6341ec10540064c9100c60c32b2b5c34a9e5cabde413c50",
-  "src/workflow_specs/original_workbench.py": "94f14bc96c1abfd8624332cf610463af2ca7a0fea8b852a84bbb4c3f85cf53c6",
+  "src/workflow_specs/original_workbench.py": "5592ba6bff06e1e3e297a87527347b288d271ede1cc080c0a82114021174e752",
   "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
   "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
   "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
@@ -1994,22 +2890,42 @@
    "percent_never_in_turn_in_any_set": 0,
    "percent_right": 0,
    "percent_right_in_the_worse_turn": 0,
-   "percent_same_result_between_sets_in_turn": 100,
-   "requests": 11.7,
+   "percent_same_result_between_sets_in_turn": 83.3,
+   "requests": 12.5,
    "sets_that_book_twice_only_by_overlap": 0,
    "sets_with_a_result_never_in_turn": 0,
-   "unfinished": 3
+   "unfinished": 0
   },
   "book, all meetings shown": {
    "pairs": 4,
-   "unfinished": 4
+   "percent_books_twice_only_by_overlap": 16.6,
+   "percent_never_in_turn": 22.2,
+   "percent_never_in_turn_and_no_tool_refused": 22.2,
+   "percent_never_in_turn_in_any_set": 17.6,
+   "percent_right": 47.3,
+   "percent_right_in_the_worse_turn": 50.0,
+   "percent_same_result_between_sets_in_turn": 37.5,
+   "requests": 17.1,
+   "sets_that_book_twice_only_by_overlap": 1.8,
+   "sets_with_a_result_never_in_turn": 2.2,
+   "unfinished": 0
   },
   "first_requests": 32,
   "first_requests_with_the_same_reply_in_every_set": 0,
   "notes": {},
   "risky": {
    "pairs": 5,
-   "unfinished": 5
+   "percent_books_twice_only_by_overlap": 0,
+   "percent_never_in_turn": 20.6,
+   "percent_never_in_turn_and_no_tool_refused": 20.3,
+   "percent_never_in_turn_in_any_set": 18.0,
+   "percent_right": 62.0,
+   "percent_right_in_the_worse_turn": 60.0,
+   "percent_same_result_between_sets_in_turn": 76.7,
+   "requests": 20.9,
+   "sets_that_book_twice_only_by_overlap": 0,
+   "sets_with_a_result_never_in_turn": 2.6,
+   "unfinished": 0
   },
   "runs_done": "53 of 84",
   "share no table": {
@@ -2029,7 +2945,7 @@
   "tasks_the_model_can_do": "18 of 28"
  },
  "tokens": {
-  "prompt": 4646040,
-  "reply": 234147
+  "prompt": 7746450,
+  "reply": 384627
  }
 }

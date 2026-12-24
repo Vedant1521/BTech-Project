@@ -3648,7 +3648,7 @@
  "platform": "Darwin arm64",
  "python": "3.12.13",
  "replies": 1261,
- "revision": "2dac599c639c5ef0841ed7f0803d0db8c89f2983",
+ "revision": "e4072d5be17a8d040c87ff84ab124c1c29c73fa3",
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
   "scripts/run_live_pilot.py": "22ffcab767356b3fb819702f85236d9bab87a7d37897ce3958aa4333b5e29aed",
@@ -3709,7 +3709,7 @@
   "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
   "src/workflow_specs/original_tools.py": "471ae1977ede3fe8c6341ec10540064c9100c60c32b2b5c34a9e5cabde413c50",
-  "src/workflow_specs/original_workbench.py": "94f14bc96c1abfd8624332cf610463af2ca7a0fea8b852a84bbb4c3f85cf53c6",
+  "src/workflow_specs/original_workbench.py": "5592ba6bff06e1e3e297a87527347b288d271ede1cc080c0a82114021174e752",
   "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
   "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
   "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",

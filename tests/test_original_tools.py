@@ -326,6 +326,16 @@ class WorkBenchTests(unittest.TestCase):
         self.assertEqual(source.double_bookings(source.run([*agents["multi_domain-0"], *agents["multi_domain-3"]])[1]), 1)
         self.assertEqual(source.double_bookings({}), 0)
 
+    def test_a_start_without_a_date_is_no_double_booking(self) -> None:
+        """A live agent wrote this and the tool accepted it. Read as today, it clashed with all other meetings."""
+        source = workbench()
+        update = ("calendar_update_event", {"event_id": "00000047", "field": "event_start", "new_value": "14:30"})
+        [reply], broken = source.run([update])
+        self.assertEqual((reply.text, reply.refused), ("Event updated successfully.", False))
+        self.assertEqual(source.double_bookings(broken), 0)
+        twice = [update, *(("calendar_create_event", {**self.MEETING, "event_name": name}) for name in ("one", "two"))]
+        self.assertEqual(source.double_bookings(source.run(twice)[1]), 1)
+
     def test_the_hand_written_ports_behave_like_the_originals(self) -> None:
         """Same replies in every explored order, except that an empty field is null in the port and NaN in the original."""
 

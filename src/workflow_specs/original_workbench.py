@@ -269,8 +269,12 @@ class WorkBenchTools(OriginalTools):
         return self._table(name, json.dumps(changed.get(name), sort_keys=True))
 
     def double_bookings(self, changed: Changed) -> int:
-        """Meetings that begin before an earlier one has ended. The start calendar has none."""
+        """Meetings that begin before an earlier one has ended. The start calendar has none.
+
+        The tools also accept a start such as "14:30". Without its date it cannot clash with anything.
+        """
         meetings = self.table(changed, "calendar_events").sort_values("event_start", kind="stable")
+        meetings = meetings[meetings["event_start"].astype(str).str.match(r"\d{4}-\d\d-\d\d")]
         begin = pd.to_datetime(meetings["event_start"])
         end = begin + pd.to_timedelta(pd.to_numeric(meetings["duration"]), unit="min")
         return int((begin < end.cummax().shift()).sum())

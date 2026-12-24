@@ -718,3 +718,20 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - **A correction for the open repairs:** the missing `PASC/` folder does not need a teammate. It is public, so it can be downloaded again after a yes (2.11).
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the checklist and this entry. The team has not reviewed them yet.
+
+## 2026-12-25 — The second model of the live test (step 4.5)
+
+**Asked for:** nothing new. This is the open part of iteration 16. The rules were fixed there, and the [protocol](live-pilot-protocol.md#the-second-model-lightning) has the full result.
+
+- **It finished.** Nemotron 3.5 Lightning can do 18 of the 28 tasks alone, which gives 15 pairs. All 45 searches finished, at 23:57 on 24 December, after 3,324 attempts for 724 replies.
+- **It goes wrong in the same ways as Inkling.** With all meetings shown, 3 of 4 booking pairs book twice only because the agents overlap, in 17% of the runs. All 5 risky pairs have an order that taking turns never gives, 4 of them in every set. With the original search, all 24 runs that take turns book twice.
+- **It is less steady.** Two runs in the same turn-taking order agree in 71% of cases, against 94% for Inkling. It also books twice in 6 of 24 runs that take turns.
+- **Checking after a change can make things worse.** In one set an agent looked its change up, found the other agent's time and set its own again, once without a date. WorkBench's tool accepts a start of `14:30`.
+
+**A mistake the recount found.** Our count of double bookings read that `14:30` as a time today, so 299 meetings seemed to clash. A start without a date no longer counts, and a test covers it. Both reports were built again from the stored replies. Only this count changed, and no statement of the pilot uses it.
+
+**Checks.** The separate recount agrees on all 45 searches of Lightning and all 72 of Inkling. The two pairs that share no table change nothing.
+
+**Limits.** As in iteration 16: pairs picked as risky, three reply sets, so no rates. Lightning's runs were not read by hand, because the protocol asks for that only for the best model. Claude looked at one pair to find the mistake above.
+
+**AI use.** Claude Code (Claude Opus 5.6) made the run, the fix and this entry. No teammate has checked them yet.

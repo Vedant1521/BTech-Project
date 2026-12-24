@@ -97,7 +97,7 @@ None so far.
 
 ## Result
 
-**Run on 24 December 2026, from 20:41 to 23:00.** All free. The reports hold counts, labels and hashes: [Inkling](../runs/live-pilot/inkling/report.json), [Lightning](../runs/live-pilot/lightning/report.json), [Nano Omni](../runs/live-pilot/nano-omni/report.json).
+**Run on 24 December 2026.** Inkling's part took from 20:41 to 23:00, Lightning's until 23:57. All free. The reports hold counts, labels and hashes: [Inkling](../runs/live-pilot/inkling/report.json), [Lightning](../runs/live-pilot/lightning/report.json), [Nano Omni](../runs/live-pilot/nano-omni/report.json).
 
 ### Which model
 
@@ -109,8 +109,6 @@ None so far.
 
 Inkling is the best model and Lightning the second. Nano Omni stays below 14 tasks, so it runs no pairs. In 21 of its 24 booking runs it booked 9:00 without looking at the calendar.
 
-**Lightning's pairs are not finished yet.** By the rules it runs its 15 pairs as the second-best model. NVIDIA's free service refuses most requests to this model, so this takes hours. Its report is a partial one until then, and the result will be added here.
-
 ### What the rules say about Inkling
 
 | Statement | Answer | Numbers |
@@ -121,24 +119,38 @@ Inkling is the best model and Lightning the second. Nano Omni stays below 14 tas
 
 Both expectations from before the run hold.
 
+### The second model, Lightning
+
+By the rules it runs the pairs whose tasks it can both do: 15 pairs, 45 searches, and all of them finished.
+
+| Statement | What the same rule gives for Lightning |
+| --- | --- |
+| Overlap makes live agents book twice | **Yes.** 3 of 4 pairs in at least two of three sets, in 17% of the runs that start together (9% to 21% by pair). But this model also books twice in 6 of the 24 runs that take turns |
+| The original search hides bookings | **Yes.** All 24 runs that take turns book twice |
+| The method is ready | **Yes.** All searches finished, and two runs in the same turn-taking order agree in 71% of cases |
+
+So a weaker model goes wrong in the same ways. It is less steady than Inkling, which agrees with itself in 94% of cases.
+
 ### The other pairs
 
 Share of the runs that start together and end in records that taking turns never gives. Each share can be off by about 3 points, because it comes from 1,000 timed runs.
 
-| Pair | Scripted agents | Inkling, set 1, 2, 3 | What goes wrong |
-| --- | --- | --- | --- |
-| `customer_relationship_manager-9` with `-70` | 26% | 56%, 38%, 26% | One agent's change to a customer is overwritten |
-| `project_management-71` with `-73` | 45% | 34%, 35%, 44% | Both give away the same task, and the last one wins |
-| `calendar-87` with `multi_domain-178` | 61% | 27%, 27%, 26% | Mild. A meeting is booked by the calendar from before the other agent's cancelling |
-| `customer_relationship_manager-30` with `-40` | 26% | 27%, 11%, 10% | Raj's new customer goes to Akira |
-| `calendar-26` with `-29` | 47% | 8%, 14%, 8% | One of two moves of the same meeting is lost |
-| `project_management-3` with `-47` | 17% | 1%, 1%, 1% | One agent sees only half of the other's bulk change |
-| `project_management-26` with `-70` | 59% | 0%, 0%, 0% | Nothing |
-| `email-19` with `email-86` | 12% | unfinished | One agent deletes the e-mail that the other wants to answer. Some runs then send no answer, or two |
+| Pair | Scripted agents | Inkling, set 1, 2, 3 | Lightning, set 1, 2, 3 | What goes wrong |
+| --- | --- | --- | --- | --- |
+| `customer_relationship_manager-9` with `-70` | 26% | 56%, 38%, 26% | 24%, 10%, 16% | One agent's change to a customer is overwritten |
+| `project_management-71` with `-73` | 45% | 34%, 35%, 44% | 27%, 29%, 30% | Both give away the same task, and the last one wins |
+| `calendar-87` with `multi_domain-178` | 61% | 27%, 27%, 26% | not run | Mild. A meeting is booked by the calendar from before the other agent's cancelling |
+| `customer_relationship_manager-30` with `-40` | 26% | 27%, 11%, 10% | not run | Raj's new customer goes to Akira |
+| `calendar-26` with `-29` | 47% | 8%, 14%, 8% | 50%, 48%, 54% | One of two moves of the same meeting is lost |
+| `project_management-3` with `-47` | 17% | 1%, 1%, 1% | 0%, 10%, 12% | One agent sees only half of the other's bulk change |
+| `project_management-26` with `-70` | 59% | 0%, 0%, 0% | not run | Nothing |
+| `email-19` with `email-86` | 12% | unfinished | 0%, 0%, 0% | One agent deletes the e-mail that the other wants to answer. Some runs then send no answer, or two |
 
-- **No tool complained** in the pairs that finished. In the e-mail pair, a tool had refused a call in every bad run we know of.
-- **The two harmless pairs** stay harmless. One can end in a result that taking turns never gives, but in at most 0.1% of runs, and that result is right too.
-- **The two pairs that share no table:** order changes nothing in any set, as it must.
+- "Not run" means that Lightning cannot do both tasks alone.
+- **No tool complained** in the pairs that Inkling finished. In its e-mail pair, a tool had refused a call in every bad run we know of. With Lightning, a tool refused a call in one set of one pair (`project_management-3` with `-47`).
+- **Checking afterwards can make it worse.** In one set of `calendar-26` with `-29`, a Lightning agent looked up the meeting after its change, saw the other agent's time and set its own again. In 5% of the runs it wrote `14:30` without a date, and the tool accepted that.
+- **The two harmless pairs** stay harmless (Inkling only). One can end in a result that taking turns never gives, but in at most 0.1% of runs, and that result is right too.
+- **The two pairs that share no table:** order changes nothing in any set of either model, as it must.
 - With the original tools, no booking pair can end in anything that taking turns does not give.
 
 ### Read by hand
@@ -170,9 +182,10 @@ None of them changes a rule.
 - **Restarts.** Inkling's single tasks were restarted four times and Nano Omni's once, mostly to change how many requests go out at once. Stored replies were kept, and requests without a reply were asked again.
 - **A second process for Inkling.** Nine searches had been stopped by the service's rate limit. A second process asked for their missing replies, under the same rules, while the last searches of the first one were still running. Its 44 replies were then added to the same log. No request was answered twice.
 - **The last search was stopped by hand** at 77 requests. It belonged to the e-mail pair, which already counted as unfinished because of its two other sets.
-- **Refused requests.** The service refused many requests for sending too much at once. They were repeated until each had one reply. A refused request has no reply, so nothing was chosen.
+- **Refused requests.** The service refused many requests for sending too much at once, most of all Lightning's: 3,324 attempts for 724 replies. They were repeated until each had one reply. A refused request has no reply, so nothing was chosen.
+- **A wrong count, found by the separate recount and fixed on 25 December.** The report read the start `14:30` as a time today, so 299 meetings seemed to clash in one end state of `calendar-26` with `-29`. A start without a date no longer counts. Both reports were built again from the stored replies, and nothing else changed in them. No statement above used that count.
 
 ### What this does not show
 
-- It is one good model, three reply sets and pairs that were picked as risky. **No number here is a rate.**
+- It is one good model and one weaker one, three reply sets and pairs that were picked as risky. **No number here is a rate.**
 - The replies stay on one machine because of NVIDIA's trial terms. The reports alone do not let anyone else repeat the numbers.
