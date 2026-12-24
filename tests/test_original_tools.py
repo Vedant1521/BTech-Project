@@ -5,7 +5,9 @@ import importlib
 import importlib.util
 import json
 import math
+import os
 import random
+import subprocess
 import sys
 import unittest
 from collections.abc import Callable
@@ -346,6 +348,24 @@ class WorkBenchTests(unittest.TestCase):
 
         for port, prefix in (("workbench_calendar", "calendar_"), ("workbench_crm", self.CRM)):
             self.assertGreater(compare_port(self, port, workbench(), prefix, same), 30, port)
+
+    def test_several_threads_can_load_the_tools_at_once(self) -> None:
+        """Loading changes the working directory for a moment. Two threads at a time once left a live run in the wrong folder."""
+        program = """
+import os, threading
+from workflow_specs.original_workbench import workbench
+start, found, ready = os.getcwd(), [], threading.Barrier(6)
+def load(limit):
+    ready.wait()
+    found.append(workbench(limit))
+threads = [threading.Thread(target=load, args=(limit,)) for limit in (5, 50) * 3]
+for thread in threads: thread.start()
+for thread in threads: thread.join()
+print(os.getcwd() == start, len(found), len(set(map(id, found))))
+"""
+        run = subprocess.run(
+            [sys.executable, "-W", "ignore", "-c", program], env={**os.environ, "PYTHONPATH": str(REPO_ROOT / "src")}, capture_output=True, text=True, timeout=120)
+        self.assertEqual(run.stdout.split(), ["True", "6", "2"], run.stderr[-2000:])
 
     def test_a_model_gets_the_benchmarks_own_wording(self) -> None:
         source = workbench()

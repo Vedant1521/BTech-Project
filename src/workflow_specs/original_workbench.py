@@ -44,6 +44,7 @@ from .original_tools import (
     _digest,
     _fingerprint,
     _refuse,
+    loaded_once,
 )
 
 WORKBENCH = "olly-styles/WorkBench@49c7dfd"
@@ -368,7 +369,7 @@ class WorkBenchTools(OriginalTools):
         return Reply(json.dumps(_calls(outcome)), False, changed, frozenset(f"db:{t}" for t in self._tables.used()), frozenset())
 
 
-@lru_cache(maxsize=None)
+@loaded_once
 def workbench(meetings_found: int = FOUND_AT_MOST) -> WorkBenchTools:
     return WorkBenchTools(BENCHMARKS / "WorkBench", meetings_found)
 

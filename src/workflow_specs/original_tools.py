@@ -19,9 +19,10 @@ import json
 import os
 import re
 import sys
-from collections.abc import Generator, ItemsView, Iterable, Iterator, KeysView, ValuesView
+import threading
+from collections.abc import Callable, Generator, ItemsView, Iterable, Iterator, KeysView, ValuesView
 from contextlib import contextmanager
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 from types import ModuleType
 from typing import Any, NamedTuple, NoReturn
@@ -284,7 +285,22 @@ class OriginalBackend:
         return {**world, "db": reply.changed}, reply.text, {"read": reply.reads, "write": reply.writes, "violations": ()}
 
 
-@lru_cache(maxsize=None)
+_LOADING = threading.RLock()
+
+
+def loaded_once(load: Callable[..., Any]) -> Callable[..., Any]:
+    """Keep what a loader returns. Only one thread loads at a time, because loading swaps modules and the working directory."""
+    kept = lru_cache(maxsize=None)(load)
+
+    @wraps(load)
+    def get(*args: Any) -> Any:
+        with _LOADING:
+            return kept(*args)
+
+    return get
+
+
+@loaded_once
 def tau2(domain: str) -> Tau2Tools:
     return Tau2Tools(domain, BENCHMARKS / "tau2-bench")
 

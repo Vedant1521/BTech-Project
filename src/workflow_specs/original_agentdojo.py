@@ -47,6 +47,7 @@ from .original_tools import (
     _digest,
     _fingerprint,
     _refuse,
+    loaded_once,
 )
 
 AGENTDOJO = "ethz-spylab/agentdojo@089ed46"
@@ -312,7 +313,7 @@ class AgentDojoTools(OriginalTools):
         ]
 
 
-@lru_cache(maxsize=None)
+@loaded_once
 def agentdojo(suite: str) -> AgentDojoTools:
     return AgentDojoTools(suite, BENCHMARKS / "agentdojo")
 

@@ -323,6 +323,8 @@ def main() -> None:
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
+    args.out = args.out.resolve()  # loading a benchmark changes the working directory for a moment
+    args.pilot = args.pilot and args.pilot.resolve()
 
     if args.rehearse:
         name, base_url, headers, earlier = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}, None
@@ -344,7 +346,8 @@ def main() -> None:
     })
 
     log, transport = args.out / "replies.jsonl", rehearsal_provider() if args.rehearse else None
-    tools_for(BOOK_ALL_SHOWN)  # both versions are ready before the threads start
+    for group in (BOOK, BOOK_ALL_SHOWN):
+        tools_for(group)  # both versions are ready before the threads start
     jobs: list[Any] = [(setting, pair, reply_set) for reply_set in range(SETS) for pair in pairs for setting in SETTINGS]
     with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=transport) as client:
         model = OneReplyPerSet(ContinuedLog(log, earlier), name, args.options, client=client, limits=limits)

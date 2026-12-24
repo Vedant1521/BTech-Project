@@ -1,6 +1,7 @@
 """Iteration 19: live agents and tools that refuse outdated changes, tested with stand-in models that send nothing."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -390,6 +391,24 @@ class ProgramTests(unittest.TestCase):
             reader.show(stored, self.pair, 0, 80, live.TWO)
         text = printed.getvalue()
         self.assertEqual([text.count(part) for part in ("Taking turns also gives this result", "never gives this result", REFUSALS[CALENDAR][:40])], [2, 0, 2])
+
+    def test_the_files_stay_in_place_when_the_working_directory_changes(self) -> None:
+        """Loading a benchmark changes it for a moment. In the first live run, the new replies then went into the benchmark's folder."""
+        collect = live.collect
+
+        def elsewhere(*args: Any) -> None:
+            self.assertEqual({limit: tools in loaded for limit, tools in ((5, workbench()), (50, workbench(pilot.ALL_MEETINGS)))}, {5: True, 50: True})
+            with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):
+                collect(*args)
+                self.assertEqual(list(Path(folder).iterdir()), [])
+
+        loaded: list[Any] = []
+        tools_for = live.tools_for
+        with contextlib.chdir(self.out.parent), mock.patch.object(live, "collect", elsewhere), \
+                mock.patch.object(live, "tools_for", lambda group: loaded.append(tools_for(group)) or loaded[-1]):
+            self.out = Path("checks")
+            report = self.run_it("--pilot", "pilot")
+            self.assertEqual((report["new_replies"], len((self.out / "replies.jsonl").read_text().splitlines())), (18, 18))
 
     def test_what_stops_a_live_run(self) -> None:
         with self.assertRaisesRegex(SystemExit, "needs --pilot"):
