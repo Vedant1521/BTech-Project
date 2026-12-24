@@ -14,7 +14,7 @@ Details:
 - An agent has **seen** a record if a tool reply showed it, or if the agent changed it itself. Looking up one field counts.
 - An agent that has never seen the record, or never searched the calendar, is not refused.
 - Its own changes never count against it.
-- A change counts only if the record is different afterwards.
+- A change counts only if the record is different afterwards. So a call that writes what is already there is not refused.
 - If WorkBench's own tool refuses a call, the checks have nothing to do.
 
 ## How the runs are replayed
@@ -56,6 +56,8 @@ This follows from reading the runs by hand in step 4.4.
 - The replay shows whether a check would have refused the bad change. It does not show what the agent does next. Only live agents can show that (step 4.9, a proposal).
 - It assumes that the tool knows what each agent has seen. A real server would get this from the agent, for example as a version number that the agent sends back with its change.
 - It covers the one pair that did not finish only for Lightning, not for Inkling.
+- Neither check covers a meeting that is moved to a time that has just been taken.
+- An agent can send several calls in one reply. If a search and a change come together, the tool counts the record as seen, although the agent decided on the change before it read the search result.
 
 ## Deviations
 
