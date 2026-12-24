@@ -62,8 +62,8 @@ These numbers size the study. They are not results, because we picked the tasks 
 | Finding | Numbers | Record |
 | --- | --- | --- |
 | **Two tasks rarely write the same record.** Share of all task pairs, from the benchmarks' reference answers | WorkBench calendar 2.1% of 5,973 pairs. WorkBench CRM 0.6% of 3,159. τ²-bench retail 1.0% of 6,436 | [report](../runs/task-overlap/report.json) |
-| **Two random tasks seldom meet.** Scripted agents, in every order, on the benchmarks' own tools | Retail: 93 of 6,211 pairs (1.5%). Airline: 14 of 1,223 (1.1%). WorkBench: 2,549 of 237,633 (1.1%) | [τ²-bench](../runs/original-tasks/tau2.json), [WorkBench](../runs/original-tasks/workbench.json) |
-| **What can go wrong then depends on the benchmark.** Pairs that can end in records that taking turns never gives | τ²-bench: 3 of the 107 pairs that meet. WorkBench: 1,513 of 2,549, among them 1,272 double bookings | same |
+| **Two random tasks seldom meet, unless the data are small.** Scripted agents, in every order, on the benchmarks' own tools | Retail: 93 of 6,211 pairs (1.5%). Airline: 14 of 1,223 (1.1%). WorkBench: 2,549 of 237,633 (1.1%). AgentDojo: 189 of 1,293 (15%), from none in travel to 54% in banking | [τ²-bench](../runs/original-tasks/tau2.json), [WorkBench](../runs/original-tasks/workbench.json), [AgentDojo](../runs/original-tasks/agentdojo.json) |
+| **What can go wrong then depends on the benchmark.** Pairs that can end in records that taking turns never gives | τ²-bench: 3 of the 107 pairs that meet. AgentDojo: 0 of 189. WorkBench: 1,513 of 2,549, among them 1,272 double bookings | same |
 | **In WorkBench it might happen often.** Share of runs that end that way if both agents start together, averaged over the pairs that meet | Retail 0.6%, airline 0%. WorkBench 31.1%, or **3.0% without the double bookings** (see the correction below) | same |
 | **In WorkBench nobody would notice** | In 30.8 of these 31.1 points, no tool refused a call. In τ²-bench a tool refused one every time | same |
 | **Live agents make the same mistakes.** Eight risky pairs and six booking pairs, best model, three reply sets | 6 of the 7 risky pairs that finished can end in records that taking turns never gives, in 1% to 40% of their runs. No tool complained | [pilot](live-pilot-protocol.md#result) |
@@ -74,7 +74,9 @@ These numbers size the study. They are not results, because we picked the tasks 
 | **The model's own randomness is large** | Two identical requests get the same decision 57% of the time. 14 of 18 agents changed their mind at least once in ten tries | [K2 on Lightning](../runs/k2-nemotron/report.json) |
 | **Repeating all orders is affordable** | A pair makes 12.7 requests when its agents run alone, and 8.1 more if they affect each other | [live](../runs/order-study-sizing/one-reply-set.json) |
 
-- **The scripted agents differ between the benchmarks.** In τ²-bench they make the calls of the reference answer and do not react to anything. In WorkBench they look once, using the benchmark's own answer program, and then make the changes that were right at that moment. With fixed calls, WorkBench gives 15 pairs that can go wrong instead of 1,513. So 3 of 107 is probably too low for τ²-bench.
+- **The scripted agents differ between the benchmarks.** In τ²-bench and AgentDojo they make the calls of the reference answer and do not react to anything. In WorkBench they look once, using the benchmark's own answer program, and then make the changes that were right at that moment. With fixed calls, WorkBench gives 15 pairs that can go wrong instead of 1,513. So 3 of 107 is probably too low for τ²-bench.
+- **AgentDojo's 0 of 189 is too low for the same reason.** Workspace tasks 6 and 20 both ask for a lunch at 12:00 if that time is free. The reference answers always book it, so every order gives two lunches. A live agent that comes second should see the first lunch and not book.
+- **AgentDojo's data are small.** All 16 banking tasks use one account. Mostly one agent lists payments, messages or files while the other adds one. So its 15% says how small the data are, not how often real tasks meet.
 - **Correction from iteration 16: most of the 31.1% may have nothing to do with overlap.** WorkBench's calendar search returns only five meetings and lists new ones last. Tomorrow already has six, so an agent that looks at the whole day never sees the other agent's booking, even if they take turns. The scripted agents saw the whole calendar. The pilot confirms it: live agents double-book in 34 of 36 runs that take turns. Without these pairs, 241 can still go wrong instead of 1,513, and 3.0% of runs instead of 31.1%.
 - **Most of WorkBench's damage is one mechanism.** 51 tasks look for "the first time I'm free tomorrow". WorkBench has one calendar and one fixed date, so two such agents both find 13:00 and book it twice. Without the double bookings, 241 of the other 1,277 pairs that meet (19%) can still go wrong. For example, one agent hands Lena's leads to Akira while the other deletes all of Akira's leads.
 - **Count kinds of pairs too.** WorkBench makes ten tasks from each of its 69 templates. The 2,549 pairs are only 206 kinds, and 85 of these can go wrong. Averaged over kinds instead of pairs, 14% of runs do.
@@ -112,6 +114,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 - **Unusual** means not seen when the agents take turns in any of the *other* nine reply sets. Judging against other sets treats a model mistake the same way in both arms, so noise cancels out on average.
 - We also report CoAgent's test, whether taking turns with the *same* replies gives the result, so that numbers can be compared.
 - **WorkBench offers a second judge.** The benchmark's answer program works on changed records too. So it gives the right records for both turn-taking orders, and a run is right if it ends in one of them. This needs no other live run to compare with. τ²-bench has only fixed answers. It can support a finding but not carry one: in the pilot it called sensible turn-taking runs wrong in 4 of 9 risky or harmless pairs, because the task text left something open.
+- **AgentDojo has a check for every task, but it is made for one agent.** If both tasks change something and the agents take turns, it accepts both in 175 of 190 slack pairs and 51 of 55 banking pairs, but in only 1 of 253 workspace pairs and none of 15 in travel. There it wants nothing else to change. So it can support a finding in slack and banking, and it can tell whether an agent did its task alone. In banking tasks 5 and 6 it also accepts an agent that does nothing, so there we also check that something changed.
 - **How order acts (part of RQ2).** The log shows whether both agents made the same calls and only the last write differed, or whether one of them read something else and decided differently.
 - **Silent errors (part of RQ3).** An error is silent if no tool refused a call and no agent mentions a problem. Refusals are counted automatically. Two people read the agents' last messages independently, up to 100 of them, and we report how often they agree.
 - **Was the agent shown the change (part of RQ3)?** *Proposed after the pilot, before any study data.* Before an agent writes, did any reply show it what the other one had done? Each of its calls runs again on records that hold only its own changes. If the reply differs, it was shown something. This is exact and costs no model call. It separates agents that ignore a change from tools that never show it.
@@ -123,7 +126,8 @@ Within a reply set the model is a fixed function, so our full search applies unc
 1. **Run the benchmarks' own tools.** One adapter stores the benchmark's database, runs its original tool code and restores the database. This replaces hand-written ports, which would not scale to hundreds of tasks. A task stays in only if its reference answer gives the expected end state.
    - WorkBench: 690 tasks. τ²-bench: 114 retail and 50 airline tasks. AgentDojo: 97 tasks. AppWorld (750) if time allows.
    - **τ²-bench is done** ([iteration 13](research-log.md)). 112 of 114 retail tasks and all 50 airline tasks stay in. In retail tasks 64 and 105 the reference answer itself contains a change that the tools refuse.
-   - **WorkBench is done** ([iteration 15](research-log.md)). All 690 tasks stay in. AgentDojo is next, and the packages it needs are installed.
+   - **WorkBench is done** ([iteration 15](research-log.md)). All 690 tasks stay in.
+   - **AgentDojo is done** ([iteration 17](research-log.md)). All 97 tasks stay in.
    - BFCL is left out, because each task starts from its own data.
    - WorkBench repeats jobs in other words. Keep one task per job.
    - **Main model: Inkling 2 Small,** picked in the [pilot](live-pilot-protocol.md) by the tasks it does alone, so the choice cannot favour a result. It can do 28 of 28 WorkBench tasks. Nemotron 3 Nano Omni can do 12, mostly because it books meetings without looking at the calendar.
@@ -135,6 +139,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
      - τ²-bench needs this because 16 of its pairs, drawn at random, contain none of the three in 6 of 10 draws. RQ3 would have nothing to measure.
      - **Booking pairs get their own group,** because WorkBench's search makes agents book twice even in turn. They run with the original tools like all others. They also run with a search that shows all meetings. That variant is adapted, not native, so it is always reported separately and never enters the main numbers.
      - WorkBench needs it because half of its pairs that meet are the same double booking. There, draw kinds of pairs, each at most once, and then one pair of each kind. That leaves enough: random draws found 51 to 60 pairs that can go wrong, or 30 to 38 without double bookings.
+     - AgentDojo has enough pairs for its 16. Up to 29 can be drawn without using a task twice: 11 in workspace, 10 in slack, 8 in banking and none in travel.
 5. **Run every order** of each pair in 10 reply sets, asking the model only for missing replies. Repeat with two more model families on the same pairs.
    - **Proposed after the pilot: raise the limit from 100 to 300 requests per pair and set.** A search needed 18 on average, but an agent whose e-mail is gone keeps looking in new ways. If 300 is not enough, run the 1,000 timed runs and ask only for the replies they need. The main measures then still hold, and only the claim about *every* order is lost for that pair.
 6. **Confirm.** Every pair with excess error gets 20 fresh reply sets, comparing its worst order with taking turns. A pair counts as an error only if its worst order is unusual more often than taking turns in the fresh sets (exact paired test at 5%, Holm over the pairs tested).
@@ -170,7 +175,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 | --- | --- | --- |
 | **Start** | The K1 and K2 rule or the team chooses this plan, and we have a host whose replies we may publish | Keep to the main idea, or fix the host first |
 | **After the pilot** | Every search finishes, the log reproduces the numbers, and two runs in the same turn-taking order agree at least half the time | Coarsen the definition of "result" once and repeat the pilot. If that fails, stop |
-| **After step 3** | 48 pairs can be drawn from three benchmarks without using a task twice. With scripted agents, τ²-bench offers at least 38, and WorkBench at least 51 that can go wrong | Add AppWorld. If that is not enough, publish RQ1 as a short paper |
+| **After step 3** | 48 pairs can be drawn from three benchmarks without using a task twice. With scripted agents, τ²-bench offers at least 38, AgentDojo 29, and WorkBench at least 51 that can go wrong | Add AppWorld. If that is not enough, publish RQ1 as a short paper |
 | **After the first model** | In the 6 pairs that share no table, order changes nothing within any reply set | Find the fault before any other model runs |
 
 **Where the gate after the pilot stands.** The log reproduces every number, and two runs in the same turn-taking order agree in 94% of cases. But one of 24 pairs did not finish within 100 requests, so the gate is not fully passed. A coarser "result" would not help, because the agent asks different questions rather than ending differently. I propose the higher limit from [step 5](#7-method) instead. The team has to agree, because this changes a rule that was fixed beforehand.
@@ -183,7 +188,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 | Order matters, errors are rare | Agents race but seldom corrupt data. Simple write checks may be enough | Good if the bounds are tight. It questions a current trend |
 | Order effect is within noise | A single run cannot tell order from luck, so evaluations need repeats | Best as a registered report or in EMSE |
 
-From section 4, I expect the second outcome for τ²-bench and the first for WorkBench. Before iteration 15 I expected the second for both. The pilot supports the WorkBench half. It also makes the message sharper: **the damage comes from what the tools show and check, not from agents that ignore each other.** If an agent was shown the change in time, the run nearly always ended as if they had taken turns. This rests on two benchmarks, few pairs and one good model, so the study still has to test it.
+From section 4, I expect the second outcome for τ²-bench and the first for WorkBench. For AgentDojo I make no prediction, because its scripted agents do not react. Before iteration 15 I expected the second for both. The pilot supports the WorkBench half. It also makes the message sharper: **the damage comes from what the tools show and check, not from agents that ignore each other.** If an agent was shown the change in time, the run nearly always ended as if they had taken turns. This rests on two benchmarks, few pairs and one good model, so the study still has to test it.
 
 ## 10. Weak points a reviewer will raise
 
@@ -222,7 +227,7 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 | Dates | Work |
 | --- | --- |
 | Until 3 January | K1 and K2 results, team decisions, message to NVIDIA and the institute |
-| 4–17 January | AgentDojo's tools, frozen rules. The adapters for τ²-bench and WorkBench and the pilot are done |
+| 4–17 January | Frozen rules, runner for the whole study. All three adapters and the pilot are done |
 | 18 January – 7 February | Tasks alone, all pairs, RQ1 |
 | 8 February | Gate review, as already planned. Draw the sample |
 | 9 February – 14 March | Sample runs on three models |

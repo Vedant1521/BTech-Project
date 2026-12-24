@@ -11,6 +11,7 @@ would react.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/measure_original_tasks.py tau2 --out runs/original-tasks/tau2.json
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/measure_original_tasks.py workbench --out runs/original-tasks/workbench.json
+    PYTHONHASHSEED=0 PYTHONPATH=src python scripts/measure_original_tasks.py agentdojo --out runs/original-tasks/agentdojo.json
 """
 from __future__ import annotations
 
@@ -36,8 +37,9 @@ from measure_search_cost import save
 from workflow_specs.original_tools import ANSWER, TAU2_FILES, Call, OriginalTools, calls_left, tau2
 
 FIXED, LOOKS_FIRST = "workbench_fixed", "workbench_looks_first"
-SETTINGS = {"tau2": tuple(TAU2_FILES), "workbench": (FIXED, LOOKS_FIRST)}
-CONTROLS = 300  # pairs per setting that share no written record, run in every order as a check
+AGENTDOJO = ("agentdojo_workspace", "agentdojo_travel", "agentdojo_banking", "agentdojo_slack")
+SETTINGS = {"tau2": tuple(TAU2_FILES), "workbench": (FIXED, LOOKS_FIRST), "agentdojo": AGENTDOJO}
+CONTROLS = 300  # pairs per setting that share no written record, run in every order as a check. For AgentDojo it is all of them
 TIMED_RUNS = 1000
 WORKERS = max(1, (os.cpu_count() or 2) - 2)
 ONE_AT_A_TIME = threading.Lock()  # the benchmark keeps the tables of the current call in one place
@@ -48,6 +50,11 @@ def agents_of(setting: str) -> tuple[OriginalTools, dict[str, list[Call]]]:
     """The benchmark, and what the agent of each task does."""
     if setting in TAU2_FILES:
         return tau2(setting), tau2(setting).tasks
+    if setting in AGENTDOJO:
+        from workflow_specs.original_agentdojo import agentdojo  # needs the `benchmarks` packages
+
+        source = agentdojo(setting.removeprefix("agentdojo_"))
+        return source, source.tasks
     from workflow_specs.original_workbench import workbench  # needs pandas
 
     if setting == FIXED:
@@ -201,7 +208,7 @@ def measure(setting: str, pool: ProcessPoolExecutor) -> dict[str, Any]:
         (meeting if touches else apart).append((setting, a, b))
 
     found = list(pool.map(_every_order, meeting, chunksize=max(1, len(meeting) // (40 * WORKERS))))
-    controls = random.Random(20261224).sample(apart, min(CONTROLS, len(apart)))
+    controls = random.Random(20261224).sample(apart, len(apart) if setting in AGENTDOJO else min(CONTROLS, len(apart)))
     for job, outcome in zip(controls, pool.map(_every_order, controls, chunksize=8)):
         if outcome["results"] != 1 or outcome["some_reply_differs"]:
             raise SystemExit(f"Order matters for {job}, although no written record is shared: {outcome}")
@@ -233,7 +240,7 @@ def measure(setting: str, pool: ProcessPoolExecutor) -> dict[str, Any]:
         },
         "pairs_that_meet": [{"tasks": [a, b], **f} for a, b, f in meet],
     }
-    if setting not in TAU2_FILES:
+    if setting in SETTINGS["workbench"]:
         counts["double_booking"] = sum(f["double_booking"] for *_, f in never)
         record |= by_kind(source, meet)
     return record
@@ -269,6 +276,8 @@ def main() -> None:
         settings = {setting: measure(setting, pool) for setting in SETTINGS[args.benchmark]}
     if args.benchmark == "tau2":
         files: Any = TAU2_FILES
+    elif args.benchmark == "agentdojo":
+        from workflow_specs.original_agentdojo import AGENTDOJO_FILES as files
     else:
         from workflow_specs.original_workbench import WORKBENCH_FILES as files
     save(args.out, Path(__file__), {"benchmark_files": files, "domains": settings})

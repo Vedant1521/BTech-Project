@@ -69,6 +69,7 @@ benchmarks = [
     { name = "docstring-parser" },
     { name = "email-validator" },
     { name = "pandas" },
+    { name = "pyyaml" },
 ]
 langgraph = [
     { name = "langgraph" },
@@ -90,6 +91,7 @@ requires-dist = [
     { name = "pandas", marker = "extra == 'benchmarks'", specifier = ">=3.1.2" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pyyaml", marker = "extra == 'benchmarks'", specifier = ">=6.0.4" },
     { name = "scikit-learn", marker = "extra == 'ranking'", specifier = ">=1.10.0" },
 ]
 provides-extras = ["ranking", "langgraph", "benchmarks"]

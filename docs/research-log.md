@@ -735,3 +735,56 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 **Limits.** As in iteration 16: pairs picked as risky, three reply sets, so no rates. Lightning's runs were not read by hand, because the protocol asks for that only for the best model. Claude looked at one pair to find the mistake above.
 
 **AI use.** Claude Code (Claude Opus 5.6) made the run, the fix and this entry. No teammate has checked them yet.
+
+## 2026-12-25 — Iteration 17: AgentDojo's own tools (step 4.7)
+
+**Asked for:** "then you can proceed with the next task". That is step 4.7 of the [checklist](progress-checklist.md). It makes no model requests and needed no download.
+
+**Built:** `src/workflow_specs/original_agentdojo.py` runs the tools of all four AgentDojo suites (workspace, travel, banking and slack, version 1.2.2) unchanged. A state holds only the records that differ from the start. As in τ²-bench, the scripted agents make the calls of the 97 reference answers and do not react to what they read. There is one exception: two tasks share a file that they have just made, so its number comes from the reply. AgentDojo needs PyYAML. It was already installed through another package, and the `benchmarks` extra now names it.
+
+**It behaves like the untouched benchmark.**
+
+- AgentDojo's own check accepts all 97 reference answers when they run through the adapter. No call is refused.
+- 5,028 shuffled calls gave the same replies and records as a copy that was never saved or restored. They include special cases, for example an invitation whose event was cancelled. 577 of them were errors.
+- 7,625 times, two calls that share no written record gave the same replies and records in both orders.
+- Our hand-written banking and slack ports behave like the originals in every order that DPOR explores. They only shorten long texts that no tool changes. In step 3.10 only trading is left.
+
+**For which pairs can order matter?** Every pair in every order, with `scripts/measure_original_tasks.py` ([record](../runs/original-tasks/agentdojo.json)):
+
+| | Workspace | Travel | Banking | Slack | All |
+| --- | --- | --- | --- | --- | --- |
+| Tasks | 40 | 20 | 16 | 21 | 97 |
+| Pairs, without the same job twice | 775 | 190 | 119 | 209 | 1,293 |
+| Pairs that meet (order changes a reply or the records) | 66 (9%) | 0 | 64 (54%) | 59 (28%) | **189 (15%)** |
+| Order changes the final records | 0 | 0 | 6 | 0 | 6 |
+| Some order gives records that taking turns never gives | 0 | 0 | 0 | 0 | **0** |
+
+- **Order matters about ten times as often as in the other two benchmarks, because the data are small.** There it was 1.1% to 1.5% of the pairs. Here all banking tasks use one account. Mostly one agent lists payments, messages or files while the other adds one. In 8 workspace pairs the only difference is whether an e-mail is marked as read.
+- **In travel it never matters.** 14 of the 20 tasks only read, and none reads what the other 6 add.
+- **In 6 banking pairs the last one wins,** because both agents change the same rent payment or address.
+- **Nothing goes wrong here, but only because these agents do not react.** Workspace tasks 6 and 20 both ask for a lunch at 12:00 if that time is free. The reference answers always book it, so every order gives two lunches. A live agent that comes second should see the first lunch and not book. So 0 of 189 is too low, as 3 of 107 probably is for τ²-bench.
+
+**What this means for the study**
+
+- **There are enough pairs.** The study takes 16 per benchmark and uses no task twice. AgentDojo offers up to 29: 11 in workspace, 10 in slack and 8 in banking.
+- **AgentDojo's own check can rarely judge a pair,** because it is made for one agent. If both tasks change something and the agents take turns, it accepts both in 175 of 190 slack pairs and 51 of 55 banking pairs. In workspace it is 1 of 253 and in travel none of 15, because there it wants nothing else to change.
+- **It is too lenient in banking tasks 5 and 6.** It also accepts an agent that does nothing. When every task runs alone (step 4.18), we also have to check that something changed.
+
+**Question for the team.** Should we also count pairs in which what the two agents read, together with the final records, fits no turn-taking order? That would find the two lunches without a live agent. I have not added it, because it changes a measure of the study.
+
+**Mistakes I caught in my own code**
+
+- A deleted e-mail kept a copy of its attached event in the trash, instead of the event itself. The comparison with the untouched copy found this.
+- All fixed timestamps were one shared object, and AgentDojo's replies show when two fields share one. Each timestamp is now its own object.
+- 2 of 16 planted faults got past my first tests. Two new tests catch them.
+
+**Checks.** The full search, DPOR and the direct enumeration agree on all 189 pairs that meet. All 742 pairs that share no written record were run in every order, and order never mattered. A second count copies the whole environment before every step and shares no code for saving or comparing. It gives the same answer for all 1,300 pairs, including the 7 that are the same job twice. All 16 planted faults are now caught. τ²-bench and WorkBench give the same numbers as before with the changed script, and their records are rebuilt. In the full suite 267 tests pass, 6 are skipped and 1 fails. That one needs the `PASC/` folder.
+
+**Limits**
+
+- The agents are scripted and do not react.
+- The data are tiny, so these rates say nothing about real companies.
+- Three things differ from the benchmark, so that orders can be compared. The clock always shows noon of the benchmark's day, the list of visited web pages is kept sorted, and the lists that first fill the tables cannot be used. No tool reads those lists.
+- AgentDojo is made for attacks that hide in the data. Here every hiding place holds the harmless text that the benchmark puts there by default.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the adapter, the tests, the changes to the script and this entry. No teammate has checked them yet.

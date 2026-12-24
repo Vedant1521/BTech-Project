@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Running:** step 4.7, AgentDojo's own tools.
+- **Running:** nothing.
 - **Next:** the planned half of step 4.8, the write check. It starts when the user says so.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
@@ -103,7 +103,7 @@ Phase P1 of the [updated plan](updated_plan.md#9-work-plan). These tests decided
 - [x] **3.7 Run K2 on the first model** (iterations 10 and 14, [result](k2-protocol.md#result-of-the-first-family)). K2 asks whether agents ignore fields such as times and IDs. It did not pass, because the model is too noisy to tell.
 - [x] **3.8 Apply the rule.** It gives the backup paper: how much does order matter when live agents work at the same time? The team still has to confirm it (step 4.11).
 - [ ] **3.9 Team: a second person checks the [survey table](reply-survey.md#result).** Needed before we cite it.
-- [ ] **3.10 Check the last three ports against the original tools.** Step 4.7 can cover banking and slack. Trading needs a person. Only the K1 numbers depend on them.
+- [ ] **3.10 Check the last three ports against the original tools.** Banking and slack are done: they behave like the originals (step 4.7). Trading is left. Either a person compares it by hand, or we download its benchmark, BFCL, which needs a yes. Only the K1 numbers depend on it.
 
 ## Part 4: The study
 
@@ -117,8 +117,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
 - [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
 - [ ] **4.6 Team: repeat the reading of the live runs** with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
-- [ ] **4.7 Run AgentDojo's own tools in our checker (next step).** 97 tasks, no model requests, no cost. Done when the tools behave as in the untouched benchmark and every pair is measured.
-- [ ] **4.8 Test on the stored runs which write check would have helped.** The plan has one: refuse a change if the record changed since the agent read it. **Proposal:** add a second one against double bookings, because a new meeting is a new record. It refuses a booking if the calendar changed since the agent looked.
+- [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
+- [ ] **4.8 Test on the stored runs which write check would have helped (next step).** The plan has one: refuse a change if the record changed since the agent read it. **Proposal:** add a second one against double bookings, because a new meeting is a new record. It refuses a booking if the calendar changed since the agent looked.
 - [ ] **4.9 Proposal: test these checks with live agents.** Only this shows whether an agent recovers after a refusal. The paper would then offer a remedy, not only a problem.
 - [ ] **4.10 Proposal: look at the 20 surveyed servers again.** How many can refuse a change if someone else was faster? One is known to do it. This shows whether the remedy exists outside benchmarks.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).

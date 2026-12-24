@@ -8,7 +8,7 @@ Which records a call reads and writes is observed while the tool runs, not decla
 
 The benchmarks are downloaded next to this repository by `scripts/get_benchmarks.sh` and never
 copied into it. This file covers the retail and airline domains of tau2-bench, `original_workbench.py`
-covers WorkBench.
+covers WorkBench, and `original_agentdojo.py` covers AgentDojo.
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ import importlib
 import importlib.util
 import json
 import os
+import re
 import sys
 from collections.abc import Generator, ItemsView, Iterable, Iterator, KeysView, ValuesView
 from contextlib import contextmanager
@@ -41,6 +42,7 @@ TAU2_FILES = {  # hash over the code and data that a domain uses, see `_fingerpr
 Changed = dict[str, Any]  # table -> what differs from the start, in a form that JSON can hold
 Call = tuple[str, dict[str, Any]]
 ANSWER = "benchmark_answer"  # not a tool: the reply lists the calls that the benchmark finds right at this moment
+NEW_ID = "<the ID in the reply before>"  # an argument that a fixed answer cannot know: what the agent has just made
 
 
 class AdapterFault(BaseException):
@@ -146,8 +148,14 @@ class OriginalTools:
 
 
 def calls_left(calls: list[Call], text: str) -> list[Call]:
-    """An agent is a list of calls. The reply to `ANSWER` is the rest of the list."""
-    return json.loads(text) if calls[0][0] == ANSWER else calls[1:]
+    """An agent is a list of calls. The reply to `ANSWER` is the rest of the list, and `NEW_ID` comes from the reply before."""
+    if calls[0][0] == ANSWER:
+        return json.loads(text)
+    left = calls[1:]
+    if left and NEW_ID in left[0][1].values():
+        [made] = re.findall(r"^id_: '(\w+)'$", text, re.MULTILINE)
+        left[0] = (left[0][0], {key: made if value == NEW_ID else value for key, value in left[0][1].items()})
+    return left
 
 
 class Tau2Tools(OriginalTools):
@@ -282,7 +290,7 @@ def tau2(domain: str) -> Tau2Tools:
 
 
 def fixed_calls(source: OriginalTools, agents: dict[str, list[Call]]) -> StagedWorkflow:
-    """Agents that make these calls in this order, whatever they read. Only `ANSWER` depends on the records."""
+    """Agents that make these calls in this order, whatever they read. Only `ANSWER` and `NEW_ID` depend on a reply."""
     # The longest reference answer has 12 calls, so 40 leaves room for an answer that grew.
     length = {agent: len(calls) + 40 * sum(name == ANSWER for name, _ in calls) for agent, calls in agents.items()}
     return StagedWorkflow(
