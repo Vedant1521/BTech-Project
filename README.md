@@ -14,6 +14,7 @@ Release branch **`unified/publication-v1`** completes Steps 1–9 of the publica
 
 ## Repository Layout
 
+- [`docs/progress-checklist.md`](docs/progress-checklist.md) — Start here: every step from `M01` to submission, with a cross in front of the finished ones, and what comes next.
 - [`docs/plan.md`](docs/plan.md) — Technical research plan, prior-work audit, execution model, independence obligations, paired tool-response experiments, baselines, and milestones.
 - [`docs/updated_plan.md`](docs/updated_plan.md) — Current plan since 23 December 2026: audit, novelty analysis, decision rule for the paper's direction, and dates.
 - [`docs/order-study-plan.md`](docs/order-study-plan.md) — Study plan for the second direction, how much order matters when live agents work at the same time. Its pilot has [fixed rules and a result](docs/live-pilot-protocol.md).

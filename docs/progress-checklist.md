@@ -1,0 +1,198 @@
+# Project checklist: what is done and what comes next
+
+**As of 24 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+
+**How to read it**
+
+- `[x]` is a cross: the step is done. `[ ]` is still open. A step that is only partly done stays open, and the text says what is missing.
+- **Team** marks a step that needs a person. Claude Code does the others.
+- **Proposal** marks a step that nobody has agreed to yet. It starts only after a yes.
+- Claude Code updates this list at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
+- Step numbers never change. A new step gets the next free number.
+
+## Where we are
+
+| Part | Dates | State |
+| --- | --- | --- |
+| [1. First version](#part-1-first-version) | 28 November – 15 December 2026 | 15 of 21 milestones done, 6 partly |
+| [2. Check and repair](#part-2-check-and-repair) | until 10 January 2027 | Code repaired. Review, old numbers and proof are open |
+| [3. Go/no-go tests](#part-3-gono-go-tests) | planned for 11 January – 7 February, done early | Decided: we write the backup paper |
+| [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
+| [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
+
+- **Running:** step 4.5, the live test with a second model.
+- **Next:** step 4.7, AgentDojo's own tools. It starts when the user says so.
+- **Waiting for the team:** most urgent are the decisions in step 4.11. After that 4.12, 2.9, 2.10 and 4.6.
+
+## Part 1: First version
+
+These are the milestones of the [first plan](milestones.md). They gave us the checker and a first paper draft. The evidence is in the [research log](research-log.md) and in the [audit](updated_plan.md#2-what-is-complete).
+
+**Design, 28 November – 6 December**
+
+- [x] **M01 State the claim.** It has changed since then, see [Part 3](#part-3-gono-go-tests).
+- [x] **M02 Challenge the novelty.** [Ten earlier works](m02-challenge-matrix.md) compared. Step 2.2 repeated this more widely.
+- [x] **M03 Trace the incident by hand.** Three legal orders, and one of them publishes an outdated route.
+- [x] **M04 Choose outside cases.** Two of six accepted: PASC (two agents on shared Git) and Sieve (RabbitMQ on Kubernetes).
+- [x] **M05 Freeze the pilot model.** Passed the first design review.
+
+**Pilot and correctness, 6–9 December**
+
+- [x] **M06 Exhaustive reference.** A separate search that tries every order and shares no code with DPOR.
+- [x] **M07 Exact replay.** A run can be saved, restored and continued with the same result.
+- [x] **M08 Check each swap.** 3 of 12 proposed swaps are shown to be safe. The other 9 are rejected.
+- [x] **M09 Compare search methods.** Every sound method finds the same bugs as the full search in all 13 cases.
+- [x] **M10 Paired reply pilot.** One extra field in a reply changes what a scripted agent does next.
+
+**Evidence and comparisons, 7–15 December**
+
+- [ ] **M11 Outside workflow.** Partly done. The full PASC task could not be run in a second order, because its workspace was not published ([details](m11-pasc-qualification.md)). Steps 4.2, 4.3 and 4.7 use outside tools instead.
+- [x] **M12 Freeze the protocol.** [Version 2.1](protocol-v2.1.md). Its weak point: we wrote the test cases ourselves.
+- [x] **M13 Coverage and cost.** No bug missed in 15 cases. They are too small to show that DPOR saves time.
+- [ ] **M14 Reply fields and decisions.** Shown for scripted agents only. The live test in step 3.7 could not tell. Set aside.
+- [x] **M15 Caching.** It pays off only after 34 to 35 runs, if at all.
+- [ ] **M16 Shared Git.** The tools work, but DPOR saved nothing in the recorded runs. Set aside.
+- [ ] **M17 Live agents.** The code works, but the old runs have no logs in the repository (step 2.10). Part 4 replaces them.
+- [x] **M18 Ranking.** It brought no gain, so we dropped it.
+
+**Claim and writing, 14–15 December**
+
+- [x] **M19 Decide the claim.** The speed claim was withdrawn, by a rule fixed beforehand ([decision](m19-claim-decision.md)).
+- [ ] **M20 Independent reproduction.** The stored results verify, but nobody outside the coding has repeated them. Continues in step 5.7.
+- [ ] **M21 Paper.** Two drafts exist and contradict each other (step 2.10). The new paper is [Part 5](#part-5-paper-and-submission).
+
+The [December roadmap](updated_plan_vedant.md) (steps 1–9) and the [teaching roadmap](first-paper-roadmap.md) cover the same ground.
+
+## Part 2: Check and repair
+
+Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
+
+**Done, 23–24 December**
+
+- [x] **2.1 Check the code, the draft and the BTech report against the plan.** [Eleven problems](updated_plan.md#3-corrections-needed-before-anything-else) found.
+- [x] **2.2 Compare with the closest papers.** Parts of our first claim were already taken ([analysis](updated_plan.md#6-novelty-analysis)).
+- [x] **2.3 Repair the U3 test and the wrong statements.** Three of four are corrected. The fourth is step 2.10.
+- [x] **2.4 Add a stronger baseline** that merges equal states and stores decisions (iteration 1). With stored decisions, DPOR saves no model requests.
+- [x] **2.5 Add the published RECONTEST method** (iteration 2). Our own version had carried that name wrongly.
+- [x] **2.6 Pass on violations that a tool adapter finds itself** (iteration 3).
+- [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
+- [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
+
+**Open**
+
+- [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes.
+- [ ] **2.10 Team: settle the live numbers in the BTech report.** Find the raw Groq and Gemini logs, or remove the numbers. Also look for the old claim about 10,000 random workflows, which was wrong.
+- [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
+- [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
+- [ ] **2.13 Extend the soundness proof.** Three of the five fixes are tested but not proved ([details](soundness-theorem.md#correction--24-december-2026)).
+- [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
+- [ ] **2.15 Update the README's status section.** It still describes 14 December.
+
+Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
+
+## Part 3: Go/no-go tests
+
+Phase P1 of the [updated plan](updated_plan.md#9-work-plan). These tests decided which paper we write.
+
+- [x] **3.1 Port six larger workflows** from public benchmarks (iteration 5).
+- [x] **3.2 Build the live K1 test,** with its [rules](k1-protocol.md) fixed first (iterations 6 and 7). K1 asks whether our first idea could save enough model requests.
+- [x] **3.3 Agree how K1 and K2 decide together** (iteration 9, [rule](updated_plan.md#how-k1-and-k2-decide-together)).
+- [x] **3.4 Survey 20 real tool servers** (iteration 9, [result](reply-survey.md#result)). 10 return a time that can differ between orders, mostly when a record was last changed.
+- [x] **3.5 Run K1 on a live model** (iterations 8 and 11). It reached 1.28, and we need 3. The run does not count, because only 11 of 18 agents did their task and the rule asks for 12.
+- [ ] **3.6 Get an official K1 result.** The fallback model did two of six workflows, then NVIDIA stopped serving it. The result can no longer change the decision, so nothing waits for it.
+- [x] **3.7 Run K2 on the first model** (iterations 10 and 14, [result](k2-protocol.md#result-of-the-first-family)). K2 asks whether agents ignore fields such as times and IDs. It did not pass, because the model is too noisy to tell.
+- [x] **3.8 Apply the rule.** It gives the backup paper: how much does order matter when live agents work at the same time? The team still has to confirm it (step 4.11).
+- [ ] **3.9 Team: a second person checks the [survey table](reply-survey.md#result).** Needed before we cite it.
+- [ ] **3.10 Check the last three ports against the original tools.** Step 4.7 can cover banking and slack. Trading needs a person. Only the K1 numbers depend on them.
+
+## Part 4: The study
+
+The backup paper's [study plan](order-study-plan.md). Two live agents get ordinary tasks on the same records. We run every order of their steps and measure how often order changes the result, and how often the result is wrong.
+
+**4a. Prepare, until 17 January**
+
+- [x] **4.1 Write the study plan** (iteration 12).
+- [x] **4.2 Run τ²-bench's own tools in our checker** (iteration 13). Order can matter in 107 of 7,434 pairs of tasks. Only 3 can go wrong, and then a tool always refuses a call.
+- [x] **4.3 Run WorkBench's own tools** (iteration 15). Order can matter in 2,549 of 237,633 pairs. Without double bookings, 241 can go wrong, and the tools rarely complain.
+- [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
+- [ ] **4.5 The same test with a second model,** Nemotron 3.5 Lightning. Running now, slowly, because NVIDIA refuses most of its requests.
+- [ ] **4.6 Team: repeat the reading of the live runs** with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
+- [ ] **4.7 Run AgentDojo's own tools in our checker (next step).** 97 tasks, no model requests, no cost. Done when the tools behave as in the untouched benchmark and every pair is measured.
+- [ ] **4.8 Test on the stored runs which write check would have helped.** The plan has one: refuse a change if the record changed since the agent read it. **Proposal:** add a second one against double bookings, because a new meeting is a new record. It refuses a booking if the calendar changed since the agent looked.
+- [ ] **4.9 Proposal: test these checks with live agents.** Only this shows whether an agent recovers after a refusal. The paper would then offer a remedy, not only a problem.
+- [ ] **4.10 Proposal: look at the 20 surveyed servers again.** How many can refuse a change if someone else was faster? One is known to do it. This shows whether the remedy exists outside benchmarks.
+- [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
+  - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
+  - [ ] Where do the final runs happen, so that we may publish the replies? Ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240.
+  - [ ] Do we draw the pairs by group?
+  - [ ] Is ICSE 2028 the target?
+  - [ ] Do double bookings get their own group?
+  - [ ] Does the limit rise from 100 to 300 requests per search?
+- [ ] **4.12 Team: answer two questions that no plan covers yet.** When is the BTech report due? Does the repository stay public while we work?
+- [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
+- [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
+- [ ] **4.15 Extend the live test's runner to the whole study:** all three benchmarks, the draw and the analysis. Test it on a fake model with known answers.
+- [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis.
+- [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
+
+**4b. Every task alone, then all pairs, 18 January – 7 February**
+
+- [ ] **4.18 Run every task alone, three times,** with the main model. Up to 951 tasks, about 18,000 requests.
+- [ ] **4.19 Find all pairs that can affect each other,** on the stored replies. This answers RQ1: how often can order matter between two ordinary tasks?
+- [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point.
+- [ ] **4.21 Go or no-go on 8 February: are there 48 usable pairs?** If yes, draw them, plus 6 control pairs that cannot affect each other. If not, add the AppWorld benchmark or publish RQ1 as a short paper.
+
+**4c. Main runs, 9 February – 14 March**
+
+- [ ] **4.22 Run the pairs with the main model,** ten sets of replies each.
+- [ ] **4.23 Go or no-go: order must change nothing in the control pairs.** If it does, find the fault before any other run.
+- [ ] **4.24 Repeat with the two other models.** About 34,000 requests for all three.
+
+**4d. Confirm and analyse, 15 March – 18 April**
+
+- [ ] **4.25 Confirm every pair with errors** on 20 fresh sets of replies. About 4,000 requests.
+- [ ] **4.26 RQ2: order or luck?** How much of the difference between runs comes from order, and how much from the model's own randomness?
+- [ ] **4.27 RQ3: how often is the result wrong?** Did a tool or an agent notice? Was the agent shown the other one's change? Would a write check have helped?
+- [ ] **4.28 RQ4: which testing method finds the errors with the fewest requests?** With and without DPOR. This is where our explorer enters the paper.
+- [ ] **4.29 Repeat the analysis with four other timings,** to see whether the result depends on ours.
+- [ ] **4.30 Team: two people read up to 100 final messages** independently and note whether an agent saw the problem.
+- [ ] **4.31 Team: someone recounts the main numbers** from the raw logs with their own code.
+- [ ] **4.32 If time allows: a few groups of three agents.**
+
+## Part 5: Paper and submission
+
+19 April – 2 July 2027.
+
+- [ ] **5.1 Team: read the closest papers in full.** CoAgent, TMerge, Khan and Copula first, because so far they were read only in part. This can start now.
+- [ ] **5.2 Decide what the paper can claim,** as in M19, together with the strongest counterexample.
+- [ ] **5.3 Prove that DPOR saves no model requests when replies are stored** (T1 in the [updated plan](updated_plan.md#5-the-recommended-paper)), and have someone check the proof.
+- [ ] **5.4 Write the paper.** It can open with the [change that disappears](order-study-plan.md#2-example-a-change-that-disappears). Use the [paper checklist](research-paper-checklist.md) while editing.
+- [ ] **5.5 Trace every number to a committed file.**
+- [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
+- [ ] **5.7 Team: someone who did not write the code repeats the main results** on a clean computer.
+- [ ] **5.8 Check the official ICSE 2028 call** for dates, anonymity and rules on AI use.
+- [ ] **5.9 Proposal: post a preprint** once the main runs are checked. The groups behind TMerge and CoAgent could publish similar results first.
+- [ ] **5.10 Team: approval** by the supervisor and all authors.
+- [ ] **5.11 Submit.** Abstract 24 June, paper 2 July 2027. These dates come from a [community list](https://se-deadlines.github.io/) and are not official yet.
+- [ ] **5.12 Answer the reviews.** If ICSE says no, the journal EMSE accepts papers at any time.
+
+## Set aside
+
+Not planned at the moment, so these have no box.
+
+- **The first idea: treat replies as equal if they lead to the same decision.** This includes K2 on a second model, K3, K4, the proofs T2 and T3, its own experiments, and a comparison with the real Nidhugg and TLC tools. It comes back if a steadier model clearly ignores such fields.
+- **A paper on regression testing** (Fallback B, with T4). Our examples are too simple to support it.
+- **M14 and M16 with live agents.**
+- **Ranking, more caching and more workflows that we write ourselves.** They would not make the paper stronger.
+
+## Changes to the plan
+
+| Date | Change | Reason | Agreed? |
+| --- | --- | --- | --- |
+| 23 December | New plan instead of the December roadmap | The old headline is not strong enough for a top venue | The user asked for it. The team has not signed it off |
+| 24 December | K1 and K2 decide together | K1 alone tests only replies without times or IDs | Yes, by the user |
+| 24 December | K1 runs on NVIDIA's free service, not on Gemini | A free Gemini key allows 20 requests a day | Yes, by the user |
+| 24 December | K1 uses Nemotron 3.5 Lightning, not Qwen | Qwen never answered | Chosen by Claude Code before the run, then reported |
+| 24 December | K2 also tests the last-changed time | Real servers return it | Yes, by the user |
+| 24 December | Backup paper instead of the first idea | K2 did not pass | Follows from the agreed rule. The team has to confirm |
+| 24 December | Four proposals: 4.9, 4.10, 5.9 and the second check in 4.8 | They would make the paper stronger | **Not yet** |
