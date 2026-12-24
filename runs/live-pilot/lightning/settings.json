@@ -1,0 +1,66 @@
+{
+ "base_url": "https://integrate.api.nvidia.com/v1",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "options": {
+  "max_tokens": 16384,
+  "temperature": 1.0,
+  "top_p": 0.95
+ },
+ "protocol_sha256": "ec187e210143baf2e890efd130b3b5ff3e6da5505eea63f2e400f2cb8936b1e9",
+ "tasks": {
+  "book": [
+   "multi_domain-157",
+   "multi_domain-9",
+   "multi_domain-80",
+   "calendar-64",
+   "multi_domain-174",
+   "multi_domain-195",
+   "multi_domain-201",
+   "multi_domain-101"
+  ],
+  "mild": [
+   [
+    "calendar-51",
+    "multi_domain-194"
+   ],
+   [
+    "calendar-70",
+    "calendar-79"
+   ]
+  ],
+  "risky": [
+   [
+    "calendar-26",
+    "calendar-29"
+   ],
+   [
+    "calendar-87",
+    "multi_domain-178"
+   ],
+   [
+    "customer_relationship_manager-30",
+    "customer_relationship_manager-40"
+   ],
+   [
+    "customer_relationship_manager-9",
+    "customer_relationship_manager-70"
+   ],
+   [
+    "email-19",
+    "email-86"
+   ],
+   [
+    "project_management-3",
+    "project_management-47"
+   ],
+   [
+    "project_management-26",
+    "project_management-70"
+   ],
+   [
+    "project_management-71",
+    "project_management-73"
+   ]
+  ]
+ }
+}

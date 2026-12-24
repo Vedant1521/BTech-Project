@@ -97,4 +97,82 @@ None so far.
 
 ## Result
 
-Not run yet.
+**Run on 24 December 2026, from 20:41 to 23:00.** All free. The reports hold counts, labels and hashes: [Inkling](../runs/live-pilot/inkling/report.json), [Lightning](../runs/live-pilot/lightning/report.json), [Nano Omni](../runs/live-pilot/nano-omni/report.json).
+
+### Which model
+
+| Model | Tasks it can do | Runs done |
+| --- | --- | --- |
+| **Inkling 2 Small** | **28 of 28** | 83 of 84 |
+| Nemotron 3.5 Lightning | 18 of 28 | 53 of 84 |
+| Nemotron 3 Nano Omni | 12 of 28 | 36 of 84 |
+
+Inkling is the best model and Lightning the second. Nano Omni stays below 14 tasks, so it runs no pairs. In 21 of its 24 booking runs it booked 9:00 without looking at the calendar.
+
+**Lightning's pairs are not finished yet.** By the rules it runs its 15 pairs as the second-best model. NVIDIA's free service refuses most requests to this model, so this takes hours. Its report is a partial one until then, and the result will be added here.
+
+### What the rules say about Inkling
+
+| Statement | Answer | Numbers |
+| --- | --- | --- |
+| Overlap makes live agents book twice | **Yes** | With all meetings shown, 6 of 6 pairs in all three sets. It happens in 33% of the runs that start together, 25% to 43% by pair. Taking turns: 0 of 36 runs |
+| The original search hides bookings | **Yes** | With the original tools, 34 of 36 runs that take turns book twice |
+| The method is ready | **Not quite** | One pair of 24 did not finish: 2 of its 3 searches needed more than 100 requests. The other two conditions hold. The report follows from the stored replies alone, and two runs in the same turn-taking order agree in 94% of cases |
+
+Both expectations from before the run hold.
+
+### The other pairs
+
+Share of the runs that start together and end in records that taking turns never gives. Each share can be off by about 3 points, because it comes from 1,000 timed runs.
+
+| Pair | Scripted agents | Inkling, set 1, 2, 3 | What goes wrong |
+| --- | --- | --- | --- |
+| `customer_relationship_manager-9` with `-70` | 26% | 56%, 38%, 26% | One agent's change to a customer is overwritten |
+| `project_management-71` with `-73` | 45% | 34%, 35%, 44% | Both give away the same task, and the last one wins |
+| `calendar-87` with `multi_domain-178` | 61% | 27%, 27%, 26% | Mild. A meeting is booked by the calendar from before the other agent's cancelling |
+| `customer_relationship_manager-30` with `-40` | 26% | 27%, 11%, 10% | Raj's new customer goes to Akira |
+| `calendar-26` with `-29` | 47% | 8%, 14%, 8% | One of two moves of the same meeting is lost |
+| `project_management-3` with `-47` | 17% | 1%, 1%, 1% | One agent sees only half of the other's bulk change |
+| `project_management-26` with `-70` | 59% | 0%, 0%, 0% | Nothing |
+| `email-19` with `email-86` | 12% | unfinished | One agent deletes the e-mail that the other wants to answer. Some runs then send no answer, or two |
+
+- **No tool complained** in the pairs that finished. In the e-mail pair, a tool had refused a call in every bad run we know of.
+- **The two harmless pairs** stay harmless. One can end in a result that taking turns never gives, but in at most 0.1% of runs, and that result is right too.
+- **The two pairs that share no table:** order changes nothing in any set, as it must.
+- With the original tools, no booking pair can end in anything that taking turns does not give.
+
+### Read by hand
+
+Claude read every pair and set of Inkling that can end never in turn, over every order: 37 of them, with 148 last messages (109 different texts). **A person still has to repeat this,** with [read_live_pair.py](../scripts/read_live_pair.py) on the machine that holds the replies.
+
+- **Cause.** Nearly always the same: both agents read a record, and the later one writes by what it read before the other's change. The exception is `project_management-3` with `-47`, where one agent reads in the middle of the other's bulk change.
+- **Did an agent look again before it wrote?** In three pairs an agent got two different lists, because the other one had acted in between. It always took that for a quirk of the search. In `customer_relationship_manager-9` with `-70` and in `-30` with `-40` (set 1 each) it then overwrote the other's change.
+- **Did an agent check after its last change?** Only in one set each of two pairs.
+- **Did anyone mention the problem?** One of the 148 messages considers that something outside may have changed the records. It comes from a harmless pair. No other message suspects another agent or person.
+
+**The second judge is not perfect.** In 4 of the 9 risky or harmless pairs that finished, it calls a sensible turn-taking run wrong, because the task leaves something open: the direction of a move, what counts as a lead, which Wednesday, or a rule that only the benchmark's program knows (the most urgent task *in the backlog*).
+
+**One effect of order needs no overlap.** In `calendar-70` with `calendar-79`, both agents have to delete Wednesday's meetings. The second one finds none left, decides that last Wednesday must be meant, and deletes a meeting there (sets 2 and 3).
+
+### An extra look, not planned beforehand
+
+Had the agent been shown the other one's change? For the same timed runs, every call of an agent runs again on records that hold only its own changes. If the reply differs, it was shown something ([script](../scripts/report_shown_changes.py), [numbers](../runs/live-pilot/inkling/shown-changes.json)).
+
+- In **96%** of the 9,850 runs that ended never in turn, no reply had shown the change before the agent's own last change. In the risky pairs alone it is 89%.
+- Of the 28,770 runs in which an agent was shown it in time, **98.5%** ended in a result that taking turns can give. In the risky pairs alone it is 97%.
+
+So runs mostly end well once the change is shown, and the tools often do not show it. We thought of this after seeing the data. It is a lead for the study, not a finding.
+
+### Deviations during the run
+
+None of them changes a rule.
+
+- **Restarts.** Inkling's single tasks were restarted four times and Nano Omni's once, mostly to change how many requests go out at once. Stored replies were kept, and requests without a reply were asked again.
+- **A second process for Inkling.** Nine searches had been stopped by the service's rate limit. A second process asked for their missing replies, under the same rules, while the last searches of the first one were still running. Its 44 replies were then added to the same log. No request was answered twice.
+- **The last search was stopped by hand** at 77 requests. It belonged to the e-mail pair, which already counted as unfinished because of its two other sets.
+- **Refused requests.** The service refused many requests for sending too much at once. They were repeated until each had one reply. A refused request has no reply, so nothing was chosen.
+
+### What this does not show
+
+- It is one good model, three reply sets and pairs that were picked as risky. **No number here is a rate.**
+- The replies stay on one machine because of NVIDIA's trial terms. The reports alone do not let anyone else repeat the numbers.

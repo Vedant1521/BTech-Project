@@ -1,0 +1,1003 @@
+{
+  "either_agent_was_shown_the_change_of_the_other": {
+    "book": {
+      "also in turn": {
+        "before its last change": 1325,
+        "never": 15730,
+        "not before its last change": 945
+      },
+      "never in turn": {}
+    },
+    "book, all meetings shown": {
+      "also in turn": {
+        "before its last change": 12095
+      },
+      "never in turn": {
+        "never": 5905
+      }
+    },
+    "mild": {
+      "also in turn": {
+        "before its last change": 2238,
+        "never": 2528,
+        "not before its last change": 1234
+      },
+      "never in turn": {}
+    },
+    "risky": {
+      "also in turn": {
+        "before its last change": 12688,
+        "never": 4367
+      },
+      "never in turn": {
+        "before its last change": 424,
+        "never": 3521
+      }
+    },
+    "share no table": {
+      "also in turn": {
+        "never": 6000
+      },
+      "never in turn": {}
+    }
+  },
+  "label": "live pilot, not part of the study's data. Added after the run, so not in its protocol",
+  "log_sha256": "c527c08cbde88a40f2964606520832b66914b9287c1f17ce9eee991ad4d8e760",
+  "pairs": [
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 612,
+        "never": 388
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 713,
+        "never": 287
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 543,
+        "not before its last change": 457
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 512,
+        "not before its last change": 488
+      },
+      "group": "book",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 700
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 300
+      },
+      "set": 0,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 737
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 263
+      },
+      "set": 1,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 721
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 279
+      },
+      "set": 2,
+      "tasks": [
+        "multi_domain-157",
+        "multi_domain-9"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 735
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 265
+      },
+      "set": 0,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 734
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 266
+      },
+      "set": 1,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 712
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 288
+      },
+      "set": 2,
+      "tasks": [
+        "multi_domain-9",
+        "multi_domain-80"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 773
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 227
+      },
+      "set": 0,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 753
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 247
+      },
+      "set": 1,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 722
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 278
+      },
+      "set": 2,
+      "tasks": [
+        "multi_domain-80",
+        "calendar-64"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 807
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 193
+      },
+      "set": 0,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 544
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 456
+      },
+      "set": 1,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 680
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 320
+      },
+      "set": 2,
+      "tasks": [
+        "calendar-64",
+        "multi_domain-174"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 597
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 403
+      },
+      "set": 0,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 464
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 536
+      },
+      "set": 1,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 656
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 344
+      },
+      "set": 2,
+      "tasks": [
+        "multi_domain-174",
+        "multi_domain-195"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 563
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 437
+      },
+      "set": 0,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 540
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 460
+      },
+      "set": 1,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 657
+      },
+      "group": "book, all meetings shown",
+      "never in turn": {
+        "never": 343
+      },
+      "set": 2,
+      "tasks": [
+        "multi_domain-195",
+        "multi_domain-201"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 708,
+        "never": 217
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 75
+      },
+      "set": 0,
+      "tasks": [
+        "calendar-26",
+        "calendar-29"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 533,
+        "never": 327
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 140
+      },
+      "set": 1,
+      "tasks": [
+        "calendar-26",
+        "calendar-29"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 734,
+        "never": 181
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 85
+      },
+      "set": 2,
+      "tasks": [
+        "calendar-26",
+        "calendar-29"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 729
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 271
+      },
+      "set": 0,
+      "tasks": [
+        "calendar-87",
+        "multi_domain-178"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 728
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 272
+      },
+      "set": 1,
+      "tasks": [
+        "calendar-87",
+        "multi_domain-178"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 741
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 259
+      },
+      "set": 2,
+      "tasks": [
+        "calendar-87",
+        "multi_domain-178"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 602,
+        "never": 125
+      },
+      "group": "risky",
+      "never in turn": {
+        "before its last change": 161,
+        "never": 112
+      },
+      "set": 0,
+      "tasks": [
+        "customer_relationship_manager-30",
+        "customer_relationship_manager-40"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 762,
+        "never": 126
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 112
+      },
+      "set": 1,
+      "tasks": [
+        "customer_relationship_manager-30",
+        "customer_relationship_manager-40"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 771,
+        "never": 134
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 95
+      },
+      "set": 2,
+      "tasks": [
+        "customer_relationship_manager-30",
+        "customer_relationship_manager-40"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 343,
+        "never": 94
+      },
+      "group": "risky",
+      "never in turn": {
+        "before its last change": 231,
+        "never": 332
+      },
+      "set": 0,
+      "tasks": [
+        "customer_relationship_manager-9",
+        "customer_relationship_manager-70"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 561,
+        "never": 61
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 378
+      },
+      "set": 1,
+      "tasks": [
+        "customer_relationship_manager-9",
+        "customer_relationship_manager-70"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 597,
+        "never": 146
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 257
+      },
+      "set": 2,
+      "tasks": [
+        "customer_relationship_manager-9",
+        "customer_relationship_manager-70"
+      ]
+    },
+    {
+      "group": "risky",
+      "set": 0,
+      "tasks": [
+        "email-19",
+        "email-86"
+      ],
+      "unfinished": true
+    },
+    {
+      "group": "risky",
+      "set": 1,
+      "tasks": [
+        "email-19",
+        "email-86"
+      ],
+      "unfinished": true
+    },
+    {
+      "group": "risky",
+      "set": 2,
+      "tasks": [
+        "email-19",
+        "email-86"
+      ],
+      "unfinished": true
+    },
+    {
+      "also in turn": {
+        "before its last change": 461,
+        "never": 530
+      },
+      "group": "risky",
+      "never in turn": {
+        "before its last change": 9
+      },
+      "set": 0,
+      "tasks": [
+        "project_management-3",
+        "project_management-47"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 478,
+        "never": 513
+      },
+      "group": "risky",
+      "never in turn": {
+        "before its last change": 9
+      },
+      "set": 1,
+      "tasks": [
+        "project_management-3",
+        "project_management-47"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 473,
+        "never": 513
+      },
+      "group": "risky",
+      "never in turn": {
+        "before its last change": 14
+      },
+      "set": 2,
+      "tasks": [
+        "project_management-3",
+        "project_management-47"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 456,
+        "never": 544
+      },
+      "group": "risky",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "project_management-26",
+        "project_management-70"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 567,
+        "never": 433
+      },
+      "group": "risky",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "project_management-26",
+        "project_management-70"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 577,
+        "never": 423
+      },
+      "group": "risky",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "project_management-26",
+        "project_management-70"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 660
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 340
+      },
+      "set": 0,
+      "tasks": [
+        "project_management-71",
+        "project_management-73"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 651
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 349
+      },
+      "set": 1,
+      "tasks": [
+        "project_management-71",
+        "project_management-73"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 556
+      },
+      "group": "risky",
+      "never in turn": {
+        "never": 444
+      },
+      "set": 2,
+      "tasks": [
+        "project_management-71",
+        "project_management-73"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 686,
+        "not before its last change": 314
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "calendar-51",
+        "multi_domain-194"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 833,
+        "not before its last change": 167
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "calendar-51",
+        "multi_domain-194"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 682,
+        "not before its last change": 318
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "calendar-51",
+        "multi_domain-194"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 673,
+        "never": 327
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "calendar-70",
+        "calendar-79"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 813,
+        "not before its last change": 187
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "calendar-70",
+        "calendar-79"
+      ]
+    },
+    {
+      "also in turn": {
+        "before its last change": 752,
+        "not before its last change": 248
+      },
+      "group": "mild",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "calendar-70",
+        "calendar-79"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "multi_domain-178",
+        "email-19"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "multi_domain-178",
+        "email-19"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "multi_domain-178",
+        "email-19"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 0,
+      "tasks": [
+        "calendar-64",
+        "email-19"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 1,
+      "tasks": [
+        "calendar-64",
+        "email-19"
+      ]
+    },
+    {
+      "also in turn": {
+        "never": 1000
+      },
+      "group": "share no table",
+      "never in turn": {},
+      "set": 2,
+      "tasks": [
+        "calendar-64",
+        "email-19"
+      ]
+    }
+  ],
+  "timed_runs_per_pair_and_set": 1000
+}

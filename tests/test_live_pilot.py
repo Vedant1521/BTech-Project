@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib
+import io
 import json
 import random
 import sys
@@ -10,6 +11,7 @@ import threading
 import time
 import unittest
 from collections.abc import Callable
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +27,8 @@ from live_agents.task_agent import MOST_REPLIES, OneReplyPerSet, TaskAgent
 from test_original_tools import HAS_WORKBENCH, RECORDS, WORKBENCH_ROOT, needs_workbench
 
 if HAS_WORKBENCH:
+    import read_live_pair as reader
+    import report_shown_changes as shown_changes
     import run_live_pilot as pilot
     from measure_original_tasks import FIXED, LOOKS_FIRST, EveryOrder, agents_of
     from workflow_specs import original_workbench
@@ -203,6 +207,56 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(len(set(twice.ends.values()) - twice.in_turn), 1)
             self.assertEqual({twice.source.double_bookings(json.loads(json.loads(s)[0])) for s in (twice.run_in_turn((0, 1)), twice.run_in_turn((1, 0)))}, {0})
         self.assertGreater(len(twice.moves), len(once.moves))
+
+    def test_agents_book_twice_because_nothing_shows_them_the_other_meeting(self) -> None:
+        """In every bad run neither agent was shown the other's meeting. In every good run the second one was, before it booked."""
+        for again, group in ((False, pilot.BOOK_ALL_SHOWN), (True, pilot.BOOK)):
+            with self.subTest(look_again=again), tempfile.TemporaryDirectory() as self.folder:
+                orders = self.orders(self.books_first_free_time(again), group)
+                results = dict(orders.ends)
+                counts = shown_changes.count_runs(orders, random.Random(3), 500)
+                self.assertEqual((orders.ends, sum(sum(c.values()) for c in counts.values())), (results, 500))
+                self.assertEqual((set(counts["never in turn"]), set(counts["also in turn"])), ({shown_changes.NEVER}, {shown_changes.BEFORE}))
+                rng = random.Random(3)
+                self.assertEqual(sum(orders.timed_run(rng)[0] not in orders.in_turn for _ in range(500)), counts["never in turn"][shown_changes.NEVER])
+
+    def test_when_an_agent_was_shown_a_change(self) -> None:
+        source = workbench(pilot.ALL_MEETINGS)
+        meeting = {"event_name": "Talk", "participant_email": "raj.patel@atlas.com", "event_start": "2023-12-01 13:00:00", "duration": "30"}
+        look = ("calendar_search_events", {"time_min": "2023-12-01 00:00:00", "time_max": "2023-12-01 23:59:59"})
+        book, delete = ("calendar_create_event", meeting), ("calendar_delete_event", {"event_id": "00000165"})
+        before = source.call({}, *look).text
+        others = source.call({}, "calendar_create_event", {**meeting, "event_start": "2023-12-01 17:00:00"}).changed  # what the other agent does
+        after = source.call(others, *look).text
+        own = source.call(source.call({}, *book).changed, *look).text
+        both = source.call(source.call(others, *book).changed, *look).text
+        gone = source.call(source.call({}, *delete).changed, *delete)
+        self.assertEqual((gone.text, gone.refused), ("Event not found.", True))
+        for calls, told, when in (
+            ([look, book], [before, "00000300"], shown_changes.NEVER),
+            ([look, book], [before, "00000301"], shown_changes.NEVER),  # another number for its own meeting says nothing
+            ([look, book], [after, "00000301"], shown_changes.BEFORE),
+            ([look, book, look], [before, "00000300", own], shown_changes.NEVER),  # it sees only its own meeting
+            ([look, book, look], [before, "00000301", both], shown_changes.AFTER),
+            ([look, delete], [before, gone.text], shown_changes.AFTER),  # a refused change tells it too, but too late
+            ([look], [after], shown_changes.AFTER),  # it changes nothing itself
+        ):
+            self.assertEqual(shown_changes.shown(source, calls, told), when, (calls, told[-1][:60]))
+
+    def test_a_person_can_read_the_bad_runs(self) -> None:
+        orders = self.orders(self.books_first_free_time(), pilot.BOOK_ALL_SHOWN)
+        for end in orders.ends:
+            state = orders.start
+            for agent in reader.path_to(orders, end):
+                state = orders.moves[state][agent].after
+            self.assertEqual(state, end)
+        stored = pilot.Stored(Path(self.folder) / "replies.jsonl", "stand-in", json.dumps({"max_tokens": 100}), 0)
+        with redirect_stdout(io.StringIO()) as printed:
+            reader.show(stored, (pilot.BOOK_ALL_SHOWN, "multi_domain-9", "multi_domain-80"), 0, 80)
+        text = printed.getvalue()
+        # The double booking is reached in two ways, because either agent can be the first to book.
+        self.assertEqual([text.count(part) for part in ("of the timed runs end like this", ": calendar_create_event(", "says: Booked.")], [2, 4, 4])
+        self.assertIn("Not right by the benchmark's answers", text)
 
     def test_fixed_answers_give_the_scripted_record(self) -> None:
         """All calls in one reply or one per reply: the results are those of the direct enumeration."""

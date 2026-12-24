@@ -621,3 +621,88 @@ For the last two rows, both agents start together and every reply takes a random
 - In two pairs, two tasks become equally urgent. The benchmark then has no answer, and the agent does nothing.
 
 **AI use.** Claude Code (Claude Opus 5.6) installed the packages and wrote the adapter, the rules, the tests, the script and this entry. No teammate has checked them yet.
+
+## 2026-12-24 — Iteration 16: live agents on WorkBench's own tools
+
+**Asked for:** a small live test, because everything we know about WorkBench came from scripted agents. The rules are in [live-pilot-protocol.md](live-pilot-protocol.md) and were committed (`2dac599`) before the first request on a WorkBench task. It is the pilot of the order study. Its tasks and replies will not be part of the study's data.
+
+**Correction to iteration 15, found while building this and without any model.** WorkBench's calendar search returns at most five meetings, and a new one comes last. Tomorrow already has six. An agent that looks at the whole of tomorrow is therefore never shown the other agent's booking, even if that agent finished long ago. Our scripted agents saw the whole calendar, so they could not run into this.
+
+- 1,272 of the 1,513 pairs that can go wrong are such double bookings. If agents book twice even when they take turns, these pairs say nothing about overlap.
+- Without them, runs that taking turns never gives fall **from 31.1% to 3.0%** of runs, averaged over the 2,549 pairs that meet. Among the 1,277 pairs that are not two such bookings, it is 6.1%.
+
+**Built**
+
+- `src/live_agents/task_agent.py`: a live agent that knows only the tool replies it has had so far. The search can therefore put it into any situation. Within a reply set every request keeps one reply.
+- `scripts/run_live_pilot.py`: single tasks, then every order of each pair, then 1,000 timed runs on the stored replies. The report is worked out again from the stored replies alone.
+- The WorkBench adapter can show more meetings (a variant, always reported separately). It also compares final records as WorkBench's grader does.
+- The search from iteration 15 now takes live agents too. Its results for the scripted agents are unchanged: both records were measured again and give the same numbers.
+- `scripts/read_live_pair.py` prints the runs of a pair that end never in turn, so that a person can repeat the reading. `scripts/report_shown_changes.py` is the extra look described below.
+
+**Which free model?** All 28 tasks alone, three times each:
+
+| Model | Tasks it can do | Runs done | Bookings made without looking at the calendar |
+| --- | --- | --- | --- |
+| **Inkling 2 Small** | **28 of 28** | 83 of 84 | 0 of 24 |
+| Nemotron 3.5 Lightning | 18 of 28 | 53 of 84 | 5 of 24 |
+| Nemotron 3 Nano Omni | 12 of 28 | 36 of 84 | 21 of 24 |
+
+**What the fixed rules say about the best model, Inkling:**
+
+- **Overlap makes live agents book twice: yes.** If the search shows all meetings, all 6 booking pairs do so in all three sets, in 33% of the runs that start together. Taking turns, it never happens.
+- **The original search hides bookings: yes.** With WorkBench's own search, agents book twice in 34 of 36 runs that take turns. So its double bookings are no proof of an overlap problem.
+- **The method is ready: not quite.** One of 24 pairs did not finish. One agent deletes an e-mail, and the other one keeps looking for it in new ways, so two of its three searches passed 100 requests. The other two conditions hold: the report follows from the stored replies alone, and two runs in the same turn-taking order agree in 94% of cases.
+
+**The other risky pairs.** 6 of the 7 that finished can end in records that taking turns never gives. It happens in 19% of the runs on average, against 40% with scripted agents, and no tool complained. The [protocol](live-pilot-protocol.md#result) has the table. The plan's own example happened live: in 26% to 56% of the runs, Jamie Davis ends as "Lost" although one agent had just set "Lead".
+
+**The second-best model, Lightning, is still running its pairs.** NVIDIA's free service refuses most requests to it. The result will get its own entry.
+
+**An extra look that we had not planned: was the agent shown the other one's change?** For each timed run, every call of an agent runs again on records that hold only its own changes. If the reply differs, it was shown something.
+
+- In 96% of the runs that went wrong, no reply had shown it the change (89% without the booking pairs).
+- If it was shown the change before its own last change, 98.5% of the runs ended in a result that taking turns can give.
+
+So runs mostly end well once the change is shown, and the tools often do not show it. This was thought of after seeing the data, so it is a lead and not a result.
+
+**Does anyone notice?** Hardly. I read all 148 last messages of the runs that ended never in turn (109 different texts). One considers that something outside may have changed the records, and it comes from a harmless pair. No other message suspects another agent or person.
+
+- In three pairs an agent looked twice and got two different lists. Each time it took this for a quirk of the search. In two of them it then overwrote the other agent's change.
+- No agent checked its work after its last change, apart from one set each of two pairs.
+
+**Taking turns is not always safe either.** One agent deletes Wednesday's meetings, then a second one is asked for the same. It finds none, decides that last Wednesday must be meant, and deletes a meeting there (`calendar-70` with `calendar-79`, two of three sets).
+
+**What changes in the [study plan](order-study-plan.md)**
+
+- Inkling 2 Small becomes the main model. It needs about 500 GB of GPU memory, so we depend on a host.
+- Booking pairs get their own group, and run with both searches. The variant is reported separately.
+- "Was the agent shown the change?" becomes a secondary measure, fixed before any study data.
+- The limit rises from 100 to 300 requests per pair and set.
+- One request has about 12,900 prompt tokens, five times my first estimate. That matters only if we have to pay: about $60 to $240 for the whole study at today's list prices.
+
+The team has to agree to these before the study starts. They are decisions 2, 3, 5 and 6 there.
+
+**Literature, checked again.** Three more papers are in the plan's table. [WorkBench Revisited](https://arxiv.org/abs/2606.13715) already reports that the five-result limit trips up strong models, so we cite it for that. I still found nobody who separates order from model randomness with stored replies, or who runs every order of live agents. Several papers were read only in part.
+
+**Mistakes I caught**
+
+- My first count of "saw the change" also counted searches with another filter, which rightly miss the record. Comparing each reply with the same call on the agent's own records fixed it.
+- One of my restart commands matched its own text and stopped other waiting jobs. No reply was lost.
+- In one search, my separate recount gave a share 8 points away from the report. With three times as many runs in all 39 searches, the gaps are as large as chance predicts.
+
+**Checks**
+
+- WorkBench's own grader agrees with ours on all 252 single runs.
+- A separate recount that uses none of the project's search code agrees on every one of the 72 searches.
+- Both records of iterations 13 and 15 were measured again with the changed code. The numbers are the same.
+- Full suite: 251 passed, 6 skipped, 1 failed. The failure is the missing `PASC/` folder, as before.
+
+**Limits**
+
+- One good model so far, and three reply sets. The eight other pairs were picked because they are risky. **None of this is a rate.**
+- The second judge is not perfect. In 4 of the 9 risky or harmless pairs that finished it calls a sensible turn-taking run wrong, because the task leaves something open: the direction of a move, which Wednesday, what counts as a lead, or a rule that only the benchmark's program knows.
+- Claude did the reading by hand. A person has to repeat it.
+- The model runs on NVIDIA's free service. The replies stay on this machine because of its trial terms, so nobody else can repeat the numbers from the repository alone.
+
+**Deviations from the protocol.** They are listed [there](live-pilot-protocol.md#deviations-during-the-run). None of them changes a rule.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the code, the tests, the reading and this entry. No teammate has checked them yet.
