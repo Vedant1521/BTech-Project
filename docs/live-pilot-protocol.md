@@ -1,0 +1,100 @@
+# Live pilot protocol: do live agents make the same mistakes on WorkBench?
+
+**Fixed on 24 December 2026**, before any live request on a WorkBench task. Later changes go under "Deviations" with a date and a reason.
+
+This is the pilot of the [order study](order-study-plan.md#7-method). It replaces the pilot planned there, which used six hand-written ports. WorkBench's own tools are what the study will use, so they are the better test. **None of these tasks or replies will be part of the study's data.**
+
+## Questions
+
+1. **Which free model should the study use?** Nemotron 3.5 Lightning did only 11 of 18 tasks in K1.
+2. **Do live agents book the same time twice because they overlap?** Half of the WorkBench pairs that meet are such double bookings, but only scripted agents have shown it.
+3. **Do live agents also go wrong in the other ways** that the scripted agents showed, and does anybody notice?
+4. **Is the study's method ready?** The go/no-go point after the pilot is in [section 9](order-study-plan.md#9-gono-go-points) of the plan.
+
+## One thing we found before the run
+
+**WorkBench's calendar search can hide the other agent's booking.** It returns at most five meetings, and a new one comes last. Tomorrow already has six. An agent that looks at the whole of tomorrow is therefore never shown a new meeting, even if the other agent finished long ago. The scripted agents of iteration 15 saw the whole calendar, so they could not run into this.
+
+So each booking pair runs twice: with the original tools, and with a variant whose calendar search returns up to 50 meetings and says so in its description. **The variant is adapted, not native, and is always reported separately.**
+
+**Expected before the run:** with the original tools, agents often book twice even when they take turns. With all meetings shown, they do so only when they overlap.
+
+## Models
+
+A model takes part if it has public weights, its page lists tool calling, and it answered a made-up parcel question under its own name on 24 December. Of the twelve models we tried, three qualify. Lightning failed one of its three requests, but only because we had sent too many at once. Nemotron 3.5 Super was fast but answers under another name. The other eight were too slow, unstable or not served.
+
+The sampling values are the ones on each model's page. Everything else stays at the service's default.
+
+- **Model: nvidia/nemotron-3.5-lightning-30b-a3b** with **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}`**
+- **Model: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning** with **Settings: `{"max_tokens": 16384, "temperature": 0.6, "top_p": 0.95}`**
+- **Model: thinkingmachines/inkling-2-small** with **Settings: `{"max_tokens": 16384, "temperature": 1.0, "top_p": 1.0}`**
+
+## Agents
+
+- Each agent gets the benchmark's system prompt, its sentence that tells agents to act without asking, one task and all 27 tools with the benchmark's own descriptions. It is not told about the other agent.
+- It stops when it replies without a tool call, or after 20 replies as in WorkBench. If one reply holds several calls, they run one after the other, and the other agent can act in between.
+- **Two differences from WorkBench's own agent program.** An error inside a tool is told to the agent instead of ending its run. The sampling values are the developer's instead of temperature 0, because the study needs repeated replies.
+- [Reply sets, orders, timing and results](order-study-plan.md#5-terms) are defined as in the study plan. There are **three reply sets**.
+
+## Tasks
+
+Drawn once with seed 20261225 by `drawn()` in [run_live_pilot.py](../scripts/run_live_pilot.py), from what the scripted agents can do. No draw was repeated.
+
+**Eight tasks that book "the first time I'm free tomorrow"**, one of each kind: `multi_domain-157`, `multi_domain-9`, `multi_domain-80`, `calendar-64`, `multi_domain-174`, `multi_domain-195`, `multi_domain-201`, `multi_domain-101`.
+
+**Eight other pairs that can end in records that taking turns never gives.** At most three changes per task, and no kind of pair twice:
+
+| Pair | What the two tasks do | Runs of the scripted agents that go wrong |
+| --- | --- | --- |
+| `calendar-26` with `calendar-29` | Both move the same meeting, by 30 minutes and by 1 hour | 47% |
+| `calendar-87` with `multi_domain-178` | Cancel all meetings with Leila, and book a new one if a number has grown | 61% |
+| `customer_relationship_manager-30` with `customer_relationship_manager-40` | Give one customer to Raj, and all of Lena's software leads to Akira | 26% |
+| `customer_relationship_manager-9` with `customer_relationship_manager-70` | Set one customer to "Lead", and move customers who did not respond to "Lost" | 26% |
+| `email-19` with `email-86` | Delete Amir's latest e-mails, and reply to the latest one | 12% |
+| `project_management-3` with `project_management-47` | Move Dmitri's tasks to review, and give him Fatima's tasks | 17% |
+| `project_management-26` with `project_management-70` | Start Jinsoo's overdue tasks, and give the most urgent one to Kofi | 59% |
+| `project_management-71` with `project_management-73` | Both give Anaya's most urgent task to someone else | 45% |
+
+**Two pairs that meet but could not go wrong:** `calendar-51` with `multi_domain-194`, and `calendar-70` with `calendar-79`.
+
+## Procedure
+
+1. **Every task alone**, in three sets, with all three models. A task is **done** if the final records are those of the reference answer. As in WorkBench's grader, upper and lower case do not matter. Unlike there, the numbers of new records do not matter either.
+2. **A model can do a task** if it does it in at least two of three sets. The best model can do the most tasks. Ties go to more runs done, then to fewer requests.
+3. **The best two models run the pairs**, the best one first, if they can do at least 14 of the 28 tasks. If none can, the pilot ends here and we look for a stronger free model.
+4. **Which pairs:** only those whose tasks the model can both do.
+   - Booking tasks: each with the next one in the list above, and the last with the first. At most six pairs, each with the original tools and with the variant.
+   - The other eight pairs and the two harmless ones.
+   - Two drawn pairs whose scripted agents share no table that is written. There, order must change nothing.
+5. **Every order** of each pair, in each reply set, plus 1,000 timed runs on the stored replies. A pair that needs more than 100 requests in one set is reported as unfinished.
+
+A result leaves out the names and texts of new records and any charts. Otherwise a new wording would look like an effect of the order.
+
+## What we will say
+
+- **Overlap makes live agents book twice** if, with all meetings shown, at least half of the best model's booking pairs have an order that books twice although taking turns with the same replies does not, in at least two of three sets. **It does not** if at most a quarter of the pairs do. In between, or with fewer than three pairs, we say that we cannot tell.
+- **The original search hides bookings** if at least half of the runs that take turns with the original tools book twice. Then WorkBench's double bookings are no proof of an overlap problem with the original tools, and the team decides whether the study leaves them out or uses the variant.
+- **The method is ready** if every search finishes, the report can be worked out again from the stored replies alone, and two runs in the same turn-taking order agree at least half the time.
+- For the other pairs we only report numbers. Eight pairs are too few for a rate, and they were chosen because they are risky.
+
+**Second judge.** A run is *right* if it ends in the records that the benchmark's own answer programs give for one of the two turn-taking orders.
+
+**By hand:** for the best model, read every pair and set that can end in a result that taking turns never gives. Note the cause, whether an agent looked again before it wrote, and whether any agent mentions the problem in its last message. Claude does the first reading, and a person has to repeat it.
+
+## Running it
+
+About 28 × 3 × 5 = 420 requests per model for the single tasks, and 300 to 700 per model for the pairs. All free. The replies stay on this machine because of NVIDIA's trial terms. Only counts, labels and hashes go into the repository.
+
+```bash
+PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_live_pilot.py --out runs/live-pilot/lightning --model nvidia/nemotron-3.5-lightning-30b-a3b --base-url https://integrate.api.nvidia.com/v1 --key-env NVIDIA_API_KEY --options '{"max_tokens": 16384, "temperature": 1.0, "top_p": 0.95}' --usd-in 0 --usd-out 0 --max-usd 0 --max-requests 5000 --probe
+```
+
+Then without `--probe`, and for the best two models with `--pairs`. The folders of the others are `runs/live-pilot/nano-omni` and `runs/live-pilot/inkling`.
+
+## Deviations
+
+None so far.
+
+## Result
+
+Not run yet.

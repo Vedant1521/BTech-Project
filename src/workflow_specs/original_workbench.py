@@ -47,11 +47,14 @@ from .original_tools import (
 )
 
 WORKBENCH = "olly-styles/WorkBench@49c7dfd"
-WORKBENCH_FILES = "484080d2b94eb8539bf3ba2487b848e64384f951528c60c8d97af40224526cdf"  # hash over the code and data below, see `_fingerprint`
+WORKBENCH_FILES = "dc98f84cee702cf1071be56da66ec9e06df2ca930c1b57e481bc19a1a7806090"  # hash over the code and data below, see `_fingerprint`
 DOMAINS = ("analytics", "calendar", "customer_relationship_manager", "email", "multi_domain", "project_management")
 GLOBALS = {"calendar_events": "calendar_events", "emails_data": "emails", "project_tasks": "project_tasks", "CRM_DATA": "crm_data"}
 DELAY = "delay_first_meeting_logic"
 MISSING = float("nan")
+CASE_MATTERS = {"status", "list_name", "board"}  # as in the benchmark's grader
+OWN_WORDS = {"event_name", "task_name", "subject", "body", "notes"}
+FOUND_AT_MOST = 5  # the benchmark's search tools return no more than this
 
 
 class NothingFound(Exception):
@@ -123,13 +126,15 @@ class _Draws:
 class WorkBenchTools(OriginalTools):
     """The tools, start tables, wording and tasks, and the programs behind the reference answers."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, meetings_found: int = FOUND_AT_MOST) -> None:
+        """Another `meetings_found` is a variant of the benchmark. Its calendar search returns more meetings."""
         if (found := _fingerprint(root, _workbench_files(root))) != WORKBENCH_FILES:
             raise ValueError(f"{root} does not hold the pinned WorkBench files ({found})")
         with _workbench_imports(root):
             state = importlib.import_module("src.tools.state")
             tools = importlib.import_module("src.tools.toolkits")
             describe = importlib.import_module("src.tools.tool").tool_to_openai_schema
+            importlib.import_module("src.tools.calendar").DEFAULT_SEARCH_RESULT_LIMIT = meetings_found
             shared = importlib.import_module("src.data_generation.data_generation_utils")
             programs = {
                 domain: importlib.import_module(f"scripts.data_generation.task_outcome_generation.generate_{domain}_task_and_outcome")
@@ -144,6 +149,8 @@ class WorkBenchTools(OriginalTools):
                     setattr(program, name, _Global(self, table))
         self.revision = f"{WORKBENCH}/{WORKBENCH_FILES[:16]}"
         self.policy = _system_prompt(root, shared.HARDCODED_CURRENT_TIME)
+        self.policy_without_questions = f"{self.policy} {_act_at_once(root)}"
+        self.meetings_found = meetings_found
         # A model provider does not accept the dots in the tool names, so WorkBench replaces them too.
         self._tools = {_plain(tool.name): tool for tool in tools.all_tools}
         self._changing = {_plain(tool.name) for tool in tools.tools_with_side_effects}
@@ -236,6 +243,28 @@ class WorkBenchTools(OriginalTools):
             records += [[table, "new", {c: v for c, v in row.items() if c != key or not key.endswith("_id")}] for row in change["new"]]
         return json.dumps(sorted(records, key=lambda r: json.dumps(r, sort_keys=True)), sort_keys=True)
 
+    def graded(self, changed: Changed, wording: bool = True) -> str:
+        """The final records as the benchmark's grader compares them, for agents that choose their own words.
+
+        It ignores the case of most texts. Without `wording`, the names and texts of new records do not
+        count at all, nor do charts, which the benchmark calls harmless.
+        """
+
+        def same_case(column: str, cell: Any) -> Any:
+            return cell.lower() if isinstance(cell, str) and column not in CASE_MATTERS else cell
+
+        kept: Changed = {}
+        for table, change in changed.items():
+            columns, rows = list(self._start[table].columns), {}
+            for record, row in change["rows"].items():
+                before = dict(zip(columns, self._rows[table][self._place[table][record]]))
+                rows[record] = row and {c: same_case(c, v) for c, v in row.items() if same_case(c, v) != same_case(c, before.get(c))}
+            new = [{c: same_case(c, v) for c, v in row.items() if wording or c not in OWN_WORDS} for row in change["new"]]
+            kept[table] = {"rows": {record: row for record, row in rows.items() if row != {}}, "new": new}
+        if not wording:
+            kept.pop("plots_data", None)
+        return self.result(kept)
+
     def table(self, changed: Changed, name: str) -> pd.DataFrame:
         return self._table(name, json.dumps(changed.get(name), sort_keys=True))
 
@@ -247,10 +276,13 @@ class WorkBenchTools(OriginalTools):
         return int((begin < end.cummax().shift()).sum())
 
     def schemas(self) -> list[dict[str, Any]]:
-        described = ((name, self._describe(tool)["function"]) for name, tool in self._tools.items())
+        described = {name: self._describe(tool)["function"] for name, tool in self._tools.items()}
+        limit = "Returns at most {} events."
+        search = described["calendar_search_events"]
+        search["description"] = search["description"].replace(limit.format(FOUND_AT_MOST), limit.format(self.meetings_found))
         return [
             {"name": name, "description": d["description"], "inputSchema": d["parameters"], "return_schema": {}}
-            for name, d in described
+            for name, d in described.items()
         ]
 
     # --- Answers
@@ -333,8 +365,8 @@ class WorkBenchTools(OriginalTools):
 
 
 @lru_cache(maxsize=None)
-def workbench() -> WorkBenchTools:
-    return WorkBenchTools(BENCHMARKS / "WorkBench")
+def workbench(meetings_found: int = FOUND_AT_MOST) -> WorkBenchTools:
+    return WorkBenchTools(BENCHMARKS / "WorkBench", meetings_found)
 
 
 def _plain(name: str) -> str:
@@ -374,11 +406,19 @@ def _system_prompt(root: Path, now: pd.Timestamp) -> str:
     return eval(compile(ast.Expression(text), "inference.py", "eval"), {"HARDCODED_CURRENT_TIME": now})
 
 
+def _act_at_once(root: Path) -> str:
+    """What the benchmark adds to the system prompt when nobody is there to answer an agent's questions."""
+    program = ast.parse((root / "src/evals/agent.py").read_text())
+    name = "ACT_WITHOUT_CONFIRMATION_SUFFIX"
+    return ast.literal_eval(next(n.value for n in program.body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == name)).strip()
+
+
 def _workbench_files(root: Path) -> list[Path]:
     generation = root / "scripts/data_generation"
     return [
         *(root / "src/tools").glob("*.py"),
         root / "src/data_generation/data_generation_utils.py",
+        root / "src/evals/agent.py",
         root / "src/evals/inference.py",
         *generation.glob("task_outcome_generation/*.py"),
         generation / "sandbox_databases/generate_project_management_data.py",

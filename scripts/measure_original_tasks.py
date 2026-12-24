@@ -21,12 +21,13 @@ import os
 import random
 import re
 import sys
+import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
@@ -39,6 +40,7 @@ SETTINGS = {"tau2": tuple(TAU2_FILES), "workbench": (FIXED, LOOKS_FIRST)}
 CONTROLS = 300  # pairs per setting that share no written record, run in every order as a check
 TIMED_RUNS = 1000
 WORKERS = max(1, (os.cpu_count() or 2) - 2)
+ONE_AT_A_TIME = threading.Lock()  # the benchmark keeps the tables of the current call in one place
 
 
 @lru_cache(maxsize=None)
@@ -56,63 +58,87 @@ def agents_of(setting: str) -> tuple[OriginalTools, dict[str, list[Call]]]:
 @lru_cache(maxsize=20_000)
 def _call(source: OriginalTools, changed: str, call: str) -> tuple[str, str, str, bool]:
     """What the tool said, the same in a form that compares between orders, the changed records, and whether it refused."""
-    reply = source.call(json.loads(changed), *json.loads(call))
+    with ONE_AT_A_TIME:
+        reply = source.call(json.loads(changed), *json.loads(call))
     return reply.text, source.told(reply), json.dumps(reply.changed, sort_keys=True), reply.refused
 
 
+class Move(NamedTuple):
+    after: str  # the next state
+    refused: bool
+    thinks: bool  # the agent works out this call first, rather than having it ready
+
+
 class EveryOrder:
-    """Two scripted agents in every order. Orders that reach the same records with the same calls left are joined."""
+    """Two agents in every order. Orders that reach the same records are joined if both agents know the same.
+
+    Here an agent is a list of calls, and what it knows is the calls left. The four methods after
+    `__init__` say so, and live agents replace them.
+    """
 
     def __init__(self, source: OriginalTools, first: list[Call], second: list[Call]) -> None:
         self.source, self.start = source, json.dumps(["{}", [0, first], [0, second]])
-        self.moves: dict[str, dict[int, tuple[str, bool]]] = {}  # state -> agent that acts -> next state, was it refused
+        self.moves: dict[str, dict[int, Move]] = {}  # state -> agent that acts -> what follows
         self.replies: dict[str, set[str]] = {}  # agent, number of the call, call -> what it was told, over all orders
         self.ends: dict[str, str] = {}  # final state -> result
         todo = [self.start]
         while todo:
             if (state := todo.pop()) not in self.moves:
                 self.moves[state] = self._moves(state)
-                todo += [after for after, _ in self.moves[state].values()]
+                todo += [move.after for move in self.moves[state].values()]
                 if not self.moves[state]:
-                    self.ends[state] = source.result(self.changed(state))
-        self.in_turn = {self.ends[self._run((agent, 1 - agent))] for agent in (0, 1)}
+                    self.ends[state] = self.result(self.changed(state))
+        self.in_turn = {self.ends[self.run_in_turn((agent, 1 - agent))] for agent in (0, 1)}
+
+    def next_call(self, agent: int, known: Any) -> Call | None:
+        return known[0] if known else None
+
+    def after(self, agent: int, known: Any, text: str) -> Any:
+        return calls_left(known, text)
+
+    def thinks(self, agent: int, known: Any) -> bool:
+        return True
+
+    def result(self, changed: dict[str, Any]) -> str:
+        return self.source.result(changed)
 
     @staticmethod
     def changed(state: str) -> dict[str, Any]:
         return json.loads(json.loads(state)[0])
 
-    def _moves(self, state: str) -> dict[int, tuple[str, bool]]:
+    def _moves(self, state: str) -> dict[int, Move]:
         changed, *agents = json.loads(state)
         moves = {}
-        for agent, (made, left) in enumerate(agents):
-            if left:
-                text, told, after, refused = _call(self.source, changed, json.dumps(left[0]))
-                self.replies.setdefault(json.dumps([agent, made, left[0]]), set()).add(told)
-                moved = [made + 1, calls_left(left, text)]
-                moves[agent] = json.dumps([after, *((moved, agents[1]) if agent == 0 else (agents[0], moved))]), refused
+        for agent, (made, known) in enumerate(agents):
+            if call := self.next_call(agent, known):
+                text, told, after, refused = _call(self.source, changed, json.dumps(call))
+                self.replies.setdefault(json.dumps([agent, made, call]), set()).add(told)
+                moved = [made + 1, self.after(agent, known, text)]
+                both = (moved, agents[1]) if agent == 0 else (agents[0], moved)
+                moves[agent] = Move(json.dumps([after, *both]), refused, self.thinks(agent, known))
         return moves
 
-    def _run(self, agents: tuple[int, ...]) -> str:
+    def run_in_turn(self, agents: tuple[int, ...]) -> str:
         """Each agent finishes before the next one starts."""
         state = self.start
         for agent in agents:
             while agent in self.moves[state]:
-                state = self.moves[state][agent][0]
+                state = self.moves[state][agent].after
         return state
 
-    def _timed(self, rng: random.Random) -> tuple[str, bool]:
+    def timed_run(self, rng: random.Random) -> tuple[str, bool]:
         """Both agents start together, and every reply takes a random time. Gives the result and whether a tool refused."""
         from size_order_study import SPREAD, THINK_MEDIAN_S, TOOL_S
 
-        def wait() -> float:
-            return rng.lognormvariate(math.log(THINK_MEDIAN_S), SPREAD) + rng.uniform(0, 2 * TOOL_S)
+        def wait(thinks: bool) -> float:
+            return (rng.lognormvariate(math.log(THINK_MEDIAN_S), SPREAD) if thinks else 0.0) + rng.uniform(0, 2 * TOOL_S)
 
-        state, due, complained = self.start, [wait(), wait()], False
+        state, due, complained = self.start, [wait(True), wait(True)], False
         while moves := self.moves[state]:
             agent = min(moves, key=due.__getitem__)
-            due[agent] += wait()
-            state, refused = moves[agent]
-            complained |= refused
+            state, complained = moves[agent].after, complained or moves[agent].refused
+            upcoming = self.moves[state].get(agent)
+            due[agent] += wait(upcoming is None or upcoming.thinks)
         return self.ends[state], complained
 
     def outcome(self) -> dict[str, Any]:
@@ -124,7 +150,7 @@ class EveryOrder:
         }
         if found - self.in_turn:
             rng = random.Random(self.start)
-            odd = [complained for result, complained in (self._timed(rng) for _ in range(TIMED_RUNS)) if result not in self.in_turn]
+            odd = [complained for result, complained in (self.timed_run(rng) for _ in range(TIMED_RUNS)) if result not in self.in_turn]
             outcome["percent_of_runs_never_in_turn"] = round(100 * len(odd) / TIMED_RUNS, 1)
             outcome["percent_of_runs_never_in_turn_and_no_tool_refused"] = round(100 * odd.count(False) / TIMED_RUNS, 1)
         if hasattr(self.source, "double_bookings") and found - self.in_turn:
