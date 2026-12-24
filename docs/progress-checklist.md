@@ -22,7 +22,7 @@
 
 - **Running:** step 4.5, the live test with a second model.
 - **Next:** step 4.7, AgentDojo's own tools. It starts when the user says so.
-- **Waiting for the team:** most urgent are the decisions in step 4.11. After that 4.12, 2.9, 2.10 and 4.6.
+- **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
 
@@ -128,7 +128,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
   - [ ] Is ICSE 2028 the target?
   - [ ] Do double bookings get their own group?
   - [ ] Does the limit rise from 100 to 300 requests per search?
-- [ ] **4.12 Team: answer two questions that no plan covers yet.** When is the BTech report due? Does the repository stay public while we work?
+- [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
 - [ ] **4.15 Extend the live test's runner to the whole study:** all three benchmarks, the draw and the analysis. Test it on a fake model with known answers.

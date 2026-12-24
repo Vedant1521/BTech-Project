@@ -714,7 +714,7 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - **How the crosses were set.** From the audit, this log and the files. A partly done step stays open. By that rule, 15 of the 21 milestones are done. The checks of M06, M08, M09 and M10 were run again and pass.
 - **Four proposals are in it, not agreed yet:** a second write check against double bookings (4.8), a live test of both checks (4.9), a second look at the 20 surveyed servers (4.10) and a preprint (5.9).
 - **Steps the plans implied but did not list:** choosing the two other models (4.13), checking that the host does not repeat stored replies (4.14) and building the study's runner (4.15).
-- **Two questions that no plan covers:** when the BTech report is due, and whether the repository stays public (4.12).
+- **Two questions that no plan covered:** when the BTech report is due, and whether the repository stays public (4.12). The user answered both the same evening: there is enough time, and it stays public for now.
 - **A correction for the open repairs:** the missing `PASC/` folder does not need a teammate. It is public, so it can be downloaded again after a yes (2.11).
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the checklist and this entry. The team has not reviewed them yet.
