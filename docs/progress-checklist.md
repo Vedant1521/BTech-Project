@@ -130,7 +130,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
-- [ ] **4.15 Extend the live test's runner to the whole study:** all three benchmarks, the draw and the analysis. Test it on a fake model with known answers.
+- [ ] **4.15 Extend the live test's runner to the whole study:** all three benchmarks, the draw and the analysis. Test it on a fake model with known answers. *Started on 25 December: the [design](order-study-program.md) is written, the program is not.*
 - [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
 
