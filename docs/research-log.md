@@ -839,3 +839,49 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 **Question for the team.** Should step 4.9 also test a broader calendar check, which refuses any change to an outdated calendar and not only new meetings? It should catch the cancelling agent, at the price of more needless refusals.
 
 **AI use.** Claude Code (Claude Opus 5.6) proposed the second check, wrote the rules, the script, the tests and this entry, and read the runs. No teammate has checked them yet.
+
+## 2026-12-25 — Iteration 19: can real tool servers refuse an outdated change? (step 4.10)
+
+**Asked for:** "Check the servers". This was a proposal in the checklist, and the user agreed. It was done while the live run of step 4.9 went on. It needed no model request, and no project code changed.
+
+**How.** The [rules](server-checks.md) were committed before looking. They use the 20 servers of the [first survey](reply-survey.md) at the same commits. I read the inputs of every tool that writes, and the code behind each check. The source files were fetched one by one from GitHub. Nothing of them was run.
+
+**Result: such checks exist, but they are not usual.**
+
+| | Servers |
+| --- | --- |
+| A tool can refuse an outdated change by version | 7 of 20 |
+| A tool can only compare the old content | 2 of 20 |
+| The last one to write wins | 11 of 20 |
+
+- **Rare inside the seven, too.** 38 of their 571 writing tools have a check by version. In 16 of these 38 the agent can leave it out.
+- **Three servers can refuse a new record because the list has changed.** That is the idea of our calendar check. The only server with bookings, TREK, does not have it for bookings.
+- **A check can get lost on the way.** OpenMetadata's API can refuse an outdated change. The tool does not use this, and it removes the version from what the agent reads.
+
+**What it means.** The check is not our idea, and the paper must not claim it. We can show how much it helps, what it costs and what agents do after a refusal. We can also recommend it, because most tools do not have it.
+
+**Expectations that were wrong.** I expected three to five servers by version, and found seven. I expected no check on new records, and found three.
+
+**Mistakes I caught in my own work**
+
+- I first counted TREK's tools from their descriptions and found 11 with a check. The definitions of their inputs show 16. Six tools take a version that no text explains.
+- For reactive-resume, the first count missed two checks. One is on the link between a document and a job application. In the other the server remembers the version itself.
+- spree looked like a yes, because its admin API checks a version. The code that builds the agent's tools shows that agents cannot reach that part.
+
+**Checks**
+
+- Every yes and every no was read twice.
+- A script opened the source line behind each of the 46 links. All 46 show what the text says.
+- A last search for words such as "stale" and "changed since" covered all 13 servers without a check by version. It found one more place, and that one guards a tool that only reads.
+- In the full suite 303 tests pass, 6 are skipped and 1 fails. That one needs the `PASC/` folder. No code changed in this step.
+
+**Limits**
+
+- One reader. A second person has to check the table before we cite it (step 3.9).
+- We read code and ran nothing. For awslabs/mcp we rely on AWS's documentation.
+- The servers were picked by stars, which measure attention, not use.
+- Our live test is kinder than most real tools. There the tools remember what each agent has seen. In almost all real tools the agent has to pass the version itself.
+
+**An idea, not agreed.** Test how reliably agents pass a version themselves, and how often they leave out a check that is optional.
+
+**AI use.** Claude Code (Claude Opus 5.6) proposed the step, wrote the rules, read the code and wrote this entry. No teammate has checked it yet.

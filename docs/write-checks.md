@@ -130,7 +130,7 @@ If only the runs that were stopped before any change count, both checks together
 
 ### What it means for the study
 
-- **A version number per record** stops agents from overwriting each other. Ten of the 20 servers in [our survey](reply-survey.md) return a time that could serve as one.
+- **A version number per record** stops agents from overwriting each other. Ten of the 20 servers in [our survey](reply-survey.md) return a time that could serve as one. Seven of the 20 [already check a version](server-checks.md#result), but only in a few of their tools.
 - **Bookings need a check on the whole calendar,** and a search that shows every meeting.
 - **"All of them" tasks need more.** A calendar check that covers every change, not only new meetings, should catch the cancelling agent, at the price of more needless refusals. We have not tested this.
 - **Not shown:** whether an agent recovers after a refusal. The pairs were picked as risky, so no number here is a rate.

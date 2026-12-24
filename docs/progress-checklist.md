@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Running:** step 4.9, the write checks with live agents, and step 4.10, a second look at 20 real tool servers.
+- **Running:** step 4.9, the write checks with live agents.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -101,7 +101,7 @@ Phase P1 of the [updated plan](updated_plan.md#9-work-plan). These tests decided
 - [ ] **3.6 Get an official K1 result.** The fallback model did two of six workflows, then NVIDIA stopped serving it. The result can no longer change the decision, so nothing waits for it.
 - [x] **3.7 Run K2 on the first model** (iterations 10 and 14, [result](k2-protocol.md#result-of-the-first-family)). K2 asks whether agents ignore fields such as times and IDs. It did not pass, because the model is too noisy to tell.
 - [x] **3.8 Apply the rule.** It gives the backup paper: how much does order matter when live agents work at the same time? The team still has to confirm it (step 4.11).
-- [ ] **3.9 Team: a second person checks the [survey table](reply-survey.md#result).** Needed before we cite it.
+- [ ] **3.9 Team: a second person checks the [survey table](reply-survey.md#result)** and the [table of step 4.10](server-checks.md#result). Needed before we cite them.
 - [ ] **3.10 Check the last three ports against the original tools.** Banking and slack are done: they behave like the originals (step 4.7). Trading is left. Either a person compares it by hand, or we download its benchmark, BFCL, which needs a yes. Only the K1 numbers depend on it.
 
 ## Part 4: The study
@@ -119,7 +119,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
 - [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
 - [ ] **4.9 Test these checks with live agents** ([rules](live-checks-protocol.md)). Only this shows whether an agent recovers after a refusal. The paper could then offer a remedy, not only a problem. A third, broader calendar check covers every change, because "cancel all meetings" misses one that was booked after the search.
-- [ ] **4.10 Look at the 20 surveyed servers again** ([rules](server-checks.md)). How many can refuse a change if someone else was faster? One is known to do it. This shows whether the remedy exists outside benchmarks.
+- [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
   - [ ] Where do the final runs happen, so that we may publish the replies? Ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240.
@@ -198,3 +198,4 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 4.8 tests both checks | The first one cannot stop double bookings | Yes, by the user |
 | 25 December | Step 4.9 runs both checks with live agents, and a broader calendar check | Only live agents show what happens after a refusal. Step 4.8 showed damage that gets past both checks | Yes, by the user |
 | 25 December | Step 4.10 looks at the 20 surveyed servers again, while the live run of 4.9 goes on | It shows whether the remedy exists outside benchmarks. It only reads public source code | Yes, by the user |
+| 25 December | Step 3.9 also covers the table of step 4.10 | That table, too, has had only one reader | Added by Claude Code, then reported |
