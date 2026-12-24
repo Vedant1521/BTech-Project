@@ -50,6 +50,7 @@ class TaskAgent:
         self._names = [s["name"] for s in schemas]
         self.steps: dict[tuple[str, ...], Step] = {}
         self.asked: dict[str, dict[str, Any]] = {}  # every request so far and its reply
+        self.news: dict[str, list[str]] = {}  # the tool replies that each request was the first to hold
 
     def step(self, told: Sequence[str]) -> Step:
         """What the agent does after these tool replies."""
@@ -58,10 +59,10 @@ class TaskAgent:
         return step
 
     def _work_out(self, told: list[str]) -> Step:
-        talk = list(self._opening)
+        talk, news = list(self._opening), []
         for position in range(MOST_REPLIES):
             entry = self._model.reply(talk, self._tools, {**self._label, "position": position}, self._reply_set)
-            self.asked[entry["key"]] = entry
+            self.asked[entry["key"]], self.news[entry["key"]], news = entry, news, []
             message, finish = entry["message"], str(entry["finish_reason"] or "stop")
             calls = [self.read(call) for call in message.get("tool_calls") or []]
             if not calls:
@@ -76,6 +77,7 @@ class TaskAgent:
                         return Step((call["name"], call["arguments"]), thinks, position + 1)
                     text, thinks = told.pop(0), False
                 talk.append({"role": "tool", "tool_call_id": f"call_{position}_{number}", "content": text})
+                news.append(text)
         return Step(None, replies=MOST_REPLIES, note="stopped")
 
     def read(self, call: dict[str, Any]) -> dict[str, Any]:

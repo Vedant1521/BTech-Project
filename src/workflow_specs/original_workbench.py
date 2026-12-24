@@ -153,7 +153,7 @@ class WorkBenchTools(OriginalTools):
         self.meetings_found = meetings_found
         # A model provider does not accept the dots in the tool names, so WorkBench replaces them too.
         self._tools = {_plain(tool.name): tool for tool in tools.all_tools}
-        self._changing = {_plain(tool.name) for tool in tools.tools_with_side_effects}
+        self.changing = {_plain(tool.name) for tool in tools.tools_with_side_effects}
         self._describe = describe
         self.names = [*sorted(self._tools), ANSWER]
         self.texts: dict[str, str] = {task: made["task"] for task, made in self._made.items()}
@@ -222,7 +222,7 @@ class WorkBenchTools(OriginalTools):
                 writes.add(f"db:{table}")
                 after[table] = change
         kept = {table: change for table, change in sorted(after.items()) if change}
-        refused = crashed or (name in self._changing and not writes and not text.endswith("successfully."))
+        refused = crashed or (name in self.changing and not writes and not text.endswith("successfully."))
         return Reply(text, refused, kept, frozenset(f"db:{table}" for table in self._tables.used()), frozenset(writes))
 
     def told(self, reply: Reply) -> str:

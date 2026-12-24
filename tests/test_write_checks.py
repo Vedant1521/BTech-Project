@@ -94,34 +94,41 @@ def made(changed: str, call: str) -> tuple[str, str]:
     return reply.text, json.dumps(reply.changed, sort_keys=True)
 
 
+def look_back(happened: list[dict[str, Any]], changed: str, agent: int, call: Call) -> tuple[str, str, dict[str, Any], tuple[bool, bool, bool]]:
+    """What a call does and which rules refuse it, worked out once more from a list of everything that happened before."""
+    text, after = made(changed, json.dumps(call))
+    old, new = tables(changed), tables(after)
+    touched = {i for t in old for i in old[t].keys() | new[t].keys() if old[t].get(i) != new[t].get(i)}
+    created = {i for t in old for i in new[t].keys() - old[t].keys()}
+    named = {value for key, value in call[1].items() if key.endswith("_id")}
+    written = named if re.search(r"(updated|deleted) successfully", text) else set()
+    listed = set(re.findall(r'"(?:task|event)_id": "(\d+)"', text)) | (named if text.startswith("{") else set())
+    calendar = {i for i in touched if i in old["calendar_events"] or i in new["calendar_events"]}
+
+    def refused(saw: Any, did: Any) -> bool:
+        """The other agent did this after this agent last saw it."""
+        last = [at for at, event in enumerate(happened) if event["agent"] == agent and saw(event)]
+        return bool(last) and any(event["agent"] != agent and did(event) for event in happened[last[-1]:])
+
+    outdated_calendar = refused(lambda e: e["searched"], lambda e: e["calendar"])
+    stops = (
+        any(refused(lambda e, i=i: i in e["listed"] | e["written"] | e["touched"], lambda e, i=i: i in e["touched"]) for i in written),
+        bool(calendar & created) and outdated_calendar,
+        bool(calendar & created or written & old["calendar_events"].keys()) and outdated_calendar,
+    )
+    searched = call[0] == "calendar_search_events" and text.startswith("[")
+    return text, after, {"agent": agent, "listed": listed, "written": written, "touched": touched, "calendar": calendar, "searched": searched}, stops
+
+
 def by_looking_back(calls: list[tuple[int, Call]]) -> tuple[str, str]:
-    """Both rules once more, worked out from a list of everything that has happened before each call."""
+    """What both checks do in a run that is followed to the end."""
     changed, happened, verdicts = "{}", [], [THROUGH, THROUGH]
     for agent, call in calls:
-        text, after = made(changed, json.dumps(call))
-        old, new = tables(changed), tables(after)
-        touched = {i for t in old for i in old[t].keys() | new[t].keys() if old[t].get(i) != new[t].get(i)}
-        created = {i for t in old for i in new[t].keys() - old[t].keys()}
-        named = {value for key, value in call[1].items() if key.endswith("_id")}
-        written = named if re.search(r"(updated|deleted) successfully", text) else set()
-        listed = set(re.findall(r'"(?:task|event)_id": "(\d+)"', text)) | (named if text.startswith("{") else set())
-        calendar = {i for i in touched if i in old["calendar_events"] or i in new["calendar_events"]}
-
-        def refused(saw: Any, did: Any) -> bool:
-            """The other agent did this after this agent last saw it."""
-            last = [at for at, event in enumerate(happened) if event["agent"] == agent and saw(event)]
-            return bool(last) and any(event["agent"] != agent and did(event) for event in happened[last[-1]:])
-
-        stops = (
-            any(refused(lambda e, i=i: i in e["listed"] | e["written"] | e["touched"], lambda e, i=i: i in e["touched"]) for i in written),
-            bool(calendar & created) and refused(lambda e: e["searched"], lambda e: e["calendar"]),
-        )
-        for number, stop in enumerate(stops):
+        _text, changed, event, stops = look_back(happened, changed, agent, call)
+        for number, stop in enumerate(stops[:2]):
             if stop and verdicts[number] == THROUGH:
                 verdicts[number] = HALFWAY if any(e["agent"] == agent and e["touched"] for e in happened) else BEFORE
-        searched = call[0] == "calendar_search_events" and text.startswith("[")
-        happened.append({"agent": agent, "listed": listed, "written": written, "touched": touched, "calendar": calendar, "searched": searched})
-        changed = after
+        happened.append(event)
     return verdicts[0], verdicts[1]
 
 

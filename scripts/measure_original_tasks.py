@@ -72,19 +72,21 @@ def _call(source: OriginalTools, changed: str, call: str) -> tuple[str, str, str
 
 class Move(NamedTuple):
     after: str  # the next state
-    refused: bool
+    refused: bool | str  # by the tool, or the name of the check that refused
     thinks: bool  # the agent works out this call first, rather than having it ready
 
 
 class EveryOrder:
     """Two agents in every order. Orders that reach the same records are joined if both agents know the same.
 
-    Here an agent is a list of calls, and what it knows is the calls left. The four methods after
-    `__init__` say so, and live agents replace them.
+    Here an agent is a list of calls, and what it knows is the calls left. The first methods after
+    `__init__` say so, and live agents replace them. Tools that check more replace `act`.
     """
 
+    nothing_changed = "{}"
+
     def __init__(self, source: OriginalTools, first: list[Call], second: list[Call]) -> None:
-        self.source, self.start = source, json.dumps(["{}", [0, first], [0, second]])
+        self.source, self.start = source, json.dumps([self.nothing_changed, [0, first], [0, second]])
         self.moves: dict[str, dict[int, Move]] = {}  # state -> agent that acts -> what follows
         self.replies: dict[str, set[str]] = {}  # agent, number of the call, call -> what it was told, over all orders
         self.ends: dict[str, str] = {}  # final state -> result
@@ -109,6 +111,9 @@ class EveryOrder:
     def result(self, changed: dict[str, Any]) -> str:
         return self.source.result(changed)
 
+    def act(self, agent: int, changed: str, call: Call) -> tuple[str, str, str, bool | str]:
+        return _call(self.source, changed, json.dumps(call))
+
     @staticmethod
     def changed(state: str) -> dict[str, Any]:
         return json.loads(json.loads(state)[0])
@@ -118,7 +123,7 @@ class EveryOrder:
         moves = {}
         for agent, (made, known) in enumerate(agents):
             if call := self.next_call(agent, known):
-                text, told, after, refused = _call(self.source, changed, json.dumps(call))
+                text, told, after, refused = self.act(agent, changed, call)
                 self.replies.setdefault(json.dumps([agent, made, call]), set()).add(told)
                 moved = [made + 1, self.after(agent, known, text)]
                 both = (moved, agents[1]) if agent == 0 else (agents[0], moved)

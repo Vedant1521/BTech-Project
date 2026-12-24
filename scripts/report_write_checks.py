@@ -18,7 +18,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import mean
-from typing import Any, NamedTuple
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
@@ -27,71 +27,13 @@ from live_agents.k1 import NotRecorded
 from measure_original_tasks import EveryOrder, _call
 from report_shown_changes import stored_run
 from run_live_pilot import BOOK_ALL_SHOWN, RISKY, SEED, TIMED_RUNS, Job, Stored, Unfinished, replay, search
-from workflow_specs.original_tools import Call, Changed
+from workflow_specs.write_checks import CALENDAR, RECORD, Effect, Knowledge, effect, learn, refused_by
 
-RECORD, CALENDAR = "changed record", "changed calendar"
 CHECKS = {RECORD: (RECORD,), CALENDAR: (CALENDAR,), "both": (RECORD, CALENDAR)}
 BEFORE, HALFWAY, THROUGH = "stopped before any change", "stopped halfway", "let through"
-ID = {"calendar_events": "event_id", "crm_data": "customer_id", "emails": "email_id", "plots_data": "file_path", "project_tasks": "task_id"}
 HELPS, DOES_NOT = 50, 25  # percent of the damaged runs that are stopped
 
-Record = tuple[str, str]  # table and ID
-WHOLE_CALENDAR = ("calendar_events", "")  # counts as one more record, for the second check
 Step = tuple[str, int]  # a state and the agent that acts in it
-
-
-class Effect(NamedTuple):
-    """What one call means for the checks."""
-
-    seen: frozenset[Record]  # shown in the reply, or written by the agent itself
-    changed: frozenset[Record]  # different afterwards
-    must_be_current: dict[str, frozenset[Record]]  # check -> what the other agent must not have changed since this one saw it
-
-
-class Knowledge(NamedTuple):
-    """What the tools know about one agent."""
-
-    seen: frozenset[Record] = frozenset()
-    outdated: frozenset[Record] = frozenset()  # changed by the other agent since this one last saw it
-
-
-def records(changed: Changed) -> tuple[dict[Record, Any], set[Record]]:
-    """How each changed record differs from the start, and which ones are new."""
-    held, new = {}, set()
-    for table, change in changed.items():
-        held |= {(table, record): row for record, row in change["rows"].items()}
-        for row in change["new"]:
-            new.add((table, row[ID[table]]))
-            held[table, row[ID[table]]] = row
-    return held, new
-
-
-def shown(call: Call, text: str) -> set[Record]:
-    """The records in a reply. A search of the calendar also shows the calendar as a whole."""
-    name, arguments = call
-    try:
-        reply = json.loads(text)
-    except ValueError:
-        return set()  # a message, or the ID of a new record
-    if isinstance(reply, dict):
-        reply = [arguments]  # one field of the record that the agent named
-    found = {(table, row[key]) for row in reply if isinstance(row, dict) for table, key in ID.items() if key in row}
-    return found | {WHOLE_CALENDAR} if name == "calendar_search_events" else found
-
-
-def effect(before: Changed, after: Changed, call: Call, text: str) -> Effect:
-    (held, new), (held_after, new_after) = records(before), records(after)
-    different = {r for r in held.keys() | held_after.keys() if held.get(r, "as at the start") != held_after.get(r, "as at the start")}
-    meetings = {r for r in different if r[0] == "calendar_events"}
-    name, arguments = call
-    written = set()  # existing records, even if they already were as this call wants them
-    if ("_update_" in name or "_delete_" in name) and text.endswith("successfully."):
-        written = {(table, str(arguments[key])) for table, key in ID.items() if key in arguments}
-    return Effect(
-        seen=frozenset(shown(call, text) | different | written),
-        changed=frozenset(different | {WHOLE_CALENDAR} if meetings else different),
-        must_be_current={RECORD: frozenset(written), CALENDAR: frozenset({WHOLE_CALENDAR} if meetings & new_after - new else ())},
-    )
 
 
 class CheckedOrders:
@@ -126,14 +68,10 @@ class CheckedOrders:
         return steps
 
     def refuses(self, check: str, step: Step, known: Knowledge) -> bool:
-        return any(self.effects[step].must_be_current[one] & known.outdated for one in CHECKS[check])
+        return bool(refused_by(CHECKS[check], self.effects[step], known))
 
     def learn(self, known: tuple[Knowledge, ...], step: Step) -> tuple[Knowledge, ...]:
-        call, agent = self.effects[step], step[1]
-        return tuple(
-            Knowledge(k.seen | call.seen, k.outdated - call.seen) if who == agent else k._replace(outdated=k.outdated | call.changed & k.seen)
-            for who, k in enumerate(known)
-        )
+        return learn(known, step[1], self.effects[step])
 
     def verdicts(self, steps: list[Step]) -> dict[str, str]:
         """What each check does in one run, which is followed to the first refusal."""

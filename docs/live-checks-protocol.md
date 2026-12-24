@@ -1,6 +1,6 @@
 # Live test of the write checks
 
-**Step 4.9 of the [checklist](progress-checklist.md). Rules fixed on 25 December 2026, before the first request.** Later changes go under "Deviations" with a reason.
+**Step 4.9 of the [checklist](progress-checklist.md). Rules fixed on 25 December 2026, before the first request.** Later changes go under "Deviations" with a reason. The program keeps a fingerprint of everything above that section.
 
 On stored runs, two simple checks in the tools would have refused most of the changes that undo another agent's work ([step 4.8](write-checks.md#result)). That replay had to stop at the first refusal. Here live agents meet the checks, so we see what they do next.
 
@@ -36,7 +36,8 @@ On stored runs, two simple checks in the tools would have refused most of the ch
 
 - **Damaged** means the same as in the pilot: the run ends in records that taking turns with the same replies never gives. This is strict on the checks. After a refusal the model answers a new question, so a harmless change of mind counts as damage too.
 - **Each timed run is compared with itself:** how it ends without checks, and how it ends with them.
-- **Also counted:** what the model does in its first reply after a refusal, how many more replies a refused run needs, whether a run ends like taking turns in any of the three sets, whether it is right by the benchmark's own answer programs, and double bookings.
+- **After a refusal** we count what the model does in its first reply (only looks again, changes something, or stops), and what it changes next: the same again, something else, or nothing.
+- **Also counted:** how many more replies a refused run needs, whether a run ends like taking turns in any of the three sets, whether it is right by the benchmark's own answer programs, and double bookings.
 - **With WorkBench's original search,** agents book twice even when they take turns. There we only report how many runs end with a double booking.
 
 ## What we will say
