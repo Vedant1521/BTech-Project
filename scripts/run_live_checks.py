@@ -348,7 +348,9 @@ def main() -> None:
     log, transport = args.out / "replies.jsonl", rehearsal_provider() if args.rehearse else None
     for group in (BOOK, BOOK_ALL_SHOWN):
         tools_for(group)  # both versions are ready before the threads start
-    jobs: list[Any] = [(setting, pair, reply_set) for reply_set in range(SETS) for pair in pairs for setting in SETTINGS]
+    # Neighbouring pairs share a task, and both settings share most requests. Kept apart, no thread has to wait for another one's reply.
+    apart = pairs[::2] + pairs[1::2]
+    jobs: list[Any] = [(setting, pair, reply_set) for setting in (*CHECKS, NO_CHECK) for pair in apart for reply_set in range(SETS)]
     with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=transport) as client:
         model = OneReplyPerSet(ContinuedLog(log, earlier), name, args.options, client=client, limits=limits)
         collect(lambda job: every_order(model, *job), jobs, args.parallel, model.log)
