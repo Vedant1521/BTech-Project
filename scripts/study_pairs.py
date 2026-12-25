@@ -20,14 +20,14 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from live_agents.k1 import NotRecorded, ReplyLog
 from live_agents.task_agent import OneReplyPerSet
-from measure_original_tasks import EveryOrder, _call
+from measure_original_tasks import ONE_AT_A_TIME, EveryOrder, _call
 from order_study.databases import Database, database
 from order_study.measures import excess, excess_error, never_in_turn, order_effect, seen_in_turn
 from study_methods import LATER_STARTS, NATURAL, ReplySet, average_of, compare_searches, on_stored_replies, one_run, reply_set
 from study_orders import (
     LATER, MEASURED, TIMINGS, Run, State, Steps, StudyOrders, Timing, Unaware, new_numbers, run_alone, search, share_a_written_record, timed_steps,
 )
-from workflow_specs.original_tools import Call
+from workflow_specs.original_tools import Call, Changed
 from workflow_specs.write_checks import CALENDAR, RECORD, WHOLE_CALENDAR, Effect, Knowledge, effect, learn, refused_by
 
 CHECKS = {"record": (RECORD,), "calendar": (CALENDAR,), "both": (RECORD, CALENDAR)}
@@ -97,15 +97,9 @@ class WriteChecks:
         return changed, call, text, told, after
 
     def effect(self, state: State, agent: int) -> Effect:
-        """What a call means for the write checks. WorkBench's rules are its own. The others follow the records a tool touched."""
         if (found := self._effects.get((state, agent))) is None:
             before, call, text, _told, after = self.step(state, agent)
-            if self.source.benchmark == "WorkBench":
-                found = effect(json.loads(before), json.loads(after), call, text)
-            else:
-                reply = self.source.tools.call(json.loads(before), *call)
-                found = effect_by_record(reply.reads, reply.writes)
-            self._effects[state, agent] = found
+            found = self._effects[state, agent] = effect_of(self.source, json.loads(before), json.loads(after), call, text)
         return found
 
     def start(self, name: str) -> tuple[Any, ...]:
@@ -186,6 +180,15 @@ class Reader:
                 else:
                     numbers = new_numbers(self.source.tools, call[0], text, own_text, numbers)
         return first is not None and first < last_change
+
+
+def effect_of(source: Database, before: Changed, after: Changed, call: Call, text: str) -> Effect:
+    """What a call means for the write checks. WorkBench's rules are its own. The others follow the records a tool touched."""
+    if source.benchmark == "WorkBench":
+        return effect(before, after, call, text)
+    with ONE_AT_A_TIME:
+        reply = source.tools.call(before, *call)
+    return effect_by_record(reply.reads, reply.writes)
 
 
 def effect_by_record(reads: frozenset[str], writes: frozenset[str]) -> Effect:

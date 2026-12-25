@@ -4,6 +4,9 @@ The pilots stored the replies of every order. So each overlapping run can be mad
 replies: the model answers from the start, or only from the first news on. Both must end the same. This also
 shows how many requests the second way saves. No model is called.
 
+It also counts the errors that a turn would have left, too: the later agent is told something new there, and still
+the final records are the same. The runs alone cannot know that.
+
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/report_after_news.py runs/live-pilot/inkling
 """
 from __future__ import annotations
@@ -56,15 +59,19 @@ def one_pair(job: tuple[Path, str, tuple[str, str]]) -> list[dict[str, Any]]:
             for timing in timings:
                 steps = timed_steps(orders, timing)
                 end = orders.end(steps)
-                whole.append((not judge(orders.ends[end], [], [], {}) and heard(source, orders, steps) not in in_turn, orders.replies_used(end)))
+                error = not judge(orders.ends[end], [], [], {}) and heard(source, orders, steps) not in in_turn
+                whole.append((error, error and orders.ends[end] in {result for _one, _other, result in in_turn}, orders.replies_used(end)))
         except NotRecorded:
             rows.append({**row, "left_out": "a reply is missing"})
             continue
-        if any(whole[number][0] != run["error"] for number, run in went_on.items()) or sum(error for error, _requests in whole) != said.errors + sum(run["error"] for run in went_on.values()):
+        if any(whole[number][0] != run["error"] for number, run in went_on.items()) or sum(error for error, _also, _requests in whole) != len(said.in_error) + sum(run["error"] for run in went_on.values()):
             raise SystemExit(f"Our code or T10 is wrong: {' and '.join(tasks)}, set {reply_set}")
+        if any(whole[number][1] == run["only_by_overlap"] for number, run in went_on.items() if run["error"]):
+            raise SystemExit(f"The two ways do not agree on what a turn leaves: {' and '.join(tasks)}, set {reply_set}")
         rows.append({
-            **row, "runs": TIMINGS, "errors": sum(error for error, _requests in whole), "errors_without_news": said.errors, "runs_with_news": len(said.news),
-            "errors_after_news": sum(run["error"] for run in went_on.values()), "requests_of_whole_runs": sum(requests for _error, requests in whole),
+            **row, "runs": TIMINGS, "errors": sum(error for error, _also, _requests in whole), "errors_without_news": len(said.in_error), "runs_with_news": len(said.news),
+            "errors_without_news_that_a_turn_leaves_too": sum(whole[number][1] for number in said.in_error), "errors_after_news_that_a_turn_leaves_too": sum(whole[number][1] for number in said.news),
+            "errors_after_news": sum(run["error"] for run in went_on.values()), "requests_of_whole_runs": sum(requests for _error, _also, requests in whole),
             "requests_after_news": sum(run["requests"] for run in went_on.values()), "requests_for_the_turns": sum(run["requests_for_the_turns"] for run in went_on.values()),
         })
     return rows
@@ -73,7 +80,9 @@ def one_pair(job: tuple[Path, str, tuple[str, str]]) -> list[dict[str, Any]]:
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     some = [row for row in rows if "runs" in row]
     runs, news = sum(row["runs"] for row in some), sum(row["runs_with_news"] for row in some)
+    kinds = ("errors_without_news", "errors_after_news")
     return {
+        "errors_that_a_turn_leaves_too": {kind: f"{sum(row[f'{kind}_that_a_turn_leaves_too'] for row in some)} of {sum(row[kind] for row in some)}" for kind in kinds},
         "pairs": len({tuple(row["tasks"]) for row in some}), "reply_sets": len(some), "left_out": len(rows) - len(some),
         **{what: sum(row[what] for row in some) / runs for what in ("errors", "errors_without_news", "runs_with_news", "errors_after_news")},
         "requests_of_a_whole_run": sum(row["requests_of_whole_runs"] for row in some) / runs,

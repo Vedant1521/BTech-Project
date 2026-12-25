@@ -217,6 +217,9 @@ def by_value(value: Any) -> Any:
     return int(value) if isinstance(value, float) and value.is_integer() else value
 
 
+SENT_BACK = ("extra_content", "reasoning_content", "reasoning")  # besides the text and the calls
+
+
 def as_said(message: dict[str, Any], calls: list[dict[str, Any]], position: int) -> dict[str, Any]:
     """The model's reply as the next request repeats it.
 
@@ -225,7 +228,7 @@ def as_said(message: dict[str, Any], calls: list[dict[str, Any]], position: int)
     expects its own reasoning back. Both belong to one stored reply, so they cannot split equal requests.
     """
     said = {"role": "assistant", "content": message.get("content") or ("" if calls else "(no text)")}
-    said.update({field: message[field] for field in ("extra_content", "reasoning_content", "reasoning") if message.get(field)})
+    said.update({field: message[field] for field in SENT_BACK if message.get(field)})
     if calls:
         said["tool_calls"] = [
             {**{k: v for k, v in raw.items() if k != "index"}, "id": f"call_{position}_{i}", "type": "function",

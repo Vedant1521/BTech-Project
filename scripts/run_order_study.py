@@ -1,6 +1,6 @@
 """The order study, from single tasks to the main numbers (docs/order-study-program.md).
 
-The stages run one after the other, in one folder per model:
+The stages run one after the other, in one folder per model. The study plan has six:
 
     alone    every task alone, in 3 reply sets
     pairs    which pairs can affect each other? Worked out from the runs alone (RQ1)
@@ -9,13 +9,18 @@ The stages run one after the other, in one folder per model:
     confirm  20 fresh reply sets for each pair with excess error
     report   the answers to RQ2, RQ3 and RQ4
 
-Two more stages need only `alone`. They give the errors of all pairs with much fewer requests (study_after_news.py):
+The draft of new rules (docs/order-study-rules-draft.md) needs only `alone` of these, and has seven more:
 
-    forecast    what the runs alone say about all pairs
-    continue    runs with news go on from there
+    service     does the service give new replies? Before everything else (study_service.py)
+    forecast    what the runs alone say about all pairs (study_after_news.py)
+    continue    runs with news go on from there, which gives the rate of errors (question L1)
+    checks      the same with tools that refuse outdated changes (question L3, study_checks.py)
+    choose      the pairs with the highest forecast (study_together.py)
+    together    their agents really run at the same time. Was the forecast right? (question L2)
+    answers     all three questions together
 
-Only `alone`, `run`, `confirm` and `continue` ask a model. A rehearsal uses a stand-in and sends nothing. On the
-practice store its numbers are known, and on the benchmarks it repeats their reference answers:
+`pairs`, `draw`, `report`, `forecast`, `choose` and `answers` ask no model. A rehearsal uses a stand-in and sends
+nothing. On the practice store its numbers are known, and on the benchmarks it repeats their reference answers:
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/run_order_study.py alone --out runs/order-study/rehearsal \\
         --rehearse --databases practice --study '{"by_group": true, "booking_apart": true, "most_requests": 300}'
@@ -59,13 +64,16 @@ from order_study.measures import INTERVALS, Row, average, holm, paired_test, sha
 from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
 from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_settings, live_provider
 from run_live_pilot import collect
-from study_after_news import stage_continue, stage_forecast
+from study_after_news import MEASURES, stage_continue, stage_forecast
+from study_checks import stage_checks
+from study_service import check_service, stage_service
+from study_together import stage_choose, stage_together
 from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
 from study_pairs import ConfirmJob, PairJob, Stored, alone_job, confirm_orders, confirm_pair, measure_pair
 from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
-STAGES = ("alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue")
+STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "checks", "choose", "together", "answers")
 ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
 Entry = dict[str, Any]  # a drawn pair
 
@@ -87,7 +95,20 @@ class Study:
     timed_runs: int = 1000
     timed_runs_above_limit: int = 1000  # fewer make a pair with many calls much cheaper (docs/order-study-program.md)
     forecast_timings: int = 200  # for each pair of runs alone
+    control_pairs: int = 20  # for each database. They share no record, so if something happens, our code has a fault
     continued_runs: int = 200  # runs with news that go on, for each database
+    continued_runs_with_checks: int = 1000  # the same where the write checks are tested, too (scripts/size_check_test.py)
+    errors_checked: int = 100  # runs that go wrong without news, only where both tasks can be judged. Would taking turns leave the same records?
+    refused_in_error: int = 100  # runs without news that go wrong without checks, and in which a check refuses a call
+    refused_needlessly: int = 500  # the same, but they would not have gone wrong
+    service_requests: int = 20  # sent twice, to see whether the service gives new replies
+    service_minutes: float = 5  # between the two rounds
+    live_pairs: int = 20  # pairs whose agents really run at the same time
+    fewest_live_pairs: int = 8  # with fewer, the forecast is not tested
+    live_runs: int = 600  # over all these pairs (scripts/size_forecast_test.py)
+    fresh_sets_alone: int = 10
+    same_kind: int = 2  # at most so many of these pairs are of one kind
+    least_forecast: float = 0.05  # pairs that hardly ever go wrong would only dilute the test
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
 
     @property
@@ -116,10 +137,10 @@ class Context:
     def stored(self) -> Stored:
         return Stored(self.out / "replies.jsonl", self.model_name, json.dumps(self.options), self.model.log.attempts)
 
-    def ask(self, work: Callable[[Any], Any], jobs: list[Any], names: Iterable[str]) -> None:
+    def ask(self, work: Callable[[Any], Any], jobs: list[Any], names: Iterable[str], parallel: int | None = None) -> None:
         for name in names:
             database(name)  # ready before the threads start, because loading one changes the working directory for a moment
-        collect(work, jobs, self.parallel, self.model.log)
+        collect(work, jobs, parallel or self.parallel, self.model.log)
 
     def read(self, stage: str) -> dict[str, Any]:
         path = self.out / f"{stage}.json"
@@ -474,12 +495,31 @@ def known_database(name: str) -> str:
     raise argparse.ArgumentTypeError(f"there is no database {name!r}")
 
 
+# --- The three questions of the new rules
+
+
+def stage_answers(at: Context) -> dict[str, Any]:
+    """L1 to L3 from the stages before. L2 and L3 are the two tests, and both together may be wrong in 5% of cases (rule 14)."""
+    rates, checks, together = (at.read(stage)["summary"] for stage in ("continue", "checks", "together"))
+    found = {}
+    for name in at.names:
+        right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
+        # A test that could not be made counts as one that shows nothing. So the other one does not get easier.
+        chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks help": helps["chance_by_luck"] if helps else 1.0}
+        held = holm(chances)
+        found[name] = {
+            "L1": {measure: rates[name][measure] for measure in ("errors_without_news", *MEASURES, "over_kinds_of_pairs") if measure in rates[name]},
+            "L2": right or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
+        }
+    return {"answers": found}
+
+
 def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[str, Any]:
     if stage == "run":
         drawn = json.loads(sample.read_text()) if sample else at.read("draw")
         results = {"sample_sha256": hashlib.sha256(json.dumps(drawn["pairs"], sort_keys=True).encode()).hexdigest(), **stage_run(at, drawn["pairs"])}
     else:
-        results = {"alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report, "forecast": stage_forecast, "continue": stage_continue}[stage](at)
+        results = {"service": stage_service, "alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report, "forecast": stage_forecast, "continue": stage_continue, "checks": stage_checks, "choose": stage_choose, "together": stage_together, "answers": stage_answers}[stage](at)
     log = at.model.log
     usages = [entry["usage"] for entry in log.replies.values()]
     results |= {
@@ -510,7 +550,7 @@ def main() -> None:
     except TypeError as problem:
         raise SystemExit(f"--study: {problem}") from None
 
-    offline = args.stage in ("pairs", "draw", "report", "forecast")
+    offline = args.stage in ("pairs", "draw", "report", "forecast", "choose", "answers")
     if args.rehearse:
         name, base_url, headers, limits = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}, Limits(float("inf"), 10**7, 0.0, 0.0)
         rules = None
@@ -523,6 +563,8 @@ def main() -> None:
         name, base_url, headers, limits = args.model, args.base_url, {}, None
         if not offline:
             headers, limits = live_provider(args, PROTOCOL)
+            if args.stage != "service":
+                check_service(args.out)
     check_settings(args.out, {
         "model": name, "base_url": base_url, "options": args.options, "study": asdict(study), "databases": args.databases,
         "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),

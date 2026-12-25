@@ -36,10 +36,9 @@ from order_study.databases import database
 from order_study.measures import t_quantile
 from study_orders import MEASURED
 import study_recorded_runs as study
-from study_recorded_runs import SEED, TIMED_RUNS, WORKBENCH, Runs, Sums, add_pair, count_pairs, everything, mean_of, take, with_interval
+from study_recorded_runs import NOTHING, SEED, TIMED_RUNS, WORKBENCH, Runs, Sums, add_pair, count_pairs, everything, mean_of, on_a_log_scale, take, with_interval
 
 SAMPLES = 2000
-NOTHING = 1e-12  # a smaller share is a rounding error. The smallest real one is one error in 200 runs of 200,000 pairs
 MEASURES = {name: study.MEASURES[name] for name in ("order_can_matter", "no_turn_explains_it", "at_risk", "chance", "news", "upper_bound", f"chance_at_risk, {MEASURED}")}  # what is added up, per what
 SUMS = sorted({what for both in MEASURES.values() for what in both})
 
@@ -100,17 +99,6 @@ def sums_of(cells: Cells, drawn: list[str], which: Iterable[str]) -> Sums:
     return sums
 
 
-def on_a_log_scale(estimate: Callable[[str], float | None], groups: list[str]) -> list[float] | None:
-    """The same jackknife for the logarithm. Its upper end is farther away than the lower one, and it never reaches 0."""
-    value, without = estimate(""), [estimate(group) for group in groups]
-    if value is None or any(one is None or one < NOTHING for one in (value, *without)):
-        return None
-    logs, number = [math.log(one) for one in without if one], len(groups)
-    middle = fmean(logs)
-    wide = t_quantile(0.975, number - 1) * math.sqrt((number - 1) / number * sum((one - middle) ** 2 for one in logs))
-    return [value * math.exp(-wide), min(1.0, value * math.exp(wide))]
-
-
 def holds(interval: Sequence[float] | None, true: float) -> bool:
     return interval is not None and interval[0] - 1e-12 <= true <= interval[1] + 1e-12
 
@@ -125,16 +113,20 @@ class WorldJob(NamedTuple):
 class Tables:
     """The cells of all models as arrays, because thousands of worlds take too long with `Sums`. The tests compare both."""
 
-    def __init__(self, cells: dict[str, Cells], templates: list[str]) -> None:
-        self.between = np.array([[[[between(some, one, other, what) for other in templates] for one in templates] for what in SUMS] for some in cells.values()])
-        self.inside = np.array([[[inside(some, one, one, what) for one in templates] for what in SUMS] for some in cells.values()])
+    def __init__(self, cells: dict[str, Cells], templates: list[str], sums: Sequence[str] = SUMS) -> None:
+        self.between = np.array([[[[between(some, one, other, what) for other in templates] for one in templates] for what in sums] for some in cells.values()])
+        self.inside = np.array([[[inside(some, one, one, what) for one in templates] for what in sums] for some in cells.values()])
 
-    def drawn(self, places: list[int]) -> tuple[np.ndarray, np.ndarray]:
-        """For each model, all `SUMS` over all pairs of tasks, and over the pairs with a task of each drawn template."""
+    def grid(self, places: list[int]) -> np.ndarray:
+        """For each model and sum, the pairs of tasks between every two drawn templates. On the diagonal are those inside one."""
         grid = self.between[:, :, places][:, :, :, places]
         here = np.arange(len(places))
         grid[:, :, here, here] = self.inside[:, :, places]
-        of = grid.sum(axis=3)
+        return grid
+
+    def drawn(self, places: list[int]) -> tuple[np.ndarray, np.ndarray]:
+        """For each model, all sums over all pairs of tasks, and over the pairs with a task of each drawn template."""
+        of = self.grid(places).sum(axis=3)
         return (of.sum(axis=2) + self.inside[:, :, places].sum(axis=2)) / 2, of
 
 

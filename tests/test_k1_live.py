@@ -369,12 +369,14 @@ class ConversationTests(K1Test):
         self.assertEqual((json.loads(final[3]["content"]), final[5]["content"]), ([{"customer_id": "1"}], "Yes."))
 
     def test_a_model_gets_its_own_reasoning_back(self) -> None:
-        first = {**calls(("delete_customer", {"customer_id": "1"})), "reasoning_content": "I will delete it.", "refusal": None}
+        thoughts = {"reasoning_content": "I will delete it.", "reasoning": "Delete it.", "extra_content": {"signature": "x"}}  # services name them differently
+        first = {**calls(("delete_customer", {"customer_id": "1"})), **thoughts, "refusal": None}
         agent, sent, _visits = self.agent(first, says())
         (call,) = agent({"messages": []})
         agent({"messages": [self.delivered(call, "ok")]})
-        self.assertEqual(sent[-1]["messages"][2]["reasoning_content"], "I will delete it.")
-        self.assertNotIn("refusal", sent[-1]["messages"][2])
+        again = sent[-1]["messages"][2]
+        self.assertEqual({field: again.get(field) for field in thoughts}, thoughts)
+        self.assertNotIn("refusal", again)
 
     def test_bad_calls_are_explained_and_not_run(self) -> None:
         for bad, expected in [

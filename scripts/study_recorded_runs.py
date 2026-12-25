@@ -371,6 +371,20 @@ def with_interval(estimate: Callable[[str], float | None], groups: list[str]) ->
     return {"value": value, "interval_95": [max(0.0, value - wide), min(1.0, value + wide)]}  # these are all shares
 
 
+NOTHING = 1e-12  # a smaller share is a rounding error. The smallest real one is one error in 200 runs of 200,000 pairs
+
+
+def on_a_log_scale(estimate: Callable[[str], float | None], groups: list[str]) -> list[float] | None:
+    """The same jackknife for the logarithm. Its upper end is farther away than the lower one, and it never reaches 0."""
+    value, without = estimate(""), [estimate(group) for group in groups]
+    if value is None or any(one is None or one < NOTHING for one in (value, *without)):
+        return None
+    logs, number = [math.log(one) for one in without if one], len(groups)
+    middle = fmean(logs)
+    wide = t_quantile(0.975, number - 1) * math.sqrt((number - 1) / number * sum((one - middle) ** 2 for one in logs))
+    return [value * math.exp(-wide), min(1.0, value * math.exp(wide))]
+
+
 def mean_of(models: list[Sums], what: str, per: str) -> Callable[[str], float | None]:
     """The average of all models that have such pairs. Every model counts the same."""
 

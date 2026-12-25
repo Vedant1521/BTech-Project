@@ -73,7 +73,7 @@ class Program:
         folder = tempfile.TemporaryDirectory()
         (test.addClassCleanup if isinstance(test, type) else test.addCleanup)(folder.cleanup)
         self.out, self.names, self.transport = Path(folder.name), names, transport
-        self.study = program.Study(**{**SETTINGS, "timed_runs": 400, "timed_runs_above_limit": 400, **settings})
+        self.study = program.Study(**{**SETTINGS, "service_minutes": 0, "timed_runs": 400, "timed_runs_above_limit": 400, **settings})
         self.sent = 0
 
     def context(self, allow_missing: bool = False) -> program.Context:
@@ -236,8 +236,25 @@ class StoreTests(unittest.TestCase):
 
     def test_nothing_is_asked_twice(self) -> None:
         before = (self.run_.out / "replies.jsonl").read_bytes()
-        self.assertEqual(self.run_.stage("alone", "run", "confirm")["replies"], self.stages["continue"]["replies"])
+        self.assertEqual(self.run_.stage("alone", "run", "confirm")["replies"], self.stages[program.STAGES[-1]]["replies"])
         self.assertEqual((self.run_.out / "replies.jsonl").read_bytes(), before)
+
+    def test_the_answers_come_from_the_stages_before(self) -> None:
+        (found,), stages = self.stages["answers"]["answers"].values(), self.stages
+        self.assertEqual(found["L1"]["all_errors"], stages["continue"]["summary"]["practice"]["all_errors"])
+        self.assertEqual(found["L3"], stages["checks"]["summary"]["practice"]["difference"])
+        self.assertEqual(found["L2"], stages["together"]["summary"].get("practice", {}).get("errors", "not tested"))
+
+    def test_two_tests_share_one_error_rate(self) -> None:
+        """Holm: the better one needs 2.5%, and only then the other one 5%. A test that was not made does not help the other one."""
+        for right, helps, holds in ((0.02, 0.04, (True, True)), (0.03, 0.04, (False, False)), (0.01, 0.06, (True, False)), (None, 0.03, (False, False)), (None, 0.02, (False, True))):
+            stages = {
+                "continue": {"summary": {"practice": {"errors_without_news": 1, "news": 2}}}, "checks": {"summary": {"practice": {"difference": {"chance_by_luck": helps}}}},
+                "together": {"summary": {} if right is None else {"practice": {"errors": {"chance_by_luck": right}}}},
+            }
+            found = program.stage_answers(mock.Mock(names=["practice"], read=stages.__getitem__))["answers"]["practice"]
+            self.assertEqual(tuple(found["what_holds"].values()), holds)
+            self.assertEqual(found["L1"], {"errors_without_news": 1})
 
     def test_another_model_gets_the_same_pairs(self) -> None:
         other = Program(self, ["practice"], practice.stand_in(faults=0.3), sets=3)
@@ -767,6 +784,18 @@ class ProgramTests(unittest.TestCase):
             rules.write_text("# Rules\n**Study: `{}`**\n", encoding="utf-8")
             with mock.patch.object(program, "ROOT", Path(folder)), mock.patch.object(program, "PROTOCOL", rules), self.assertRaisesRegex(SystemExit, "does not name these settings"):
                 self.start("alone", *live)
+
+    def test_no_live_stage_before_the_service_has_passed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(httpx, "Client", side_effect=AssertionError("a client was made")):
+            rules = Path(folder) / "rules.md"
+            rules.write_text(f"# Rules\n**Study: `{json.dumps(program.asdict(program.Study(**SETTINGS)), sort_keys=True)}`**\n", encoding="utf-8")
+            live = ("--out", folder, "--model", "some/model", "--base-url", "https://example.invalid/v1", "--study", json.dumps(SETTINGS))
+            with mock.patch.object(program, "ROOT", Path(folder)), mock.patch.object(program, "PROTOCOL", rules), mock.patch.object(program, "live_provider", return_value=({}, None)):
+                for stage in ("alone", "run", "confirm", "continue", "checks", "together"):
+                    with self.assertRaisesRegex(SystemExit, "Run the stage `service` first"):
+                        self.start(stage, *live)
+                with self.assertRaisesRegex(AssertionError, "a client was made"):
+                    self.start("service", *live)
 
     def test_what_the_team_decides_has_no_default(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

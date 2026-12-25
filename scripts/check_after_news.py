@@ -5,9 +5,15 @@ told. No real agent is that stubborn. But the end of every run is then known wit
 the true rate of errors over all pairs. So the study can be repeated many times and compared with the truth:
 
 1. The tasks stay, and only the runs that go on are drawn anew. Is the rate right on average?
-2. The templates are drawn anew, too, with replacement. How often does a 95% interval hold the truth?
+2. The templates are drawn anew, too, with replacement. How often does a 95% interval hold the truth? Real agents
+   may react to news in other ways, so this is repeated with made-up chances of an error after the news.
+
+It also counts how many pairs each model would give for question L2, the live test of the forecast. And it shows why
+question L3 has no interval that leaves out templates.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/check_after_news.py runs/after-news-check
+
+The first part takes about ten minutes. With `--cells FILE` its sums are kept, and the second part alone can be repeated.
 """
 from __future__ import annotations
 
@@ -18,29 +24,36 @@ import os
 import random
 import sys
 import time
-from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 from statistics import fmean, pstdev
 from typing import Any, NamedTuple
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-from check_recorded_intervals import Cells, between, holds, truth
+from check_recorded_intervals import Cells, Tables, ends, holds, truth
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
 from order_study.databases import PUBLISHED, database
 from order_study.published import names, stubborn
-from study_after_news import ForecastJob, agents_of, draw_runs, forecast_pairs, foretell, free_part, groups_of, is_error, judge_of, take, timing_of, with_live_part
+from run_order_study import Study
+from study_after_news import (
+    ForecastJob, agents_of, draw_runs, forecast_pairs, foretell, free_part, groups_of, highest_chance, is_error, judge_of, take, timing_of, to_report, with_live_part,
+)
 from study_orders import Run, run_alone, timed_steps
-from study_recorded_runs import SEED, TIMED_RUNS, Sums, mean_of, with_interval
+from study_recorded_runs import NOTHING, SEED, TIMED_RUNS, with_interval
+from study_together import choose
 
-SIZES = (50, 100, 200, 500)  # runs that go on
+SIZES = (50, 100, 200, 1000)  # runs that go on
 SAMPLES = 2000
-MEASURES = ("errors_without_news", "news", "errors_after_news", "all_errors")
+SUMS = ("pairs", "error", "news", "wrong")
+BEHAVIORS = ("goes on as recorded", "1 in 20 goes wrong", "3 in 10 go wrong", "some templates often go wrong")
 
 
 class Stubborn:
@@ -107,10 +120,16 @@ def compare(name: str, tasks: list[str], rows: list[dict[str, Any]]) -> None:
     """The forecast must be the same as in step 4.35, which reads the published runs in another way."""
     model, sums = name.removeprefix(PUBLISHED), free_part(name, {"tasks": {name: tasks}, "pairs": rows})
     official = json.loads((ROOT / "runs/recorded-runs/report.json").read_text())["databases"]["workbench"]["by_model"][model]
-    ours = (round(sums.all["pairs"]), sums.all["error"] / sums.all["pairs"], sums.all["news"] / sums.all["pairs"])
-    theirs = (official["number_of_pairs_right_alone"], official["chance"], official["news"])
-    if not all(math.isclose(one, other, rel_tol=1e-9) for one, other in zip(ours, theirs)):
-        raise SystemExit(f"{model}: the forecast says {ours}, but the report of step 4.35 says {theirs}")
+    if round(sums.all["pairs"]) != official["number_of_pairs_right_alone"]:
+        raise SystemExit(f"{model}: {sums.all['pairs']} pairs, but {official['number_of_pairs_right_alone']} in the report of step 4.35")
+    chance = official["chance"]
+    theirs = {
+        "error": chance, "news": official["news"], "double_booking": chance * official["share_of_errors, two meetings at one time"],
+        "refused_in_error": chance * official["errors_stopped_by_check, both"], "refused_needlessly": official["needlessly_stopped_by_check, both"],
+    }
+    for what, share in theirs.items():
+        if not math.isclose(ours := sums.all[what] / sums.all["pairs"], share, rel_tol=1e-9, abs_tol=1e-15):
+            raise SystemExit(f"{model}, {what}: the forecast says {ours}, but the report of step 4.35 says {share}")
 
 
 @lru_cache(1)
@@ -147,14 +166,29 @@ def draws(job: DrawingJob) -> dict[str, Any]:
     estimates, held = [], 0
     for sample in range(job.samples):
         drawn = draw_runs(job.found["pairs"], job.size, random.Random(f"{SEED}/check/{job.size}/{sample}"), lambda _name, tasks, _sets: range(len(of[tasks])))  # type: ignore[arg-type, return-value]
-        shares = with_live_part(source, sums, [{"tasks": draw.tasks, "error": of[draw.tasks][draw.timing]} for draw in drawn])
+        shares = with_live_part(source, sums, [{"kind": "news", "tasks": draw.tasks, "error": of[draw.tasks][draw.timing], "double_booking": False, "only_by_overlap": False} for draw in drawn], ["all_errors"])
         estimates.append(shares["all_errors"]["value"])
-        held += holds(shares["all_errors"]["interval_95"], before + after)
+        held += holds(shares["all_errors"]["interval_95_to_report"], before + after)
     chance = after / news
     return {
         "runs_that_go_on": job.size, "true_rate": before + after, "without_news": before, "news": news, "errors_among_runs_with_news": chance, **spread(estimates),
         "standard_deviation_by_formula": news * math.sqrt(chance * (1 - chance) / job.size), "intervals_that_hold_the_truth": held / job.samples,
     }
+
+
+def pairs_for_l2(name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """As the study would choose them."""
+    return choose(rows, database(name).kind, Study.live_pairs, Study.same_kind, Study.least_forecast, random.Random(f"{SEED}/choose/{name}"))
+
+
+def if_every_refused_agent_recovered(name: str, found: dict[str, Any]) -> dict[str, Any]:
+    """Question L3 as the first draft of the rules had it, with an interval that leaves out one template at a time.
+
+    At best, every error in which a check refuses a call is gone, and nothing else changes. Then the checks lower the
+    rate by this share. If its interval begins at 0, the study could not have said that they help.
+    """
+    sums = free_part(name, found)
+    return with_interval(lambda left_out: sums.ratio("refused_in_error", "pairs", left_out), sums.groups)
 
 
 # --- 2. Other templates
@@ -177,58 +211,73 @@ def cells_of(name: str, found: dict[str, Any]) -> Cells:
     return {pair: dict(cell) for pair, cell in cells.items()}
 
 
+def as_if(cells: Cells, behavior: str) -> Cells:
+    """The same runs alone, but after the news the agents go wrong in another way."""
+    rng = random.Random(f"{SEED}/{behavior}")
+    often = {template: rng.betavariate(0.3, 1.2) for template in sorted({template for pair in cells for template in pair})}  # 20% on average, most of them rarely
+    chance: dict[str, Callable[[tuple[str, str]], float]] = {
+        "1 in 20 goes wrong": lambda _pair: 0.05, "3 in 10 go wrong": lambda _pair: 0.3, "some templates often go wrong": lambda pair: (often[pair[0]] + often[pair[1]]) / 2,
+    }
+    return {pair: {**cell, "wrong": chance[behavior](pair) * cell.get("news", 0.0)} for pair, cell in cells.items()} if behavior in chance else cells
+
+
 class WorldJob(NamedTuple):
-    cells: dict[str, Cells]  # by model
+    cells: dict[str, Cells]  # by model and behavior
     templates: list[str]
     first: int
     last: int
     size: int
 
 
-def worlds(job: WorldJob) -> dict[str, int]:
-    """In how many of these worlds the interval of each measure holds the truth, for every model and for the average of the models."""
-    held: dict[str, int] = defaultdict(int)
-    known = {model: {what: truth(cells, job.templates, what) for what in ("pairs", "error", "news", "wrong")} for model, cells in job.cells.items()}
-    true = {
-        model: {"errors_without_news": one["error"] / one["pairs"], "news": one["news"] / one["pairs"], "errors_after_news": one["wrong"] / one["pairs"], "all_errors": (one["error"] + one["wrong"]) / one["pairs"]}
-        for model, one in known.items()
-    }
+def draw_live_runs(grid: np.ndarray, size: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """How many runs with news go on between every two drawn templates, and how many of them go wrong. Each pair of places is counted once."""
+    news, wrong = np.triu(grid[SUMS.index("news")]), np.triu(grid[SUMS.index("wrong")])
+    if not news.any():
+        return np.zeros(news.shape, int), np.zeros(news.shape, int)
+    went_on = rng.multinomial(size, news.ravel() / news.sum()).reshape(news.shape)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return went_on, rng.binomial(went_on, np.where(news > 0, np.clip(wrong / news, 0, 1), 0))
+
+
+def shares(grid: np.ndarray, went_on: np.ndarray, wrong: np.ndarray) -> dict[str, tuple[float, np.ndarray]]:
+    """Each measure as `with_live_part` gives it, and the same without each drawn template."""
+
+    def with_and_without(some: np.ndarray) -> np.ndarray:
+        """`some` counts every two places once."""
+        every = some.sum()
+        return np.array([every, *(every - some.sum(axis=0) - some.sum(axis=1) + some.diagonal())])
+
+    pairs, error, news = (with_and_without(np.triu(grid[SUMS.index(what)])) for what in ("pairs", "error", "news"))
+    gone_on, gone_wrong = with_and_without(went_on), with_and_without(wrong)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        chance = np.where(gone_on > 0, gone_wrong / gone_on, np.where(news > NOTHING, np.nan, 0.0))
+        found = {"errors_without_news": error / pairs, "news": news / pairs, "all_errors": (error + news * chance) / pairs}
+        found["at_most"] = (error + news * (highest_chance(int(gone_wrong[0]), int(gone_on[0])) if gone_on[0] else 0.0)) / pairs
+    return {measure: (float(values[0]), values[1:]) for measure, values in found.items()}
+
+
+def worlds(job: WorldJob) -> Counter[str]:
+    """In how many of these worlds the intervals of each measure hold the truth."""
+    held: Counter[str] = Counter()
+    tables = Tables(job.cells, job.templates, SUMS)
+    known = [{what: truth(cells, job.templates, what) for what in SUMS} for cells in job.cells.values()]
+    true = [{"errors_without_news": one["error"] / one["pairs"], "news": one["news"] / one["pairs"], "all_errors": (one["error"] + one["wrong"]) / one["pairs"]} for one in known]
     for world in range(job.first, job.last):
         rng = random.Random(f"{SEED}/world/{world}")
-        drawn = [rng.choice(job.templates) for _ in job.templates]
-        of_models = []
-        for model, cells in job.cells.items():
-            sums = Sums(str(place) for place in range(len(drawn)))
-            wrong: list[tuple[tuple[str, str], float, float]] = []
-            for place, one in enumerate(drawn):
-                for later in range(place, len(drawn)):
-                    get: Callable[[str], float] = (lambda what, one=one: cells.get((one, one), {}).get(what, 0.0)) if later == place else (lambda what, one=one, other=drawn[later]: between(cells, one, other, what))  # type: ignore[misc]
-                    if pairs := get("pairs"):
-                        pair = (str(place), str(later))
-                        sums.add(pair, "pairs", pairs)
-                        for what in ("error", "news"):
-                            if value := get(what):
-                                sums.add(pair, what, value)
-                        if news := get("news"):
-                            wrong.append((pair, news, get("wrong") / news))
-            of_models.append(sums)
-            rows = [{"pair": pair, "error": rng.random() < chance} for pair, _news, chance in rng.choices(wrong, [news for _pair, news, _chance in wrong], k=job.size)] if wrong else []
-            for measure, share in live_part(sums, rows).items():
-                held[f"{model}/{measure}"] += holds(share["interval_95"], true[model][measure])
-        for measure, what in (("errors_without_news", "error"), ("news", "news")):
-            found = with_interval(mean_of(of_models, what, "pairs"), of_models[0].groups)
-            held[f"average/{measure}"] += holds(found["interval_95"], fmean(one[measure] for one in true.values()))
-    return dict(held)
-
-
-class _Places:
-    """`with_live_part` asks a database for the template of a task. Here the places of the templates stand for the tasks."""
-
-    kinds: dict[str, str] = {}
-
-
-def live_part(sums: Sums, rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    return with_live_part(_Places(), sums, [{"tasks": row["pair"], "error": row["error"]} for row in rows])  # type: ignore[arg-type]
+        places = [rng.randrange(len(job.templates)) for _ in job.templates]
+        draws_of_runs = np.random.default_rng(rng.getrandbits(64))
+        for name, grid, right in zip(job.cells, tables.grid(places), true):
+            went_on, wrong = draw_live_runs(grid, job.size, draws_of_runs)
+            found = {measure: ends(*both) for measure, both in shares(grid, went_on, wrong).items()}
+            found["all_errors"]["to report"] = to_report(found["all_errors"]["log"], found.pop("at_most")["log"], bool(wrong.any()))  # type: ignore[assignment]
+            for measure, kinds in found.items():
+                for kind, interval in kinds.items():
+                    held[f"{name}/{measure}/{kind}"] += holds(interval, right[measure])
+            last = found["all_errors"]["to report"]
+            held[f"{name}/no error after news"] += not wrong.any()
+            held[f"{name}/all_errors/no interval"] += last is None
+            held[f"{name}/all_errors/truth above"] += last is not None and right["all_errors"] > last[1]
+    return held
 
 
 def main() -> None:
@@ -237,31 +286,50 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", default=[name.removeprefix(PUBLISHED) for name in names()])
     parser.add_argument("--samples", type=int, default=SAMPLES)
     parser.add_argument("--workers", type=int, default=WORKERS)
+    parser.add_argument("--cells", type=Path, help="keep the sums of every two templates here. If they are there already, only the second part is done")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
-    started, found = time.time(), {}
-    with ProcessPoolExecutor(args.workers) as pool:
-        for model in args.models:
-            found[model] = everything(PUBLISHED + model, pool)
-            print(f"{time.time() - started:6.0f} s  {model}: {len(found[model]['pairs'])} pairs with an error or news", flush=True)
-        jobs = [DrawingJob(PUBLISHED + model, one, size, args.samples) for model, one in found.items() for size in SIZES]
-        same_tasks: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for job, result in zip(jobs, pool.map(draws, jobs)):
-            same_tasks[job.database.removeprefix(PUBLISHED)].append(result)
-        print(f"{time.time() - started:6.0f} s  the same tasks", flush=True)
+    started = time.time()
+
+    def say(what: str) -> None:
+        print(f"{time.time() - started:6.0f} s  {what}", flush=True)
+
+    if args.cells and args.cells.exists():
+        cells = {model: {(a, b): cell for a, b, cell in rows} for model, rows in json.loads(args.cells.read_text()).items()}
+    else:
+        found = {}
+        with ProcessPoolExecutor(args.workers) as pool:
+            for model in args.models:
+                found[model] = everything(PUBLISHED + model, pool)
+                say(f"{model}: {len(found[model]['pairs'])} pairs with an error or news")
+            jobs = [DrawingJob(PUBLISHED + model, one, size, args.samples) for model, one in found.items() for size in SIZES]
+            same_tasks: dict[str, list[dict[str, Any]]] = defaultdict(list)
+            for job, result in zip(jobs, pool.map(draws, jobs)):
+                same_tasks[job.database.removeprefix(PUBLISHED)].append(result)
+        save(args.out / "report.json", Path(__file__), {
+            "settings": {"seed": SEED, "timings": TIMED_RUNS, "samples": args.samples}, "same_tasks": same_tasks,
+            "pairs_for_the_test_of_the_forecast": {model: len(pairs_for_l2(PUBLISHED + model, one["pairs"])) for model, one in found.items()},
+            "errors_gone_if_every_refused_agent_recovered": {model: if_every_refused_agent_recovered(PUBLISHED + model, one) for model, one in found.items()},
+        })
+        say("the same tasks")
         cells = {model: cells_of(PUBLISHED + model, one) for model, one in found.items()}
-        templates = sorted({template for some in cells.values() for pair in some for template in pair})
-        step = max(1, args.samples // (4 * args.workers))
-        parts = [WorldJob(cells, templates, first, min(first + step, args.samples), 200) for first in range(0, args.samples, step)]
-        held: dict[str, int] = defaultdict(int)
-        for part in pool.map(worlds, parts):
-            for what, number in part.items():
-                held[what] += number
-        print(f"{time.time() - started:6.0f} s  other templates", flush=True)
-    save(args.out / "report.json", Path(__file__), {
-        "settings": {"seed": SEED, "timings": TIMED_RUNS, "samples": args.samples, "runs_that_go_on_with_other_templates": 200},
-        "same_tasks": same_tasks, "other_templates": {what: number / args.samples for what, number in sorted(held.items())}, "templates": len(templates),
+        if args.cells:
+            args.cells.write_text(json.dumps({model: [[*pair, cell] for pair, cell in some.items()] for model, some in cells.items()}))
+    templates = sorted({template for some in cells.values() for pair in some for template in pair})
+    cases = {f"{model}/{behavior}": as_if(some, behavior) for model, some in cells.items() for behavior in BEHAVIORS}
+    step, held = max(1, args.samples // (4 * args.workers)), {}
+    with ProcessPoolExecutor(args.workers) as pool:
+        for size in SIZES:
+            counts: Counter[str] = Counter()
+            for part in pool.map(worlds, [WorldJob(cases, templates, first, min(first + step, args.samples), size) for first in range(0, args.samples, step)]):
+                counts.update(part)
+            held[size] = {what: number / args.samples for what, number in sorted(counts.items())}
+    say("other templates")
+    save(args.out / "intervals.json", Path(__file__), {
+        "settings": {"seed": SEED, "samples": args.samples}, "templates": len(templates),
+        "true_rates": {name: (truth(some, templates, "error") + truth(some, templates, "wrong")) / truth(some, templates, "pairs") for name, some in cases.items()},
+        "share_of_worlds_by_runs_that_go_on": held,
     })
 
 

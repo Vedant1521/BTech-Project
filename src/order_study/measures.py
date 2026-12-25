@@ -186,6 +186,15 @@ def paired_test(bad: Sequence[bool], bad_in_turn: Sequence[bool]) -> float:
     return sum(math.comb(differ, n) for n in range(only, differ + 1)) / 2**differ
 
 
+def chance_by_luck(holds_at: Callable[[float], bool]) -> float:
+    """The p-value of a statement that is read off an interval: 1 minus the highest level at which the statement still holds."""
+    low, high = 0.0, 1.0  # it holds at no level at all: then `low` stays 0
+    while high - low > 1e-9:
+        middle = (low + high) / 2
+        low, high = (middle, high) if holds_at(middle) else (low, middle)
+    return 1 - low
+
+
 def holm(chances: dict[Any, float], level: float = 0.05) -> set[Any]:
     """The tests that hold when all of them together may be wrong in 5% of cases."""
     held = set()

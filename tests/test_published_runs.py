@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import Executor, ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -126,6 +127,20 @@ class SameAsWorkBenchTests(unittest.TestCase):
         except ValueError:
             return requests, ran, CRASHED
 
+    def test_the_tools_are_in_the_order_of_workbench(self) -> None:
+        """Read off its source by hand: the areas as in `_TOOLKIT_MAP`, then the directory. In each area, the tools that change something come first."""
+        by_area = {
+            "email": "send_email delete_email forward_email reply_email get_email_information_by_id search_emails",
+            "calendar": "create_event delete_event update_event get_event_information_by_id search_events",
+            "analytics": "create_plot engaged_users_count get_visitor_information_by_id traffic_source_count total_visits_count get_average_session_duration",
+            "project_management": "create_task delete_task update_task get_task_information_by_id search_tasks",
+            "customer_relationship_manager": "update_customer add_customer delete_customer search_customers",
+            "company_directory": "find_email_address",
+        }
+        tools, dotted = database("workbench").tools.as_sent()  # type: ignore[attr-defined]
+        self.assertEqual(list(dotted.values()), [f"{area}.{name}" for area, some in by_area.items() for name in some.split()])
+        self.assertEqual([tool["function"]["name"] for tool in tools], list(dotted))
+
     def test_our_agent_does_what_workbench_does(self) -> None:
         source, endings = database("workbench"), set()
         tools, dotted = source.tools.as_sent()  # type: ignore[attr-defined]
@@ -238,7 +253,7 @@ class InThisProcess(Context if not MISSING else object):  # type: ignore[misc]
 class PublishedStageTests(unittest.TestCase):
     def test_agents_that_ignore_the_news(self) -> None:
         name = PUBLISHED + MODEL
-        source, study = database(name), Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, forecast_timings=40, continued_runs=80)
+        source, study = database(name), Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, forecast_timings=40, continued_runs=80, errors_checked=20)
         few = {task: source.says[task] for task in GO_WRONG_AFTER_NEWS}
         with (
             tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in([source])) as client,  # type: ignore[list-item]
@@ -250,7 +265,7 @@ class PublishedStageTests(unittest.TestCase):
             self.assertEqual(at.model.log.attempts, 0)  # the published runs are enough
             found = follow_stage(at, "continue")
         self.assertGreater(at.model.log.attempts, 0)
-        self.assertEqual(len(found["runs"]), 80)
+        self.assertEqual(Counter(row["kind"] for row in found["runs"]), {"news": 80, "in_error": 20})  # not the larger number that the checks need
         errors, news = 0, {tuple(row["tasks"]): row["news"] for row in forecast["pairs"]}
         for row in found["runs"]:
             tasks = tuple(row["tasks"])
@@ -258,6 +273,9 @@ class PublishedStageTests(unittest.TestCase):
             in_turn = [stubborn_agents(source, tasks, None, first) for first in (0, 1)]
             wrong = not source.judge(*tasks)(overlap[1], [], [], {}) and overlap not in in_turn  # type: ignore[misc]
             self.assertEqual(row["error"], wrong, (tasks, row["timing"]))
+            if row["kind"] == "in_error":
+                self.assertTrue(wrong)
+                continue
             self.assertGreater(news[tasks], 0)
             errors += wrong
         self.assertGreater(errors, 0)

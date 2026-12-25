@@ -8,7 +8,7 @@ said, except in the tasks that ask it to pick a number.
 
 A second set of tasks (`practice_checks`) asks the agent to look again after its change. If it finds
 another number than its own, it does the right thing or the wrong one by chance. So there, errors also
-happen after an agent was told something new.
+happen after an agent was told something new, or after a tool refused its change.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from typing import Any
 import httpx
 
 from workflow_specs.original_tools import Call, Changed, OriginalTools, Reply
+from workflow_specs.write_checks import REFUSALS
 
 from .databases import CHANGES_RECORDS, CHANGES_REPLY, OTHER_RESULT, Database, Judge
 
@@ -115,31 +116,44 @@ def next_call(task: str, told: list[str], picked: int) -> Call | None:
 
 
 def next_checked_call(task: str, told: list[str], picked: int) -> Call | None:
-    """Look, change, and look again. If the number is not its own, the agent starts again from what it sees. But if `picked` is 1, it puts its own number back."""
-    if len(told) < 2:
-        return next_call(task, told, picked)
-    name, own = next_call(task, told[:1], picked) or ("", {})
-    if len(told) == 2:
-        return "look", {"item": own["item"]}
-    if len(told) > 3 or json.loads(told[2])["number"] == own["number"]:
+    """Look, change, and look again. If the number is not its own, the agent starts again from what it sees. But if `picked` is 1, it puts its own number back.
+
+    If a tool refuses the change, it looks again and starts anew. But if `picked` is 1, it gives up.
+    """
+    found = re.fullmatch(r"(?:Add (\d+) to|Set) the (\w+)(?: to (\d+))?\.", task)
+    assert found, task
+    amount, item, target = found.groups()
+    begin = 1 + max((n for n, text in enumerate(told) if text in REFUSALS.values()), default=-1)  # what it was told before a refusal no longer counts
+    if begin and begin == len(told) and picked == 1:
         return None
-    return (name, own) if picked == 1 else next_call(task, told[2:], picked)
+    told = told[begin:]
+
+    def change(seen: str) -> Call:
+        return "put", {"item": item, "number": int(target) if target else json.loads(seen)["number"] + int(amount)}
+
+    if len(told) == 1:
+        return change(told[0])
+    if len(told) in (0, 2):
+        return "look", {"item": item}
+    own = change(told[0])
+    if len(told) > 3 or json.loads(told[2])["number"] == own[1]["number"]:
+        return None
+    return own if picked == 1 else change(told[2])
 
 
 def practice_checks() -> Database:
     says = {f"{verb}-{amount}-{item}": (f"{verb.title()} {amount} to the {item}{CHECKS}.",) for item in ITEMS[:4] for verb, amount in (("add", 5), ("add", 7))}
-    says |= {f"look-{item}": (f"Look up the {item}.",) for item in ITEMS[:4]}
+    says |= {f"set-3-{item}": (f"Set the {item} to 3{CHECKS}.",) for item in ITEMS[:4]} | {f"look-{item}": (f"Look up the {item}.",) for item in ITEMS[:4]}
     alone = {task: reference(text) for task, (text,) in says.items()}
     tools = PracticeTools(alone)
 
-    def right(tasks: Iterable[str]) -> str:
-        """Additions give the same in both turns."""
+    def right(*tasks: str) -> str:
         return tools.result(in_turn([says[task][0] for task in tasks], tools))
 
     return Database(
         "practice", "practice_checks", tools, tools.policy, says, 10, tools.result,
-        lambda task, _said, _calls, changed: tools.result(changed) == right([task]),
-        judge=lambda one, other: lambda result, _said, _calls, _changed: result == right([one, other]),
+        lambda task, _said, _calls, changed: tools.result(changed) == right(task),
+        judge=lambda one, other: lambda result, _said, _calls, _changed: result in (right(one, other), right(other, one)),
     )
 
 

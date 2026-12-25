@@ -1,0 +1,245 @@
+"""Step 4.16, rule 9: the same runs with tools that refuse outdated changes, on a made-up store whose chances can be worked out by hand."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import sys
+import tempfile
+import unittest
+from collections import Counter, defaultdict
+from dataclasses import replace
+from itertools import combinations
+from pathlib import Path
+from statistics import fmean
+from typing import Any
+
+import httpx
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for folder in ("src", "scripts", "tests"):
+    if str(REPO_ROOT / folder) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT / folder))
+
+from live_agents.k1 import Limits
+from order_study.measures import chance_by_luck
+from order_study.practice import stand_in
+from run_order_study import Context, Study, follow_stage
+from study_after_news import GO_ON, Draw, foretell, judge_of, timing_of
+from study_checks import CheckedOrders, Difference, Kind, both_ways, difference, what_checks_change, without_one_group
+from study_orders import run_alone, search
+from study_recorded_runs import Sums
+from test_study_after_news import NAME, PAIRS, SEED, STORE, TIMINGS, by_kind, model
+from workflow_specs.write_checks import REFUSALS
+
+KINDS = ("add-5-apples", "add-7-apples"), ("add-5-apples", "set-3-apples")  # together they have all three kinds of runs
+
+
+class BothWaysTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.model = model(folder.name)
+
+    def test_the_runs_alone_tell_which_runs_a_check_can_change(self) -> None:
+        seen = set()
+        for tasks in PAIRS:
+            timings = [timing_of(SEED, STORE, tasks, number) for number in range(TIMINGS)]
+            alone = (run_alone(STORE, STORE.agent(self.model, task, 0)) for task in tasks)
+            said = foretell(STORE, *alone, timings, lambda tasks=tasks: judge_of(STORE, tasks), write_checks=True)  # type: ignore[misc]
+            for kind in GO_ON:
+                self.assertEqual(getattr(said, kind), list(by_kind(tasks)[kind]), (tasks, kind))
+                seen |= {kind} if getattr(said, kind) else set()
+        self.assertEqual(seen, set(GO_ON))
+
+    def test_records_that_a_turn_leaves_too_are_not_wrong(self) -> None:
+        """This judge rejects everything. In this store, only the ends of the turns are right. So nothing may change."""
+        harsh, seen = replace(STORE, judge=lambda _one, _other: lambda *_all: False), Counter()  # type: ignore[var-annotated]
+        for kind in GO_ON:
+            for number in list(by_kind(KINDS[0])[kind])[:15]:
+                usual, strict = (both_ways(source, self.model, Draw(NAME, KINDS[0], (0, 1), number), timing_of(SEED, STORE, KINDS[0], number)) for source in (STORE, harsh))
+                for way in ("wrong_without", "wrong_with"):
+                    self.assertEqual(strict[way], usual[way])
+                    seen[usual[way]] += 1
+        self.assertTrue(seen[True] and seen[False])
+
+    def test_all_other_runs_are_the_same_and_cost_nothing(self) -> None:
+        others = 0
+        for tasks in PAIRS[:5]:
+            for number in by_kind(tasks)["same"]:
+                row = both_ways(STORE, self.model, Draw(NAME, tasks, (0, 1), number), timing_of(SEED, STORE, tasks, number))
+                self.assertEqual((row["refusals"], row["requests_without"], row["requests_with"], row["wrong_with"]), (0, 0, 0, row["wrong_without"]))
+                others += 1
+        self.assertGreater(others, 200)
+
+    def test_how_often_each_kind_goes_wrong(self) -> None:
+        """Over many reply sets, as worked out by hand."""
+        for tasks in KINDS:
+            for kind in GO_ON:
+                true = by_kind(tasks)[kind]
+                if not true:
+                    continue
+                numbers, found = list(true)[:: max(1, len(true) // 12)], defaultdict(list)
+                for sets in range(45):
+                    for number in numbers:
+                        row = both_ways(STORE, self.model, Draw(NAME, tasks, (sets, sets + 1), number), timing_of(SEED, STORE, tasks, number))
+                        self.assertTrue(kind == "news" or row["refusals"])
+                        for way in ("wrong_without", "wrong_with"):
+                            found[way].append(row[way])
+                for part, way in enumerate(("wrong_without", "wrong_with")):
+                    self.assertAlmostEqual(fmean(found[way]), float(sum(true[number][part] for number in numbers) / len(numbers)), delta=0.06, msg=f"{tasks} {kind} {way}")
+
+    def test_with_and_without_checks_a_drawn_run_has_the_same_replies(self) -> None:
+        """Up to the first refusal, both ways ask the same. Afterwards all replies belong to this drawn run."""
+        tasks = KINDS[0]
+        for number in list(by_kind(tasks)["news"])[:20]:
+            before = set(self.model.log.replies)
+            row = both_ways(STORE, self.model, Draw(NAME, tasks, (0, 1), number, own=5000 + number), timing_of(SEED, STORE, tasks, number))
+            new = {key for key in set(self.model.log.replies) - before if key.endswith(f"/{5000 + number}")}
+            self.assertEqual(len(new), row["requests_without"] + row["requests_with"] + row["requests_for_the_turns"])
+            if not row["refusals"]:
+                self.assertEqual((row["requests_with"], row["wrong_with"]), (0, row["wrong_without"]))
+
+    def test_no_check_refuses_anything_in_a_turn(self) -> None:
+        for tasks in PAIRS:
+            plain = search(STORE, self.model, tasks, 0, 0, every_order=False)
+            checked = CheckedOrders(STORE, plain.agents)
+            self.assertEqual([plain.ends[end] for end in plain.turns], [checked.ends[end] for end in checked.turns])
+            for first in (0, 1):
+                self.assertFalse(any(checked.moves[state][agent].refused for state, agent in checked.steps_in_turn(first)))
+
+    def test_a_refused_call_changes_nothing_and_is_said_once(self) -> None:
+        tasks = KINDS[0]
+        number = next(iter(by_kind(tasks)["refused_in_error"]))
+        orders = CheckedOrders(STORE, search(STORE, self.model, tasks, 0, 0, every_order=False).agents)
+        state = orders.start
+        for agent in (0, 1, 0):  # both look, and the first one changes the number
+            state = orders.moves[state][agent].after
+        move = orders.moves[state][1]
+        self.assertIn(move.refused, REFUSALS)
+        self.assertEqual(orders.changed(move.after), orders.changed(state))
+        self.assertEqual(json.loads(move.after)[2][1][-1], REFUSALS[move.refused])  # type: ignore[index]
+        self.assertGreater(both_ways(STORE, self.model, Draw(NAME, tasks, (0, 0), number), timing_of(SEED, STORE, tasks, number))["refusals"], 0)
+
+
+class DifferenceTests(unittest.TestCase):
+    """Three tasks, so three pairs and three groups."""
+
+    ONE, OTHER, LOOK = "add-5-apples", "add-7-apples", "look-apples"
+
+    def found(self, rows: list[tuple[str, tuple[str, str], bool, bool]]) -> dict[str, Any]:
+        forecast = {"tasks": {NAME: [self.ONE, self.OTHER, self.LOOK]}, "pairs": [
+            {"database": NAME, "tasks": [self.ONE, self.OTHER], "error": 0.3, "news": 0.6, "refused_in_error": 0.24, "refused_needlessly": 0.06},
+            {"database": NAME, "tasks": [self.ONE, self.LOOK], "error": 0.0, "news": 0.3, "refused_in_error": 0.0, "refused_needlessly": 0.0},
+        ]}
+        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "refusals": 1, "notes": []}
+        return what_checks_change(NAME, forecast, [{"kind": kind, "tasks": tasks, "wrong_without": without, "wrong_with": with_, **cost} for kind, tasks, without, with_ in rows])
+
+    def test_by_hand(self) -> None:
+        adds, looks = (self.ONE, self.OTHER), (self.ONE, self.LOOK)
+        found = self.found([
+            ("news", adds, True, False), ("news", adds, True, True), ("news", looks, False, False), ("news", looks, False, True),
+            ("refused_in_error", adds, True, False), ("refused_in_error", adds, True, True), ("refused_needlessly", adds, False, False), ("refused_needlessly", adds, False, True),
+        ])
+        # News: 0.3 of all runs, one of four better and one worse. Refused in error: 0.08, one of two better. Refused needlessly: 0.02, one of two worse.
+        value = 0.3 * 0 - 0.08 / 2 + 0.02 / 2
+        self.assertAlmostEqual(found["difference"]["value"], value)
+        self.assertAlmostEqual(found["errors_without_checks"], 0.1 - 0.08 + 0.3 * 2 / 4 + 0.08)
+        self.assertAlmostEqual(found["errors_with_checks"], 0.02 + 0.3 * 2 / 4 + 0.08 / 2 + 0.02 / 2)
+        # Clopper and Pearson at 95%, from their tables: 1 of 4 lies between 0.63% and 80.59%, 1 of 2 between 1.26% and 98.74%, and 0 of 2 below 84.19%
+        quarter, half, none = (0.25 - 0.006309, 0.805880 - 0.25), (0.5 - 0.012579, 0.987421 - 0.5), 0.841886
+        up = math.hypot(0.3 * quarter[1], 0.3 * quarter[0], 0.08 * half[0], 0.08 * none, 0.02 * half[1])  # more got worse, or fewer got better
+        down = math.hypot(0.3 * quarter[0], 0.3 * quarter[1], 0.08 * half[1], 0.02 * half[0], 0.02 * none)
+        self.assertAlmostEqual(found["difference"]["interval_95"][0], value - down, places=5)
+        self.assertAlmostEqual(found["difference"]["interval_95"][1], value + up, places=5)
+        # Without the first adder nothing is left. Without the second one, the pair with the look has news 0.3 and one of two runs got worse.
+        # Without the look, the two adders have news 0.6 and one of two runs got better. The other kinds are 0.24 and 0.06.
+        self.assertAlmostEqual(found["difference"]["without_any_one_group"][0], -0.6 / 2 - 0.24 / 2 + 0.06 / 2)
+        self.assertAlmostEqual(found["difference"]["without_any_one_group"][1], 0.3 / 2)
+        self.assertEqual([found["by_kind"][kind]["runs"] for kind in GO_ON], [4, 2, 2])
+        self.assertEqual((found["requests_without"], found["requests_with"], found["requests_for_the_turns"]), (8, 16, 24))
+
+    def test_a_group_whose_runs_are_all_left_out(self) -> None:
+        """If only one group was drawn, the others are taken to be like it."""
+        sums = Sums("abc")
+        for pair in combinations("abc", 2):
+            sums.add(pair, "pairs", 1)
+            sums.add(pair, "news", 0.5)
+        sums.add(("a", "b"), "news, runs", 1)
+        sums.add(("a", "b"), "news, better", 1)
+        self.assertEqual((difference(sums).value, without_one_group(sums)), (-0.5, [-0.5, -0.5]))
+
+    def test_what_was_not_seen_can_still_happen(self) -> None:
+        """All ten refused errors got better and nothing got worse. After four runs with news that is not enough, but after forty it is."""
+        for runs, helps in ((4, False), (40, True)):
+            one = Difference((Kind(0.5, runs, 0, 0), Kind(0.10, 10, 0, 10)))
+            worse, lost = 0.5 * (1 - 0.025 ** (1 / runs)), 0.10 * (1 - 0.025 ** (1 / 10))
+            self.assertAlmostEqual(one.interval(0.95)[1], -0.10 + math.hypot(worse, lost, 0.10 * (1 - 0.025 ** (1 / 10))), places=8)
+            self.assertAlmostEqual(one.interval(0.95)[0], -0.10 - worse, places=8)  # it cannot get better than all, but runs with news can
+            self.assertEqual(one.helps(0.95), helps)
+
+    def test_a_kind_without_a_drawn_run(self) -> None:
+        one = Difference((Kind(0.2, 0, 0, 0), Kind(0.10, 10, 0, 10)))
+        self.assertAlmostEqual(one.value, -0.10)
+        self.assertAlmostEqual(one.interval(0.95)[0], -0.30)
+        self.assertGreater(one.interval(0.95)[1], 0)
+
+    def test_the_chance_by_luck(self) -> None:
+        """One kind, and all runs got better. Then the interval ends at 0 for no level below 1."""
+        one = Difference((Kind(0.3, 50, 1, 9),))
+        chance = chance_by_luck(one.helps)
+        self.assertTrue(one.helps(1 - chance - 1e-6))
+        self.assertFalse(one.helps(1 - chance + 1e-6))
+        self.assertEqual(chance_by_luck(Difference((Kind(0.3, 50, 9, 1),)).helps), 1)
+
+
+@unittest.skipUnless(importlib.util.find_spec("numpy"), "needs numpy")
+class SizeTests(unittest.TestCase):
+    def test_made_up_studies(self) -> None:
+        """The case above again: four runs with news are not enough, but forty are. With 21, it depends on how strict we are."""
+        import numpy as np
+        from size_check_test import agents, shares, studies
+
+        share, same = {"news": 0.5, "refused_in_error": 0.1, "refused_needlessly": 0.0}, (0.0, 0.0)
+        for runs, says, says_strictly in ((4, 0, 0), (21, 1, 0), (40, 1, 1)):
+            found = studies(share, {"news": same, "refused_in_error": (0.0, 1.0), "refused_needlessly": same}, (runs, 10, 1), np.random.default_rng(1))
+            self.assertEqual((found["says_they_help"], found["says_so_if_the_other_test_shows_nothing"], found["interval_holds_the_truth"]), (says, says_strictly, 1))
+        for model, share in shares().items():
+            for name, chances in agents(share).items():
+                change = sum(share[kind] * (worse - better) for kind, (worse, better) in chances.items())
+                if name.startswith("as much harm as good"):
+                    self.assertAlmostEqual(change, 0, msg=f"{model}, {name}")
+                else:
+                    self.assertLessEqual(change, 0.001)
+
+
+class StageTests(unittest.TestCase):
+    def test_what_the_checks_change_over_all_pairs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client:
+            study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=2, continued_runs_with_checks=400, refused_in_error=140, refused_needlessly=160)
+            at = Context(Path(folder), study, [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=4, workers=2)
+            at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
+            for stage in ("alone", "forecast"):
+                follow_stage(at, stage)
+            asked = at.model.log.attempts
+            found = follow_stage(at, "checks")
+            went_on = follow_stage(at, "continue")
+        summary, every = found["summary"][NAME], len(list(combinations(STORE.tasks, 2)))
+        share = {kind: float(sum(len(by_kind(pair)[kind]) for pair in PAIRS)) / TIMINGS / every for kind in GO_ON}
+        rate = [float(sum(both[part] for pair in PAIRS for some in by_kind(pair).values() for both in some.values())) / TIMINGS / every for part in (0, 1)]
+        for kind in GO_ON:
+            self.assertAlmostEqual(summary["by_kind"][kind]["share_of_all_runs"], share[kind])
+        self.assertAlmostEqual(summary["errors_without_checks"], rate[0], delta=0.012)
+        self.assertAlmostEqual(summary["errors_with_checks"], rate[1], delta=0.012)
+        self.assertAlmostEqual(summary["difference"]["value"], rate[1] - rate[0], delta=0.012)
+        self.assertEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] >= found["replies"] - asked, True)
+        # the runs with news are those of the stage `continue`, so nobody is asked twice
+        news = [[row for row in some["runs"] if row["kind"] == "news"] for some in (went_on, found)]
+        self.assertEqual([(row["tasks"], row["timing"], row["only_by_overlap"]) for row in news[0]], [(row["tasks"], row["timing"], row["wrong_without"]) for row in news[1]])
+        self.assertLess(went_on["replies"] - found["replies"], went_on["summary"][NAME]["requests_to_check_them"] + 1)
+        self.assertEqual(len({row["own"] for row in found["runs"]}), 700)
+        self.assertEqual([found["summary"][NAME]["by_kind"][kind]["runs"] for kind in GO_ON], [400, 140, 160])
+
+
+if __name__ == "__main__":
+    unittest.main()
