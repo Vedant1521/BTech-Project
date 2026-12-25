@@ -18,9 +18,9 @@
 | [2. Check and repair](#part-2-check-and-repair) | until 10 January 2027 | Code repaired, and the proof extended. The team's review and the old numbers are open |
 | [3. Go/no-go tests](#part-3-gono-go-tests) | planned for 11 January – 7 February, done early | Decided: we write the backup paper |
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
-| [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
+| [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Next for Claude Code:** tidy the repository (step 2.15), search for rival papers again (4.20) and write a first draft of the paper (5.4). After that a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
+- **Next for Claude Code:** make the live study cheaper (step 4.36), and then a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
@@ -77,6 +77,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
 - [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
+- [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository.
 
 **Open**
 
@@ -85,7 +86,6 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
 - [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
-- [ ] **2.15 Update the README's status section.** It still describes 14 December.
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
 
@@ -131,6 +131,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
+- [ ] **4.36 Ask the model only from the first news on.** Until an agent is told something new, its stored replies say what it does. So a live run can start there, which should make the main study much cheaper. Needs a proof, a program and tests. No model is asked for this.
 - [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
 
@@ -138,7 +139,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 
 - [ ] **4.18 Run every task alone, three times,** with the main model. Up to 951 tasks, about 18,000 requests.
 - [ ] **4.19 Find all pairs that can affect each other,** on the stored replies. This answers RQ1: how often can order matter between two ordinary tasks?
-- [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point.
+- [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point. Last done on 25 December ([related-work.md](related-work.md)). We found no paper that foretells errors of overlapping agents from runs alone, but every single idea of ours has an older relative.
 - [ ] **4.21 Go or no-go on 8 February: are there 48 usable pairs?** If yes, draw them, plus 6 control pairs that cannot affect each other. If not, add the AppWorld benchmark or publish RQ1 as a short paper.
 
 **4c. Main runs, 9 February – 14 March**
@@ -177,8 +178,11 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **5.3 Prove that DPOR saves no model requests when replies are stored** (T1 in the [updated plan](updated_plan.md#5-the-recommended-paper)), and have someone check the proof.
   - [x] Write the proofs (iterations 22 and 24, [theory](order-theory.md)). It also covers what runs of single agents say about the same agents together, why testing pairs is not enough, and which check in the tools is enough for two agents. Every statement is tested on random small worlds.
   - [ ] Team: someone checks the proofs.
-- [ ] **5.4 Write the paper.** It can open with the [change that disappears](order-study-plan.md#2-example-a-change-that-disappears). Use the [paper checklist](research-paper-checklist.md) while editing.
-- [ ] **5.5 Trace every number to a committed file.**
+- [ ] **5.4 Write the paper.** Use the [paper checklist](research-paper-checklist.md) while editing.
+  - [x] First draft, as a proposal (iteration 25, [paper/](../paper)). It is built around the public recorded runs and the theory. Title, structure and research questions are suggestions.
+  - [ ] Team: decide whether this is the main paper (step 4.11), read the draft, and build the PDF. LaTeX is not installed on this Mac.
+  - [ ] Add the main live study.
+- [ ] **5.5 Trace every number to a committed file.** Done for the draft: a script writes every measured number, and a test notices if a report has changed since. Repeat for the final version.
 - [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
 - [ ] **5.7 Team: someone who did not write the code repeats the main results** on a clean computer.
 - [ ] **5.8 Check the official ICSE 2028 call** for dates, anonymity and rules on AI use.
@@ -221,3 +225,6 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 4.35 got a third check that repeats all looks, with a proof that it is enough for two agents (T9) | The two simple checks let some errors through. This one shows what a complete check needs | As above |
 | 25 December | Step 4.35 also sorts the errors by the harm they do, and asks which models double-book even when they take turns | "Wrong" by the benchmark is not always harm. Without this the paper would claim too much. Both were added after a first count, and the page says so | As above |
 | 25 December | Two comparisons more in step 4.35: with a textbook DPOR search, and with a number that TMerge reports | A reviewer would ask for both | As above |
+| 25 December | Step 2.15 became a larger tidy-up: a new README, two maps, and tests for the documents | The user asked us to learn from the habits of two other repositories | Asked for by the user |
+| 25 December | A first draft of the paper already now, with its own working title, structure and research questions | Writing shows what is missing. Whether this is the main paper stays a decision of the team (step 4.11) | The user allowed changes on 25 December, if they are reported. This is the report |
+| 25 December | New step 4.36: live runs that start at the first news | The first part of a run is known from the stored replies, so asking again wastes requests | As above |

@@ -1,0 +1,101 @@
+"""The documents: links, the two maps, the numbers of the checklist, and nothing in the repository that must stay private."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import unittest
+from collections import Counter
+from functools import cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LINK = re.compile(r"\]\((?!https?:|mailto:)([^)\s]+)\)")
+KEYS = re.compile(r"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|-----BEGIN [A-Z ]*PRIVATE KEY")
+
+
+def tracked() -> list[Path]:
+    try:
+        names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode().split("\0")
+    except (OSError, subprocess.CalledProcessError) as problem:
+        raise unittest.SkipTest("needs the git repository") from problem
+    return [ROOT / name for name in names if name and (ROOT / name).is_file()]
+
+
+@cache
+def anchors(page: Path) -> set[str]:
+    """The names that GitHub gives the headings of a page."""
+    text = re.sub(r"^```.*?^```", "", page.read_text(encoding="utf-8"), flags=re.M | re.S)
+    slugs = []
+    for heading in re.findall(r"^#{1,6}\s+(.*)$", text, re.M):
+        words = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading.strip()).replace("`", "").replace("*", "").lower()
+        slugs.append(re.sub(r"[^\w\- ]", "", words).replace(" ", "-"))
+    seen: Counter[str] = Counter()
+    names = set()
+    for slug in slugs:
+        names.add(f"{slug}-{seen[slug]}" if seen[slug] else slug)
+        seen[slug] += 1
+    return names
+
+
+def broken_links(page: Path) -> list[str]:
+    broken = []
+    for link in LINK.findall(page.read_text(encoding="utf-8")):
+        path, _, anchor = link.partition("#")
+        target = (page.parent / path.replace("%20", " ")).resolve() if path else page
+        inside = target.suffix != ".md" or not anchor or re.fullmatch(r"L\d+(-L?\d+)?", anchor)
+        if not target.exists() or not (inside or anchor in anchors(target)):
+            broken.append(link)
+    return broken
+
+
+class DocumentTests(unittest.TestCase):
+    def test_every_link_leads_somewhere(self) -> None:
+        pages = [path for path in tracked() if path.suffix == ".md"]
+        self.assertGreater(len(pages), 30)
+        self.assertEqual({str(page.relative_to(ROOT)): links for page in pages if (links := broken_links(page))}, {})
+
+    def test_every_document_is_on_the_map(self) -> None:
+        text = (ROOT / "docs/README.md").read_text(encoding="utf-8")
+        listed = {link.partition("#")[0] for link in LINK.findall(text)}
+        self.assertEqual({path.name for path in (ROOT / "docs").glob("*.md")} - {"README.md"} - listed, set())
+
+    def test_every_record_is_on_the_map(self) -> None:
+        text = (ROOT / "runs/README.md").read_text(encoding="utf-8")
+        folders = {path.relative_to(ROOT).parts[1] for path in tracked() if path.is_relative_to(ROOT / "runs")} - {"README.md"}
+        self.assertEqual({folder for folder in folders if f"]({folder})" not in text}, set())
+
+    def test_the_checklist_has_every_number_once(self) -> None:
+        text = (ROOT / "docs/progress-checklist.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^- \[[x ]\] \*\*(M\d\d) ", text, re.M), [f"M{n:02}" for n in range(1, 22)])
+        steps: dict[int, list[int]] = {}
+        for part, number in re.findall(r"^- \[[x ]\] \*\*(\d)\.(\d+) ", text, re.M):
+            steps.setdefault(int(part), []).append(int(number))
+        self.assertEqual(set(steps), {2, 3, 4, 5})
+        for part, numbers in steps.items():
+            self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)), f"part {part}")
+
+
+class PrivateTests(unittest.TestCase):
+    def test_no_keys(self) -> None:
+        found = []
+        for path in tracked():
+            if path.suffix not in (".pdf", ".png"):
+                if key := KEYS.search(path.read_text(encoding="utf-8", errors="replace")):
+                    found.append(f"{path.relative_to(ROOT)}: {key[0][:6]}…")
+        self.assertEqual(found, [])
+
+    def test_no_replies_of_the_free_services(self) -> None:
+        """Their terms may not allow us to publish them. Notes about failed requests are fine."""
+        with_text = []
+        for path in tracked():
+            self.assertNotEqual(path.name, ".env")
+            if path.suffix == ".jsonl":
+                rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+                if any("failed" not in row for row in rows):
+                    with_text.append(str(path.relative_to(ROOT)))
+        self.assertEqual(with_text, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

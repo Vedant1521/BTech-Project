@@ -1139,3 +1139,39 @@ The first two came from reading the errors of a first full count. None of the ru
 - **Full test suite** on a fresh copy: 495 passed, 6 skipped and 1 failed with the benchmarks, and 382 passed, 119 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
 
 **AI use.** Claude Code (Claude Opus 5.6) had the idea, wrote the rules, the code, the tests, the proof and this entry, and read the errors. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 25: the documents, the literature and a first draft of the paper (steps 2.15, 4.20 and 5.4)
+
+**Asked for:** learn good habits from two repositories, [BTech-Proj](https://github.com/HitG010/BTech-Proj) and [Bytebench](https://github.com/HitG010/Bytebench), without taking their ideas, and tidy ours the same way. Also look out for papers that threaten what is new in ours.
+
+**What we took from the two repositories**
+
+- The README opens with the question and the results, and also says what did not work.
+- One map for all [documents](README.md) and one for all [records](../runs/README.md): which script made a file, and what is needed to repeat it.
+- One script writes every measured number, table and figure of the paper from committed files.
+- The paper has its own folder with a list of what is still missing.
+
+We moved no file, because records, hashes and older documents point to them. Replaced documents are listed as such on the map instead.
+
+**Literature** ([related-work.md](related-work.md))
+
+- Four rounds of searches found no paper that works out the overlap errors of LLM agents from runs alone, and no other paper with our working title.
+- **The closest work:** TMerge repeats stored replies as long as an agent's input is unchanged, which is the principle of our T5, and uses it to merge work. ACIDRain and Snowboard started from runs recorded alone, for web shops and kernels.
+- **CoAgent has seen the line that we prove.** On tasks made to conflict, its agents mostly corrected themselves if a later reply showed them the other one's change, and failed every time if none did. The draft cites this.
+- The page also lists what we must not claim. The paper does not say "the first".
+
+**Draft of the paper** ([paper/](../paper)). All sections, with proofs. It is a proposal: the title, the structure and the five research questions are not agreed. LaTeX is not installed here, so nobody has built the PDF. Tests check what can be checked without it.
+
+**Mistakes I caught in my own work**
+
+- The text would have said 19,246 usable runs, but its table adds up to 19,165. The script had counted the runs of models that we leave out. A test now compares the two.
+- README and abstract said that every refused agent "recovered". With WorkBench's own search, which hides new meetings, most of them booked the taken hour again, as they do in turn. Both now say what we measured.
+- One example of a harmless pair in the draft did not come from the data. I had written it from memory. It is replaced by what the reading by hand showed.
+
+**Checks**
+
+- **The examples in the results section** were replayed: the meeting that is moved twice, the new lead that is marked as lost, and the friend who is paid back too much. "Almost always the same customer" holds for all 393 pairs of model and tasks in the shop, and for 71 of 80 in the airline.
+- **27 planted mistakes** in the documents, reports and LaTeX files, such as a broken link, a key, a changed number or an open bracket. The new tests notice all of them. Two of my first plants were too weak to test anything, so I replaced them.
+- **Full test suite** on a fresh copy: 511 passed, 6 skipped and 1 failed with the benchmarks, and 398 passed, 119 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
+
+**AI use.** Claude Code (Claude Opus 5.6) did the searches, wrote the documents, the draft, the scripts and this entry. No teammate has checked it yet.

@@ -24,7 +24,7 @@ Evaluating Protocol v2.1 §5 without post-hoc threshold edits yielded:
 
 ## 2. Adopted Paper Positioning (`M19`)
 
-Following [`docs/milestones.md`](milestones.md#m19-retreat-or-confirm-the-paper-claim) and [`docs/protocol-v2.1.md`](protocol-v2.1.md#5-pre-registered-m19-decision--retreat-rule-p17), the manuscript headline **retreats any claim of universal schedule-count or single-run algorithmic superiority over published context-sensitive observer-aware DPOR (`ALBERT_ODPOR_CS_OB`)**.
+Following [`docs/milestones.md`](milestones.md#m19-decide-what-the-paper-can-claim) and [`docs/protocol-v2.1.md`](protocol-v2.1.md#5-pre-registered-m19-decision--retreat-rule-p17), the manuscript headline **retreats any claim of universal schedule-count or single-run algorithmic superiority over published context-sensitive observer-aware DPOR (`ALBERT_ODPOR_CS_OB`)**.
 
 Instead, the verified contributions stand in this exact order:
 

@@ -1,0 +1,51 @@
+# Map of the documents
+
+**New here?** Read the [README](../README.md) first, then the [checklist](progress-checklist.md) for what is done and what comes next. Every decision and every run is in the [research log](research-log.md), including the failed ones.
+
+## The paper that we are writing
+
+| Question | Document | Answer so far |
+| --- | --- | --- |
+| What have others done, and what is ours? | [related-work.md](related-work.md) | Every single idea has an older relative. Foretelling errors of agents from runs alone appears to be new |
+| What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Nine statements with proofs |
+| What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. Better models are not safer |
+| When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
+| Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
+
+## Studies with live or scripted agents
+
+Each study fixed its rules before its first request or result. We never edit a record afterwards, and corrections stand apart.
+
+| Step | Question | Rules and result | Records |
+| --- | --- | --- | --- |
+| 4.1 | How much does order matter when agents work at the same time? | [Study plan](order-study-plan.md), [its program](order-study-program.md) | [order-study](../runs/order-study), [order-study-sizing](../runs/order-study-sizing) |
+| 4.2, 4.3, 4.7 | In which pairs of ordinary tasks can order matter? | [What we already know](order-study-plan.md#4-what-we-already-know) | [original-tasks](../runs/original-tasks) |
+| 4.4, 4.5 | Do live agents undo each other's work? **Yes,** in most of the risky pairs | [Live pilot](live-pilot-protocol.md) | [live-pilot](../runs/live-pilot) |
+| 4.8 | Would a check in the tools have stopped it? **Mostly,** and each check stops something else | [Write checks](write-checks.md) | [live-pilot](../runs/live-pilot) |
+| 4.9 | Do refused agents recover? **Yes,** if the tools show what changed | [Live checks](live-checks-protocol.md) | [live-checks](../runs/live-checks) |
+| 4.10 | Do real tool servers have such checks? 7 of 20, for a few of their tools | [Server checks](server-checks.md) | – |
+| 4.35 | What would recorded agents of about 50 models have done wrong together? **Little, but every model something** | [Recorded runs](recorded-runs.md) | [recorded-runs](../runs/recorded-runs) |
+
+## The first idea, set aside on 24 December
+
+It asked whether two replies can count as equal if they lead to the same decision. The tests did not support it, by a rule agreed beforehand.
+
+| Step | Question | Document | Outcome |
+| --- | --- | --- | --- |
+| 2.1, 2.2 | Is the first version good enough for a top venue? | [updated_plan.md](updated_plan.md) | No. It lists eleven problems and a new plan |
+| 3.4 | Do real servers return fields that differ between orders? | [reply-survey.md](reply-survey.md) | 10 of 20 return such a time |
+| 3.5 | K1: could the idea save enough requests? | [k1-protocol.md](k1-protocol.md) | 1.28 times instead of 3. The run does not count, because too few agents did their task |
+| 3.7 | K2: do agents ignore times and IDs? | [k2-protocol.md](k2-protocol.md) | Not shown. The model is too noisy |
+
+## The first version, November and December
+
+| Document | What it is |
+| --- | --- |
+| [plan.md](plan.md), [milestones.md](milestones.md) | The first plan with milestones M01 to M21 |
+| [soundness-theorem.md](soundness-theorem.md) | Proofs for the DPOR explorer, with a correction of 24 December |
+| [protocol-v2.1.md](protocol-v2.1.md) | The frozen rules of the December run. [Version 1](protocol-v1.md) and [version 2](protocol.md) came before it |
+| [m19-claim-decision.md](m19-claim-decision.md) | Why we withdrew the claim that DPOR is faster |
+| [m02-challenge-matrix.md](m02-challenge-matrix.md), [m11-pasc-qualification.md](m11-pasc-qualification.md) | The first novelty check, and an outside case that only partly worked |
+| [research-ideation.md](research-ideation.md), [first-paper-roadmap.md](first-paper-roadmap.md) | Ideas and a teaching example |
+
+**Replaced or historical.** Kept because other documents and the log refer to them: [updated_plan_vedant.md](updated_plan_vedant.md) (by the updated plan), [baseline-2026-12.md](baseline-2026-12.md), [findings.md](findings.md), [footprint-inference-decision.md](footprint-inference-decision.md), [revision-evidence-map.md](revision-evidence-map.md), and in the main folder [current_state.md](../current_state.md), [execution.md](../execution.md), [feedback.md](../feedback.md), [findings.md](../findings.md), [suggestion.md](../suggestion.md) and [recreating_result_plan.md](../recreating_result_plan.md).
