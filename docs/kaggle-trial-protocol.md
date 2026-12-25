@@ -68,7 +68,7 @@ PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_own_model.py --out 
 
 ## Deviations
 
-None so far.
+- **26 December, 02:31: the first session with Lightning stopped before its first task.** The server answered with the path of its file instead of the model's name, and our check refuses that. Since then the server gets the name, and the stand-in answers like the real server, so a rehearsal would notice it. No rule changed. Only the three small requests of the check had been answered. This cost ten minutes of GPU time.
 
 ## Result
 

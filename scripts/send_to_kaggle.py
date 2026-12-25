@@ -6,8 +6,9 @@
     PYTHONPATH=src python scripts/send_to_kaggle.py fetch rehearsal                     results go to runs/kaggle-trial/rehearsal
 
 `rehearsal` has a stand-in for the model and needs no GPU. `lightning` and `qwen` use Kaggle's free GPU
-hours. With --session 2, a trial goes on from the replies that its first session has stored. Our code is taken from the last commit, so nothing else can get out. The token is KAGGLE_API_TOKEN
-in .env. Kaggle's own tool has a folder of its own, so our locked environment stays as it is:
+hours. With --session 2, a trial goes on from the replies that its first session has stored. Our code is
+taken from the last commit, so nothing else can get out. The token is KAGGLE_API_TOKEN in .env. Kaggle's
+own tool has a folder of its own, so our locked environment stays as it is:
 
     .venv/bin/python -m venv .venv-kaggle && .venv-kaggle/bin/pip install kaggle==2.2.6
 """
