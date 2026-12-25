@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\]\((?!https?:|mailto:)([^)\s]+)\)")
-KEYS = re.compile(r"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|-----BEGIN [A-Z ]*PRIVATE KEY")
+KEYS = re.compile(r"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|KGAT_\w{20}|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
 def tracked() -> list[Path]:

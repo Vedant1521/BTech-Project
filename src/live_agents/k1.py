@@ -28,6 +28,7 @@ from .upstream_texts import AgentText, WorkflowText
 SPARE_CALLS = 5
 FREE_TEXT = ("subject", "body")
 ATTEMPTS = 6
+UNREADABLE = "The model produced output that does not match"  # what llama.cpp's server says then. Groq has a code for it
 LONGEST_WAIT = 600.0  # seconds; a provider that asks for more has reached a daily limit
 PROMPT_ALLOWANCE = 2000  # tokens a provider's chat template may add around the request
 
@@ -175,7 +176,7 @@ class ChatModel:
                 base = {**label, "key": key, "ms": round((time.perf_counter() - started) * 1000)}
                 if response.status_code == 200 and data.get("choices"):
                     return self._accept(held, base, data)
-                if error.get("code") == "tool_use_failed":  # Groq's answer when the model writes a broken tool call
+                if error.get("code") == "tool_use_failed" or UNREADABLE in str(error.get("message")):  # the model wrote a broken tool call
                     return self._settle(held, {**base, "message": {}, "finish_reason": "tool_use_failed", "model": self.log.model, "usage": {}, "usd": held})
                 # Error text can repeat part of an API key, so only the code is kept.
                 failure = f"HTTP {response.status_code} {error.get('status') or error.get('code') or error.get('type') or ''}".strip()
