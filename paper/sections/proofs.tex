@@ -1,0 +1,58 @@
+\section{Completeness of DPOR for Tool Calls}
+\label{app:dpor}
+
+This appendix proves \autoref{thm:selfcheck}. After each reply, an agent makes its next call or ends, and it makes a bounded number of calls. A call reads records one after the other. Which one it reads next, what it writes and what it replies depends only on the call and on the values read so far.
+
+\paragraph{Notation.}
+Two steps \emph{conflict} if they belong to the same agent or if the pair is in the fixed list $D$. So whether two steps conflict does not depend on the state. For sequences of steps, $x\sim y$ means that $y$ comes from $x$ by swapping neighbours that do not conflict, and $x\sqsubseteq y$ means that $xz\sim y$ for some $z$. We write $e\to f$ in $x$ if $e$ comes before $f$ and they conflict, or if a chain of such pairs leads from $e$ to $f$. If $x\sim y$, then $\to$ is the same in both. A \emph{first step} of $x$ has no predecessor under $\to$ in $x$, so swaps can move it to the front. A \emph{world} says what each step is told, depending on the steps before it. It \emph{respects} $D$ if swapping neighbours that do not conflict never changes what any step is told.
+
+\paragraph{The search.}
+A node is a point that the search has reached by a sequence of steps $E$. Each node has a set of \emph{sleeping} steps, which it never runs. When the search leaves a node for good, the steps that it ran there are \emph{done}. The search follows three rules.
+\begin{enumerate}[label=\textbf{R\arabic*},leftmargin=2.2em]
+  \item If some possible step is not asleep, run at least one.
+  \item After running $b$ at a node, these steps sleep at the new node: all that were asleep or done at the old one and do not conflict with $b$.
+  \item Suppose the search runs $b$ at $E$, then $y$, then $e$, where $b$ and $e$ belong to different agents and conflict, with no step of $y$ between them under $\to$. Let $v$ be the steps of $y$ that do not come after $b$ under $\to$, followed by $e$. When the search leaves $E$ for good, some first step of $v$ is done or asleep there.
+\end{enumerate}
+Source-DPOR and optimal DPOR with wakeup sequences follow these rules. We call a step \emph{over} at a node if it is done or asleep there.
+
+\begin{theorem}
+\label{thm:rules}
+In a world that respects $D$, a search that follows R1 to R3 visits, for every complete order $x$, an order $y\sim x$.
+\end{theorem}
+
+\begin{proof}
+We show more: \emph{let $x$ be any sequence that can follow the node $E$ such that no first step of $x$ sleeps at $E$. Then the search visits a node $Ey$ with $x\sqsubseteq y$.} At the start no step sleeps, and after a complete order no step can follow, so this gives the theorem.
+
+We use induction on the greatest number of steps that can still follow $E$. If $x$ is empty, take $y$ empty. Otherwise $x$ has a first step, which is possible at $E$ and not asleep, so by R1 some step is done at $E$. Call a done step $b$ \emph{free} if $x$ contains $b$ as a first step, or if $x$ contains no step that conflicts with $b$. If the agent of $b$ acts in $x$ at all, then $b$ is its first step there, because $b$ is what this agent does next at $E$.
+
+\emph{Case 1: some done step is free.} Let $b$ be the one that was run earliest, and let $x'$ be $x$ without $b$, so $x\sqsubseteq bx'$. We use the claim at $Eb$ for $x'$. Suppose that a first step $q$ of $x'$ sleeps at $Eb$. Then $q$ does not conflict with $b$, so $q$ is also a first step of $x$. By R2, $q$ was asleep at $E$, which the assumption on $x$ excludes, or done there before $b$, and then $q$ would be free and earlier than $b$. So no such $q$ exists, and the search visits a node $Eby'$ with $x'\sqsubseteq y'$, hence $x\sqsubseteq bx'\sqsubseteq by'$.
+
+\emph{Case 2: no done step is free.} We show that this cannot happen. For a done step $b$, let $e(b)$ be the earliest step of $x$ other than $b$ that conflicts with $b$, and let $x(b)$ be the part of $x$ before it. Since $b$ is not free, $e(b)$ exists and belongs to another agent, and $b$ is not in $x(b)$. Choose the done step $b$ with the longest $x(b)$, and write $e=e(b)$ and $w=x(b)\,e$.
+
+First, the search visits a node $Eby'$ with $w\sqsubseteq y'$. The steps $w$ can follow $Eb$, because up to $e$ nobody is told anything else, and $e$ cannot be blocked. So we may use the claim at $Eb$ if no first step $q$ of $w$ sleeps there. If one did, $q$ would not conflict with $b$, so $q\ne e$, so $q$ would lie in $x(b)$ and be a first step of $x$. It was asleep at $E$, which is excluded, or done there and hence free, which is excluded too.
+
+Second, $b$ and $e$ are a race in $by'$ as in R3. They conflict, and here we need that conflicts do not depend on the state. Every step between them under $\to$ would lie in $x(b)$, because $w\sqsubseteq y'$, but no step of $x(b)$ conflicts with $b$.
+
+By R3, some first step $r$ of $v$ is over at $E$. If $r=e$, then no step of $x(b)$ comes before $e$ under $\to$, because these steps are all in $v$, so $e$ is a first step of $x$. If $r$ lies in $x(b)$, it is a first step of $x$ in the same way. In both cases $r$ is over at $E$: asleep, which the assumption on $x$ excludes, or done and hence free, which is excluded. Now let $r$ not lie in $w$. All steps before $r$ under $\to$ in $by'$ would be in $v$, or $r$ would come after $b$. So there are none, and $r$ does not conflict with $b$. Nor does $r$ conflict with a step of $w$: if it came before that step, it would have to lie in $w$, and if it came after it, it would have a predecessor. If $r$ is done at $E$, then $x(r)$ is longer than $x(b)$, against the choice of $b$. If $r$ sleeps at $E$, it also sleeps at $Eb$ and goes on sleeping until a step conflicts with it. No step of $y'$ before $r$ does, so the search could not have run $r$.
+\end{proof}
+
+\begin{proof}[Proof of \autoref{thm:selfcheck}]
+Imagine a second world, the \emph{twin}. It has the same agents and tools, but a step sees only its own past: if $e$ reads a record, it gets the value that the last writer among the steps before $e$ under $\to$ has left there, or the value from the start if there is none. If several last writers are not ordered by $\to$, the one with the smallest agent number counts.
+
+(1) \emph{The twin respects $D$.} What a step is told and writes depends only on the steps before it under $\to$, and swapping neighbours that do not conflict keeps $\to$.
+
+(2) \emph{On every visited order, the twin and the real tools do the same.} Let them agree up to some step $e$, and let its reads have given the same values so far. Then it reads the same record $R$ next. The real tools give the value of the last step $c$ before $e$ that wrote $R$. All steps before $e$ that wrote $R$ touch the same record as each other and as $e$, so by assumption $\to$ orders them, and all come before $e$. So $c$ is the last writer in the twin too.
+
+(3) By (2), the search is also a search on the twin. By (1) and \autoref{thm:rules}, it has visited an order $y\sim x'$ for every complete order $x'$ of the twin.
+
+(4) \emph{The twin and the real tools do the same in every order.} Suppose not, and take the shortest beginning $ue$ of some order in which they differ. They agree on $u$, so the twin can run $ue$. Let it go on to a complete order $x'$. By (3), the search has visited some $y\sim x'$. In the twin, every step does the same in $y$ and in $x'$, and $\to$ is the same in both. So by the assumption on $y$, any two steps that touch the same record in the twin's run of $x'$, at least one of them writing it, are ordered by $\to$. Now let $e$ run after $u$ in both worlds, and let its reads have given the same values so far. It reads the same record $R$ next. The steps of $u$ that wrote $R$ are the same in both worlds, $\to$ orders them, and all come before $e$. So both worlds give the value of the same last writer, and $e$ does the same in both, against our assumption.
+
+(5) By (4), every complete order $x$ of the real tools is one of the twin. By (3), the search has visited some $y\sim x$. By (1), the twin tells every agent the same in both, and every step writes the same. By (4), so do the real tools. The steps that write a record are ordered by $\to$, so the same one is the last in both orders, and the records end the same.
+\end{proof}
+
+\section{A Check That Is Enough for Two Agents}
+\label{app:check}
+
+\begin{proof}[Proof of \autoref{thm:looks}]
+Let $c$ be the last call that can change something. If there is none, the records never change, and both turns explain the order. Otherwise the check let $c$ through. So if we make all earlier calls of agent 1 first and then those of agent 2, both are told what they were really told, and the records are what they really were before $c$. Agent 1 comes first there, so up to $c$ it was told what it is told alone. By assumption this is also true afterwards. So by A2 agent 1 does the same in the turn as it did in the order, and its calls after $c$ can only look. In the turn, agent 2 then starts from the same records as in the comparison, is told the same up to $c$, and makes $c$ on the same records. By A1 the reply and the new records are the same too. After $c$ both agents only look. Agent 2 sees the same records in the turn as in the order, so it is told the same and ends the same way.
+\end{proof}

@@ -1,0 +1,40 @@
+\section{Setting}
+\label{sec:setting}
+
+\paragraph{Records, tools and agents.}
+A state $s$ holds everything that the tools can read or change. All agents start from the same state $s_0$. A call $c$ on $s$ returns a reply $r(s,c)$ and leaves the state $t(s,c)$. The \emph{history} of an agent is the list of replies that it has been told so far. An agent $a_i$ is a function from its history to its next call, or to $\blacksquare$ if it has ended. A language model draws its answers at random. We draw once and keep the answers, so within one such draw every agent is a fixed function. \autoref{thm:chances} brings the randomness back.
+
+\paragraph{Orders and turns.}
+An \emph{order} of the agents $1,\dots,k$ is a sequence of their numbers. Each entry lets that agent make its next call. An order is \emph{complete} if every agent has ended. A \emph{turn} is an order in which each agent ends before the next one starts. The \emph{result} of a complete order is what we compare at the end. It is worked out from the final state and leaves out wording.
+
+\paragraph{Assumptions.}
+\begin{enumerate}[label=\textbf{A\arabic*},leftmargin=2.2em]
+  \item Tools are deterministic, and a call runs as a whole.
+  \item What an agent does depends only on its task and its history.
+  \item The log of a call names every record that decided its reply or its effect, and every record that it changed.
+  \item From every state, some call still changes the result.
+  \item The randomness of one agent does not depend on the other agents, and neither does the time that its replies take.
+\end{enumerate}
+A2 holds for our agents by construction, because they see their task, the tool replies and nothing else. We test A1 and A3 on every pair that we run: if the logs of two runs share no record that one of them writes, order must change nothing. A5 fails if agents share a random seed, or if the model answers more slowly when two agents ask at once.
+
+\paragraph{News.}
+Let $R_i$ be the recorded run of agent $i$ when it worked alone from $s_0$: its calls $c_{i1},c_{i2},\dots$ and replies $r_{i1},r_{i2},\dots$, until it ended. To \emph{replay} an order, we run the recorded calls on the tools in this order and compare each reply with the recorded one. The order \emph{has news} if some reply differs. Without news, every agent is told exactly what it was told alone.
+
+\begin{definition}[Explained]
+A turn \emph{explains} an order if every agent is told the same in both and both have the same result.
+\end{definition}
+
+If no turn explains an order, the agents have done something together that they could not have done one after the other. Databases call this not view-serialisable~\cite{papadimitriou,yannakakis}. We compare what the agent was told, where databases compare which write a read has seen.
+
+\begin{definition}[Overlap error]
+\label{def:error}
+A complete order of agents is a (silent) \emph{overlap error} if
+\begin{enumerate}
+  \item each agent does its task right when it works alone,
+  \item no agent is told anything new,
+  \item no turn explains the order, and
+  \item the final records are wrong for every turn.
+\end{enumerate}
+\end{definition}
+
+Condition 2 makes the error silent. Nobody can notice a problem, because nobody has seen anything unusual. Condition 3 alone says that the agents overlooked each other, but not that somebody minds. Condition 4 says that somebody does. It needs a judge that knows the right records after either turn.

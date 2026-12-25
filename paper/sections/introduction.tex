@@ -1,0 +1,21 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Two assistants work for the same person. One is asked to book a call with Leila in the first free hour tomorrow, the other to do the same with Raj. Both look at the calendar, both find 13:00 free, and both book it. Each of them was told the truth when it asked. Each used its tools correctly and reports success. No tool returned an error. Had one of them started a minute later, everything would have been fine.
+
+Concurrency control has known such anomalies for decades~\cite{papadimitriou,isolationcritique}, and recent systems bring it to LLM agents~\cite{tmerge,coagent,atomix,cordon}. What is missing is a way to find out how much it matters: for given agents and ordinary tasks, how often do agents that are right alone go wrong together? The direct answer is to run them together, and that is expensive in three ways. $N$ tasks have $N(N-1)/2$ pairs. Each pair has many interleavings. And because models answer at random, each of them has to be repeated.
+
+Our starting point is an observation about the errors that matter most, the silent ones. An agent acts on what it is told. If nothing that the other agent does shows up in any reply, the agent is told exactly what it would have been told alone, so it does exactly what it would have done alone. \textbf{The errors that no agent can notice are therefore the ones that runs recorded alone can foretell.} We make this precise and prove both directions: runs alone decide how an interleaving ends if no agent is told anything new (\autoref{thm:replay}), and they decide nothing beyond that (\autoref{thm:nothing-else}).
+
+This changes what a study of the problem costs. Instead of running pairs, we record each task alone, replay the recorded calls in every order on the real tools, and judge the final records. A few runs per task cover all pairs and groups (\autoref{thm:chances}). Better still, benchmarks publish such runs. We take \UsableRuns{} public runs of \Setups{} models in WorkBench, AgentDojo and $\tau^2$-bench, and work out what would have happened if any two of a model's runs had overlapped. This needs no model request at all.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{Theory.} We characterise what runs recorded alone say about agents that overlap: which interleavings, which probabilities and which groups (\autoref{sec:theory}).
+  \item \textbf{DPOR for tool calls.} What a tool call touches is known only after it ran, and can depend on what it finds. The textbook argument for dynamic partial-order reduction then has a gap. We give a search that remembers conflicts and checks itself, and prove that it misses nothing (\autoref{sec:dpor}).
+  \item \textbf{A study of public runs.} Over \Setups{} models and \AllPairs{} pairs of runs, we measure how often order matters, how often agents that are right alone go wrong together, and what goes wrong (\autoref{sec:results}).
+  \item \textbf{A test with live agents.} In two pilots, we compare the forecast with what live agents did in every interleaving.
+  \item \textbf{Remedies.} We measure which checks in the tools would stop the errors, prove that one of them stops all silent errors of two agents, test live whether refused agents recover, and look for such checks in \Servers{} public tool servers.
+\end{itemize}
+
+We do not claim that overlapping agents had not been studied, or that their errors were unknown. \autoref{sec:related} says what others have shown.

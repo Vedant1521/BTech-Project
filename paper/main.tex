@@ -1,0 +1,61 @@
+% First draft, December 2026. Every number comes from generated/numbers.tex, which scripts/make_paper.py
+% writes from the reports in runs/. See README.md in this folder.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\setlist{leftmargin=1.4em,itemsep=0.15em,topsep=0.3em}
+\def\sectionautorefname{Section}
+\def\subsectionautorefname{Section}
+
+\input{generated/numbers}
+
+\title{Silent but Foreseeable: Overlap Errors of LLM Agents\\ Worked Out from Runs Recorded Alone}
+\author{\todo{Authors and their order: decision of the team}}
+\date{Draft of \DraftDate}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/terms}
+\input{sections/theory}
+\input{sections/method}
+\input{sections/dpor}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/threats}
+\input{sections/related}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/proofs}
+
+\end{document}

@@ -1,0 +1,19 @@
+% Written by scripts/make_paper.py. Do not edit.
+\begin{table*}[t]
+\centering\small
+\caption{What each check would have refused in WorkBench. First rows: percent of the errors of this kind. Last row: percent of all runs of pairs that were right alone.}
+\label{tab:checks}
+\begin{tabular}{lrrrr}
+\toprule
+ & Changed record & Changed calendar & Both & All looks \\
+\midrule
+Two meetings at one time & 0 & 97 & 97 & 100 \\
+A change is gone & 100 & 0 & 100 & 100 \\
+A record as after neither turn & 52 & 23 & 76 & 100 \\
+Part of each turn & 67 & 0 & 67 & 100 \\
+\midrule
+All errors & 63 & 19 & 82 & 100 \\
+Refused without need, of all runs & 0.01 & 0.21 & 0.22 & 0.21 \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,27 @@
+\section{Study Design}
+\label{sec:setup}
+
+\begin{description}[leftmargin=0pt,itemsep=0.2em]
+  \item[\RQ{1}] How often can agents that are right alone go wrong together, although none of them is told anything new?
+  \item[\RQ{2}] Do better models go wrong less often?
+  \item[\RQ{3}] Does the forecast agree with live agents, and what does it miss?
+  \item[\RQ{4}] Is it enough to look at two agents at a time, and what do larger groups cost?
+  \item[\RQ{5}] What can the tools do about it?
+\end{description}
+
+\paragraph{Recorded runs.}
+We use what three benchmarks publish next to their tools: WorkBench~\cite{workbench,workbench2} (office work with calendar, e-mail, customer records, project board and analytics), AgentDojo~\cite{agentdojo} without attacks (banking, chat, travel, office), and $\tau^2$-bench~\cite{tau2} (customer service for a shop and an airline). \autoref{tab:runs} shows how many runs we could use. The main reason for leaving a run out is that an older version of the benchmark worded a reply in another way. A model is left out of a database if fewer than half of its runs there are usable.
+
+\input{generated/table-runs}
+
+\paragraph{Pairs.}
+A pair is two different tasks of one database, done by the same model. We leave out pairs that ask for the same thing in other words. For each pair we search every order without news and draw \TimedRuns{} timings.
+
+\paragraph{What counts as an error.}
+All of Definition~\ref{def:error}. A run counts as right alone only if the benchmark's published verdict and our own check both say so. Only WorkBench has a program that knows the right records after either turn, so \textbf{WorkBench carries the main result.} For the other two, we can check the first three conditions only. We report them as \emph{no turn explains it}, which is a sign of a problem but not yet harm.
+
+\paragraph{Live pilots.}
+For \RQ{3} and \RQ{5} we ran two open models on WorkBench's own tools: Inkling 2 Small, which did 28 of 28 tasks alone, and Nemotron 3.5 Lightning, which did 18. We chose 8 pairs that scripted agents had shown to be risky, 6 pairs that both book a meeting, and 4 controls. Every request got one stored reply per \emph{reply set}, so we could follow every order with the same replies, for three reply sets.
+
+\paragraph{Rules fixed beforehand.}
+We fixed the questions, measures and exclusion rules of each study before its first result, and list every deviation in the repository. The most important one: we read a first full count of the public runs before the final one, because we found a mistake in our program (\autoref{sec:threats}).

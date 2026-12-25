@@ -1,0 +1,47 @@
+\section{DPOR for Tool Calls}
+\label{sec:dpor}
+
+Groups of agents have far too many orders to follow one by one. Dynamic partial-order reduction (DPOR)~\cite{dpor,optimaldpor,sourcesets} follows only one of all orders that differ by swaps as in Lemma~\ref{lem:swap}. It notes at run time which steps conflict, so it needs no declaration of what a tool may touch. This suits agents: we have a log of what each call touched, but no code to analyse and no reliable declaration.
+
+\paragraph{What DPOR does not save.}
+It is tempting to use DPOR to save model requests. It does not, once replies are stored.
+
+\begin{proposition}
+\label{prop:requests}
+Assume A1 to A3, and let every reply of the model be stored. A search that follows at least one order from every class of orders that differ only by swaps asks the model for exactly the same requests as a search that follows every complete order.
+\end{proposition}
+
+\begin{proof}
+What an order asks depends only on the histories with which the agents end. By Lemma~\ref{lem:swap}, all orders of a class have the same final histories.
+\end{proof}
+
+DPOR saves tool calls and time. In our setting, where recorded runs answer everything, these are the whole cost.
+
+\paragraph{A gap.}
+The usual completeness proof needs conflicts that last: if two neighbouring steps conflict, they still do after an unrelated step comes in between~\cite[property 7]{optimaldpor}. This holds if a step touches one place. A tool call runs as a whole and can touch several records, and what it finds in the first can decide which others it touches.
+
+\begin{example}
+\label{ex:flag}
+\emph{Look} reads a flag and, if it is not set, also the stock. \emph{Flag} sets the flag. \emph{Stock} changes the stock. \emph{Look} right after \emph{Stock} conflicts with it. In the order \emph{Stock, Flag, Look} it does not, because \emph{Look} stops at the flag. But \emph{Stock} and \emph{Flag} have nothing in common. So an unrelated step has made a conflict disappear. With a fourth, idle agent and an unlucky numbering, textbook Source-DPOR never tries an order in which \emph{Look} finds no flag and the new stock.
+\end{example}
+
+Real tools behave like this. In $\tau^2$-bench, a call first reads an order and then the products that it finds in it. The problem of conflicts that depend on the state is known~\cite{conditional,constrained}, and it is solved there by analysing the program's code before the search. We have no code, only the log. So we turn the check around.
+
+\paragraph{The remedy.}
+The search keeps a list $D$ of pairs of steps, where a step is an agent with its history.
+\begin{enumerate}
+  \item If two steps of different agents touch the same record in the order at hand, and one of them writes it, the pair goes on the list.
+  \item Steps on the list count as conflicting everywhere, whatever they touch this time.
+  \item If a pair is added that this search has already treated as unrelated, the search starts again and keeps the list.
+\end{enumerate}
+This ends, because the list only grows and there are finitely many pairs.
+
+\begin{theorem}[The search checks itself]
+\label{thm:selfcheck}
+Let every agent make one call at a time, and let no agent be able to block another. If in every order that the last search visited, any two steps that touch the same record there, at least one of them writing it, are ordered by a chain of pairs on the list, then for every complete order the search has visited one in which every agent is told the same and the records end the same.
+\end{theorem}
+
+In other words: if the list explains everything that the search has seen, it explains everything. The proof (Appendix~\ref{app:dpor}) compares the tools with a second world in which each step sees only the past that the list allows. The two agree on all visited orders, and the shortest order on which they could differ would lie next to a visited one.
+
+\paragraph{How often it matters.}
+We searched \GroupsWithDpor{} groups of three to five recorded agents in this way. In \GroupsSearchedAgain{} of them, the search had to start again. We then ran the textbook search on the same groups. In \TextbookDepends{} of them, two calls conflict only in some orders, so it could miss an end. The number of groups in which it does is \TextbookMisses{} with wakeup sequences and \TextbookMissesSets{} with source sets. So for these agents the remedy is a guarantee and not a gain. It costs \ProvedCosts{} more tool calls, which is little here, because no model is asked.

@@ -1,0 +1,84 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{RQ1: How often do agents go wrong together?}
+
+\input{generated/table-databases}
+
+\autoref{tab:databases} gives the averages over the models of each database. In WorkBench, order can matter in \WBMeet{} of all pairs of tasks. Most of these pairs are harmless, because one agent is merely told something that the other one changed, as it would be if they took turns. In \WBNoTurn{} of the pairs that were right alone, some order without news ends in a way that no turn explains. In \WBAtRisk{}, the benchmark's own judge calls such an end wrong. These are the pairs at risk.
+
+So two tasks picked at random are seldom at risk. Three things put this number in perspective.
+
+\begin{itemize}
+  \item \textbf{It is concentrated.} If two tasks do not touch the same records, nothing can happen. Of the pairs in which order can matter, \WBAtRiskOfMeeting{} are at risk. In practice, agents that work at the same time often work on related things.
+  \item \textbf{Pairs at risk go wrong often.} If both agents start together, \WBChanceAtRisk{} of their runs end in an error. With the four other timings it is \WBChanceLowest{} to \WBChanceHighest{}.
+  \item \textbf{It is a lower bound.} In \WBNews{} of the runs of all pairs, an agent is told something new, and what it does then is unknown. Together, at most \WBUpper{} of the runs can go wrong.
+\end{itemize}
+
+All \WBModels{} models have pairs at risk. Over all models, there are \WBPairsAtRiskSomeModel{} such pairs of tasks, made from \WBKindsAtRisk{} pairs of templates.
+
+\paragraph{What goes wrong.}
+\autoref{tab:kinds} sorts the errors by the first of four descriptions that fits. \emph{Two meetings at one time} and \emph{a change is gone} are clear harm: a meeting that was moved twice ends up moved once, or a customer whom one agent has just made a lead is marked as lost by the other, which still saw the old status. In the other two kinds, the records are like after neither turn, or partly like after each. Mostly, one agent cancels all meetings of a morning while the other books the first free hour. Each looked before the other one's change. So the clean-up misses the new meeting, and that meeting stands at 13:00 although the whole morning is free.
+
+These errors do not weigh the same. Together, the \WBModels{} models have \WBCases{} pairs at risk. \WBHarmCases{} of them are clear harm, and \WBHarmModels{} models have at least one of these. Counting only them, \WBHarm{} of all pairs are at risk instead of \WBAtRisk{}. Another \WBMildCases{} are the mild case of a booking and a clean-up.
+
+\input{generated/table-kinds}
+
+\paragraph{The other databases.}
+AgentDojo's data are small. All banking tasks use one account, and all Slack tasks use the same few channels, so order can matter in \BankMeet{} and \SlackMeet{} of their pairs. In $\tau^2$-bench it is \RetailMeet{} and \AirlineMeet{}, almost always for two requests of the same customer. Pairs that no turn explains exist in four of these six databases. We read one such order of each of these 46 pairs by hand. Eight are clearly harmful, such as two payments that are both based on the old amount, and eight are mild or open to debate. The other 30 are harmless: no turn explains them only because the second agent would have seen the first one's change in some list, for example another payment.
+
+\subsection{RQ2: Are better models safer?}
+
+\input{generated/figure-models}
+
+No. \autoref{fig:models} compares how many tasks a model does right alone with its share of pairs at risk. If better models were safer, the rank correlation would be negative. Over all pairs it is \CorAll{} ($p\PAll$): a better model does more of the difficult tasks right, and exactly these tasks can clash. To compare like with like, we also take only the \CommonPairs{} pairs that at least three quarters of the models did right. There the correlation is \CorCommon{} ($p\PCommon$), which is not different from zero. This is about silent errors only. Once a reply shows the conflict, better models may well do better: a recent model corrected most of such conflicts itself, and an older one rarely did~\cite{coagent}.
+
+There are two reasons. In \WBPairsEveryModel{} of the \WBPairsAtRiskSomeModel{} pairs of tasks at risk, \emph{every} model that did both tasks right is at risk. A model that is right alone makes the calls that the task needs, and those are what clashes.
+
+Nearly all of the other pairs, \TwicePairs{}, are double bookings, and there only a few models are at risk. The reason lies in a tool. All agents search the calendar before they book, but WorkBench's search returns five meetings at most, and that day has more. So the second agent does not see the new meeting even when the agents take turns, and \TwiceEvenInTurn{} of the models that did both tasks right book the same half hour twice in turn as well. We do not count these cases, because overlap is not to blame. In the remaining \TwiceOnlyOverlap{}, the second agent would have been shown the other meeting, mostly because it searches again for a shorter time, such as the half hour that it wants to book. If the agents overlap, this second look comes too early to help. \textbf{So overlap takes from an agent what its extra care would have given it.}
+
+\subsection{RQ3: Is the forecast right?}
+
+\input{generated/table-live}
+
+In the pilots we have every order of the live agents on stored replies, so we can compare the forecast from their runs alone with what they really did (\autoref{tab:live}). A run counts as damaged if it ends in a result that no turn gives with the same replies. By \autoref{thm:replay}, orders without news must end as foretold. In the risky pairs all of them do. The question is therefore how much of the damage happens in such orders.
+
+In the risky pairs, runs alone foretell \LiveForetoldInkling{} and \LiveForetoldLightning{} of the damaged runs. For double bookings it is all of them, if the search shows the agent every meeting. The rest needs an agent that was told something new and reacted badly, for example by undoing a change that it did not recognise. As a testing method, the forecast finds an error with a median of one further request per error, because an agent whose new record got another number has to answer once more. Natural runs, which start both agents together and hope, need \NaturalInkling{} and \NaturalLightning{}.
+
+\subsection{RQ4: Are pairs enough, and what do groups cost?}
+
+\input{generated/table-groups}
+
+By \autoref{thm:groups}, a group can fail although every pair in it is fine. In the recorded runs this is rare (\autoref{tab:groups}). We drew up to \GroupsPerSize{} groups of three, four and five tasks per database in which each task meets another one, and searched \GroupsSearched{} of \GroupsAll{} completely. In \GroupsUnexplained{} of them, some order is not explained by any turn, and in all but \GroupsNew{} of these, two of the agents alone already show it. So testing pairs is nearly enough in these benchmarks.
+
+Groups are also where DPOR pays off. \autoref{tab:groups} compares it with a search that follows every order but joins equal states.
+
+\subsection{RQ5: What can the tools do?}
+\label{sec:remedies}
+
+\paragraph{Three checks.}
+Before a tool changes something, it can check whether the agent still knows the current state. We compare three such checks.
+\begin{itemize}
+  \item \textbf{Changed record.} Refuse to change a record that has changed since this agent last saw it.
+  \item \textbf{Changed calendar.} Refuse to book if the calendar has changed since this agent last searched it. A double booking changes no old record, so the first check cannot see it.
+  \item \textbf{All looks.} Before a call that can change something, compare what has happened so far with another order of the same calls: first all calls of the other agents, then all calls of this agent. Refuse the call if somebody would have been told something else, or if the records would differ.
+\end{itemize}
+
+The third check asks whether it would be the same if this agent had started only now. It protects everything that the agent has based its decision on, and not only the record that it changes.
+
+\begin{theorem}[A check that is enough for two agents]
+\label{thm:looks}
+Assume A1 and A2, and let the tools know which calls can change something. Take an order of two agents in which the check of all looks refuses nothing, and let agent 2 make the last call that can change something. If agent 1 is told nothing new after that call, then the turn ``agent 1, agent 2'' explains the order.
+\end{theorem}
+
+So in an order without news of two agents, this check lets no overlap error through. The proof is in Appendix~\ref{app:check}. The theorem does not extend to three agents, and an agent that looks again after the last change may still be told something new. Databases avoid both problems by hiding the changes of a transaction until it is complete~\cite{optimistic}.
+
+\input{generated/table-checks}
+
+\autoref{tab:checks} shows what the checks would have done in WorkBench. The first two together stop \WBStoppedBoth{} of the errors. The check of all looks stops all of them, as it must. It also refuses \WBNeedlessLooks{} of all runs without need, and the other two together \WBNeedlessBoth{}.
+
+\paragraph{Do refused agents recover?}
+We ran one of the live models again with tools that refuse outdated changes and tell the agent to look again. The two simple checks removed \LiveRemoved{} of the damage in the risky pairs and every double booking. In every run in which a check refused a call, the agent looked again, and the run ended as if the agents had taken turns. This took \LiveMoreRepliesLowest{} to \LiveMoreRepliesHighest{} more replies per refused run. The checks fail if the tool hides what has changed: WorkBench's own calendar search returns at most five meetings, and with it the refused agents searched again, saw the same five, and booked the same hour.
+
+\paragraph{Do real tools have such checks?}
+We read the source of \Servers{} public tool servers. \ServersWithCheck{} of them have a tool that can refuse an outdated change, but only \ToolsWithCheck{} of their \ToolsWriting{} writing tools do. Most of these leave it to the agent to pass the version that it has seen.

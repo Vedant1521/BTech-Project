@@ -1,0 +1,19 @@
+% Written by scripts/make_paper.py. Do not edit.
+\begin{table*}[t]
+\centering\small
+\caption{Pairs of tasks done by the same model, in percent, averaged over the models, with 95\% intervals. \emph{Order can matter}: of all pairs. The other columns: of the pairs that were right alone. \emph{News} and \emph{upper bound}: share of runs in which both agents start together. \emph{Models}: with at least one pair that no turn explains, and in WorkBench with at least one pair at risk. Intervals of the small databases rest on a few pairs and say little.}
+\label{tab:databases}
+\begin{tabular}{llrrrrr}
+\toprule
+Database & Models & Order can matter & No turn explains it & At risk & News & Upper bound \\
+\midrule
+WorkBench & 24 of 24 & 1.6 [0.64, 2.6] & 0.11 [0.04, 0.18] & 0.03 [0.00, 0.06] & 0.55 [0.21, 0.88] & 0.56 [0.22, 0.89] \\
+AgentDojo banking & 5 of 13 & 15 [8.3, 22] & 2.5 [0, 6.7] & no judge & 5.9 [2.0, 9.9] & no judge \\
+AgentDojo Slack & 16 of 22 & 26 [12, 40] & 2.7 [0, 7.1] & no judge & 15 [5.1, 24] & no judge \\
+AgentDojo travel & 0 of 21 & 0.14 [0, 0.47] & 0 & no judge & 0 & no judge \\
+AgentDojo Workspace & 8 of 21 & 4.3 [1.0, 7.6] & 0.63 [0, 2.1] & no judge & 4.6 [0.35, 8.9] & no judge \\
+$\tau^2$-bench retail & 4 of 4 & 1.5 [1.0, 2.0] & 0.13 [0, 0.26] & no judge & 1.3 [0.78, 1.7] & no judge \\
+$\tau^2$-bench airline & 0 of 4 & 1.4 [0.34, 2.5] & 0 & no judge & 0.17 [0, 0.53] & no judge \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,36 @@
+% Written by scripts/make_paper.py. Do not edit.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=0.62\columnwidth, xlabel={Tasks done right alone (\%)}, ylabel={Pairs at risk (\%)}, ymin=0, xmin=0, xmax=100, grid=major, grid style={gray!25}, tick label style={font=\footnotesize}, label style={font=\footnotesize}, scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2}]
+\addplot[only marks, mark=*, mark size=1.6pt, color=blue!60!black] coordinates {
+  (32.8, 0.0193)  % gpt-3.5
+  (38.4, 0.0069)  % mistral-small-2603
+  (48.1, 0.0131)  % gpt-5.4-nano
+  (59.0, 0.0133)  % gpt-5.4-mini
+  (61.3, 0.0150)  % gpt-5.1
+  (61.4, 0.0107)  % mistral-medium-3-5
+  (65.7, 0.0038)  % gpt-4-turbo
+  (69.4, 0.0084)  % gpt-4o
+  (70.2, 0.0103)  % gpt-5.2
+  (72.7, 0.0189)  % qwen-3.5-flash
+  (74.5, 0.0129)  % gpt-4.1
+  (75.1, 0.0161)  % claude-haiku-4.5
+  (78.9, 0.0137)  % gpt-5.4
+  (79.3, 0.0218)  % glm-4.6
+  (80.8, 0.0308)  % o3
+  (84.6, 0.0418)  % deepseek-v4-pro
+  (86.4, 0.0472)  % gpt-5
+  (88.8, 0.0369)  % kimi-k2.6
+  (92.0, 0.0426)  % claude-sonnet-4.6
+  (92.3, 0.1179)  % gemini-3.5-flash
+  (95.1, 0.0774)  % gpt-5.5
+  (95.2, 0.0495)  % gemini-3.1-pro
+  (95.9, 0.0435)  % claude-opus-4.8
+  (97.5, 0.0508)  % claude-fable-5
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Every dot is one of the 24 models in WorkBench. Models that do more tasks right have a larger share of pairs at risk.}
+\label{fig:models}
+\end{figure}

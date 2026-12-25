@@ -1,0 +1,69 @@
+\section{What Runs Alone Can Tell}
+\label{sec:theory}
+
+\begin{theorem}[Orders without news]
+\label{thm:replay}
+Assume A1 and A2. If the replay of an order has no news, then the order is complete, every agent is told what it was told alone, and the state at the end is that of the replay. No further model request is needed to know this.
+\end{theorem}
+
+\begin{proof}
+We go through the order step by step. At the start, the real run and the replay agree. Suppose they agree up to some step, and agent $i$ makes its $j$-th call next. It has been told $r_{i1},\dots,r_{i,j-1}$. Alone it made the call $c_{ij}$ after these replies, so by A2 it makes the same call now. The states are equal, so by A1 the reply and the new state are those of the replay. After its last call, agent $i$ has the history after which it ended alone, so it ends.
+\end{proof}
+
+\begin{theorem}[Nothing else]
+\label{thm:nothing-else}
+Assume A1, A2 and A4. If some agent is told something new in the first steps of an order, then two sets of agents exist that both agree with every recorded run, but whose runs with these first steps end in different results.
+\end{theorem}
+
+\begin{proof}
+Let $i$ be the first agent that is told something new, and let $h$ be its history right after that. Up to there the recorded runs decide everything, by \autoref{thm:replay}. No recorded run says what $i$ does after $h$, because $h$ differs from what $i$ was told alone. Let the other agents go on until they have ended, whatever they do, and call the state then $s^*$. In the first world, $i$ ends after $h$, so the result is that of $s^*$. In the second world, $i$ makes a call after $h$ that changes the result of $s^*$, which exists by A4, and then ends. Both worlds agree with all recorded runs.
+\end{proof}
+
+Together, the two theorems draw a sharp line. \textbf{The orders that runs alone can foretell are exactly those in which nobody can notice anything.} This is good news for testing. The silent errors are the ones that no agent will report and no user will hear about, and they are the ones that need no further model request.
+
+\begin{example}
+Two agents each add to a stock of 10. Alone, one is told 10 and writes 15, the other is told 10 and writes 17. If both look before either of them writes, both are told 10, as when they were alone. The stock ends at 15 or at 17, one addition is lost, and we know it without asking the model again. In either turn, the second agent would have been told the new stock, so no turn explains the result.
+\end{example}
+
+\paragraph{Chances.}
+A recorded run is one draw of a random agent. Let each agent's function be drawn independently, and let the timing decide who acts next, from random reply times that belong to each agent and from what has happened so far. Let $E$ be a set of results that count as errors. It may depend on the runs alone.
+
+\begin{theorem}[Chances]
+\label{thm:chances}
+Assume A1, A2 and A5. The probability that an overlapping run has no news and ends in $E$ equals the expected value, over independent runs alone and over the timing, of the indicator that the replay has no news and ends in $E$.
+\end{theorem}
+
+\begin{proof}
+Draw the agents and the timing, and let $R_i$ be what agent $i$ would do alone with the same draw. By the argument of \autoref{thm:replay}, the real run and the replay agree step by step until the first news. So either both have news or neither has, and without news both end the same. The event ``no news and in $E$'' therefore happens in the real run exactly when it happens in the replay. Taking expected values gives the claim, and the $R_i$ are independent because the agents are.
+\end{proof}
+
+Two consequences make the study in this paper possible. First, \textbf{few runs cover all pairs.} With $n$ runs alone per task, all $n^2$ combinations of two tasks' runs may be used, and their average is unbiased. So $N$ tasks need $nN$ recorded runs, and not a new run for each of the $N(N-1)/2$ pairs. Second, runs alone give \textbf{bounds}. For every kind of error,
+\begin{equation}
+\label{eq:bounds}
+\Pr[\text{error, no news}] \;\le\; \Pr[\text{error}] \;\le\; \Pr[\text{error, no news}] + \Pr[\text{news}],
+\end{equation}
+and both ends can be estimated from runs alone.
+
+\paragraph{Turns.}
+In an order without news, every agent is told what it was told alone. A turn that explains it must tell every agent the same, so it has no news either.
+
+\begin{proposition}
+\label{prop:turns}
+An order without news is explained if and only if some turn without news has the same result.
+\end{proposition}
+
+So runs alone also decide whether an order is explained, although they do not say how a turn \emph{with} news would end.
+
+\paragraph{Groups.}
+Is it enough to look at two agents at a time? No.
+
+\begin{theorem}[Pairs are not enough]
+\label{thm:groups}
+For every $k\ge 2$ there are $k$ agents and an order of all of them that no turn explains, although every order without news of any smaller part of the group is explained.
+\end{theorem}
+
+\begin{proof}
+Take $k$ records that hold 0, arranged in a ring. Agent $i$ looks at record $i$ and then writes 1 to record $i+1$. The last agent writes to the first record. Let all agents look before anyone writes. Everybody is told 0, as alone, and all records end at 1. In a turn without news, agent $i+1$ must look at record $i+1$ before agent $i$ writes to it, so agent $i+1$ comes before agent $i$. Around the ring that is impossible. Now leave out some agents. The ring is broken, so the others can be sorted such that each comes before the one that writes to its record. This turn has no news and sets the same records to 1 as every other order without news of these agents.
+\end{proof}
+
+For databases this is a well-known cycle. How often it matters for agents with ordinary tasks is an empirical question (\RQ{4}).
