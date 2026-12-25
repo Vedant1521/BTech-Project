@@ -76,7 +76,7 @@ def replay(source: Database, recorded_run: Recorded) -> Alone | None:
         reply = source.tools.call(changed, *call)
         if not same_reply(text, reply.text):
             return None
-        if source.tools.only_looks(call[0]) and (reply.writes or reply.changed != changed):
+        if source.tools.only_looks(call[0]) and not source.tools.same_records(changed, reply.changed):
             raise AdapterFault(f"{call[0]} changed something, and we thought that it only looks")
         means = effect(changed, reply.changed, call, reply.text) if source.benchmark == WORKBENCH else effect_by_record(reply.reads, reply.writes)
         current |= means.must_be_current[RECORD] | means.must_be_current[CALENDAR]

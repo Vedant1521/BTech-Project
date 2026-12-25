@@ -125,6 +125,7 @@ class OriginalTools:
     tasks: dict[str, list[Call]]  # the reference answers
     numbered: dict[str, str] = {}  # argument that holds the number of a record -> kind of that record
     looks: str = ""  # a pattern for the names of the tools that never change anything
+    visits: str = ""  # the table in which they note what was opened. No tool shows it, so a note is no change
 
     def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
         """Run one tool and return what it said, the changed records after it, and what it touched."""
@@ -133,6 +134,9 @@ class OriginalTools:
     def only_looks(self, name: str) -> bool:
         """Every other tool counts as a change, even if a call leaves all records as they were."""
         return bool(re.fullmatch(self.looks, name))
+
+    def same_records(self, before: Changed, after: Changed) -> bool:
+        return all(before.get(table) == after.get(table) for table in (before.keys() | after.keys()) - {self.visits})
 
     def told(self, reply: Reply) -> str:
         """What a reply says, comparable between orders."""

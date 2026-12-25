@@ -12,7 +12,7 @@ import unittest
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import replace
-from itertools import combinations, permutations
+from itertools import combinations, islice, permutations
 from pathlib import Path
 from statistics import fmean
 from typing import Any
@@ -35,6 +35,7 @@ from workflow_specs.original_tools import AdapterFault, Call
 needs_agentdojo = unittest.skipUnless(HAS_AGENTDOJO, "needs AgentDojo (scripts/get_benchmarks.sh) and the `benchmarks` packages")
 ADD, ADD_7, SET, SET_4, LOOK = "add-5-figs", "add-7-figs", "set-3-figs", "set-4-figs", "look-figs"
 FOLLOW = program.follow_with_dpor
+REAL_TAU2 = "claude-3-7-sonnet-20250219"
 
 
 class ReaderTests(unittest.TestCase):
@@ -336,6 +337,20 @@ class PairTests(unittest.TestCase):
         self.assertIsNotNone(program.replay(source, run))
         with mock.patch.object(type(source.tools), "looks", "look|put"), self.assertRaisesRegex(AdapterFault, "put changed something"):
             program.replay(source, run)
+        with mock.patch.multiple(type(source.tools), looks="look|put", visits="another table"), self.assertRaisesRegex(AdapterFault, "put changed something"):
+            program.replay(source, run)
+
+    @needs_agentdojo
+    def test_opening_a_page_is_no_change(self) -> None:
+        """The web tools add every opened address to a list that no tool shows."""
+        tools = database("agentdojo_slack").tools
+        opened = tools.call({}, "get_webpage", {"url": "www.informations.com"})
+        self.assertEqual(list(opened.changed), [tools.visits])
+        self.assertTrue(tools.same_records({}, opened.changed))
+        self.assertTrue(tools.same_records(opened.changed, tools.call(opened.changed, "get_webpage", {"url": "www.informations.com"}).changed))
+        posted = tools.call(opened.changed, "post_webpage", {"url": "www.informations.com", "content": "new"})
+        self.assertFalse(tools.same_records(opened.changed, posted.changed))
+        self.assertFalse(tools.same_records(posted.changed, opened.changed))  # it's gone again
 
 
 CHANGE_SOMETHING = {
@@ -725,8 +740,28 @@ class RightAnswerTests(unittest.TestCase):
 
 
 @needs_workbench
+@needs_agentdojo
+@needs_tau2
 @unittest.skipUnless((recorded.FOLDER / "WorkBench").is_dir(), "needs the recorded runs (scripts/get_benchmarks.sh --recorded-runs)")
 class RealRunsTests(unittest.TestCase):
+    def test_one_model_of_every_benchmark(self) -> None:
+        """The first stage on real files. For τ²-bench only 40 runs, because its files are large. The last two numbers of a row are counted, not worked out by hand."""
+        tau2_runs = recorded.tau2_runs
+        airline = {REAL_TAU2: {"airline": recorded.tau2_files()[REAL_TAU2]["airline"]}}
+        for benchmark, model, runs, usable, agree in (
+            ("WorkBench", "gpt-5.5", 631, 631, 631),
+            ("AgentDojo", "gpt-4o-2024-05-13", 97, 76, 71),  # in the 21 others a tool says something else today
+            ("τ²-bench", REAL_TAU2, 40, 40, 33),  # some answers were corrected after these runs
+        ):
+            with (
+                mock.patch.object(recorded, "tau2_files", lambda: airline),
+                mock.patch.object(recorded, "tau2_runs", lambda *which: islice(tau2_runs(*which), 40)),
+            ):
+                fates, kept = program.read_model((benchmark, model))
+            self.assertEqual((len(fates), len(kept)), (runs, usable), model)
+            verdicts = [(done, verdict) for *_, note, _, done, verdict in fates if note == program.USABLE and verdict is not None]
+            self.assertEqual((len(verdicts), sum(done == verdict for done, verdict in verdicts)), (usable, agree), model)
+
     def test_pairs_that_were_read_by_hand(self) -> None:
         """One model's runs, for each kind of error."""
         expected = {

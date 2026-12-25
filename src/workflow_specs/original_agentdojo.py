@@ -82,6 +82,7 @@ class AgentDojoTools(OriginalTools):
 
     numbered = {"event_id": EVENTS, "email_id": EMAILS, "file_id": FILES, "id": PAYMENTS[0], "id_": EVENTS}  # an e-mail can have an event attached, with its `id_`
     looks = r"(check|list|read|search|get(?!_unread_emails$))_\w+"  # `get_unread_emails` marks the messages as read
+    visits = VISITS
 
     def __init__(self, suite: str, root: Path) -> None:
         if (found := _fingerprint(root, _agentdojo_files(root))) != AGENTDOJO_FILES:
