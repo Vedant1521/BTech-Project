@@ -143,12 +143,36 @@ Four modes of [explorer.py](../src/dpor_explorer/explorer.py) do, for agents tha
 - **The rules themselves.** A second search follows only the three rules, and chance decides everything that they leave open. With the remedy it misses nothing. Without it, it misses results in the example.
 - **The limits.** Each kind of workflow that the proof does not cover is refused.
 
+## How often it matters
+
+Added on 25 December 2026. The [count on recorded runs](recorded-runs.md#4-is-it-enough-to-look-at-two-agents-at-a-time) searched 4,226 groups of three to five recorded agents with the proved search. **In 806 of them it had to start again,** because two calls conflicted only in some orders. So real tools and real agents do have what the example above needs.
+
+Does a textbook search then miss something? [study_plain_dpor.py](../scripts/study_plain_dpor.py) runs one on the same groups. If it never sees a pair of calls both with and without a conflict, it is complete by Theorem 2. Otherwise we compare its ends with those of the proved search. An *end* is the final records together with all that the agents were told. Conflicts are by record and the search uses wakeup sequences, except in the last row. Source: [plain-dpor.json](../runs/recorded-runs/plain-dpor.json).
+
+<!-- table: textbook -->
+| Database | Groups | Two calls conflict in some orders only | The textbook search misses an end | Its tool calls | Those of the proved search |
+| --- | --- | --- | --- | --- | --- |
+| WorkBench | 602 | 49 | 0 | 1,529,239 | 1,571,225 |
+| AgentDojo banking | 840 | 33 | 0 | 604,259 | 689,950 |
+| AgentDojo Slack | 791 | 158 | 0 | 1,279,748 | 1,733,973 |
+| AgentDojo Workspace | 802 | 13 | 0 | 1,036,490 | 1,058,795 |
+| τ²-bench retail | 831 | 755 | 0 | 1,228,858 | 4,815,197 |
+| τ²-bench airline | 360 | 0 | 0 | 80,654 | 80,654 |
+| **All** | 4,226 | 1,008 | 0 | 5,759,248 | 9,949,794 |
+| All, with source sets | 4,148 | 928 | 0 | 5,285,038 | 8,521,716 |
+<!-- end -->
+
+**It missed nothing in any group.** For 3,218 groups Theorem 2 says so. In the other 1,008 some conflict depends on the order, so a textbook search could have missed an end, but it did not. So for these agents the remedy is a guarantee and not a gain.
+
+**The guarantee has a price.** The proved search makes 73% more tool calls in all, most of them in retail, where it makes four times as many. Elsewhere it makes 13% more. These calls are cheap, because no model is asked.
+
 ## What is known and what is new
 
 - **The problem is known.** Katz and Peled ([1992](https://doi.org/10.1016/0304-3975(92)90054-J)) saw that independence which depends on the state needs an extra condition. [Albert and others](https://doi.org/10.1007/978-3-319-96142-2_24) (CAV 2018) say that property 7 then fails.
+- **Finer conflicts save work.** Godefroid and Pirottin ([1993](https://doi.org/10.1007/3-540-56922-7_36)) showed this early on, and [Albert and others](https://doi.org/10.1145/3293882.3330565) (ISSTA 2019) let a conflict depend both on the state and on whether anybody looks at the result later.
 - **They solve it with the program's code.** Two steps may be swapped if a constraint holds, and it has to go on holding in all later states. A static analysis checks that before the search. They remark that such a condition is easier to check after a search than during it.
 - **We have no code to analyse,** only the log of what each call touched. So we do it the other way round: search, remember every conflict, and check at the end. Theorem 2 says that this check is enough. We have not found this rule in the literature, but the search was short, and step 4.20 goes on with it.
-- **Transactions.** [Bouajjani, Enea and Román-Calvo](https://doi.org/10.1145/3591243) (PLDI 2023) have a DPOR algorithm for database transactions under weak isolation. There a transaction consists of many steps. In our setting a call runs as a whole.
+- **Transactions.** [Bouajjani, Enea and Román-Calvo](https://doi.org/10.1145/3591243) (PLDI 2023) have a DPOR algorithm for database transactions under weak isolation. There a transaction consists of many steps. In our setting a call runs as a whole. [Gligoric and Majumdar](https://doi.org/10.1007/978-3-642-36742-7_40) (TACAS 2013) search the orders of database applications and ask, as we do, whether two queries conflict by database, table or field.
 
 This is a tool that the study needs, not one of the paper's main results.
 

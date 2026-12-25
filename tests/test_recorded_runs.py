@@ -788,6 +788,57 @@ class RealRunsTests(unittest.TestCase):
             self.assertNotIn(ALL_LOOKS, found["still_at_risk_with"])
 
 
+@needs_workbench
+@needs_agentdojo
+@unittest.skipUnless((recorded.FOLDER / "WorkBench").is_dir(), "needs the recorded runs (scripts/get_benchmarks.sh --recorded-runs)")
+class CommittedReportTests(unittest.TestCase):
+    """The stored result, worked out again from the real files for one model of WorkBench and one of AgentDojo."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        folder = ROOT / "runs" / "recorded-runs"
+        cls.report, cls.at_risk = (json.loads((folder / name).read_text(encoding="utf-8")) for name in ("report.json", "pairs-at-risk.json"))
+        cls.workbench, agentdojo = "gpt-5.5", "claude-3-7-sonnet-20250219"
+        files = {cls.workbench: recorded.workbench_models()[cls.workbench]}
+        with mock.patch.object(recorded, "workbench_models", lambda: files), mock.patch.object(recorded, "agentdojo_models", lambda: [agentdojo]):
+            cls.runs, cls.counts = program.everything(InPlace, ("WorkBench", "AgentDojo"))  # type: ignore[arg-type]
+        program.take(cls.runs)
+
+    def found(self, name: str, a: str, b: str) -> dict[str, float]:
+        """The chance of an error for each of the two models that did both tasks right and is at risk."""
+        [(_other, together)] = pairs_of(PairJob(name, a, (b,), self.report["settings"]["timed_runs"]))
+        return {
+            one.model: together[one.alone, other.alone][MEASURED].get("error", 0.0)
+            for one in self.runs.of[name, a] for other in self.runs.of[name, b]
+            if one.model == other.model and one.right and other.right and together.get((one.alone, other.alone), {}).get("at_risk")
+        }
+
+    def test_what_became_of_the_runs(self) -> None:
+        self.assertEqual(len(self.counts), 5)  # WorkBench, and the four suites of AgentDojo
+        for name, by_model in self.counts.items():
+            for model, count in by_model.items():
+                self.assertEqual(self.report["runs"][name][model], count, (name, model))
+
+    def test_the_pairs_at_risk(self) -> None:
+        seen = set()
+        for row in self.at_risk[::7]:
+            name, (a, b) = row["database"], row["tasks"]
+            if (name, a) in self.runs.of and (name, b) in self.runs.of:
+                here = {member.model for member in self.runs.of[name, a]}
+                stored = {model: chance for model, chance in row["chance"].items() if model in here}
+                self.assertEqual(self.found(name, a, b), stored, row["tasks"])
+                seen |= {name} if stored else set()
+        self.assertIn("workbench", seen)
+
+    def test_other_pairs_are_not_at_risk(self) -> None:
+        listed = {(row["database"], *row["tasks"]) for row in self.at_risk if self.workbench in row["chance"]}
+        right = [task for (name, task), some in self.runs.of.items() if name == "workbench" and some[0].right]
+        same_job, rng = database("workbench").same_job, random.Random("other pairs")
+        others = [pair for pair in combinations(right, 2) if ("workbench", *pair) not in listed and frozenset(pair) not in same_job]
+        for a, b in rng.sample(others, 1000):
+            self.assertEqual(self.found("workbench", a, b), {}, (a, b))
+
+
 class InPlace:
     """Stands in for a pool of processes."""
 

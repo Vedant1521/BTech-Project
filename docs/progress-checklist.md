@@ -20,8 +20,8 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Next for Claude Code:** step 4.35, what overlapping agents would have done wrong in public recorded runs. After that a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
-- **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
+- **Next for Claude Code:** tidy the repository (step 2.15), search for rival papers again (4.20) and write a first draft of the paper (5.4). After that a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
+- **Waiting for the team:** most urgent are the decisions in step 4.11. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
 
@@ -76,7 +76,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.6 Pass on violations that a tool adapter finds itself** (iteration 3).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
-- [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
+- [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
 
 **Open**
 
@@ -165,6 +165,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 **4e. Public recorded runs, done early**
 
 - [ ] **4.35 Work out from public recorded runs what overlapping agents would have done wrong.** The three benchmarks publish runs of about 50 models, and most overlap errors can be foretold from runs of single agents (step 4.28). No model is asked, and it costs nothing.
+  - [x] Count them (iteration 24, [result](recorded-runs.md#result)). It can carry the paper. In WorkBench, all 24 models have pairs that are right alone and go wrong together, although neither agent could notice. These pairs are rare (0.03%), and better models are not safer. Two simple checks in the tools would stop 82% of these errors, and a third one provably stops all of them.
+  - [ ] Team: a second person repeats the [reading by hand](recorded-runs.md#read-by-hand) and confirms which errors do real harm.
 
 ## Part 5: Paper and submission
 
@@ -173,7 +175,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **5.1 Team: read the closest papers in full.** CoAgent, TMerge, Khan and Copula first, because so far they were read only in part. This can start now.
 - [ ] **5.2 Decide what the paper can claim,** as in M19, together with the strongest counterexample.
 - [ ] **5.3 Prove that DPOR saves no model requests when replies are stored** (T1 in the [updated plan](updated_plan.md#5-the-recommended-paper)), and have someone check the proof.
-  - [x] Write the proofs (iteration 22, [theory](order-theory.md)). It also covers what runs of single agents say about the same agents together, and why testing pairs is not enough. Every statement is tested on random small worlds.
+  - [x] Write the proofs (iterations 22 and 24, [theory](order-theory.md)). It also covers what runs of single agents say about the same agents together, why testing pairs is not enough, and which check in the tools is enough for two agents. Every statement is tested on random small worlds.
   - [ ] Team: someone checks the proofs.
 - [ ] **5.4 Write the paper.** It can open with the [change that disappears](order-study-plan.md#2-example-a-change-that-disappears). Use the [paper checklist](research-paper-checklist.md) while editing.
 - [ ] **5.5 Trace every number to a committed file.**
@@ -216,3 +218,6 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 5.3 proves more than T1: what runs alone can foretell, that nothing else can be, and that pairs are not enough | These statements carry the new idea | As above |
 | 25 December | New step 4.35: predict overlap errors from the runs that the benchmarks publish | It gives results for about 50 models without a request, and without the licence question of step 4.11 | As above |
 | 25 December | Step 2.13 also repairs a gap in the textbook argument for DPOR. The order study now uses the repaired and proved version | One tool call can touch several records, and what it finds in the first can decide which others it touches. Then a textbook search can miss a result | As above |
+| 25 December | Step 4.35 got a third check that repeats all looks, with a proof that it is enough for two agents (T9) | The two simple checks let some errors through. This one shows what a complete check needs | As above |
+| 25 December | Step 4.35 also sorts the errors by the harm they do, and asks which models double-book even when they take turns | "Wrong" by the benchmark is not always harm. Without this the paper would claim too much. Both were added after a first count, and the page says so | As above |
+| 25 December | Two comparisons more in step 4.35: with a textbook DPOR search, and with a number that TMerge reports | A reviewer would ask for both | As above |

@@ -1091,3 +1091,51 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - Nobody but Claude Code has checked the proofs.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the proofs, the code, the tests and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 24: what recorded agents would have done wrong together (step 4.35)
+
+**Asked for:** go on with the plan step by step and test every step. No model was asked, and it cost nothing.
+
+**The idea.** The three benchmarks publish what about 50 models did when each worked alone. By our [theory](order-theory.md), that is enough to work out what two of these agents do at the same time, as long as neither is told anything new. So we ran their recorded calls in every order on the benchmarks' own tools ([rules and result](recorded-runs.md)).
+
+**Result** (19,165 usable runs, 4.7 million pairs, 34 minutes on this Mac)
+
+- **It can carry the paper,** by the rule fixed beforehand: 98.7% of WorkBench's runs are usable, and all 24 models have pairs at risk.
+- **Silent errors are rare, but every model has them.** In 0.03% of the pairs of WorkBench tasks, some order ends wrong although both agents were right alone and neither is told anything new. In such a pair, 29% of the overlapping runs end wrong. A third of the cases are clear harm: a lost change or a double booking.
+- **Better models are not safer.** Over all pairs they are at risk more often, because they do more of the difficult tasks right. On the same pairs there is no difference.
+- **Two simple checks in the tools would stop 82% of the errors.** A third one, which repeats all looks, stops all of them, and we can prove that it must ([T9](order-theory.md#t9-a-check-that-is-enough-for-two-agents)).
+- **Looking at two agents at a time is nearly enough:** only 2 of 1,064 groups with an unexplained order needed three.
+- **A textbook DPOR search** would have been enough. It misses nothing in any of 4,226 groups, although in 1,008 of them two calls conflict only in some orders. So our [proved search](dpor-for-tool-calls.md#how-often-it-matters) is a guarantee here and not a gain, and it makes 73% more tool calls. The paper says so.
+
+**Why it matters for the paper.** It is the first result that covers many models and all pairs of tasks. It needs no reply of our own, so the licence question of step 4.11 does not touch it. I propose to build the paper around it, with the live runs as the test of the forecast. That is a decision for the team.
+
+**Added after the rules were fixed,** and marked as such on the page:
+
+- four kinds of wrong records, and how much they weigh, because "wrong" by the benchmark is not always harm
+- the third check
+- why only some models double-book because of the overlap
+- a comparison with a number of TMerge, and the one with a textbook DPOR search
+
+The first two came from reading the errors of a first full count. None of the rules was changed after it.
+
+**Mistakes I caught in my own work**
+
+- **Numbers of new records.** The program mixed up a new task's number with that of a new meeting, because both are 00000300. A later update then hit the wrong record. 18 of the 1,194 errors of the first count were false. I found this by reading errors by hand. My second program had the same mistake, so comparing the two could not show it.
+- **A wrong explanation.** Many models double-book even when the agents take turns. I took them for careless agents that never look at the calendar. A check showed that all of them look, but WorkBench's search shows only five meetings and hides the new one. The page, the paper and the script now say so.
+- **A wrong description.** I had called the mildest kind "a new meeting survives a clean-up". In fact each of the two agents misses what the other one did, and the new meeting stands at a later hour than needed.
+- **Charts.** Our check of WorkBench runs was stricter than the benchmark's for charts that end today, about 50 tasks per model. The correction also applies to the program of the main study.
+- **The first official count stopped after half a minute,** at a safety check that I had just added: AgentDojo notes which pages were opened, and that looked like a change. I should have tried the check on real files before the long run.
+- **While tidying the code I dropped the second task from WorkBench's judge.** A comparison with the first count showed it at once, and a test now covers it. It was never committed.
+- **My first version of the third check had a gap.** I noticed it while trying to prove it.
+- **Tests:** 10 of 74 planted faults got through at first, later 4 of 100, and 5 of 17 in the scripts for the comparisons. All that change a result are caught now. Three are not, because they change none: one makes no difference for bookings, and two only switch off a shortcut.
+
+**Checks**
+
+- **A second program** that shares only the benchmarks' tools with the first one gave the same 1,001 numbers for six of the seven databases (all but travel), on a part of the tasks and models.
+- **Our verdicts and the benchmarks' own** agree on all but 1 of 14,943 WorkBench runs. In τ²-bench they differ in 6 to 23 runs per model and domain, because some reference answers were corrected after the runs.
+- **T9** held in 39,570 random worlds with 718,877 orders.
+- **Reading by hand.** One example of each of the 64 pairs of WorkBench templates at risk, and all 46 pairs of the other databases. All 64 are wrong by the benchmark's judge. Of the 46, for which there is no judge, 8 are clear harm, 8 mild or open to debate and 30 harmless. **A second person has to repeat this.**
+- **Every number in the text** of the result page was recomputed from the recorded files by a script. The tables are filled in by one, so nobody types them.
+- **Full test suite** on a fresh copy: 495 passed, 6 skipped and 1 failed with the benchmarks, and 382 passed, 119 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
+
+**AI use.** Claude Code (Claude Opus 5.6) had the idea, wrote the rules, the code, the tests, the proof and this entry, and read the errors. No teammate has checked it yet.

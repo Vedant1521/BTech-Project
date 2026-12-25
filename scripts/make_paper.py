@@ -1,0 +1,509 @@
+"""The numbers, tables and figures of the paper, worked out from the committed reports (paper/README.md).
+
+Nobody types a measured number into the paper. The text uses macros such as \\WBMeet, and this script
+writes them to paper/generated, together with a list that says which file each one comes from. It also
+fills in tables of two pages in docs, between marks such as <!-- table: runs --> and <!-- end -->.
+
+    python scripts/make_paper.py            writes both
+    python scripts/make_paper.py --check    writes nothing, and fails if something is out of date
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections.abc import Callable
+from datetime import date
+from functools import cache
+from pathlib import Path
+from statistics import fmean
+from typing import Any, NamedTuple
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "paper/generated"
+DRAFT = date(2026, 12, 25)
+
+RECORDED = "runs/recorded-runs/report.json"
+AT_RISK = "runs/recorded-runs/pairs-at-risk.json"
+TWICE_FILE = "runs/recorded-runs/double-bookings.json"
+LATER = "runs/recorded-runs/later-task.json"
+TEXTBOOK = "runs/recorded-runs/plain-dpor.json"
+CHECKS_LIVE = "runs/live-checks/inkling/report.json"
+SURVEY = "docs/server-checks.md"
+LIVE = {"Inkling": "runs/live-pilot/inkling/predictions.json", "Lightning": "runs/live-pilot/lightning/predictions.json"}
+
+DATABASES = {  # as in the report: as in the paper
+    "workbench": "WorkBench", "agentdojo_banking": "AgentDojo banking", "agentdojo_slack": "AgentDojo Slack", "agentdojo_travel": "AgentDojo travel",
+    "agentdojo_workspace": "AgentDojo Workspace", "retail": r"$\tau^2$-bench retail", "airline": r"$\tau^2$-bench airline",
+}
+KINDS = ("two meetings at one time", "a change is gone", "a record as after neither turn", "part of each turn")
+CLEAR_HARM = KINDS[:2]
+CLEAN_UP = {"cancel_events_on_day", "cancel_all_future_meetings_with_person"}  # templates
+WEIGHTS = ("Two meetings at one time", "A change is gone", "A booking and a clean-up miss each other", "Another mixture of both tasks")
+CHECKS = {"record": "Changed record", "calendar": "Changed calendar", "both": "Both", "all looks": "All looks"}
+TIMINGS = ("equal reply times", "one agent three times slower", "random start times", "random choice at every step")
+
+
+@cache
+def load(file: str) -> Any:
+    text = (ROOT / file).read_text(encoding="utf-8")
+    return json.loads(text) if file.endswith(".json") else text
+
+
+def at(file: str, *where: str) -> Any:
+    found = load(file)
+    for step in where:
+        found = found[step]
+    return found
+
+
+# --- How numbers look
+
+
+def percent(share: float) -> str:
+    value = 100 * share
+    digits = 0 if value >= 9.95 else 1 if value >= 0.95 else 2
+    return rf"{value:.{digits}f}\%" if value else r"0\%"
+
+
+def bare(share: float) -> str:
+    return percent(share).removesuffix(r"\%")
+
+
+def interval(ends: list[float] | None) -> str:
+    return f"[{bare(ends[0])}, {bare(ends[1])}]" if ends else "--"
+
+
+def whole(value: float) -> str:
+    return f"{round(value):,}".replace(",", "{,}")
+
+
+def decimal(value: float, digits: int = 1) -> str:
+    return f"{value:.{digits}f}".replace("-", "$-$")
+
+
+def p_value(value: float) -> str:
+    return "<0.001" if value < 0.001 else f"={value:.2f}"
+
+
+# --- The macros
+
+
+class Number(NamedTuple):
+    macro: str
+    shown: str
+    meaning: str
+    file: str
+    where: str
+
+
+def mean(database: str, measure: str) -> float:
+    return at(RECORDED, "databases", database, "mean_of_the_models", measure, "value")
+
+
+def weight(row: dict[str, Any]) -> str:
+    """How much an error in this pair of WorkBench tasks matters. Every pair at risk has one kind of error."""
+    (kind,) = row["what_is_wrong"]
+    if kind in CLEAR_HARM:
+        return WEIGHTS[KINDS.index(kind)]
+    return WEIGHTS[2] if kind == KINDS[2] and CLEAN_UP & set(row["templates"]) else WEIGHTS[3]
+
+
+@cache
+def cases() -> dict[str, dict[str, Any]]:
+    """By weight: the pairs of tasks, the pairs of each model, and the share of all pairs of a model, averaged over the models."""
+    models = at(RECORDED, "databases", "workbench", "by_model")
+    found = {}
+    for name in WEIGHTS:
+        rows = [row for row in load(AT_RISK) if row["database"] == "workbench" and weight(row) == name]
+        of = {model: sum(model in row["chance"] for row in rows) for model in models}
+        found[name] = {"pairs": len(rows), "of": of, "share": fmean(of[model] / models[model]["number_of_pairs_right_alone"] for model in models)}
+    return found
+
+
+def survey(pattern: str) -> tuple[int, ...]:
+    found = re.search(pattern, load(SURVEY))
+    if not found:
+        raise SystemExit(f"{SURVEY} has no text like {pattern!r}")
+    return tuple(map(int, found.groups()))
+
+
+def numbers() -> list[Number]:
+    found: list[Number] = []
+
+    def add(macro: str, shown: str, meaning: str, file: str = RECORDED, where: str = "") -> None:
+        found.append(Number(macro, shown, meaning, file, where))
+
+    def average(macro: str, database: str, measure: str, meaning: str) -> None:
+        add(macro, percent(mean(database, measure)), meaning, where=f"databases/{database}/mean_of_the_models/{measure}")
+
+    add("DraftDate", f"{DRAFT.day} {DRAFT:%B %Y}", "day of this draft", "scripts/make_paper.py", "DRAFT")
+    counts = {(database, model): row for database, models in at(RECORDED, "runs").items() for model, row in models.items()}
+    used = {key: row for key, row in counts.items() if not row["left_out"]}
+    add("UsableRuns", whole(sum(row["what_became_of_them"].get("usable", 0) for row in used.values())), "usable recorded runs", where="runs, sum of `usable` without those that are left out")
+    benchmarks = {(database.split("_")[0] if "_" in database else "tau2" if database in ("retail", "airline") else database, model) for database, model in used}
+    add("Setups", str(len(benchmarks)), "models, counted once per benchmark", where="runs, without those that are left out")
+    add("TimedRuns", whole(at(RECORDED, "settings", "timed_runs")), "timed runs per pair", where="settings/timed_runs")
+    of_models = {name: at(RECORDED, "databases", name, "by_model") for name in at(RECORDED, "databases")}
+    add("AllPairs", whole(sum(row["number_of_pairs"] for models in of_models.values() for row in models.values())), "pairs of tasks, summed over models", where="databases/*/by_model/*/number_of_pairs")
+
+    work = "workbench"
+    add("WBModels", str(at(RECORDED, "databases", work, "models")), "models in WorkBench", where=f"databases/{work}/models")
+    average("WBMeet", work, "order_can_matter", "pairs in which order can matter")
+    average("WBNoTurn", work, "no_turn_explains_it", "pairs in which no turn explains some order")
+    average("WBAtRisk", work, "at_risk", "pairs at risk")
+    average("WBNews", work, "news", "runs with news")
+    average("WBUpper", work, "upper_bound", "runs with an error or news")
+    average("WBChanceAtRisk", work, "chance_at_risk, measured", "runs that end in an error, in pairs at risk")
+    others = [mean(work, f"chance_at_risk, {kind}") for kind in TIMINGS]
+    add("WBChanceLowest", percent(min(others)), "the same, lowest of the other timings", where=f"databases/{work}/mean_of_the_models/chance_at_risk, *")
+    add("WBChanceHighest", percent(max(others)), "the same, highest of the other timings", where=f"databases/{work}/mean_of_the_models/chance_at_risk, *")
+    met = {model: row["number_of_pairs"] * row["order_can_matter"] for model, row in of_models[work].items()}
+    add("WBAtRiskOfMeeting", percent(fmean(row["number_of_pairs_at_risk"] / met[model] for model, row in of_models[work].items())), "pairs at risk per pair in which order can matter, mean of the models", where=f"databases/{work}/by_model/*/number_of_pairs_at_risk, order_can_matter")
+    average("WBStoppedBoth", work, "errors_stopped_by_check, both", "errors that the two simple checks stop")
+    average("WBNeedlessBoth", work, "needlessly_stopped_by_check, both", "runs that they refuse without need")
+    average("WBNeedlessLooks", work, "needlessly_stopped_by_check, all looks", "runs that the check of all looks refuses without need")
+    rows = [row for row in load(AT_RISK) if row["database"] == work]
+    add("WBPairsAtRiskSomeModel", whole(len(rows)), "pairs of tasks at risk with some model", AT_RISK, "rows of WorkBench")
+    add("WBKindsAtRisk", str(len({tuple(sorted(row["templates"])) for row in rows})), "pairs of templates among them", AT_RISK, "templates")
+    every_case = sum(sum(some["of"].values()) for some in cases().values())
+    harm = [cases()[name] for name in WEIGHTS[:2]]
+    add("WBCases", whole(every_case), "pairs at risk, summed over the models", AT_RISK, "chance")
+    add("WBHarm", percent(sum(some["share"] for some in harm)), "pairs at risk of a double booking or a lost change, mean of the models", AT_RISK, "what_is_wrong, chance")
+    add("WBHarmModels", str(sum(any(some["of"][model] for some in harm) for model in of_models[work])), "models with such a pair", AT_RISK, "what_is_wrong, chance")
+    add("WBHarmCases", percent(sum(sum(some["of"].values()) for some in harm) / every_case), "their share of all cases", AT_RISK, "what_is_wrong, chance")
+    add("WBMildCases", percent(sum(cases()[WEIGHTS[2]]["of"].values()) / every_case), "share of the cases in which a booking and a clean-up miss each other", AT_RISK, "what_is_wrong, templates, chance")
+    same = [row for row in rows if len(row["chance"]) == row["right_alone"]]
+    add("WBPairsEveryModel", str(len(same)), "pairs of tasks at risk with every model that did both right", AT_RISK, "chance, right_alone")
+    twice = at(TWICE_FILE, "all_models")
+    together = sum(twice.values())
+    add("TwicePairs", str(at(TWICE_FILE, "pairs_of_tasks")), "pairs of tasks at risk of a double booking", TWICE_FILE, "pairs_of_tasks")
+    add("TwiceOnlyOverlap", percent(twice["only_when_they_overlap"] / together), "models that book twice in such a pair only when they overlap", TWICE_FILE, "all_models")
+    add("TwiceEvenInTurn", percent(twice["even_in_turn"] / together), "models that do so even in turn", TWICE_FILE, "all_models")
+    for macro, name in (("BankMeet", "agentdojo_banking"), ("SlackMeet", "agentdojo_slack"), ("RetailMeet", "retail"), ("AirlineMeet", "airline")):
+        average(macro, name, "order_can_matter", f"pairs in which order can matter, {name}")
+
+    better = at(RECORDED, "better_models")
+    for macro, what in (("All", "all_pairs"), ("Common", "common_pairs")):
+        add(f"Cor{macro}", decimal(better[what]["at_risk"]["correlation"], 2), f"rank correlation of tasks done right alone and pairs at risk, {what}", where=f"better_models/{what}/at_risk/correlation")
+        add(f"P{macro}", p_value(better[what]["at_risk"]["p"]), "its p-value (permutations, two-sided)", where=f"better_models/{what}/at_risk/p")
+    add("CommonPairs", whole(better["number_of_common_pairs"]), "pairs that at least three quarters of the models did right", where="better_models/number_of_common_pairs")
+
+    groups = at(RECORDED, "groups").values()
+    add("GroupsPerSize", str(at(RECORDED, "settings", "groups_per_size")), "groups drawn per size and database", where="settings/groups_per_size")
+    add("GroupsAll", whole(sum(row["groups"] for row in groups)), "groups drawn", where="groups/*/groups")
+    add("GroupsSearched", whole(sum(row["groups"] - row["searched_in_neither_way"] for row in groups)), "groups searched completely", where="groups/*/searched_in_neither_way")
+    add("GroupsWithDpor", whole(sum(row["searched_with_dpor"] for row in groups)), "groups searched with DPOR", where="groups/*/searched_with_dpor")
+    add("GroupsSearchedAgain", whole(sum(row["searched_again_for_a_late_conflict"] for row in groups)), "groups in which DPOR had to start again", where="groups/*/searched_again_for_a_late_conflict")
+    add("GroupsUnexplained", whole(sum(row["no_turn_explains_some_order"] for row in groups)), "groups in which no turn explains some order", where="groups/*/no_turn_explains_some_order")
+    add("GroupsNew", str(sum(n for row in groups for part, n in row["smallest_part_with_such_an_order"].items() if part != "2")), "of these, groups in which no two agents alone show it", where="groups/*/smallest_part_with_such_an_order")
+
+    textbook = {name: at(TEXTBOOK, "textbook", name, "all") for name in at(TEXTBOOK, "textbook")}
+    record, sets = textbook["by record"], textbook["source sets"]
+    assert record["groups"] == sum(row["searched_with_dpor"] for row in groups)  # the paper says that these are the same groups
+    add("TextbookDepends", whole(record["a_conflict_depends_on_the_order"]), "groups in which two calls conflict only in some orders", TEXTBOOK, "textbook/by record/all/a_conflict_depends_on_the_order")
+    add("TextbookMisses", whole(record["misses_an_end"]), "groups in which it misses an end", TEXTBOOK, "textbook/by record/all/misses_an_end")
+    add("TextbookMissesSets", whole(sets["misses_an_end"]), "the same with source sets", TEXTBOOK, "textbook/source sets/all/misses_an_end")
+    add("ProvedCosts", percent(record["calls_of_the_proved_search"] / record["calls"] - 1), "more tool calls with the proved search", TEXTBOOK, "textbook/by record/all/calls_of_the_proved_search, calls")
+
+    later = at(LATER, "by_application", "all")
+    add("LaterLetter", percent(later["share_with_another_letter"]), "later tasks that hear something that differs by at least a letter, GPT-5.4", LATER, "by_application/all/share_with_another_letter")
+    add("LaterNews", percent(later["share_with_news"]), "later tasks that hear real news, GPT-5.4", LATER, "by_application/all/share_with_news")
+
+    for model, file in LIVE.items():
+        add(f"LiveForetold{model}", percent(at(file, "by_group", "risky", "of_the_runs_never_in_turn_foretold")), f"damaged runs in the risky pairs that runs alone foretell, {model}", file, "by_group/risky/of_the_runs_never_in_turn_foretold")
+        add(f"Natural{model}", str(round(at(file, "requests_until_the_first_error", "natural runs", "new_requests", "median"))), f"further requests until the first error with natural runs, median, {model}", file, "requests_until_the_first_error/natural runs/new_requests/median")
+    pairs = [row["together"]["two checks"] for row in at(CHECKS_LIVE, "pairs") if row["group"] == "risky" and "unfinished" not in row["together"]["two checks"]]
+    add("LiveRemoved", percent(fmean(row["percent_of_the_damage_removed"] for row in pairs if row["percent_of_the_damage_removed"] is not None) / 100), "damage in the risky pairs that is gone with two checks", CHECKS_LIVE, "pairs/*/together/two checks/percent_of_the_damage_removed")
+    more = [row["more_replies_per_refused_run"] for row in pairs if row["more_replies_per_refused_run"]]
+    add("LiveMoreRepliesLowest", decimal(min(more)), "more replies per refused run, lowest pair", CHECKS_LIVE, "pairs/*/together/two checks/more_replies_per_refused_run")
+    add("LiveMoreRepliesHighest", decimal(max(more)).removesuffix(".0"), "the same, highest pair", CHECKS_LIVE, "pairs/*/together/two checks/more_replies_per_refused_run")
+
+    servers = survey(r"In (\d+) of the (\d+) servers")
+    tools = survey(r"Only (\d+) of their (\d+) writing tools")
+    for macro, value, meaning in (("ServersWithCheck", servers[0], "servers with a tool that can refuse an outdated change"), ("Servers", servers[1], "servers read"), ("ToolsWithCheck", tools[0], "writing tools with such a check"), ("ToolsWriting", tools[1], "writing tools of these servers")):
+        add(macro, str(value), meaning, SURVEY, "Result")
+    return found
+
+
+# --- Tables and figures
+
+
+def table(label: str, caption: str, columns: str, head: list[str], rows: list[list[str]], *, wide: bool = False, last: int = 0) -> str:
+    """`last` rows at the end stand below a line of their own."""
+    body = [" & ".join(row) + r" \\" for row in rows]
+    if last:
+        body.insert(len(body) - last, r"\midrule")
+    star = "*" if wide else ""
+    return "\n".join([
+        rf"\begin{{table{star}}}[t]", r"\centering\small", rf"\caption{{{caption}}}", rf"\label{{tab:{label}}}",
+        rf"\begin{{tabular}}{{{columns}}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule", *body, r"\bottomrule", r"\end{tabular}", rf"\end{{table{star}}}", "",
+    ])
+
+
+def table_runs() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        models = [row for row in at(RECORDED, "runs", name).values()]
+        kept = [row for row in models if not row["left_out"]]
+        rows.append([shown, f"{len(kept)} of {len(models)}" if len(kept) < len(models) else str(len(kept)), whole(sum(row["runs"] for row in kept)), whole(sum(row["what_became_of_them"].get("usable", 0) for row in kept)), whole(sum(row["right"] for row in kept))])
+    total = [r"Together", "", *[whole(sum(int(row[column].replace("{,}", "")) for row in rows)) for column in (2, 3, 4)]]
+    return table("runs", "Recorded runs. \\emph{Right}: usable, and right by the benchmark's published verdict and by our own check.", "lrrrr", ["Database", "Models", "Runs", "Usable", "Right"], [*rows, total], last=1)
+
+
+def table_databases() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        found, some = at(RECORDED, "databases", name), means(name)
+        cell = lambda measure, some=some: with_interval(some.get(measure))  # noqa: E731
+        rows.append([shown, f"{found['models_with_pairs_at_risk']} of {found['models']}", cell("order_can_matter"), cell("no_turn_explains_it"), cell("at_risk") if name == "workbench" else "no judge", cell("news"), cell("upper_bound") if name == "workbench" else "no judge"])
+    return table(
+        "databases",
+        "Pairs of tasks done by the same model, in percent, averaged over the models, with 95\\% intervals. \\emph{Order can matter}: of all pairs. The other columns: of the pairs that were right alone. \\emph{News} and \\emph{upper bound}: share of runs in which both agents start together. \\emph{Models}: with at least one pair that no turn explains, and in WorkBench with at least one pair at risk. Intervals of the small databases rest on a few pairs and say little.",
+        "llrrrrr", ["Database", "Models", "Order can matter", "No turn explains it", "At risk", "News", "Upper bound"], rows, wide=True,
+    )
+
+
+def table_kinds() -> str:
+    example = {
+        "two meetings at one time": "both book 13:00", "a change is gone": "of two moves of a meeting, only one counts",
+        "a record as after neither turn": "a booking and a clean-up miss each other", "part of each turn": "leads split between two owners",
+    }
+    rows = [[kind[0].upper() + kind[1:], example[kind], bare(means("workbench")[f"share_of_errors, {kind}"]["value"])] for kind in KINDS]
+    return table("kinds", "What is wrong with the records after an error in WorkBench, in percent of the errors, averaged over the models.", "llr", ["Kind", "Example", "Share"], rows)
+
+
+def table_checks() -> str:
+    def cell(measure: str) -> str:
+        value = means("workbench").get(measure)
+        return bare(value["value"]) if value and value["value"] is not None else "0"
+
+    rows = [[kind[0].upper() + kind[1:], *[cell(f"errors_stopped_by_check, {check}, {kind}") for check in CHECKS]] for kind in KINDS]
+    rows.append(["All errors", *[cell(f"errors_stopped_by_check, {check}") for check in CHECKS]])
+    rows.append(["Refused without need, of all runs", *[cell(f"needlessly_stopped_by_check, {check}") for check in CHECKS]])
+    return table("checks", "What each check would have refused in WorkBench. First rows: percent of the errors of this kind. Last row: percent of all runs of pairs that were right alone.", "lrrrr", ["", *CHECKS.values()], rows, wide=True, last=2)
+
+
+def table_live() -> str:
+    rows = []
+    for group, shown in (("risky", "Risky pairs"), ("book, all meetings shown", "Two bookings, all meetings shown"), ("share no table", "Controls")):
+        row = [shown]
+        for file in LIVE.values():
+            found = at(file, "by_group", group)
+            foretold = found["of_the_runs_never_in_turn_foretold"]
+            row += [str(found["pairs"]), bare(found["never_in_turn"]), bare(foretold) if foretold is not None else "--"]
+        rows.append(row)
+    return table("live", "Live agents, and what their runs alone foretell. \\emph{Damaged}: percent of the runs that start together and end as no turn does with the same replies. \\emph{Foretold}: percent of the damaged runs.", "l" + "rrr" * len(LIVE), ["", *[f"{model}: {what}" if what == "pairs" else what for model in LIVE for what in ("pairs", "damaged", "foretold")]], rows, wide=True)
+
+
+def table_groups() -> str:
+    groups, rows = at(RECORDED, "groups"), []
+    for name, shown in DATABASES.items():
+        row = [shown]
+        for size in (3, 4, 5):
+            found = groups.get(f"{name}, {size} agents")
+            row += [whole(found["median_calls_with_dpor"]), whole(found["median_calls_if_equal_states_are_joined"])] if found and found["searched_in_both_ways"] else ["--", "--"]
+        if any(cell != "--" for cell in row[1:]):
+            rows.append(row)
+    return table("groups", "Tool calls to follow every order without news of a group of agents: with DPOR, and with a search that joins equal states. Median over the groups that both searches finished.", "lrrrrrr", ["Database", "3: DPOR", "joined", "4: DPOR", "joined", "5: DPOR", "joined"], rows, wide=True)
+
+
+def figure_models() -> str:
+    right, models = at(RECORDED, "better_models", "right_alone"), at(RECORDED, "databases", "workbench", "by_model")
+    points = "\n".join(f"  ({100 * right[model]:.1f}, {100 * models[model]['at_risk']:.4f})  % {model}" for model in sorted(models, key=lambda model: right[model]))
+    return "\n".join([
+        r"\begin{figure}[t]", r"\centering", r"\begin{tikzpicture}",
+        r"\begin{axis}[width=\columnwidth, height=0.62\columnwidth, xlabel={Tasks done right alone (\%)}, ylabel={Pairs at risk (\%)}, ymin=0, xmin=0, xmax=100, grid=major, grid style={gray!25}, tick label style={font=\footnotesize}, label style={font=\footnotesize}, scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2}]",
+        r"\addplot[only marks, mark=*, mark size=1.6pt, color=blue!60!black] coordinates {", points, "};",
+        r"\end{axis}", r"\end{tikzpicture}",
+        rf"\caption{{Every dot is one of the {len(models)} models in WorkBench. Models that do more tasks right have a larger share of pairs at risk.}}", r"\label{fig:models}", r"\end{figure}", "",
+    ])
+
+
+# --- The tables of the pages in docs
+
+
+def markdown(head: list[str], rows: list[list[str]]) -> str:
+    return "\n".join("| " + " | ".join(row) + " |" for row in [head, ["---"] * len(head), *rows])
+
+
+def plain(text: str) -> str:
+    return text.replace("{,}", ",").replace(r"\%", "%").replace("$-$", "−").replace(r"$\tau^2$", "τ²")
+
+
+def with_interval(value: dict[str, Any] | None) -> str:
+    """In percent, like the captions say."""
+    if not value or value["value"] is None:
+        return "0"
+    return bare(value["value"]) + (f" {interval(value['interval_95'])}" if value["value"] and value["interval_95"] else "")
+
+
+def means(database: str) -> dict[str, Any]:
+    return at(RECORDED, "databases", database, "mean_of_the_models")
+
+
+def shown_runs() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        models = list(at(RECORDED, "runs", name).values())
+        kept = [row for row in models if not row["left_out"]]
+        usable = sum(row["what_became_of_them"].get("usable", 0) for row in kept)
+        number = sum(row["runs"] for row in kept)
+        rows.append([plain(shown), f"{len(kept)}" + (f" of {len(models)}" if len(kept) < len(models) else ""), f"{number:,}", f"{usable:,} ({100 * usable / number:.1f}%)", f"{sum(row['right'] for row in kept):,}"])
+    return markdown(["Database", "Models", "Runs", "Usable", "Right alone"], rows)
+
+
+def shown_databases() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        found, some, judged = at(RECORDED, "databases", name), means(name), name == "workbench"
+        rows.append([
+            plain(shown), f"{found['models_with_pairs_at_risk']} of {found['models']}", with_interval(some.get("order_can_matter")), with_interval(some.get("no_turn_explains_it")),
+            with_interval(some.get("at_risk")) if judged else "–", with_interval(some.get("chance")), with_interval(some.get("news")), with_interval(some.get("upper_bound")),
+        ])
+    return markdown(["Database", "Models with pairs at risk", "Order can matter", "No turn explains it", "Errors: pairs at risk", "Chance", "News", "Upper bound"], rows)
+
+
+def shown_checks() -> str:
+    some = means("workbench")
+    cell = lambda measure: bare(some[measure]["value"]) if some.get(measure) and some[measure]["value"] is not None else "0"  # noqa: E731
+    rows = [[kind[0].upper() + kind[1:], cell(f"share_of_errors, {kind}"), *[cell(f"errors_stopped_by_check, {check}, {kind}") for check in CHECKS]] for kind in KINDS]
+    rows += [
+        ["**All errors**", "100", *[with_interval(some.get(f"errors_stopped_by_check, {check}")) for check in CHECKS]],
+        ["Pairs that stay at risk in some order", "–", *[cell(f"at_risk_with_check, {check}") for check in CHECKS]],
+        ["Runs refused without need, of all runs", "–", *[cell(f"needlessly_stopped_by_check, {check}") for check in CHECKS]],
+    ]
+    return markdown(["", "Share of the errors", *[f"Stopped: {check.lower()}" if check != "Both" else "Stopped: both" for check in CHECKS.values()]], rows)
+
+
+def shown_timings() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        some = means(name)
+        if at(RECORDED, "databases", name, "models_with_pairs_at_risk"):
+            rows.append([plain(shown), *[with_interval(some.get(f"chance_at_risk, {kind}")) if kind == "measured" else bare(some[f"chance_at_risk, {kind}"]["value"]) for kind in ("measured", *TIMINGS)]])
+    return markdown(["Database", "Measured times", *[kind[0].upper() + kind[1:] for kind in TIMINGS]], rows)
+
+
+def shown_better() -> str:
+    rows = []
+    for what, shown in (("all_pairs", "All pairs that the model did right alone"), ("common_pairs", "Only pairs that at least 18 of 24 models did right")):
+        for measure, name in (("at_risk", "Pairs at risk"), ("chance", "Chance"), ("chance_at_risk", "Chance, within pairs at risk")):
+            row = at(RECORDED, "better_models", what, measure)
+            rows.append([shown, name, plain(decimal(row["correlation"], 2)), f"{row['p']:.5f}".rstrip("0") if row["p"] < 0.001 else f"{row['p']:.2f}"])
+    return markdown(["Pairs", "Compared with", "Rank correlation", "p"], rows)
+
+
+def shown_groups() -> str:
+    rows = []
+    for name, shown in DATABASES.items():
+        for size in (3, 4, 5):
+            if not (row := at(RECORDED, "groups").get(f"{name}, {size} agents")) or not row["groups"]:
+                continue
+            new = sum(n for part, n in row["smallest_part_with_such_an_order"].items() if part != "2")
+            calls = [f"{round(row[what]):,}" if what in row else "–" for what in ("median_calls_with_dpor", "median_calls_if_equal_states_are_joined")]
+            rows.append([plain(shown), str(size), str(row["groups"]), str(row["groups"] - row["searched_in_neither_way"]), str(row["no_turn_explains_some_order"]), str(new), *calls, str(row["searched_again_for_a_late_conflict"])])
+    return markdown(["Database", "Agents", "Groups", "Searched completely", "No turn explains some order", "New", "Calls with DPOR", "Calls if equal states are joined", "DPOR started again"], rows)
+
+
+def shown_weights() -> str:
+    every = sum(sum(some["of"].values()) for some in cases().values())
+    rows = []
+    for name, how in zip(WEIGHTS, ("Clear harm", "Clear harm", "Mild", "Open to debate")):
+        some = cases()[name]
+        number = sum(some["of"].values())
+        rows.append([name, how, str(some["pairs"]), f"{number} ({100 * number / every:.0f}%)", f"{sum(value > 0 for value in some['of'].values())} of {len(some['of'])}"])
+    return markdown(["What happens", "Weight", "Pairs of tasks", "Pairs of all models together", "Models with such a pair"], rows)
+
+
+def shown_twice() -> str:
+    found = at(TWICE_FILE, "all_models")
+    shown = {
+        "only_when_they_overlap": "Only when the agents overlap. In turn, the second one is shown the other meeting before it books", "even_in_turn": "Even in turn, because the calendar search hides the other meeting",
+        "never": "Never, as long as nobody hears anything new",
+    }
+    return markdown(["When does the model book two meetings at one time?", "Pairs of all models together"], [[text, f"{found[what]:,} ({100 * found[what] / sum(found.values()):.0f}%)"] for what, text in shown.items() if what in found])
+
+
+def shown_textbook() -> str:
+    found, rows = at(TEXTBOOK, "textbook"), []
+    lines = [(plain(shown), "by record", [f"{name}, {size} agents" for size in (3, 4, 5)]) for name, shown in DATABASES.items()]
+    lines += [("**All**", "by record", ["all"]), ("All, with source sets", "source sets", ["all"])]
+    for shown, mode, places in lines:
+        if some := [found[mode][place] for place in places if place in found[mode]]:
+            sums = [sum(row[what] for row in some) for what in ("groups", "a_conflict_depends_on_the_order", "misses_an_end", "calls", "calls_of_the_proved_search")]
+            rows.append([shown, *[f"{number:,}" for number in sums]])
+    return markdown(["Database", "Groups", "Two calls conflict in some orders only", "The textbook search misses an end", "Its tool calls", "Those of the proved search"], rows)
+
+
+PAGES: dict[str, dict[str, Callable[[], str]]] = {
+    "docs/recorded-runs.md": {
+        "runs": shown_runs, "databases": shown_databases, "weights": shown_weights, "timings": shown_timings, "double bookings": shown_twice,
+        "better models": shown_better, "checks": shown_checks, "groups": shown_groups,
+    },
+    "docs/dpor-for-tool-calls.md": {"textbook": shown_textbook},
+}
+
+
+def with_tables(page: str) -> str:
+    """The text of this page with new tables."""
+    text = (ROOT / page).read_text(encoding="utf-8")
+    for name, make in PAGES[page].items():
+        text, found = re.subn(rf"(<!-- table: {name} -->\n).*?(\n<!-- end -->)", lambda marks, make=make: marks[1] + make() + marks[2], text, flags=re.S)
+        if found != 1:
+            raise SystemExit(f"{page} needs exactly one place for the table {name!r}, and has {found}")
+    return text
+
+
+# --- Write or check
+
+
+FILES: dict[str, Callable[[], str]] = {
+    "table-runs.tex": table_runs, "table-databases.tex": table_databases, "table-kinds.tex": table_kinds, "table-checks.tex": table_checks,
+    "table-live.tex": table_live, "table-groups.tex": table_groups, "figure-models.tex": figure_models,
+}
+
+
+def generated() -> dict[str, str]:
+    """Every file of paper/generated with its text."""
+    found = numbers()
+    if len({number.macro for number in found}) < len(found):
+        raise SystemExit("two numbers have the same name")
+    note = "% Written by scripts/make_paper.py. Do not edit.\n"
+    ledger = [
+        "# Where the numbers of the paper come from", "", "Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables and the figure read the same files.", "",
+        "| Macro | Value | Meaning | File | Where |", "| --- | --- | --- | --- | --- |",
+        *[f"| `\\{n.macro}` | {plain(n.shown)} | {n.meaning} | [{Path(n.file).name}](../../{n.file}) | {n.where.replace('*', chr(92) + '*')} |" for n in found], "",
+    ]
+    return {
+        "numbers.tex": note + "".join(f"\\newcommand{{\\{n.macro}}}{{{n.shown}}}\n" for n in found),
+        "numbers.md": "\n".join(ledger),
+        **{name: note + make() for name, make in FILES.items()},
+    }
+
+
+def out_of_date() -> list[str]:
+    files = generated()
+    there = {path.name for path in OUT.glob("*")} if OUT.is_dir() else set()
+    stale = {name for name, text in files.items() if name not in there or (OUT / name).read_text(encoding="utf-8") != text} | (there - set(files))
+    return sorted(stale | {page for page in PAGES if with_tables(page) != (ROOT / page).read_text(encoding="utf-8")})
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="write nothing, and fail if a file is out of date")
+    if parser.parse_args().check:
+        if stale := out_of_date():
+            raise SystemExit(f"Out of date: {', '.join(stale)}")
+        print("The paper's numbers agree with the reports.")
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, text in generated().items():
+        (OUT / name).write_text(text, encoding="utf-8")
+    for page in PAGES:
+        (ROOT / page).write_text(with_tables(page), encoding="utf-8")
+    print(f"{len(FILES) + 2} files written to {OUT.relative_to(ROOT)}, and {sum(map(len, PAGES.values()))} tables to {' and '.join(PAGES)}")
+
+
+if __name__ == "__main__":
+    main()
