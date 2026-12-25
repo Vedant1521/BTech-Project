@@ -122,9 +122,17 @@ class CompareTests(unittest.TestCase):
         self.addCleanup(recorded_runs.take, Runs([], {}))
         for n, task in enumerate(tasks):
             job = PairJob("practice", task, tuple(tasks[n + 1 :]), 2)
-            counted = {other: {ids: {"meets": row["meets"]} for ids, row in together.items() if row["meets"]} for other, together in recorded_runs.pairs_of(job)}
+            counted = {other: {ids: {"meets": True} for ids, row in together.items() if row["meets"]} for other, together in recorded_runs.pairs_of(job)}
             self.assertEqual({other: together for other, together in counted.items() if together}, dict(program.pairs_that_meet(job)))
             self.assertTrue(all(len(together) == 2 for together in counted.values() if together))  # one pair of runs for each model
+
+    def test_order_can_matter_although_both_turns_are_the_same(self) -> None:
+        """One agent sets the figs to 4 and back to 10. In both turns the other one is told 10, but in between it is told 4."""
+        there_and_back = replayed([put("figs", 4), put("figs", 10)])
+        for one, other, matters in ((there_and_back, does(LOOK), True), (does(SET), does(SET), False), (does(SET), does(SET_4), True), (does(ADD), does("add-5-corn"), False)):
+            for some in ((one, other), (other, one)):
+                self.assertEqual(program.order_can_matter(database("practice"), *some), matters)
+                self.assertEqual(bool(recorded_runs.what_happens(recorded_runs.Unaware(database("practice"), *(agent.run for agent in some)))), matters)
 
 
 class LaterTaskTests(unittest.TestCase):

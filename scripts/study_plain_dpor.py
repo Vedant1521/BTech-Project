@@ -26,12 +26,25 @@ from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from dpor_explorer.lasting import Step, explore_calls
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
-from order_study.databases import database
+from order_study.databases import Database, database
 from study_methods import AsWorkflow
 from study_orders import State, Unaware, share_a_written_record
-from study_recorded_runs import AGENTDOJO, GROUP_SIZES, GROUPS, MOST_CALLS, TAU2, WORKBENCH, Counted, GroupJob, PairJob, TooLong, draw_groups, everything, what_happens
+from study_recorded_runs import (
+    AGENTDOJO, GROUP_SIZES, GROUPS, MOST_CALLS, TAU2, WORKBENCH, Alone, Counted, GroupJob, PairJob, TooLong, draw_groups, everything, nothing_happens, what_happens,
+)
 
 TEXTBOOK = {"by record": ExplorerMode.FIELD_RW_DPOR, "source sets": ExplorerMode.SOURCE_DPOR}
+
+
+def order_can_matter(source: Database, one: Alone, other: Alone) -> bool:
+    """The same answer as `what_happens`, but both turns come first, because they usually show it."""
+    if not share_a_written_record(one.run, other.run) or nothing_happens(source, one, other):
+        return False
+    turns = Unaware(source, one.run, other.run, every_order=False)
+    ends = [turns.run_in_turn(agents) for agents in ((0, 1), (1, 0))]
+    if not all(map(turns.is_settled, ends)) or len({turns.ends[end] for end in ends}) > 1:
+        return True
+    return bool(what_happens(Unaware(source, one.run, other.run)))
 
 
 def pairs_that_meet(job: PairJob) -> list[tuple[str, dict[tuple[int, int], dict[str, Any]]]]:
@@ -39,12 +52,8 @@ def pairs_that_meet(job: PairJob) -> list[tuple[str, dict[tuple[int, int], dict[
     source, found = database(job.database), []
     runs = recorded_runs.RUNS
     for other in job.others:
-        together = {}
-        for a, b in {(one.alone, two.alone) for one in runs.of[job.database, job.task] for two in runs.of[job.database, other] if one.model == two.model}:
-            one, two = runs.alone[a], runs.alone[b]
-            if share_a_written_record(one.run, two.run) and not recorded_runs.nothing_happens(source, one, two):
-                together[a, b] = {"meets": what_happens(Unaware(source, one.run, two.run))}
-        if together:
+        ids = {(one.alone, two.alone) for one in runs.of[job.database, job.task] for two in runs.of[job.database, other] if one.model == two.model}
+        if together := {(a, b): {"meets": True} for a, b in ids if order_can_matter(source, runs.alone[a], runs.alone[b])}:
             found.append((other, together))
     return found
 
