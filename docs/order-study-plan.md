@@ -1,6 +1,6 @@
 # Study plan: how much does order matter when LLM agents work at the same time?
 
-**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). K2 did not pass on the same day, so the agreed rule now makes this the main plan. The team has not confirmed that yet.
+**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). K2 did not pass on the same day, so the agreed rule now makes this the main plan. The team has not confirmed that yet. On 25 December Claude Code proposed [other rules](order-study-rules-draft.md) that need fewer requests and cover all pairs. Until the team decides, this plan stands.
 
 ## 1. In short
 

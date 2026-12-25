@@ -27,10 +27,12 @@ RECORDED = "runs/recorded-runs/report.json"
 AT_RISK = "runs/recorded-runs/pairs-at-risk.json"
 TWICE_FILE = "runs/recorded-runs/double-bookings.json"
 LATER = "runs/recorded-runs/later-task.json"
+INTERVALS = "runs/recorded-runs/intervals.json"
 TEXTBOOK = "runs/recorded-runs/plain-dpor.json"
 CHECKS_LIVE = "runs/live-checks/inkling/report.json"
 SURVEY = "docs/server-checks.md"
 LIVE = {"Inkling": "runs/live-pilot/inkling/predictions.json", "Lightning": "runs/live-pilot/lightning/predictions.json"}
+GO_ON = ["runs/live-pilot/inkling/after-news.json", "runs/live-pilot/lightning/after-news.json"]  # their program stops if a single run ends differently
 
 DATABASES = {  # as in the report: as in the paper
     "workbench": "WorkBench", "agentdojo_banking": "AgentDojo banking", "agentdojo_slack": "AgentDojo Slack", "agentdojo_travel": "AgentDojo travel",
@@ -72,6 +74,11 @@ def bare(share: float) -> str:
 
 def interval(ends: list[float] | None) -> str:
     return f"[{bare(ends[0])}, {bare(ends[1])}]" if ends else "--"
+
+
+def log_interval(ends: list[float]) -> str:
+    """In percent with two digits that count, because such an interval never touches 0."""
+    return "[" + ", ".join(f"{float(f'{100 * end:.1e}'):g}" for end in ends) + "]"
 
 
 def whole(value: float) -> str:
@@ -213,6 +220,14 @@ def numbers() -> list[Number]:
     for model, file in LIVE.items():
         add(f"LiveForetold{model}", percent(at(file, "by_group", "risky", "of_the_runs_never_in_turn_foretold")), f"damaged runs in the risky pairs that runs alone foretell, {model}", file, "by_group/risky/of_the_runs_never_in_turn_foretold")
         add(f"Natural{model}", str(round(at(file, "requests_until_the_first_error", "natural runs", "new_requests", "median"))), f"further requests until the first error with natural runs, median, {model}", file, "requests_until_the_first_error/natural runs/new_requests/median")
+    add("GoOnSets", str(sum(at(file, "all", "reply_sets") for file in GO_ON)), "reply sets of both pilots on which agents that go on were compared", " and ".join(GO_ON), "all/reply_sets")
+    held, log = at(INTERVALS, "share_of_intervals_that_hold_the_truth"), "interval_95_on_a_log_scale"
+    add("IntervalSamples", whole(at(INTERVALS, "samples")), "samples of templates in the test of the intervals", INTERVALS, "samples")
+    for macro, measure in (("AtRisk", "at_risk"), ("Chance", "chance"), ("News", "news")):
+        add(f"Holds{macro}", percent(held[f"average/{measure}/usual"]), f"of our 95% intervals for this average hold the truth: {measure}", INTERVALS, f"share_of_intervals_that_hold_the_truth/average/{measure}/usual")
+        add(f"HoldsLog{macro}", percent(held[f"average/{measure}/log"]), f"the same with intervals on a logarithmic scale: {measure}", INTERVALS, f"share_of_intervals_that_hold_the_truth/average/{measure}/log")
+    for macro, measure in (("AtRisk", "at_risk"), ("Upper", "upper_bound")):
+        add(f"LogInterval{macro}", log_interval(at(INTERVALS, "mean_of_the_models", measure, log)), f"95% interval on a logarithmic scale, in percent: {measure}", INTERVALS, f"mean_of_the_models/{measure}/{log}")
     pairs = [row["together"]["two checks"] for row in at(CHECKS_LIVE, "pairs") if row["group"] == "risky" and "unfinished" not in row["together"]["two checks"]]
     add("LiveRemoved", percent(fmean(row["percent_of_the_damage_removed"] for row in pairs if row["percent_of_the_damage_removed"] is not None) / 100), "damage in the risky pairs that is gone with two checks", CHECKS_LIVE, "pairs/*/together/two checks/percent_of_the_damage_removed")
     more = [row["more_replies_per_refused_run"] for row in pairs if row["more_replies_per_refused_run"]]
@@ -436,10 +451,24 @@ def shown_textbook() -> str:
     return markdown(["Database", "Groups", "Two calls conflict in some orders only", "The textbook search misses an end", "Its tool calls", "Those of the proved search"], rows)
 
 
+def shown_intervals() -> str:
+    names = {
+        "order_can_matter": "Order can matter", "no_turn_explains_it": "No turn explains it", "at_risk": "Pairs at risk", "chance": "Chance", "news": "News", "upper_bound": "Upper bound",
+        "chance_at_risk, measured": "Chance in a pair at risk",
+    }
+    held, rows = at(INTERVALS, "share_of_intervals_that_hold_the_truth"), []
+    for measure, name in names.items():
+        some = at(INTERVALS, "mean_of_the_models", measure)
+        share = lambda kind, measure=measure: f"{100 * held[f'average/{measure}/{kind}']:.0f}%"  # noqa: E731
+        log = some["interval_95_on_a_log_scale"]
+        rows.append([name, with_interval(some), share("usual"), log_interval(log) if log else "–", share("log")])
+    return markdown(["WorkBench, average of the models", "Interval of our rules", "Holds the truth in", "On a log scale", "Holds the truth in"], rows)
+
+
 PAGES: dict[str, dict[str, Callable[[], str]]] = {
     "docs/recorded-runs.md": {
         "runs": shown_runs, "databases": shown_databases, "weights": shown_weights, "timings": shown_timings, "double bookings": shown_twice,
-        "better models": shown_better, "checks": shown_checks, "groups": shown_groups,
+        "better models": shown_better, "intervals": shown_intervals, "checks": shown_checks, "groups": shown_groups,
     },
     "docs/dpor-for-tool-calls.md": {"textbook": shown_textbook},
 }

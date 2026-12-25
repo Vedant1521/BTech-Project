@@ -20,8 +20,8 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Next for Claude Code:** make the live study cheaper (step 4.36), and then a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
-- **Waiting for the team:** most urgent are the decisions in step 4.11. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
+- **Next for Claude Code:** build the five missing parts of the [new rules](order-study-rules-draft.md#what-is-not-built-yet), if the team likes the draft (step 4.16).
+- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
 
@@ -131,8 +131,11 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
-- [ ] **4.36 Ask the model only from the first news on.** Until an agent is told something new, its stored replies say what it does. So a live run can start there, which should make the main study much cheaper. Needs a proof, a program and tests. No model is asked for this.
+- [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
+- [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.**
 - [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
+  - [x] A [draft](order-study-rules-draft.md) by Claude Code, built around steps 4.35 and 4.36. It needs about half as many requests as the study plan and no longer needs two of the six decisions in 4.11.
+  - [ ] Team: change it or accept it. Then the parts that are not built yet, and the freeze.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
 
 **4b. Every task alone, then all pairs, 18 January – 7 February**
@@ -228,3 +231,5 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 2.15 became a larger tidy-up: a new README, two maps, and tests for the documents | The user asked us to learn from the habits of two other repositories | Asked for by the user |
 | 25 December | A first draft of the paper already now, with its own working title, structure and research questions | Writing shows what is missing. Whether this is the main paper stays a decision of the team (step 4.11) | The user allowed changes on 25 December, if they are reported. This is the report |
 | 25 December | New step 4.36: live runs that start at the first news | The first part of a run is known from the stored replies, so asking again wastes requests | As above |
+| 25 December | New step 4.37: go on from the runs that WorkBench publishes | It would show what 24 known models do after news, for a few dollars per model. It needs a paid host | **Not yet.** Only the program exists |
+| 25 December | A draft of new rules for the live study: the errors over all pairs including after news, a test of the forecast, and the effect of two checks, instead of 48 drawn pairs in ten reply sets | Steps 4.35 and 4.36 answer most of the old questions with far fewer requests. Order against luck (RQ2) would no longer be a main result | **Not yet.** The study plan stays as it is until the team decides |

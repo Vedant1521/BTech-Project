@@ -32,3 +32,5 @@ If both agents create a record, the second one gets another number than alone, a
 
 \paragraph{Averages and intervals.}
 A task takes part in many pairs, so pairs are not independent. We compute 95\% intervals with the jackknife: we leave out one group of tasks at a time. In WorkBench, a group is all tasks made from one template. Elsewhere it is one task.
+
+We tested these intervals on WorkBench. We drew its templates anew \IntervalSamples{} times from the ones that it has, and counted how often the interval holds the true value. For the share of pairs at risk it does so in \HoldsAtRisk{} of the samples, for the chance in \HoldsChance{} and for news in \HoldsNews{}. So the intervals are somewhat too short. The errors come from few templates, and a sample that misses them looks too good. The same jackknife on a logarithmic scale holds the truth in \HoldsLogAtRisk{}, \HoldsLogChance{} and \HoldsLogNews{}. We had fixed the first kind before we counted, so our tables keep it, and we give the second kind for the main rates in the text.

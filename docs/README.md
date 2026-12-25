@@ -7,7 +7,7 @@
 | Question | Document | Answer so far |
 | --- | --- | --- |
 | What have others done, and what is ours? | [related-work.md](related-work.md) | Every single idea has an older relative. Foretelling errors of agents from runs alone appears to be new |
-| What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Nine statements with proofs |
+| What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Ten statements with proofs, one of them about how to ask the model only from there on |
 | What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. Better models are not safer |
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
@@ -18,7 +18,7 @@ Each study fixed its rules before its first request or result. We never edit a r
 
 | Step | Question | Rules and result | Records |
 | --- | --- | --- | --- |
-| 4.1 | How much does order matter when agents work at the same time? | [Study plan](order-study-plan.md), [its program](order-study-program.md) | [order-study](../runs/order-study), [order-study-sizing](../runs/order-study-sizing) |
+| 4.1 | How much does order matter when agents work at the same time? | [Study plan](order-study-plan.md), [its program](order-study-program.md), [draft of new rules](order-study-rules-draft.md) | [order-study](../runs/order-study), [order-study-sizing](../runs/order-study-sizing) |
 | 4.2, 4.3, 4.7 | In which pairs of ordinary tasks can order matter? | [What we already know](order-study-plan.md#4-what-we-already-know) | [original-tasks](../runs/original-tasks) |
 | 4.4, 4.5 | Do live agents undo each other's work? **Yes,** in most of the risky pairs | [Live pilot](live-pilot-protocol.md) | [live-pilot](../runs/live-pilot) |
 | 4.8 | Would a check in the tools have stopped it? **Mostly,** and each check stops something else | [Write checks](write-checks.md) | [live-pilot](../runs/live-pilot) |

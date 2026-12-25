@@ -7,12 +7,13 @@
 
 \autoref{tab:databases} gives the averages over the models of each database. In WorkBench, order can matter in \WBMeet{} of all pairs of tasks. Most of these pairs are harmless, because one agent is merely told something that the other one changed, as it would be if they took turns. In \WBNoTurn{} of the pairs that were right alone, some order without news ends in a way that no turn explains. In \WBAtRisk{}, the benchmark's own judge calls such an end wrong. These are the pairs at risk.
 
-So two tasks picked at random are seldom at risk. Three things put this number in perspective.
+So two tasks picked at random are seldom at risk. Four things put this number in perspective.
 
 \begin{itemize}
   \item \textbf{It is concentrated.} If two tasks do not touch the same records, nothing can happen. Of the pairs in which order can matter, \WBAtRiskOfMeeting{} are at risk. In practice, agents that work at the same time often work on related things.
   \item \textbf{Pairs at risk go wrong often.} If both agents start together, \WBChanceAtRisk{} of their runs end in an error. With the four other timings it is \WBChanceLowest{} to \WBChanceHighest{}.
   \item \textbf{It is a lower bound.} In \WBNews{} of the runs of all pairs, an agent is told something new, and what it does then is unknown. Together, at most \WBUpper{} of the runs can go wrong.
+  \item \textbf{Few templates carry it.} The intervals of \autoref{tab:databases} are therefore somewhat too short (\autoref{sec:method}). On a logarithmic scale they are \LogIntervalAtRisk{} percent for the pairs at risk, and \LogIntervalUpper{} percent for the runs that can go wrong at most.
 \end{itemize}
 
 All \WBModels{} models have pairs at risk. Over all models, there are \WBPairsAtRiskSomeModel{} such pairs of tasks, made from \WBKindsAtRisk{} pairs of templates.

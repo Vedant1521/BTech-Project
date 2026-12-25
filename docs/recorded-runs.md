@@ -95,6 +95,7 @@ All on 25 December 2026. **A first full count was made and read before the offic
 
    The first two are clear harm. The other two are wrong by the benchmark, but a person might accept some of them.
 7. **Added later: a third check.** The [check of all looks](order-theory.md#t9-a-check-that-is-enough-for-two-agents) repeats everything that the agent has been told. By T9 it lets no error of two agents through, so the question is how often it refuses something without need.
+8. **Added later: do the intervals keep their promise?** They come from theory that needs many groups of about equal weight. We tested them: draw the 69 templates of WorkBench anew many times, from the ones that we have, and count how often the 95% interval holds the true value. This was done after the result was known, so the intervals of our rules stay in every table, and the [test](#are-the-intervals-wide-enough) stands next to them.
 
 ## Result
 
@@ -108,6 +109,29 @@ Counted on 25 December 2026 from commit `9e3be70`, in 34 minutes on a laptop. No
 - **Question 2: better models are not safer.** They even have a larger share of pairs at risk, because they do more of the difficult tasks right. On the same pairs there is no difference.
 - **Question 3: the two write checks would stop 82% of the errors,** and refuse 0.2% of the runs without need. The check of all looks stops every error and refuses about as many.
 - **Question 4: looking at two agents at a time is nearly enough here.** We searched 4,493 groups of three to five agents completely. In 1,064 of them, no turn explains some order, and in all but 2 of these, two of the agents show it by themselves.
+
+### Are the intervals wide enough?
+
+Not quite. 95% intervals should hold the truth in 95% of samples.
+
+<!-- table: intervals -->
+| WorkBench, average of the models | Interval of our rules | Holds the truth in | On a log scale | Holds the truth in |
+| --- | --- | --- | --- | --- |
+| Order can matter | 1.6 [0.64, 2.6] | 89% | [0.84, 3.1] | 92% |
+| No turn explains it | 0.11 [0.04, 0.18] | 92% | [0.054, 0.22] | 95% |
+| Pairs at risk | 0.03 [0.00, 0.06] | 88% | [0.01, 0.086] | 95% |
+| Chance | 0.01 [0, 0.02] | 84% | [0.0026, 0.029] | 93% |
+| News | 0.55 [0.21, 0.88] | 91% | [0.29, 1] | 93% |
+| Upper bound | 0.56 [0.22, 0.89] | 91% | [0.29, 1] | 93% |
+| Chance in a pair at risk | 29 [22, 36] | 93% | [23, 37] | 93% |
+<!-- end -->
+
+- **Why:** the errors come from a few templates. Only 26 of the 69 have pairs at risk, and one of them is part of 39% of these pairs. If a sample happens to hold few of the heavy templates, the estimate is too low and its interval too short. The truth then lies above it, hardly ever below.
+- **On a log scale** the same method gives an interval that reaches further up and never touches 0. It holds the truth more often, so read the rates with these ends. The estimates themselves do not change.
+- **For a single model** both kinds are worse. The report holds such intervals too, but this page and the paper do not use them.
+- **The conclusions stay:** the errors are rare. Even the upper ends for the pairs at risk and for the chance are below 0.1%.
+
+([program](../scripts/check_recorded_intervals.py), [numbers](../runs/recorded-runs/intervals.json))
 
 ### Which runs count
 

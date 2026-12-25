@@ -2,10 +2,11 @@
 
 **Status, 25 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
 
-The main program is [run_order_study.py](../scripts/run_order_study.py). Two parts matter most to a reader in a hurry:
+The main program is [run_order_study.py](../scripts/run_order_study.py). Three parts matter most to a reader in a hurry:
 
 - [What the tests showed](#what-the-tests-showed) questions four points of the study plan. Please read it before step 4.16.
 - [Testing methods](#testing-methods-rq4) has a result on real replies: most overlap errors of our live pilot could have been foretold from runs in which each agent worked alone.
+- [Asking only after the first news](#asking-only-after-the-first-news) gives the rate of errors over *all* pairs with a few hundred requests.
 
 ## Stages
 
@@ -19,6 +20,8 @@ Each stage reads the stored replies and the output of the stage before. A stoppe
 | `run` | Every order of each drawn pair, in 10 reply sets | Yes |
 | `confirm` | 20 fresh reply sets for each pair with excess error | Yes |
 | `report` | All measures, from the stored replies alone | No |
+| `forecast` | How often each pair ends in an error, and how often an agent is told something new. Needs only `alone` | No |
+| `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)) | Yes, few requests |
 
 - **No live request before the rules are frozen.** The program reads `docs/order-study-protocol.md`, which step 4.16 will write. Without that file only a rehearsal with a stand-in model works.
 - **The second and third model** use the sample drawn for the main model.
@@ -176,6 +179,55 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 - This look at the pilot was planned after we had seen its runs, so it is not a test of a hypothesis we had before. The study will repeat it on new pairs.
 - The pairs were picked because they are risky. The shares say nothing about ordinary pairs.
 - For plain bookings, 91% of Lightning's runs without news end as foretold, not all. A new record has another number there, so the agent's next request differs by this number and gets another stored reply. For the chances this makes no difference if the agent treats numbers only as names. For a single run it does.
+
+## Asking only after the first news
+
+*Steps 4.36 and 4.37, added on 25 December.* The stages `run` and `confirm` follow a few drawn pairs in every order. The stages `forecast` and `continue` answer another question: how often do overlapping agents go wrong, over all pairs of tasks?
+
+1. **`forecast`** replays the runs alone of every pair with 200 timings. A run without news ends as the replay says ([T5](order-theory.md#t5-an-order-without-news-ends-as-the-replay-says)), so its errors are known. A run with news is only counted.
+2. **`continue`** draws 200 runs with news per database. In these the agents go on from the first news. Up to there the stored replies are enough, and [T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on) says that this changes no chance.
+3. **The rate** is the errors without news, plus the share of runs with news times the share of errors among the drawn ones.
+
+- **An error** is a run that the benchmark's own judge calls wrong and that no turn explains, although both agents did their task right alone. The turns are only asked for if the judge calls the run wrong. τ²-bench and AgentDojo have no judge for two tasks at once, so there every run counts that no turn explains.
+- **The draw is spread evenly.** All runs with news stand in one list, and every n-th one is taken after a random start. So each run has the same chance.
+- **If nothing goes wrong after news,** the report gives an upper limit for the rate instead of a zero.
+
+### On the replies of the live pilot
+
+The pilots stored the replies of every order. So each run can be made twice with the same replies: once asked from the start, and once only from the first news on ([program](../scripts/report_after_news.py), [Inkling](../runs/live-pilot/inkling/after-news.json), [Lightning](../runs/live-pilot/lightning/after-news.json)).
+
+| | Inkling | Lightning |
+| --- | --- | --- |
+| Reply sets in which both agents did their task alone | 68 | 40 |
+| Sets in which both ways end differently | **0** | **0** |
+| Requests of a whole run | 9.6 | 9.3 |
+| Requests of a run that goes on, with those for the turns | 3.7 | 3.1 |
+| Share of runs with news, all pairs of the pilot | 43% | 38% |
+| Errors among the runs with news, risky pairs | 8.3% | 10.1% |
+
+The pilot's pairs were picked because they meet. In ordinary pairs, news is much rarer, and this is where the method saves most: a run without news costs nothing.
+
+### Going on from published runs
+
+WorkBench publishes every message of its runs with 24 models. Its own agent sends only the visible conversation. So we can ask exactly what WorkBench would have asked next ([program](../src/order_study/published.py)).
+
+- **All 16,507 runs with a published conversation can be rebuilt,** request by request. The program stops if a single one differs from what WorkBench noted down.
+- **Our agent does what WorkBench's program does.** A test runs the original program next to ours on 150 made-up conversations, with faulty calls and unknown tools among them. All requests and endings are the same.
+- **What a live run would cost.** About 800 requests per model, roughly 10 million prompt tokens. None of the 24 models is on NVIDIA's free service, so it needs a paid host. This is a proposal ([step 4.37](progress-checklist.md)), and nothing has been asked.
+
+### Is the rate right?
+
+Here the truth is known. We take the public runs of three models and let every agent *ignore* what it is told, so that it repeats its recorded calls. Then each run can be worked out to the end, and the true rate is known without asking a model. We repeat the study 1,000 times and compare ([program](../scripts/check_after_news.py), [numbers](../runs/after-news-check/report.json)). **These agents are made up. The rates say nothing about real ones.**
+
+| WorkBench runs of | True rate | Average of 1,000 studies with 200 runs after news each | Intervals that hold the truth, same tasks | With other templates |
+| --- | --- | --- | --- | --- |
+| GPT-5.5 | 0.0298% | 0.0297% | 100% | 83% |
+| Kimi K2.6 | 0.0134% | 0.0133% | 100% | 83% |
+| Claude Haiku 4.5 | 0.0072% | 0.0072% | 100% | 82% |
+
+- **The rate is right on average.** With 50, 100, 200 and 500 runs after news, the average is never further from the truth than 1.1 of its standard errors.
+- **The formula for the error of the live part fits** within 18%. It is mostly a little too large, because the draw is spread evenly.
+- **The intervals are too narrow for other templates,** for the same reason as in [step 4.35](recorded-runs.md#are-the-intervals-wide-enough). An interval of 95% should hold the truth in 95% of samples. For the errors after news alone it is only 46% to 53%, because they are so few. So the study must not give that part an interval of its own, and needs a better one for the whole rate.
 
 ## Details to settle in step 4.16
 

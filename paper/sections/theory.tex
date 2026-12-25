@@ -44,6 +44,20 @@ Two consequences make the study in this paper possible. First, \textbf{few runs 
 \end{equation}
 and both ends can be estimated from runs alone.
 
+\paragraph{After the news.}
+What lies between the two ends needs the model, but only from the first news on. Let agents \emph{go on} from their recorded runs: they repeat the recorded replies for as long as they are told what they were told alone, and ask the model for every other request.
+
+\begin{theorem}[Going on]
+\label{thm:goon}
+Assume A1, A2, A5 and A6. Overlapping agents that go on from recorded runs have the same distribution of runs as agents that ask the model for every reply. Before the first news, they ask for nothing.
+\end{theorem}
+
+\begin{proof}
+Take one agent, and imagine that the reply to each of its possible requests has already been drawn. By A6 these draws are independent. The run alone makes some of the requests. The first is fixed, and each reply decides the next one. So to know this run is to know the replies to these requests and nothing about any other: given the run, all other replies are still independent draws. Agents that go on replace exactly these other replies by new draws, which leaves their distribution unchanged, whatever the run was. By A5 this holds for all agents and the timing together, and by A1 and A2 the replies decide everything else. An agent without news has the same history as alone, so by A2 it makes the same request as alone.
+\end{proof}
+
+Hence $\Pr[\text{error}] = \Pr[\text{error, no news}] + \Pr[\text{news}]\cdot\Pr[\text{error}\mid\text{news}]$, where runs alone give the first two terms and only the last needs a sample of runs that go on. If $n$ of them are drawn independently, their part of the standard error is at most $\Pr[\text{news}]/(2\sqrt{n})$, which is small if tasks seldom meet. On the \GoOnSets{} reply sets of our pilots in which both agents did their task alone, agents that went on ended exactly like agents that were asked from the start. In this paper we do not report the last term, because it needs live runs of the recorded models. \todo{Add them if the live study runs.}
+
 \paragraph{Turns.}
 In an order without news, every agent is told what it was told alone. A turn that explains it must tell every agent the same, so it has no news either.
 

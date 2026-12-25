@@ -10,8 +10,11 @@ Published recordings can hold mistakes~\cite{instrument}. We take the calls from
 \paragraph{One run per task.}
 WorkBench and AgentDojo publish one run per task and model. By \autoref{thm:chances} the average over many pairs is still right, but the number for a single pair of tasks is not reliable. The chance in a pair at risk is no such average. These pairs were picked by the same runs that the chance is measured on, so new runs of the same model may show a lower one.
 
+\paragraph{Few templates.}
+The errors in WorkBench come from few of its templates, so our intervals are somewhat too short. We tested how much and give wider ones for the main rates (\autoref{sec:method}). No interval can tell what templates that WorkBench does not have would show.
+
 \paragraph{Lower bounds.}
-We count only orders in which nobody is told anything new. An agent that is told something new may adapt or may go wrong, and only a live run can tell. The upper bound of \eqref{eq:bounds} assumes that it always goes wrong.
+We count only orders in which nobody is told anything new. An agent that is told something new may adapt or may go wrong, and only a live run can tell. By \autoref{thm:goon} that run can start at the news. The upper bound of \eqref{eq:bounds} assumes that it always goes wrong.
 
 \paragraph{The judge.}
 WorkBench's program knows one right answer for each turn. If a task leaves something open, a sensible result can count as wrong. We require that both agents were right alone, which removes agents that read the task in another way. We also read one example of each kind of pair by hand, and sort the errors by what is wrong with the records. The first two kinds, two meetings at one time and a change that is gone, are clear harm. The others are wrong by the benchmark, but a person might accept some of them. \todo{A second person has to repeat this reading.}

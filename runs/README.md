@@ -22,14 +22,17 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | `recorded-runs/double-bookings.json` | Which models book two meetings at one time even when they take turns | `study_double_bookings` | Recorded runs |
 | `recorded-runs/plain-dpor.json` | Would a textbook DPOR search have missed something in the same groups? ([why it could](../docs/dpor-for-tool-calls.md)) | `study_plain_dpor` | Recorded runs |
 | `recorded-runs/later-task.json` | How often the later of two tasks hears something new, to compare with [TMerge](../docs/related-work.md) | `study_later_task` | Recorded runs |
+| `recorded-runs/intervals.json` | How often our 95% intervals hold the truth | `check_recorded_intervals` | Recorded runs |
+| [after-news-check](after-news-check) | The study's rate and intervals on agents whose every step is known, **not a result about real agents** | `check_after_news` | Recorded runs |
 | [original-tasks](original-tasks) | In which pairs of benchmark tasks order can matter, with scripted agents | `measure_original_tasks` | Benchmarks |
 | [live-pilot](live-pilot) | Two live agents at once on WorkBench, three models ([rules and result](../docs/live-pilot-protocol.md)) | `run_live_pilot` | Live |
 | `live-pilot/*/predictions.json` | How much of it the runs alone foretell, and what each testing method costs | `report_predictions` | Replies |
+| `live-pilot/*/after-news.json` | Do agents that go on from their runs alone end like agents that are asked from the start? ([why](../docs/order-study-program.md#asking-only-after-the-first-news)) | `report_after_news` | Replies |
 | `live-pilot/*/write-checks.json` | Which damage two checks would have stopped ([rules and result](../docs/write-checks.md)) | `report_write_checks` | Replies |
 | `live-pilot/*/shown-changes.json` | Had an agent been shown the other one's change? | `report_shown_changes` | Replies |
 | [live-checks](live-checks) | The same agents when the tools can refuse a change ([rules and result](../docs/live-checks-protocol.md)) | `run_live_checks` | Live |
 | [order-study](order-study) | Tests of the study's program with stand-in models, **not results**, and a check of the intervals | `run_order_study --rehearse`, `check_intervals` | Nothing |
-| [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | First estimates for the size of the study | `size_order_study`, `measure_task_overlap` | Nothing, except the live half |
+| [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | First estimates for the size of the study | `size_order_study`, `size_forecast_test`, `measure_task_overlap` | Nothing, except the live half |
 
 ## The first idea, set aside
 

@@ -14,8 +14,9 @@ An \emph{order} of the agents $1,\dots,k$ is a sequence of their numbers. Each e
   \item The log of a call names every record that decided its reply or its effect, and every record that it changed.
   \item From every state, some call still changes the result.
   \item The randomness of one agent does not depend on the other agents, and neither does the time that its replies take.
+  \item A reply of the model depends only on the request, and each one is a new draw.
 \end{enumerate}
-A2 holds for our agents by construction, because they see their task, the tool replies and nothing else. We test A1 and A3 on every pair that we run: if the logs of two runs share no record that one of them writes, order must change nothing. A5 fails if agents share a random seed, or if the model answers more slowly when two agents ask at once.
+A2 holds for our agents by construction, because they see their task, the tool replies and nothing else. We test A1 and A3 on every pair that we run: if the logs of two runs share no record that one of them writes, order must change nothing. A5 fails if agents share a random seed, or if the model answers more slowly when two agents ask at once. A6 matters only for \autoref{thm:goon}. It fails if the service keeps hidden thoughts between requests or returns an old reply again.
 
 \paragraph{News.}
 Let $R_i$ be the recorded run of agent $i$ when it worked alone from $s_0$: its calls $c_{i1},c_{i2},\dots$ and replies $r_{i1},r_{i2},\dots$, until it ended. To \emph{replay} an order, we run the recorded calls on the tools in this order and compare each reply with the recorded one. The order \emph{has news} if some reply differs. Without news, every agent is told exactly what it was told alone.

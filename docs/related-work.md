@@ -19,6 +19,7 @@
 | **3. The forecast is right,** and what it misses is measured with live agents | Predictive race detection checks its forecasts by running the program | An agent cannot simply be run again: it may answer differently. We compare with every order of stored live replies | Low |
 | **4. DPOR for tool calls.** One call can touch several records, and that breaks an assumption of the usual proof. We give an example, a remedy and a proof | [Optimal DPOR](https://doi.org/10.1145/2535838.2535845), [DPOR for transactions](https://doi.org/10.1145/3591243), [Refining dependencies](https://doi.org/10.1007/3-540-56922-7_36), CoAgent's search of all orders | They assume steps whose conflicts last, or transactions with a known isolation level. CoAgent searches without leaving anything out, and with ideal agents | Medium: experts may find the remedy simple |
 | **5. What checks in the tools can do.** Which errors each check stops, what it refuses without need, and a check that is proved to be enough for two agents | [Optimistic concurrency control](https://doi.org/10.1145/319566.319567) (1981), [S-Bus](https://arxiv.org/abs/2605.17076), [Stale Does Not Mean Unsafe](https://arxiv.org/abs/2609.29522), [Selective revalidation](https://arxiv.org/abs/2609.08015), TMerge | Measured on errors of real models in ordinary tasks, without transactions, and live agents show whether they recover | Medium: the checks themselves are old |
+| **6. The full rate with few requests.** Runs alone give the errors without news, and only runs with news go on with the model, from the first news on ([T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)) | [DIVERT](https://arxiv.org/abs/2604.21480), [Chronicle](https://arxiv.org/abs/2609.20625), [SWE-Replay](https://arxiv.org/abs/2601.22129), TMerge, estimates of [rare failures](https://arxiv.org/abs/2604.22167) | Those start from a stored point to save requests or to repeat a failure. We found none that proves when this leaves the chances as they are, and joins it with an exact part into a rate over all pairs | Medium: both halves are standard. Use it as our method, not as a main claim |
 
 ## Closest work by topic
 
@@ -71,6 +72,15 @@
 | [Instrument errors](https://arxiv.org/abs/2611.04399) | Some published recordings of another collection hold steps that the grader made, not the agent. Our readers take the calls from the agents' own messages, so this cannot happen here. It also explains why some τ²-bench verdicts differ from ours: 14 airline tasks were corrected after the runs | Text |
 | [WorkBench Revisited](https://arxiv.org/abs/2606.13715) | Published the 24 recorded models that our main result rests on | Text |
 
+### Going on from a stored point, and rates of rare failures
+
+| Paper | What it does | Read |
+| --- | --- | --- |
+| [DIVERT](https://arxiv.org/abs/2604.21480) | Stores the state of a conversation between an agent and a simulated user and starts several continuations from it, so that the beginning is paid for once | Abstract |
+| [Chronicle](https://arxiv.org/abs/2609.20625) | Records an agent and repeats a chosen part from the record while the rest runs live. Made for tests after a change of the code | Abstract |
+| [SWE-Replay](https://arxiv.org/abs/2601.22129), [ReplayRCA](https://arxiv.org/abs/2610.41025), [PCCC-RL](https://arxiv.org/abs/2606.05263), [Calibration Is Not Control](https://arxiv.org/abs/2606.21399) | Continue recorded runs of one agent, to find better solutions, causes of failures or the value of a single step | Abstract |
+| [Tail risks](https://arxiv.org/abs/2604.22167), [Five-nines reliability](https://arxiv.org/abs/2605.11209), [SCARCE](https://arxiv.org/abs/2606.29623) | Estimate how often one model fails if failures are rare, by asking more often where they are likely. We need no guess about where: replaying the runs alone shows which runs have news | Abstract |
+
 ## What we must not claim
 
 - To be the first to show that agents on the same records go wrong, to pair ordinary tasks, to control their timing, to repeat stored replies, or to work with runs that were recorded alone.
@@ -86,4 +96,4 @@
 
 ## How we searched
 
-Search engines and arXiv, on 24 December (twice) and 25 December 2026 (four times). The largest round used 14 queries, among them: foretelling conflicts from runs alone; lost updates, write skew and double bookings by agents; serialisability, isolation levels and tool servers; replay and partial-order reduction for agents; schedule exploration of agent systems; interference between tasks of WorkBench, AgentDojo and τ-bench; reuse of published runs; conflict rates in practice. The last round asked again for overlap errors foretold from runs of single agents, for studies of December, for clashes between pairs of benchmark tasks, and for our working title. It found nothing that changes this page. Titles, authors and dates of all papers above were checked at arXiv or Crossref.
+Search engines and arXiv, on 24 December (twice) and 25 December 2026 (five times). The largest round used 14 queries, among them: foretelling conflicts from runs alone; lost updates, write skew and double bookings by agents; serialisability, isolation levels and tool servers; replay and partial-order reduction for agents; schedule exploration of agent systems; interference between tasks of WorkBench, AgentDojo and τ-bench; reuse of published runs; conflict rates in practice. The last round asked again for overlap errors foretold from runs of single agents, for studies of December, for clashes between pairs of benchmark tasks, and for our working title. It found nothing that changes this page. A separate round looked for runs that go on from a stored point and for rates of rare failures (claim 6). Titles, authors and dates of all papers above were checked at arXiv or Crossref.

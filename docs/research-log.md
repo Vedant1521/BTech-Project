@@ -1175,3 +1175,45 @@ We moved no file, because records, hashes and older documents point to them. Rep
 - **Full test suite** on a fresh copy: 511 passed, 6 skipped and 1 failed with the benchmarks, and 398 passed, 119 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
 
 **AI use.** Claude Code (Claude Opus 5.6) did the searches, wrote the documents, the draft, the scripts and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 26: ask the model only after the first news (step 4.36), and a draft of new rules (step 4.16)
+
+**The question.** Runs alone tell us everything about overlapping agents until somebody is told something new. What happens after that, only the model knows. Do we have to run the agents from the start to find out?
+
+**The answer: no** ([T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on), [description](order-study-program.md#asking-only-after-the-first-news)). An agent can repeat its stored replies up to the first news and ask the model only from there on. If each reply of the model is a new draw, this changes no chance. So the rate of errors over all pairs has a part that costs nothing and a part that needs a few hundred short runs.
+
+- **On the pilots' stored replies** both ways end the same in all 108 usable reply sets. A run that goes on needs 3.1 to 3.7 requests instead of 9.3 to 9.6, and a run without news needs none.
+- **Two new stages** in the study's program: `forecast` and `continue`.
+- **Published runs can be continued too.** All 16,507 conversations of WorkBench's 24 models can be rebuilt exactly as WorkBench sent them. Going on from them would cost about 800 requests per model, on a paid host. That is step 4.37, a proposal. Nothing was asked.
+
+**Draft of the rules** ([order-study-rules-draft.md](order-study-rules-draft.md)). The live study would ask three things: how often agents go wrong including after news, whether the forecast is right for agents that really run together, and what two checks change. It needs about 30,000 requests for the main model instead of 33,000 to 64,000, covers all pairs instead of 48, and no longer needs two of the six open decisions. **It is a proposal. Nothing is frozen.**
+
+- **What it gives up:** how much of the difference comes from order and how much from the model's own luck is no longer a main result.
+- **Size of the test of the forecast.** In the 19 pairs of the pilots at risk, the forecast differs between reply sets by 10.7 points (standard deviation). With ten fresh sets and 20 fresh runs for each of 20 pairs, the margin is `2.09·√(((0.194 + 0.107²)/20 + 0.107²/10)/20)`, about 5 points. My first version of the rule took the forecast from two sets and claimed 4.5 points. That was too optimistic (5.9), so I changed it.
+
+**A finding against us: our 95% intervals are too narrow** ([test](recorded-runs.md#are-the-intervals-wide-enough)). While checking the new rate, I drew the templates of WorkBench anew many times and counted how often the interval holds the true value.
+
+- **The numbers:** for the share of pairs at risk it is 88% of the samples and for the chance of an error 84%, instead of 95%. The same method on a log scale gives 95% and 93%.
+- **Why:** few templates carry the errors. One of the 69 is part of 39% of the pairs at risk. When the interval misses, the sample held fewer of the five heaviest templates (3.1 draws instead of 5.2 on average), and the interval was about a third as wide.
+- **What I did:** the tables keep the intervals of our fixed rules. The test and the wider intervals stand next to them, on the result page and in the paper. No estimate changes, and neither does a conclusion. The draft of the new rules uses the log scale from the start.
+
+**Mistakes I caught in my own work**
+
+- **The judge was not safe with several threads.** It runs WorkBench's own task programs, and those keep their tables in one place. When several agents went on at once, a run could have been judged with the wrong tables. A new test crashed because of it. Only the new stage was affected, no earlier result.
+- **The turns were worked out too late** in one shared class, after another script had already replaced the ends. An existing test noticed it. The full search now works them out at once again, as before.
+- **A test that could not fail:** its stand-in agents never did any harm. It now uses tasks in which ignoring the news does.
+- **The size of the live part.** By hand I had first estimated larger savings. The numbers here come from the program.
+- **The first version of the interval test** was too slow, so I rewrote it. The two disagreed for single models in 86 of 48,000 cases, because one took a rounding error of 1e-18 for a real number. Both now agree on 1,998 samples.
+- **An explanation that I checked before writing it:** that few templates make the intervals too narrow. The numbers above confirm it.
+
+**Checks**
+
+- **Known answers.** On stand-in agents, each run that goes on has to end exactly as if the model had been asked from the start.
+- **T10** is tested by the exact chances of every possible run, with random models. A model that breaks its assumption fails the test, as it should.
+- **The new rate** was compared with the truth for made-up agents that ignore everything they are told ([numbers](order-study-program.md#is-the-rate-right)). In 1,000 studies for each of three models and four sizes, the average is never further away than 1.1 standard errors. Its intervals hold the truth in only 82% to 83% of samples with other templates. The draft of the rules now asks for a better interval before the freeze.
+- **The same numbers twice.** The recount of all 24 models had to give the published averages before it tested any interval, and it did.
+- **A check that never started.** I had put it into a queue behind the recount, but its waiting loop found its own name in the list of programs and waited for itself. It then ran by itself.
+- **54 planted mistakes.** The tests noticed all but one at first. That test is stronger now, and all are caught.
+- **Full test suite** on a fresh copy: 537 passed, 6 skipped and 1 failed with the benchmarks, and 409 passed, 134 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
+
+**AI use.** Claude Code (Claude Opus 5.6) had the idea, wrote the proof, the programs, the tests, the draft of the rules and this entry. No teammate has checked it yet.

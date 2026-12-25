@@ -2,7 +2,7 @@
 
 **Status, 25 December 2026: proved on paper by Claude Code and tested on random small worlds. A person has to check the proofs (step 5.3).**
 
-This is the theory behind steps 4.28, 4.35 and 5.3. It answers six questions:
+This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers seven questions:
 
 | Question | Answer | Statement |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ This is the theory behind steps 4.28, 4.35 and 5.3. It answers six questions:
 | What do runs of single agents say about the same agents together? | Everything, as long as nobody is told anything new | [T5](#t5-an-order-without-news-ends-as-the-replay-says) |
 | Could a cleverer method read more out of them? | No | [T6](#t6-nothing-else-can-be-foretold) |
 | Do they also give the *chance* of an error? | Yes, a lower and an upper bound, for all pairs and groups at once | [T7](#t7-the-runs-alone-give-the-chances) |
+| What if somebody is told something new? | Then the model is needed, but only from there on. The runs alone still serve as the beginning | [T10](#t10-ask-the-model-only-from-the-first-news-on) |
 | Is it enough to test two agents at a time? | No. For every size there is a group that fails although every smaller part of it is fine | [T8](#t8-pairs-are-not-enough) |
 | Can the tools stop such errors by checking each change? | For two agents yes, if they check everything the agent has been told. For three no | [T9](#t9-a-check-that-is-enough-for-two-agents) |
 
@@ -36,10 +37,11 @@ T2 to T4 are in the [updated plan](updated_plan.md#results-to-prove) and belong 
 | **A4** | From any records, some call still changes the result | Tools that can only read |
 | **A5** | The chance in one agent's replies does not depend on the other agents, and neither does the time a reply takes | A shared random seed, or a service that slows down when both agents ask |
 | **A6** | The number of a new record is only a name to the agent. Told another number, it does the same with that number | An agent that stops because a number looks odd |
+| **A7** | A reply of the model depends only on the request, and each one is a new draw | A service that keeps hidden thoughts between requests, or that gives an old reply again |
 
 - **A1 and A3 are tested** on every pair the study runs: if the logs of two runs share no written record, order must change nothing.
 - **A2 holds for our agents by construction.** They get their task and the tool replies, and nothing else.
-- **A6 matters only where the text says so.**
+- **A6 and A7 matter only where the text says so.**
 
 ## T1: DPOR saves no model requests
 
@@ -144,9 +146,34 @@ In other words: would it be the same if this agent had started only now? The too
 
 Databases avoid all three problems. They hide the changes of a transaction until it is complete, and then check once ([Kung and Robinson, 1981](https://doi.org/10.1145/319566.319567)). That needs tools with transactions. [TMerge](https://arxiv.org/abs/2612.14219) brings the idea to agents by running each one on a copy.
 
+## T10: Ask the model only from the first news on
+
+T7 gives the chance of an error without news for all pairs, and by T6 the runs alone cannot say more. So the model is needed only for what follows after news. Can an agent simply go on from its recorded run?
+
+**Agents that go on.** Record one run alone of each agent. As long as an agent has been told the same as alone, it repeats its recorded replies. Every other request goes to the model.
+
+**T10.** *Assume A1, A2, A5 and A7. Then agents that go on behave like agents that ask the model for every reply. Whatever we read off their runs has the same distribution, for every order and timing, and for several of them together.*
+
+*Proof.* Take one agent, and imagine that the model's reply to each of its possible requests has already been drawn. By A7 these draws are independent of each other. The run alone makes some of the requests, its *path*. The first one is fixed, and each reply decides the next one. So to know the path and its replies is to know the replies to these requests and nothing about any other. Given that, all other replies are still independent draws. Agents that go on replace exactly these other replies by new draws. This changes nothing about their distribution, whatever the path was, and so nothing at all. By A5 the same holds for all agents and the timing together. Everything else follows from the replies by A1 and A2. ∎
+
+An agent that has been told nothing new makes the same request as alone (A2). So nothing is asked before the first news.
+
+**What this saves.** Choose a pair of tasks, their runs alone and a timing at random. Let `f` be the chance that the run has no news and ends in an error, `w` the chance of news, and `c` the chance of an error among the runs with news. The rate of errors over all pairs is
+
+> `f + w·c`
+
+- **`f` and `w` are free.** Replaying the runs alone gives them for all pairs (T7).
+- **Only `c` needs the model.** Draw `n` runs with news and let the agents go on. With the share of errors among them in place of `c`, the formula is right on average.
+- **Few runs are enough.** If the draws are independent, their part of the standard error is `w·√(c(1−c)/n)`. That is never more than `w/(2√n)`, so it is small if tasks seldom meet.
+- **Whole runs of random pairs** say as much only if there are `p(1−p)/(w²·c(1−c))` times as many of them, where `p = f + w·c`.
+
+For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for WorkBench, `f` = 0.01% and `w` = 0.55%, and suppose that 10% of the runs with news go wrong. Then 200 runs that go on say as much as about 47,000 whole ones.
+
+**What A7 is for.** Suppose an agent picks a number by a coin, keeps it in mind and uses it before and after the news. A model that is asked anew picks another number. So the run would contradict itself, which no live run does. The tests contain this example.
+
 ## What the statements do not say
 
-- **Nothing about agents that were told something new.** They may adapt well or badly. Only a live run can tell. In our [live pilot](live-pilot-protocol.md) such orders made up 11 to 12% of the damaged runs in the risky pairs.
+- **Nothing about agents that were told something new.** They may adapt well or badly. Only a live run can tell, and T10 makes it short. In our [live pilot](live-pilot-protocol.md) such orders made up 11 to 12% of the damaged runs in the risky pairs.
 - **Nothing about harm.** T8a says that agents overlooked each other, not that somebody minds.
 - **Nothing about how likely an order is in practice.** That depends on the timing, so the study tries several.
 - **Nothing about tools that ask back or wait.** A lock changes which orders are possible. The setting would need calls that can block.
@@ -166,6 +193,7 @@ Databases avoid all three problems. They hide the changes of a transaction until
 | T8a | The program's answer with a search over all turns of the real agents |
 | T8 | Rings of two to five agents, and all their parts |
 | T9 | Every order of two agents, with and without news. Also the examples of what gets past the check, and the program's own check |
+| T10 | Exact chances of every possible run, for random models with two replies per request. Also the example with a number kept in mind |
 | DPOR on groups | All results without news of random groups of three |
 
 A test on small worlds cannot prove a statement. It can show that the proof has overlooked something, or that the code does not do what the statement says.
@@ -177,4 +205,5 @@ A test on small worlds cannot prove a statement. It can show that the proof has 
 - **View-serialisability** goes back to Yannakakis (1984) and Papadimitriou (1979). [IsoPredict](https://arxiv.org/abs/2404.04621) and [Augur](https://arxiv.org/abs/2609.05288) predict violations of it from an observed run of a database application.
 - **Checks before each write.** [S-Bus](https://arxiv.org/abs/2605.17076) rebuilds from the traffic what an agent has read and checks it when the agent writes. T9 says what such a check can guarantee if the tools have no transactions.
 - **Repeating stored replies** while the agent's input is unchanged is what [TMerge](https://arxiv.org/abs/2612.14219) does to merge the work of several agents. T5 uses the same principle for all orders, and says what follows for the chances.
+- **Going on from a recorded run** is common. TMerge does it when it merges work, and [DIVERT](https://arxiv.org/abs/2604.21480) and [Chronicle](https://arxiv.org/abs/2609.20625) start test runs from a stored point. Adding a part that is known exactly to a part that is drawn is stratified sampling. We have not found the two combined into a rate over all pairs, as in T10.
 - **DPOR** with optimal reduction follows [Abdulla and others](https://doi.org/10.1145/3073408). The claim about requests in T1 is ours, as far as our searches show.

@@ -49,4 +49,6 @@ The tests fail if a report has changed and this was forgotten. These numbers are
 - [ ] The package with code and data, and a licence (5.6).
 - [ ] Go through the [paper checklist](../docs/research-paper-checklist.md).
 
+The assumption that the paper calls A6 is A7 in [order-theory.md](../docs/order-theory.md). The paper does not need the A6 of that page.
+
 The draft of the first version is in [paper_prewrite](../paper_prewrite).
