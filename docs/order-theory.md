@@ -2,7 +2,7 @@
 
 **Status, 25 December 2026: proved on paper by Claude Code and tested on random small worlds. A person has to check the proofs (step 5.3).**
 
-This is the theory behind steps 4.28, 4.35 and 5.3. It answers four questions:
+This is the theory behind steps 4.28, 4.35 and 5.3. It answers six questions:
 
 | Question | Answer | Statement |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ This is the theory behind steps 4.28, 4.35 and 5.3. It answers four questions:
 | Could a cleverer method read more out of them? | No | [T6](#t6-nothing-else-can-be-foretold) |
 | Do they also give the *chance* of an error? | Yes, a lower and an upper bound, for all pairs and groups at once | [T7](#t7-the-runs-alone-give-the-chances) |
 | Is it enough to test two agents at a time? | No. For every size there is a group that fails although every smaller part of it is fine | [T8](#t8-pairs-are-not-enough) |
+| Can the tools stop such errors by checking each change? | For two agents yes, if they check everything the agent has been told. For three no | [T9](#t9-a-check-that-is-enough-for-two-agents) |
 
 T2 to T4 are in the [updated plan](updated_plan.md#results-to-prove) and belong to our first idea.
 
@@ -119,6 +120,30 @@ Now leave out some agents. The ring is broken, so the remaining agents can be so
 - **For databases this is a well-known cycle.** What we add is the question of how often it happens to agents with ordinary tasks. Step 4.35 measures it.
 - **DPOR is what makes groups affordable.** The recorded calls are a small program of their own, in which an agent stops as soon as it is told something new. Lemma 1 holds for this program. So DPOR finds every result that some order without news can have, and it asks the model nothing. That our DPOR search really is complete for tool calls has its own proof, in [dpor-for-tool-calls.md](dpor-for-tool-calls.md).
 
+## T9: A check that is enough for two agents
+
+Our two [write checks](write-checks.md) look only at the record that is about to change, or at the calendar. So they miss a change that was *based* on something outdated. Suppose one agent looks at A and then writes to B, and the other looks at B and then writes to A. If both look first, each works with an old number, and neither check notices.
+
+A stronger check looks at everything the agent has been told:
+
+**The check of all looks.** *Before a call that can change something, the tools compare what has happened so far with another order of the same calls: first all calls of the other agents, then all calls of this agent. They refuse the call if somebody would have been told something else, or if the records would not be as they are now.*
+
+In other words: would it be the same if this agent had started only now? The tools must know which calls can change something. A call that writes a value which is already there counts too.
+
+**T9.** *Take an order of two agents in which this check refuses nothing. Let agent 2 be the one that makes the last call that can change something. If agent 1 is told nothing new after that call, then the turn "agent 1, agent 2" explains the order.*
+
+*Proof.* Let `c` be that last call. If there is none, the records never change, and both turns explain the order. Otherwise the check let `c` through. So if we make all earlier calls of agent 1 first and then those of agent 2, both are told what they were really told, and the records are the same as they really were before `c`. Agent 1 comes first there, so up to `c` it was told what it is told alone. By assumption this is also true afterwards. So by A2 agent 1 does the same in the turn as it did in the order. Its calls after `c` can only look. So in the turn, agent 2 starts from the same records as in the comparison, is told the same up to `c`, and makes `c` on the same records. By A1 the reply and the new records are the same too. After `c` both agents only look. Agent 2 sees the same records in the turn as in the order, so it is told the same and ends the same way. ∎
+
+**Consequence.** Without news, everybody is told what it was told alone. So in such an order of two agents the check lets no error through. It costs refusals that were not needed: the agent that is refused could sometimes simply have come first. Step 4.35 measures how often.
+
+**Where it ends**
+
+- **Three agents can get past it.** The first is told the old `y` and sets `x`. The second is told the old `z`, sets `y`, and later looks at `x`. The third sets `z` and takes back the change of `x` just before that last look. Every change was up to date when it was made. But the first must come before the second and the second before the third, and then the second would have seen the change of `x`.
+- **A late look can get past it.** If agent 1 is told something new after `c`, it is too late to refuse anything. That agent may still say something wrong in its last message.
+- **It can refuse an agent that did nothing wrong.** One agent changes `x` and `y`, and in between another one looks at both. The change of `y` is refused, because the other agent has seen half of the work.
+
+Databases avoid all three problems. They hide the changes of a transaction until it is complete, and then check once ([Kung and Robinson, 1981](https://doi.org/10.1145/319566.319567)). That needs tools with transactions. [TMerge](https://arxiv.org/abs/2612.14219) brings the idea to agents by running each one on a copy.
+
 ## What the statements do not say
 
 - **Nothing about agents that were told something new.** They may adapt well or badly. Only a live run can tell. In our [live pilot](live-pilot-protocol.md) such orders made up 11 to 12% of the damaged runs in the risky pairs.
@@ -140,6 +165,7 @@ Now leave out some agents. The ring is broken, so the remaining agents can be so
 | T7 | Exact chances as fractions, over all draws and timings. Also the example with a shared coin |
 | T8a | The program's answer with a search over all turns of the real agents |
 | T8 | Rings of two to five agents, and all their parts |
+| T9 | Every order of two agents, with and without news. Also the examples of what gets past the check, and the program's own check |
 | DPOR on groups | All results without news of random groups of three |
 
 A test on small worlds cannot prove a statement. It can show that the proof has overlooked something, or that the code does not do what the statement says.
@@ -148,4 +174,5 @@ A test on small worlds cannot prove a statement. It can show that the proof has 
 
 - **Predictive analysis of threads** works out other schedules from one observed run. [Maximal causal models](https://doi.org/10.1007/978-3-642-35632-2_16) (Șerbănuță, Chen and Roșu, 2012) show which schedules every program that produced the run can also produce. T5 and T6 are the same kind of statement for agents. The differences: our runs were recorded one agent at a time and never together, the agents are random, and so the statement also covers chances.
 - **View-serialisability** goes back to Yannakakis (1984) and Papadimitriou (1979). [IsoPredict](https://arxiv.org/abs/2404.04621) and [Augur](https://arxiv.org/abs/2609.05288) predict violations of it from an observed run of a database application.
+- **Checks before each write.** [S-Bus](https://arxiv.org/abs/2605.17076) rebuilds from the traffic what an agent has read and checks it when the agent writes. T9 says what such a check can guarantee if the tools have no transactions.
 - **DPOR** with optimal reduction follows [Abdulla and others](https://doi.org/10.1145/3073408). The claim about requests in T1 is ours, as far as our searches show.

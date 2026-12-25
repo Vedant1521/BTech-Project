@@ -290,10 +290,11 @@ class PilotTests(unittest.TestCase):
             importlib.import_module("src.tools.state").reset_state()  # reads the tables while their folder is at hand
 
         def vary(value: str) -> str:
+            if value == "2023-11-29":  # where the charts of the reference answers end. The benchmark also accepts today
+                return rng.choice(["2023-11-29", "2023-11-30", "2023-11-30", "2023-11-28"])
             return rng.choice([value] * 6 + [value.upper(), value.lower(), value.title(), f"{value}."])
 
-        tasks = rng.sample([task for task, calls in source.tasks.items() if calls and not task.startswith("analytics")], 150)
-        for task in tasks:
+        for task in rng.sample([task for task, calls in source.tasks.items() if calls], 200):
             calls = [(name, {key: value if key.endswith("_id") else vary(value) for key, value in arguments.items()}) for name, arguments in source.tasks[task]]
             rng.shuffle(calls)
             replies, changed = source.run(calls)

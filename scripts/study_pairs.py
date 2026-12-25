@@ -9,6 +9,7 @@ import json
 import random
 import sys
 from collections import Counter
+from collections.abc import Collection
 from functools import lru_cache
 from pathlib import Path
 from statistics import fmean
@@ -19,17 +20,18 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from live_agents.k1 import NotRecorded, ReplyLog
 from live_agents.task_agent import OneReplyPerSet
-from measure_original_tasks import _call
+from measure_original_tasks import EveryOrder, _call
 from order_study.databases import Database, database
 from order_study.measures import excess, excess_error, never_in_turn, order_effect, seen_in_turn
 from study_methods import LATER_STARTS, NATURAL, ReplySet, average_of, compare_searches, on_stored_replies, one_run, reply_set
 from study_orders import (
-    LATER, MEASURED, TIMINGS, Run, State, Steps, StudyOrders, Timing, Unaware, new_numbers, renumbered, run_alone, search, share_a_written_record, timed_steps,
+    LATER, MEASURED, TIMINGS, Run, State, Steps, StudyOrders, Timing, Unaware, new_numbers, run_alone, search, share_a_written_record, timed_steps,
 )
 from workflow_specs.original_tools import Call
 from workflow_specs.write_checks import CALENDAR, RECORD, WHOLE_CALENDAR, Effect, Knowledge, effect, learn, refused_by
 
 CHECKS = {"record": (RECORD,), "calendar": (CALENDAR,), "both": (RECORD, CALENDAR)}
+ALL_LOOKS = "all looks"  # would the agent have been told the same if it had started only now? (T9 in docs/order-theory.md)
 
 
 class Stored(NamedTuple):
@@ -79,14 +81,79 @@ class Facts(NamedTuple):
     replies: int
 
 
+class WriteChecks:
+    """Which write checks would refuse a call, in any order of these agents."""
+
+    def __init__(self, source: Database, orders: EveryOrder, names: tuple[str, ...] = tuple(CHECKS)) -> None:
+        self.source, self.orders, self.names = source, orders, names
+        self._effects: dict[tuple[State, int], Effect] = {}
+
+    def step(self, state: State, agent: int) -> tuple[str, Call, str, str, str]:
+        """The records before, the call, what the tool said, the same in comparable form, and the records after."""
+        changed, *agents = json.loads(state)
+        call = self.orders.next_call(agent, agents[agent][1])
+        assert call
+        text, told, after, _refused = _call(self.source.tools, changed, json.dumps(call))
+        return changed, call, text, told, after
+
+    def effect(self, state: State, agent: int) -> Effect:
+        """What a call means for the write checks. WorkBench's rules are its own. The others follow the records a tool touched."""
+        if (found := self._effects.get((state, agent))) is None:
+            before, call, text, _told, after = self.step(state, agent)
+            if self.source.benchmark == "WorkBench":
+                found = effect(json.loads(before), json.loads(after), call, text)
+            else:
+                reply = self.source.tools.call(json.loads(before), *call)
+                found = effect_by_record(reply.reads, reply.writes)
+            self._effects[state, agent] = found
+        return found
+
+    def start(self, name: str) -> tuple[Any, ...]:
+        """What the tools know about each agent at first."""
+        return (None if name == ALL_LOOKS else Knowledge(),) * self.orders.number_of_agents
+
+    def ask(self, name: str, state: State, agent: int, known: tuple[Any, ...]) -> tuple[bool, tuple[Any, ...]]:
+        """Would this check refuse the agent's next call? And what do the tools know after the call, if they carry it out?"""
+        if name == ALL_LOOKS:
+            return self.orders.is_too_late(state, agent), known  # type: ignore[attr-defined]
+        call = self.effect(state, agent)
+        return bool(refused_by(CHECKS[name], call, known[agent])), learn(known, agent, call)
+
+    def stopped(self, steps: Steps) -> tuple[str, ...]:
+        """A check counts from its first refusal on. After that the agent would have read something new."""
+        stopped = []
+        for name in self.names:
+            known = self.start(name)
+            for state, agent in steps:
+                refused, known = self.ask(name, state, agent, known)
+                if refused:
+                    stopped.append(name)
+                    break
+        return tuple(sorted(stopped))
+
+    def let_pass(self, name: str, ends: Collection[State]) -> bool:
+        """Does some order reach one of these ends although this check refuses nothing?"""
+        todo = [(self.orders.start, self.start(name))]
+        seen = set(todo)
+        while todo:
+            state, known = todo.pop()
+            if state in ends:
+                return True
+            for agent, move in self.orders.moves[state].items():
+                refused, learnt = self.ask(name, state, agent, known)
+                if not refused and (following := (move.after, learnt)) not in seen:
+                    seen.add(following)
+                    todo.append(following)
+        return False
+
+
 class Reader:
     """Reads runs of one pair with the replies of one set. Runs with the same steps are read once."""
 
     def __init__(self, source: Database, tasks: tuple[str, str], orders: StudyOrders) -> None:
-        self.source, self.orders = source, orders
+        self.source, self.orders, self.checks = source, orders, WriteChecks(source, orders)
         self.judge = source.judge(*tasks) if source.judge else None
         self._facts: dict[tuple[int, ...], Facts] = {}
-        self._effects: dict[tuple[State, int], Effect] = {}
 
     def facts(self, steps: Steps) -> Facts:
         path = tuple(agent for _state, agent in steps)
@@ -102,53 +169,23 @@ class Reader:
             right = self.judge(orders.ends[state], said, [calls for calls, _texts in both], orders.changed(state))
         return Facts(
             orders.ends[state], any(orders.moves[s][agent].refused for s, agent in steps), any(self._shown(steps, agent) for agent in (0, 1)),
-            right, self._stopped(steps), json.dumps([calls for calls, _texts in both], sort_keys=True), orders.replies_used(state),
+            right, self.checks.stopped(steps), json.dumps([calls for calls, _texts in both], sort_keys=True), orders.replies_used(state),
         )
-
-    def _step(self, state: State, agent: int) -> tuple[str, Call, str, str, str]:
-        """The records before, the call, what the tool said, the same in comparable form, and the records after."""
-        changed, *agents = json.loads(state)
-        call = self.orders.agents[agent].step(agents[agent][1]).call
-        assert call
-        text, told, after, _refused = _call(self.source.tools, changed, json.dumps(call))
-        return changed, call, text, told, after
 
     def _shown(self, steps: Steps, agent: int) -> bool:
         """Its calls run again on records that hold only its own changes. If a reply is different, it was shown something."""
         own, numbers, first, last_change = "{}", {}, None, -1
         for number, (state, _agent) in enumerate(step for step in steps if step[1] == agent):
-            before, call, text, told, after = self._step(state, agent)
+            before, call, text, told, after = self.checks.step(state, agent)
             if after != before:
                 last_change = number
             if first is None:
-                own_text, own_told, own, _refused = _call(self.source.tools, own, json.dumps(renumbered(call, numbers)))
+                own_text, own_told, own, _refused = _call(self.source.tools, own, json.dumps(self.source.tools.renumbered(call, numbers)))
                 if own_told != told:
                     first = number
                 else:
-                    numbers |= new_numbers(text, own_text)
+                    numbers = new_numbers(self.source.tools, call[0], text, own_text, numbers)
         return first is not None and first < last_change
-
-    def _effect(self, state: State, agent: int) -> Effect:
-        """What a call means for the write checks. WorkBench's rules are its own. The others follow the records a tool touched."""
-        if (found := self._effects.get((state, agent))) is None:
-            before, call, text, _told, after = self._step(state, agent)
-            if self.source.benchmark == "WorkBench":
-                found = effect(json.loads(before), json.loads(after), call, text)
-            else:
-                reply = self.source.tools.call(json.loads(before), *call)
-                found = effect_by_record(reply.reads, reply.writes)
-            self._effects[state, agent] = found
-        return found
-
-    def _stopped(self, steps: Steps) -> tuple[str, ...]:
-        """A check counts from its first refusal on. After that the agent would have read something new."""
-        known: tuple[Knowledge, ...] = (Knowledge(), Knowledge())
-        stopped = set()
-        for state, agent in steps:
-            call = self._effect(state, agent)
-            stopped |= {name for name, checks in CHECKS.items() if refused_by(checks, call, known[agent])}
-            known = learn(known, agent, call)
-        return tuple(sorted(stopped))
 
 
 def effect_by_record(reads: frozenset[str], writes: frozenset[str]) -> Effect:

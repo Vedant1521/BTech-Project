@@ -56,6 +56,7 @@ MISSING = float("nan")
 CASE_MATTERS = {"status", "list_name", "board"}  # as in the benchmark's grader
 OWN_WORDS = {"event_name", "task_name", "subject", "body", "notes"}
 FOUND_AT_MOST = 5  # the benchmark's search tools return no more than this
+ENDS_TODAY = re.compile(r"^(plots/[^_]*)_2023-11-30_")  # the first and the last day are part of a chart's file name
 
 
 class NothingFound(Exception):
@@ -127,6 +128,10 @@ class _Draws:
 class WorkBenchTools(OriginalTools):
     """The tools, start tables, wording and tasks, and the programs behind the reference answers."""
 
+    # Every area of the tools has its own numbers. A tool tells and takes only those of its area.
+    numbered = {"event_id": "calendar", "email_id": "email", "task_id": "project_management", "customer_id": "customer_relationship_manager"}
+    looks = r"[a-z_]+_(find|get|search)_\w+|analytics_\w+_count"
+
     def __init__(self, root: Path, meetings_found: int = FOUND_AT_MOST) -> None:
         """Another `meetings_found` is a variant of the benchmark. Its calendar search returns more meetings."""
         if (found := _fingerprint(root, _workbench_files(root))) != WORKBENCH_FILES:
@@ -156,6 +161,7 @@ class WorkBenchTools(OriginalTools):
         self._tools = {_plain(tool.name): tool for tool in tools.all_tools}
         self.changing = {_plain(tool.name) for tool in tools.tools_with_side_effects}
         self._describe = describe
+        self._opens: dict[str, frozenset[str]] = {}  # for each tool, the tables that it was seen to open
         self.names = [*sorted(self._tools), ANSWER]
         self.texts: dict[str, str] = {task: made["task"] for task, made in self._made.items()}
         self.tasks = {task: _calls(made["outcome"]) for task, made in self._made.items()}
@@ -210,21 +216,34 @@ class WorkBenchTools(OriginalTools):
     # --- Calls
 
     def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
+        """A tool does the same whatever the tables hold that it does not open, so only the changes in its own tables go to `_run`."""
         if name == ANSWER:
             return self._answer(changed, arguments["task"])
-        self._tables = self._local.tool_state = _Tables(lambda table: self._table(table, json.dumps(changed.get(table), sort_keys=True)))
+        given = tuple((key, str(value)) for key, value in arguments.items())
+        while True:
+            may_open = self._opens.get(name, frozenset())
+            own = {table: change for table, change in changed.items() if table in may_open}
+            text, refused, opened, after = self._run(name, given, json.dumps(own, sort_keys=True))
+            if opened <= may_open:
+                break
+            self._opens[name] = may_open | opened  # it opened another table than ever before, so it runs again with the changes in that one
+        written = json.loads(after)
+        kept = {table: change for table, change in sorted({**changed, **written}.items()) if change}
+        return Reply(text, refused, kept, frozenset(f"db:{table}" for table in opened), frozenset(f"db:{table}" for table in written))
+
+    @lru_cache(maxsize=20_000)
+    def _run(self, name: str, arguments: tuple[tuple[str, str], ...], own: str) -> tuple[str, bool, frozenset[str], str]:
+        """What the tool says, whether it refused, the tables that it opened, and the changes in those that it wrote to."""
+        changed = json.loads(own)
+        tables = self._local.tool_state = _Tables(lambda table: self._table(table, json.dumps(changed.get(table), sort_keys=True)))
         try:
-            text, crashed = self._tools[name](**{key: str(value) for key, value in arguments.items()}), False
+            text, crashed = self._tools[name](**dict(arguments)), False
         except Exception as error:  # here WorkBench ends the agent's run, while we tell the agent
             text, crashed = f"Error: {type(error).__name__}: {error}", True
-        after, writes = dict(changed), set()
-        for table, frame in self._tables.used().items():
-            if (change := self._change(table, frame)) != changed.get(table, {}):
-                writes.add(f"db:{table}")
-                after[table] = change
-        kept = {table: change for table, change in sorted(after.items()) if change}
-        refused = crashed or (name in self.changing and not writes and not text.endswith("successfully."))
-        return Reply(text, refused, kept, frozenset(f"db:{table}" for table in self._tables.used()), frozenset(writes))
+        opened = tables.used()
+        written = {table: change for table, frame in opened.items() if (change := self._change(table, frame)) != changed.get(table, {})}
+        refused = crashed or (name in self.changing and not written and not text.endswith("successfully."))
+        return text, refused, frozenset(opened), json.dumps(written)
 
     def told(self, reply: Reply) -> str:
         """IDs of new records are handed out in order of creation. A label made from the contents is not."""
@@ -234,6 +253,9 @@ class WorkBenchTools(OriginalTools):
                 if (key := self._start[table].columns[0]).endswith("_id"):
                     text = text.replace(row[key], f"new-{_digest(json.dumps({**row, key: ''}, sort_keys=True))}")
         return text
+
+    def numbers(self, name: str, text: str) -> list[tuple[str, str]]:
+        return [(area, number) for area in self.numbered.values() if name.startswith(area) for number in re.findall(r"\b\d{8}\b", text)]
 
     def result(self, changed: Changed) -> str:
         """Like the benchmark, this ignores the order of the records. It also ignores the IDs of new ones."""
@@ -247,8 +269,9 @@ class WorkBenchTools(OriginalTools):
     def graded(self, changed: Changed, wording: bool = True) -> str:
         """The final records as the benchmark's grader compares them, for agents that choose their own words.
 
-        It ignores the case of most texts. Without `wording`, the names and texts of new records do not
-        count at all, nor do charts, which the benchmark calls harmless.
+        It ignores the case of most texts, and whether a chart ends today or yesterday, because there are no
+        data for today yet. Without `wording`, the names and texts of new records do not count at all, nor do
+        charts, which the benchmark calls harmless.
         """
 
         def same_case(column: str, cell: Any) -> Any:
@@ -261,6 +284,8 @@ class WorkBenchTools(OriginalTools):
                 before = dict(zip(columns, self._rows[table][self._place[table][record]]))
                 rows[record] = row and {c: same_case(c, v) for c, v in row.items() if same_case(c, v) != same_case(c, before.get(c))}
             new = [{c: same_case(c, v) for c, v in row.items() if wording or c not in OWN_WORDS} for row in change["new"]]
+            if table == "plots_data":
+                new = [{**row, "file_path": ENDS_TODAY.sub(r"\1_2023-11-29_", row["file_path"])} for row in new]
             kept[table] = {"rows": {record: row for record, row in rows.items() if row != {}}, "new": new}
         if not wording:
             kept.pop("plots_data", None)

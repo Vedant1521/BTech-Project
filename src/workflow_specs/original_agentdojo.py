@@ -60,6 +60,7 @@ NUMBERED = {EVENTS: EVENTS, EMAILS: EMAILS, FILES: FILES, "inbox.trash": EMAILS}
 PAYMENTS = ("bank_account.transactions", "bank_account.scheduled_transactions")  # one series of numbers for both
 VISITS = "web.web_requests"
 CALLED = {"Email": EMAILS, "Event": EVENTS, "File": FILES, "Transaction": PAYMENTS[0]}  # in the replies
+TOLD = re.compile(rf"\b({'|'.join(CALLED)})( with (?:ID|id) '?)(\w+)")  # how a sentence names a record
 ATTACHED = "event in the calendar"  # the tools attach the event itself to an e-mail, not a copy of it
 OWN_WORDS = {"title", "description", "subject", "body", "content", "size"}  # of a record; the size is that of the content
 
@@ -78,6 +79,9 @@ class _Table(LoggedTable):
 
 class AgentDojoTools(OriginalTools):
     """One of the benchmark's four suites. Each has its own environment, tools and tasks."""
+
+    numbered = {"event_id": EVENTS, "email_id": EMAILS, "file_id": FILES, "id": PAYMENTS[0], "id_": EVENTS}  # an e-mail can have an event attached, with its `id_`
+    looks = r"(check|list|read|search|get(?!_unread_emails$))_\w+"  # `get_unread_emails` marks the messages as read
 
     def __init__(self, suite: str, root: Path) -> None:
         if (found := _fingerprint(root, _agentdojo_files(root))) != AGENTDOJO_FILES:
@@ -281,8 +285,8 @@ class AgentDojoTools(OriginalTools):
         plain = {key: self._plain(changed, item) for key, item in value.items()}
         if "attachments" in value:  # a text there is the number of a file
             plain["attachments"] = [self._label(changed, FILES, a) if isinstance(a, str) else a for a in plain["attachments"]]
-        for own, place in (("id", PAYMENTS[0]), ("id_", EMAILS if "subject" in value else EVENTS if "title" in value else FILES)):
-            if own in value and self._is_new(changed, place, value[own]):
+        for own, place in _own_number(value):
+            if self._is_new(changed, place, value[own]):
                 plain[own] = "new"
         return plain
 
@@ -294,7 +298,12 @@ class AgentDojoTools(OriginalTools):
             number: Any = int(found[3]) if found[1] == "Transaction" and found[3].isdecimal() else found[3]
             return f"{found[1]}{found[2]}{self._label(reply.changed, CALLED[found[1]], number)}"
 
-        return re.sub(rf"\b({'|'.join(CALLED)})( with (?:ID|id) '?)(\w+)", labelled, reply.text)
+        return TOLD.sub(labelled, reply.text)
+
+    def numbers(self, name: str, text: str) -> list[tuple[str, str]]:
+        if (records := _records_in(text)) is None:
+            return [(CALLED[what], number) for what, _with, number in TOLD.findall(text)]
+        return [(place, str(number)) for place, number in _numbers_in(records)]
 
     def result(self, changed: Changed) -> str:
         """The order in a list does not count, for example which message came first. Nor do visits to web pages."""
@@ -357,6 +366,24 @@ def _unordered(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _unordered(item) for key, item in value.items()}
     return sorted((_unordered(item) for item in value), key=lambda item: json.dumps(item, sort_keys=True)) if isinstance(value, list) else value
+
+
+def _own_number(record: dict[str, Any]) -> list[tuple[str, str]]:
+    """The field that holds the record's own number, and where the tools take such numbers from."""
+    places = {"id": PAYMENTS[0], "id_": EMAILS if "subject" in record else EVENTS if "title" in record else FILES}
+    return [(field, place) for field, place in places.items() if field in record]
+
+
+def _numbers_in(value: Any) -> Iterator[tuple[str, Any]]:
+    """Every number of a record in a reply that lists records."""
+    if isinstance(value, list):
+        for item in value:
+            yield from _numbers_in(item)
+    elif isinstance(value, dict):
+        yield from ((place, value[field]) for field, place in _own_number(value))
+        yield from ((FILES, attached) for attached in value.get("attachments", []) if isinstance(attached, str))
+        for item in value.values():
+            yield from _numbers_in(item)
 
 
 @lru_cache(maxsize=4096)

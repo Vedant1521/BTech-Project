@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import math
 import random
-import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -18,7 +17,7 @@ from measure_original_tasks import ONE_AT_A_TIME, EveryOrder, _call
 from order_study.databases import CHANGES_RECORDS, CHANGES_REPLY, Database
 from run_live_pilot import LiveOrders, Unfinished
 from size_order_study import SPREAD, THINK_MEDIAN_S, TOOL_S
-from workflow_specs.original_tools import AdapterFault, Call, Changed
+from workflow_specs.original_tools import AdapterFault, Call, Changed, Numbers, OriginalTools
 
 MEASURED, EQUAL, SLOWER, LATER, STEPS = (
     "measured", "equal reply times", "one agent three times slower", "random start times", "random choice at every step",
@@ -78,28 +77,23 @@ def share_a_written_record(one: Run, other: Run) -> bool:
     return bool(one.writes & (other.reads | other.writes) or other.writes & one.reads)
 
 
-def new_numbers(before: str, now: str) -> dict[str, str]:
-    """Two replies that say the same, except for the numbers of new records: which number became which."""
-    if before == now:
-        return {}
-    words, words_now = re.findall(r"\w+", before), re.findall(r"\w+", now)
-    if len(words) != len(words_now):
+def new_numbers(tools: OriginalTools, name: str, before: str, now: str, known: Numbers) -> Numbers:
+    """What an agent knows after a reply that says the same as `before`, except for the numbers of new records: which number became which.
+
+    An agent goes by the number that it was told last. So a number that is the same again no longer stands for another one.
+    """
+    if before == now and not known:
+        return known
+    old, new = tools.numbers(name, before), tools.numbers(name, now)
+    if [kind for kind, _number in old] != [kind for kind, _number in new] or (old == new) != (before == now):
         raise AdapterFault(f"these should differ only in the numbers of new records: {before[:200]!r} and {now[:200]!r}")
-    return {old: new for old, new in zip(words, words_now) if old != new}
-
-
-def renumbered(call: Call, numbers: dict[str, str]) -> Call:
-    if not numbers:
-        return call
-
-    def change(value: Any) -> Any:
-        if isinstance(value, str):
-            return re.sub(r"\w+", lambda word: numbers.get(word[0], word[0]), value)
-        if isinstance(value, list):
-            return [change(item) for item in value]
-        return {key: change(item) for key, item in value.items()} if isinstance(value, dict) else value
-
-    return call[0], change(call[1])
+    after = {kind: dict(some) for kind, some in known.items()}
+    for (kind, was), (_kind, is_) in zip(old, new):
+        if was != is_:
+            after.setdefault(kind, {})[was] = is_
+        elif kind in after:
+            after[kind].pop(was, None)
+    return {kind: dict(sorted(some.items())) for kind, some in sorted(after.items()) if some}
 
 
 def meeting(database: Database, one: Run, other: Run) -> str:
@@ -121,10 +115,11 @@ def meeting(database: Database, one: Run, other: Run) -> str:
             if made == len(run.calls):
                 continue
             ended, known = False, json.loads(numbers)
-            text, told, after, _refused = _call(database.tools, changed, json.dumps(renumbered(run.calls[made], known)))
+            call = run.calls[made]
+            text, told, after, _refused = _call(database.tools, changed, json.dumps(database.tools.renumbered(call, known)))
             if told != run.told[made]:
                 return CHANGES_REPLY
-            moved = (made + 1, json.dumps({**known, **new_numbers(run.texts[made], text)}, sort_keys=True))
+            moved = (made + 1, json.dumps(new_numbers(database.tools, call[0], run.texts[made], text, known)))
             state = (after, *((moved, agents[1]) if agent == 0 else (agents[0], moved)))
             if state not in seen:
                 seen.add(state)
@@ -158,6 +153,8 @@ class Unaware(EveryOrder):
         """Without `every_order`, only the turns are followed. DPOR can follow the rest."""
         self.database, self.runs, self.every_order = database, runs, every_order
         super().__init__(database.tools, *([0, {}] for _run in runs))
+        self._turns: dict[tuple[int, int, int], State | None] = {(0, 0, 0): self.start, (1, 0, 0): self.start}
+        self._too_late: dict[tuple[State, int], bool] = {}
         self.settled = {state: result for state, result in self.ends.items() if self.is_settled(state)}
         turns = (self.run_in_turn(agents) for agents in self.turns_of_agents())
         self.in_turn = {self.ends[state] for state in turns if self.is_settled(state)}  # of the turns that are known without the model
@@ -180,7 +177,7 @@ class Unaware(EveryOrder):
 
     def next_call(self, agent: int, known: Any) -> Call | None:
         run = self.runs[agent]
-        return renumbered(run.calls[known[0]], known[1]) if known and known[0] < len(run.calls) else None
+        return self.source.renumbered(run.calls[known[0]], known[1]) if known and known[0] < len(run.calls) else None
 
     def act(self, agent: int, changed: str, call: Call) -> tuple[str, str, str, bool | str]:
         text, told, after, refused = super().act(agent, changed, call)
@@ -188,7 +185,7 @@ class Unaware(EveryOrder):
 
     def after(self, agent: int, known: Any, text: str) -> Any:
         (made, numbers), (said, told), run = known, json.loads(text), self.runs[agent]
-        return None if told != run.told[made] else [made + 1, {**numbers, **new_numbers(run.texts[made], said)}]
+        return None if told != run.told[made] else [made + 1, new_numbers(self.source, run.calls[made][0], run.texts[made], said, numbers)]
 
     def thinks(self, agent: int, known: Any) -> bool:
         return self.runs[agent].thinks[known[0]]
@@ -199,6 +196,31 @@ class Unaware(EveryOrder):
     def explained(self, result: str) -> bool:
         """Does some turn give this result while everybody is told the same? In a turn that is not settled, a later agent hears something new."""
         return result in self.in_turn
+
+    def is_too_late(self, state: State, agent: int) -> bool:
+        """The check of all looks, for two agents: is the next call a change that the tools should refuse?
+
+        Suppose this agent had started only after all that the other one has done so far. The call is refused
+        unless the agent would have been told the same, and the records would be as they are now.
+        """
+        if (state, agent) not in self._too_late:
+            changed, *agents = json.loads(state)
+            made = [count for count, _known in agents]
+            self._too_late[state, agent] = not self.source.only_looks(self.runs[agent].calls[made[agent]][0]) and (
+                (turn := self._later(agent, made[1 - agent], made[agent])) is None or self.source.result(self.changed(turn)) != self.source.result(json.loads(changed))
+            )
+        return self._too_late[state, agent]
+
+    def _later(self, agent: int, others: int, made: int) -> State | None:
+        """After so many calls of the other agent and then so many of this one, or None if somebody was told something new."""
+        if (agent, others, made) not in self._turns:
+            if made:
+                who, before = agent, self._later(agent, others, made - 1)
+            else:
+                who, before = 1 - agent, self._later(agent, others - 1, 0)
+            after = self.moves[before][who].after if before else None
+            self._turns[agent, others, made] = after if after and self.is_settled(after) else None
+        return self._turns[agent, others, made]
 
     def shortest_paths(self) -> dict[State, tuple[int, ...]]:
         """For each settled end, the first order that leads there, as the agents that act one after the other."""

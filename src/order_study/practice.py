@@ -35,6 +35,8 @@ class PracticeTools(OriginalTools):
 
     revision, policy = "practice/1", "You look after a small store. Do what you are asked."
     names = ["cross_out", "look", "put", "write_note"]
+    numbered = {"note": "note"}
+    looks = "look"
 
     def __init__(self, tasks: dict[str, list[Call]]) -> None:
         self.tasks = tasks
@@ -70,6 +72,9 @@ class PracticeTools(OriginalTools):
     def told(self, reply: Reply) -> str:
         words = {number: text for number, text, _crossed in reply.changed.get("notes", [])}
         return re.sub(r"\b[Nn]ote (\d+)", lambda found: f"note new-{words.get(found[1], '')}", reply.text)
+
+    def numbers(self, name: str, text: str) -> list[tuple[str, str]]:
+        return [("note", number) for number in re.findall(r"\b[Nn]ote (\d+)", text)]
 
     def result(self, changed: Changed) -> str:
         return json.dumps({**changed, "notes": sorted([text, crossed] for _number, text, crossed in changed.get("notes", []))}, sort_keys=True)

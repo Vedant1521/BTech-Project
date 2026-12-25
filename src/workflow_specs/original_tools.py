@@ -42,6 +42,7 @@ TAU2_FILES = {  # hash over the code and data that a domain uses, see `_fingerpr
 
 Changed = dict[str, Any]  # table -> what differs from the start, in a form that JSON can hold
 Call = tuple[str, dict[str, Any]]
+Numbers = dict[str, dict[str, str]]  # kind of record -> the number that a new record has in one order -> its number in another
 ANSWER = "benchmark_answer"  # not a tool: the reply lists the calls that the benchmark finds right at this moment
 NEW_ID = "<the ID in the reply before>"  # an argument that a fixed answer cannot know: what the agent has just made
 
@@ -122,14 +123,41 @@ class OriginalTools:
     policy: str  # the system prompt
     names: list[str]
     tasks: dict[str, list[Call]]  # the reference answers
+    numbered: dict[str, str] = {}  # argument that holds the number of a record -> kind of that record
+    looks: str = ""  # a pattern for the names of the tools that never change anything
 
     def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
         """Run one tool and return what it said, the changed records after it, and what it touched."""
         raise NotImplementedError
 
+    def only_looks(self, name: str) -> bool:
+        """Every other tool counts as a change, even if a call leaves all records as they were."""
+        return bool(re.fullmatch(self.looks, name))
+
     def told(self, reply: Reply) -> str:
         """What a reply says, comparable between orders."""
         raise NotImplementedError
+
+    def numbers(self, name: str, text: str) -> list[tuple[str, str]]:
+        """The numbers of records in a reply of this tool, each with its kind, in the order of the text.
+
+        The kind matters, because two kinds can use the same numbers. WorkBench's first new task and its
+        first new meeting are both 00000300.
+        """
+        raise NotImplementedError
+
+    def renumbered(self, call: Call, now: Numbers) -> Call:
+        """The same call from an agent that was told other numbers for its new records. Texts in its own words stay as they are."""
+
+        def change(value: Any, kind: str | None) -> Any:
+            if isinstance(value, dict):
+                return {key: change(item, self.numbered.get(key)) for key, item in value.items()}
+            if isinstance(value, list):
+                return [change(item, kind) for item in value]
+            number = now[kind].get(str(value)) if kind in now else None
+            return value if number is None else type(value)(number)
+
+        return (call[0], change(call[1], None)) if now else call
 
     def result(self, changed: Changed) -> str:
         """The final records, comparable between orders."""
@@ -161,6 +189,9 @@ def calls_left(calls: list[Call], text: str) -> list[Call]:
 
 class Tau2Tools(OriginalTools):
     """One tau2-bench domain. A record that differs from the start is kept as JSON text, or null if it is gone."""
+
+    numbered = {"reservation_id": "record", "payment_id": "record"}  # only bookings and certificates are ever new, and their IDs never look alike
+    looks = r"(find|get|list|search)_\w+|calculate|transfer_to_human_agents"
 
     def __init__(self, domain: str, root: Path) -> None:
         if (found := _fingerprint(root, _tau2_files(root, domain))) != TAU2_FILES[domain]:
@@ -251,6 +282,9 @@ class Tau2Tools(OriginalTools):
         for key, label in self._labels(reply.changed).items():
             text = text.replace(key, label)
         return text
+
+    def numbers(self, name: str, text: str) -> list[tuple[str, str]]:
+        return [("record", word) for word in re.findall(r"\w+", text)]
 
     def result(self, changed: Changed) -> str:
         plain = json.dumps([[table, key, json.loads(text)] for table, rows in changed.items() for key, text in rows.items()], sort_keys=True)

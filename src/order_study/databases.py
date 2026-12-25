@@ -12,7 +12,7 @@ from pathlib import Path
 
 from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from live_agents.upstream_texts import CONFIRMATION, customer_notes
-from workflow_specs.original_tools import BENCHMARKS, TAU2_FILES, Call, Changed, OriginalTools, loaded_once, tau2
+from workflow_specs.original_tools import ANSWER, BENCHMARKS, TAU2_FILES, Call, Changed, OriginalTools, loaded_once, tau2
 
 SCRIPTED = Path(__file__).resolve().parents[2] / "runs" / "original-tasks"  # what scripted agents can do to each other
 ALL_MEETINGS = 50
@@ -38,6 +38,7 @@ class Database:
     groups: dict[frozenset[str], str] = field(default_factory=dict)  # pairs that already meet with scripted agents
     same_job: frozenset[frozenset[str]] = frozenset()  # pairs of tasks that ask for the same thing
     judge: Callable[[str, str], Judge] | None = None  # for a pair of tasks: is the outcome right?
+    answers_in_turn: Callable[[str, str], list[Changed]] | None = None  # the records after the benchmark's own answers, for both turns
     last_words: dict[str, str] = field(default_factory=dict)  # of the reference answers, where a check reads them
 
     @property
@@ -126,22 +127,26 @@ def _workbench(meetings_found: int | None = None) -> Database:
     def done(task: str, _said: str, _calls: list[Call], changed: Changed) -> bool:
         return tools.graded(changed) == tools.graded(tools.run(tools.tasks[task])[1])
 
-    def judge(one: str, other: str) -> Judge:
-        """The benchmark's answer programs also work on changed records. A run is right if it ends as they do in either turn."""
-        from workflow_specs.original_tools import ANSWER
-
-        right = set()
-        for turns in ((one, other), (other, one)):
+    def answers_in_turn(one: str, other: str) -> list[Changed]:
+        """The benchmark's answer programs also work on changed records."""
+        ends = []
+        for turn in ((one, other), (other, one)):
             changed: Changed = {}
-            for task in turns:
+            for task in turn:  # one after the other, because the reply to `ANSWER` replaces all calls that are left
                 changed = tools.run([(ANSWER, {"task": task})], changed)[1]
-            right.add(tools.graded(changed, wording=False))
+            ends.append(changed)
+        return ends
+
+    def judge(one: str, other: str) -> Judge:
+        """A run is right if it ends as the answer programs do in either turn."""
+        right = {tools.graded(changed, wording=False) for changed in answers_in_turn(one, other)}
         return lambda result, _said, _calls, _changed: result in right
 
     return Database(
         "WorkBench", "workbench" if meetings_found is None else "workbench_all_meetings", tools, tools.policy_without_questions,
         {task: (text,) for task, text in tools.texts.items() if task not in copies},
         20, lambda changed: tools.graded(changed, wording=False), done, kinds=tools.kinds, groups=groups, same_job=same, judge=judge,
+        answers_in_turn=answers_in_turn,
     )
 
 

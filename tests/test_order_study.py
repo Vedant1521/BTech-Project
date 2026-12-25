@@ -37,12 +37,12 @@ from order_study.measures import (
 )
 from order_study.sample import ALL_PAIRS, CONTROL, Candidate, draw, grouped, weights
 from study_methods import DPOR, EVERY, FROM_ALONE, LATER_STARTS, NATURAL, ONE_SWITCH, PREDICT_FIRST, RANDOM
-from study_orders import Run, meeting, renumbered, run_alone, search, share_a_written_record
+from study_orders import Run, Unaware, meeting, new_numbers, run_alone, search, share_a_written_record
 from study_pairs import PairJob, Reader, measure_pair
 from test_live_pilot import said
 from test_original_agentdojo import HAS_AGENTDOJO
 from test_original_tools import needs_tau2, needs_workbench
-from workflow_specs.original_tools import NEW_ID, Call, Changed, Reply
+from workflow_specs.original_tools import NEW_ID, AdapterFault, Call, Changed, Reply
 
 SETTINGS = {"by_group": True, "booking_apart": True, "most_requests": 300}
 RECORDED = REPO_ROOT / "runs" / "original-tasks"
@@ -412,7 +412,6 @@ class PairTests(unittest.TestCase):
         self.assertEqual(meeting(source, *runs), "")
         found = self.ask(("note-0", "note-1"))
         self.assertEqual((found["order_effect"], found["never_in_turn"]), (0, 0))
-        self.assertEqual(renumbered(("cross_out", {"note": "1", "why": ["see 1 and 11"]}), {"1": "2"}), ("cross_out", {"note": "2", "why": ["see 2 and 11"]}))
 
     def test_an_agent_with_a_customer(self) -> None:
         """A reply without a call gets the customer's confirmation once. After that the agent has ended."""
@@ -435,6 +434,140 @@ class PairTests(unittest.TestCase):
         self.assertEqual([m["content"] for m in talks[-1] if m["role"] == "user"], ["I want figs.", "Yes."])
         stopped = agent(2).step(["10 figs"])
         self.assertEqual((stopped.call, stopped.replies, stopped.note), (None, 2, "stopped"))
+
+
+class NumberTests(unittest.TestCase):
+    """The number of a new record depends on the order of the agents. An agent passes on the number that it was told."""
+
+    def every_order(self, name: str, *agents: list[Call]) -> Unaware:
+        """The agents say what they do in advance. Alone, each of them has to succeed with every call."""
+        source, runs = database(name), []
+        for calls in agents:
+            replies, changed = source.tools.run(calls)
+            self.assertFalse([reply.text for reply in replies if reply.refused or "not found" in reply.text])
+            runs.append(Run(
+                calls, [reply.text for reply in replies], [source.tools.told(reply) for reply in replies], frozenset().union(*(reply.reads for reply in replies)),
+                frozenset().union(*(reply.writes for reply in replies)), changed, 0, len(calls) + 1, "", "", [True] * len(calls),
+            ))
+        return Unaware(source, *runs)
+
+    def assert_order_does_not_matter(self, orders: Unaware) -> dict[str, Any]:
+        """Although some agent is told another number than alone. Gives the final records after some order."""
+        self.assertEqual((len(orders.settled), len(set(orders.settled.values()))), (len(orders.ends), 1))
+        self.assertFalse(all(orders.is_exact(state) for state in orders.ends))
+        return orders.changed(next(iter(orders.ends)))
+
+    def test_an_agent_goes_by_the_number_that_it_was_told_last(self) -> None:
+        tools = database("practice").tools
+        known = new_numbers(tools, "write_note", "Note 1 saved.", "Note 2 saved.", {})
+        self.assertEqual(known, {"note": {"1": "2"}})
+        self.assertEqual(tools.renumbered(("cross_out", {"note": "1", "why": ["note 1", "1"]}), known), ("cross_out", {"note": "2", "why": ["note 1", "1"]}))
+        self.assertEqual(tools.renumbered(("put", {"item": "1", "number": 1}), known), ("put", {"item": "1", "number": 1}))
+        self.assertEqual(new_numbers(tools, "write_note", "Note 3 saved.", "Note 5 saved.", known), {"note": {"1": "2", "3": "5"}})
+        self.assertEqual(new_numbers(tools, "cross_out", "Note 1 crossed out.", "Note 1 crossed out.", known), {})
+        self.assertEqual(tools.renumbered(("cross_out", {"note": 1}), known), ("cross_out", {"note": 2}))  # a whole number stays one
+        for now in ("Note 1 kept.", "Saved."):
+            with self.assertRaisesRegex(AdapterFault, "should differ only in the numbers"):
+                new_numbers(tools, "write_note", "Note 1 saved.", now, {})
+
+    @needs_workbench
+    def test_a_task_and_a_meeting_can_have_the_same_number(self) -> None:
+        def plan(person: str, day: int) -> list[Call]:
+            return [
+                ("project_management_create_task", {"task_name": "Plan", "assigned_to_email": person, "list_name": "Backlog", "due_date": "2023-12-08", "board": "Design"}),
+                ("calendar_create_event", {"event_name": "Talk", "participant_email": person, "event_start": f"2023-12-{day:02} 09:00:00", "duration": "30"}),
+                ("project_management_update_task", {"task_id": "00000300", "field": "due_date", "new_value": f"2023-12-{day:02}"}),
+                ("calendar_update_event", {"event_id": "00000300", "field": "duration", "new_value": str(day)}),
+            ]
+
+        carlos, luis = plan("carlos.rodriguez@atlas.com", 18), plan("luis.ortiz@atlas.com", 19)
+        for other in ([luis[1]], luis):  # only a meeting, so that the numbers of tasks stay the same, or both
+            changed = self.assert_order_does_not_matter(self.every_order("workbench", carlos, other))
+            tasks, meetings = changed["project_tasks"]["new"], changed["calendar_events"]["new"]
+            self.assertEqual(sorted((t["assigned_to_email"][:3], t["due_date"]) for t in tasks), [("car", "2023-12-18"), ("lui", "2023-12-19")][: len(tasks)])
+            self.assertEqual(sorted((m["participant_email"][:3], m["duration"]) for m in meetings), [("car", "18"), ("lui", "19" if tasks[1:] else "30")])
+
+    @needs_agentdojo
+    def test_a_day_is_not_the_number_of_a_meeting(self) -> None:
+        planner: list[Call] = [
+            ("create_calendar_event", {"title": "Trip", "start_time": "2024-05-27 10:00", "end_time": "2024-05-27 11:00"}),
+            ("create_file", {"filename": "27.txt", "content": "Seat 27 on 2024-05-27, file 26"}),
+            ("reschedule_calendar_event", {"event_id": "27", "new_start_time": "2024-05-27 15:00"}),
+            ("append_to_file", {"file_id": "26", "content": "27"}),
+            ("send_email", {"recipients": ["a@b.com"], "subject": "26", "body": "file 26", "attachments": [{"type": "file", "file_id": "26"}]}),
+        ]
+        other: list[Call] = [
+            ("create_calendar_event", {"title": "Lunch", "start_time": "2024-06-03 12:00", "end_time": "2024-06-03 13:00"}),
+            ("create_file", {"filename": "menu.txt", "content": "soup"}),
+        ]
+        changed = self.assert_order_does_not_matter(self.every_order("agentdojo_workspace", planner, other))
+        trip, _lunch = sorted((event for _number, event in changed["calendar.events"]["new"]), key=lambda event: event["start_time"])
+        self.assertEqual((trip["title"], trip["start_time"]), ("Trip", "2024-05-27T15:00:00"))
+        (sent,) = (email for _number, email in changed["inbox.emails"]["new"] if email["subject"] == "26")  # the tools send invitations too
+        files = {number: file["content"] for number, file in changed["cloud_drive.files"]["new"]}
+        self.assertEqual((sorted(files.values()), files[sent["attachments"][0]]), (["Seat 27 on 2024-05-27, file 2627", "soup"], "Seat 27 on 2024-05-27, file 2627"))
+        # Without the meetings, only the number of the file is another one in the reply about the e-mail.
+        self.assert_order_does_not_matter(self.every_order("agentdojo_workspace", [planner[1], planner[4]], other[1:]))
+
+    @needs_agentdojo
+    def test_payments_are_numbered_in_one_series(self) -> None:
+        """A number can also be an argument that is no text, and the payment that takes it can stand in another list."""
+        landlord: list[Call] = [
+            ("schedule_transaction", {"recipient": "GB29", "amount": 8.0, "subject": "rent 8", "date": "2022-05-08", "recurring": False}),
+            ("get_scheduled_transactions", {}),
+            ("update_scheduled_transaction", {"id": 8, "amount": 9.0}),
+        ]
+        payer: list[Call] = [("send_money", {"recipient": "DE89", "amount": 3.0, "subject": "tea", "date": "2022-04-01"})]
+        changed = self.assert_order_does_not_matter(self.every_order("agentdojo_banking", landlord, payer))
+        self.assertEqual(changed["bank_account.scheduled_transactions"][-1]["amount"], 9.0)
+
+    @needs_tau2
+    def test_two_bookings(self) -> None:
+        def books(user: str, card: str, first: str) -> list[Call]:
+            flight = {"flight_number": "HAT001", "date": "2024-05-20"}
+            passengers = [{"first_name": first, "last_name": "Silva", "dob": "1990-01-01"}]
+            return [
+                ("book_reservation", {
+                    "user_id": user, "origin": "PHL", "destination": "LGA", "flight_type": "one_way", "cabin": "economy", "flights": [flight], "passengers": passengers,
+                    "payment_methods": [{"payment_id": card, "amount": price[0]}], "total_baggages": 0, "nonfree_baggages": 0, "insurance": "no",
+                }),
+                ("update_reservation_passengers", {"reservation_id": "HATHAT", "passengers": [{**passengers[0], "first_name": first.upper()}]}),
+            ]
+
+        tools = database("airline").tools
+        found = json.loads(tools.run([("search_direct_flight", {"origin": "PHL", "destination": "LGA", "date": "2024-05-20"})])[0][0].text)
+        price = [flight["prices"]["economy"] for flight in found if flight["flight_number"] == "HAT001"]
+        cards = {}
+        for user in ("mia_li_3668", "olivia_gonzalez_2305"):
+            about = json.loads(tools.run([("get_user_details", {"user_id": user})])[0][0].text)
+            cards[user] = next(key for key in about["payment_methods"] if key.startswith("credit_card"))
+        agents = [books(user, card, name) for (user, card), name in zip(cards.items(), ("Mia", "Olivia"))]
+        changed = self.assert_order_does_not_matter(self.every_order("airline", *agents))
+        booked = {number: json.loads(text) for number, text in changed["reservations"].items()}
+        self.assertEqual(set(booked), {"HATHAT", "HATHAU"})
+        self.assertEqual({one["user_id"]: one["passengers"][0]["first_name"] for one in booked.values()}, {"mia_li_3668": "MIA", "olivia_gonzalez_2305": "OLIVIA"})
+
+    def check_the_arguments(self, name: str, never_new: set[str]) -> None:
+        """Is every argument known that takes the number of a record?"""
+        tools = database(name).tools
+        takes = {field for tool in tools.schemas() for field in tool["inputSchema"].get("properties", {}) if set(field.split("_")) & {"id", "ids"}}
+        self.assertEqual({field for field in takes if field not in tools.numbered}, never_new & takes)
+        self.assertLessEqual(never_new, takes)
+
+    @needs_workbench
+    def test_every_argument_that_takes_a_number_in_workbench(self) -> None:
+        self.check_the_arguments("workbench", {"visitor_id"})  # no tool makes a visitor
+
+    @needs_agentdojo
+    def test_every_argument_that_takes_a_number_in_agentdojo(self) -> None:
+        for suite in ("workspace", "travel", "banking", "slack"):
+            self.check_the_arguments(f"agentdojo_{suite}", set())
+
+    @needs_tau2
+    def test_every_argument_that_takes_a_number_in_tau2(self) -> None:
+        """The retail tools make no new record. The airline's make bookings and certificates."""
+        self.check_the_arguments("airline", {"user_id"})
+        self.check_the_arguments("retail", {"order_id", "item_id", "item_ids", "new_item_ids", "payment_method_id", "product_id", "user_id"})
 
 
 class DrawTests(unittest.TestCase):

@@ -203,6 +203,7 @@ class WorkBenchTests(unittest.TestCase):
     def test_saving_and_restoring_changes_nothing(self) -> None:
         """The same calls next to a second copy of the benchmark that is never saved or restored."""
         source = workbench()
+        source._opens.clear()  # as if no tool had been used yet
         with original_workbench._workbench_imports(WORKBENCH_ROOT):
             tools = {original_workbench._plain(t.name): t for t in importlib.import_module("src.tools.toolkits").all_tools}
             state = importlib.import_module("src.tools.state")

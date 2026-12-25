@@ -10,6 +10,7 @@ import json
 import random
 import sys
 import unittest
+from collections import Counter
 from collections.abc import Callable
 from fractions import Fraction
 from itertools import combinations, permutations, product
@@ -26,6 +27,7 @@ from measure_original_tasks import EveryOrder
 from order_study.databases import Database
 from study_methods import AsWorkflow
 from study_orders import Run, Unaware
+from study_pairs import ALL_LOOKS, WriteChecks
 from workflow_specs.original_tools import Call, Changed, OriginalTools, Reply
 
 History = tuple[str, ...]
@@ -36,15 +38,16 @@ RECORDS = ("x", "y", "z")
 class Numbers(OriginalTools):
     """A few numbers that start at 0. Whether a write changes something depends on the old number, so every tool reads its record."""
 
-    revision, policy, names = "numbers", "", ["add", "look", "put", "swap"]
+    revision, policy, names = "numbers", "", ["add", "any", "look", "put", "swap"]
+    looks = "any|look"
     tasks: dict[str, list[Call]] = {}
 
     def call(self, changed: Changed, name: str, arguments: dict[str, Any]) -> Reply:
         numbers, record, value = dict(changed.get("numbers", {})), arguments["record"], arguments.get("value")
         before = numbers.get(record, 0)
-        after = {"look": before, "put": value, "add": before + (value or 0), "swap": value}[name]
+        after = {"any": before, "look": before, "put": value, "add": before + (value or 0), "swap": value}[name]
         numbers = {key: number for key, number in sorted({**numbers, record: after}.items()) if number}
-        text = str(before) if name in ("look", "swap") else "ok"
+        text = str(before) if name in ("look", "swap") else str(before > 0) if name == "any" else "ok"
         return Reply(text, False, {"numbers": numbers} if numbers else {}, frozenset({record}), frozenset({record}) if after != before else frozenset())
 
     def told(self, reply: Reply) -> str:
@@ -120,14 +123,14 @@ def replay(runs: list[Run], order: tuple[int, ...]) -> tuple[bool, str]:
     return same, TOOLS.result(changed)
 
 
-def some_agent(seed: str, most_calls: int = 3) -> Agent:
+def some_agent(seed: str, most_calls: int = 3, tools: tuple[str, ...] = ("look", "look", "put", "add", "swap")) -> Agent:
     def agent(history: History) -> Call | None:
         rng = random.Random(f"{seed}/{json.dumps(history)}")
         if len(history) >= most_calls or (history and rng.random() < 0.15):
             return None
-        name = rng.choice(["look", "look", "put", "add", "swap"])
+        name = rng.choice(tools)
         arguments = {"record": rng.choice(RECORDS)}
-        return name, arguments if name == "look" else {**arguments, "value": rng.randint(1, 2)}
+        return name, arguments if TOOLS.only_looks(name) else {**arguments, "value": rng.randint(1, 2)}
 
     return agent
 
@@ -375,8 +378,120 @@ def replay_timed(runs: list[Run], who: Callable[[int, list[int]], int]) -> tuple
     return True, TOOLS.result(changed)
 
 
+Calls = list[list[Call]]  # of each agent
+
+
+def carry_out(calls: Calls, order: tuple[int, ...]) -> tuple[list[list[str]], str]:
+    """These calls in this order: what each agent is told, and the records afterwards."""
+    told, changed = [[] for _ in calls], {}  # type: ignore[var-annotated]
+    for number in order:
+        reply = step(changed, calls[number][len(told[number])])
+        told[number].append(reply.text)
+        changed = reply.changed
+    return told, TOOLS.result(changed)
+
+
+def is_change(calls: Calls, order: tuple[int, ...], n: int) -> bool:
+    return calls[order[n]][order[:n].count(order[n])][0] not in ("any", "look")
+
+
+def refused(calls: Calls, order: tuple[int, ...]) -> bool:
+    """T9's check. Before each change: what if this agent had started after all that the others have done so far?"""
+    for n, number in enumerate(order):
+        if is_change(calls, order, n):
+            others_first = tuple(sorted(order[:n], key=lambda other: other == number))
+            if carry_out(calls, others_first) != carry_out(calls, order[:n]):
+                return True
+    return False
+
+
+def planned(*calls: tuple[Any, ...]) -> Agent:
+    """An agent that makes these calls whatever it is told."""
+    plan: list[Call] = [(name, {"record": record, **({"value": value[0]} if value else {})}) for name, record, *value in calls]
+    return lambda history: plan[len(history)] if len(history) < len(plan) else None
+
+
 def fraction_mean(some: list[Fraction]) -> Fraction:
     return sum(some, Fraction(0)) / len(some)
+
+
+class CheckTests(unittest.TestCase):
+    """T9: a check that asks whether all would have been told the same if this agent had started only now."""
+
+    def test_t9_it_lets_no_error_of_two_agents_through(self) -> None:
+        seen: Counter[tuple[bool, bool, bool]] = Counter()
+        for world in range(200):
+            tools = ("any", "any", "look", "put", "add", "swap") if world % 2 else ("look", "look", "put", "add", "swap")
+            agents = [some_agent(f"check/{world}/{n}", 3 + (world % 4 == n), tools) for n in range(2)]
+            recorded, orders = [alone(agent).texts for agent in agents], every_order(agents)
+            turns = {(done.histories, done.result) for order, done in orders.items() if list(order) in (sorted(order), sorted(order, reverse=True))}
+            for order, done in orders.items():
+                calls = [[agent(history[:n]) for n in range(len(history))] for agent, history in zip(agents, done.histories)]
+                last = max((n for n in range(len(order)) if is_change(calls, order, n)), default=len(order) - 1)  # type: ignore[arg-type]
+                first = 1 - order[last]
+                before = order[: last + 1].count(first)
+                news = [list(history) != texts for history, texts in zip(done.histories, recorded)]
+                late_news = list(done.histories[first][before:]) != recorded[first][before:]
+                stopped, explained = refused(calls, order), (done.histories, done.result) in turns  # type: ignore[arg-type]
+                self.assertTrue(stopped or explained or late_news, (world, order))
+                seen[stopped, explained, any(news)] += 1
+        self.assertTrue(all(seen[stopped, explained, news] > 100 for stopped, explained in ((True, False), (True, True), (False, True)) for news in (False, True)), seen)
+        self.assertGreater(seen[False, False, True], 20)  # they get past the check with news after the last change, and only so
+        self.assertEqual(seen[False, False, False], 0)
+
+    def test_the_programs_check_does_the_same_for_orders_without_news(self) -> None:
+        seen: Counter[bool] = Counter()
+        for world in range(120):
+            tools = ("any", "any", "look", "put", "add", "swap") if world % 2 else ("look", "look", "put", "add", "swap")
+            agents = [some_agent(f"program/{world}/{n}", 3 + (world % 4 == n), tools) for n in range(2)]
+            runs, ends = [alone(agent) for agent in agents], {True: set(), False: set()}  # type: ignore[var-annotated]
+            program = Unaware(SMALL, *runs)
+            checks = WriteChecks(SMALL, program, (ALL_LOOKS,))
+            for order, done in every_order(agents).items():
+                if done.histories == tuple(tuple(run.texts) for run in runs):
+                    state, steps = program.start, []
+                    for agent in order:
+                        steps.append((state, agent))
+                        state = program.moves[state][agent].after
+                    stopped = refused([run.calls for run in runs], order)
+                    self.assertEqual(checks.stopped(steps), (ALL_LOOKS,) if stopped else (), (world, order))
+                    seen[stopped] += 1
+                    ends[stopped].add(state)
+            for state in ends[True] | ends[False]:
+                self.assertEqual(checks.let_pass(ALL_LOOKS, {state}), state in ends[False], world)
+            self.assertFalse(checks.let_pass(ALL_LOOKS, {state for state, result in program.settled.items() if not program.explained(result)}))
+        self.assertGreater(min(seen[True], seen[False]), 200, seen)
+
+    def explained(self, runs: list[Run], order: tuple[int, ...]) -> bool:
+        """An order without news, by the program."""
+        told_the_same, result = replay(runs, order)
+        self.assertTrue(told_the_same)
+        return Unaware(SMALL, *runs).explained(result)
+
+    def test_an_own_change_does_not_hide_the_other_agents(self) -> None:
+        """The second agent asks whether x is above 0. After its own change the answer is yes in any case."""
+        runs = [alone(planned(("look", "y"), ("add", "x", 1))), alone(planned(("any", "x"), ("add", "x", 1), ("put", "y", 1)))]
+        for order in ((1, 1, 0, 0, 1), (0, 1, 1, 1, 0), (1, 0, 0, 1, 1)):
+            self.assertEqual((refused([run.calls for run in runs], order), self.explained(runs, order)), (True, False), order)
+
+    def test_a_value_that_is_there_already_counts_as_a_change(self) -> None:
+        """The second agent sets x to 0, which it is. Then the first one sets it to 1. Only a turn with the second agent last sets it back."""
+        runs = [alone(planned(("look", "y"), ("put", "x", 1))), alone(planned(("put", "x", 0), ("put", "y", 1)))]
+        self.assertEqual((refused([run.calls for run in runs], (0, 1, 0, 1)), self.explained(runs, (0, 1, 0, 1))), (True, False))
+
+    def test_three_agents_can_get_past_it(self) -> None:
+        """The first agent was told the old y, so it comes before the second one. That one was told the old z, so it comes before the third.
+        But then its last look at x would have shown the first one's change, which the third one took back."""
+        plans = (("look", "y"), ("put", "x", 1)), (("look", "z"), ("put", "y", 1), ("look", "x")), (("put", "z", 1), ("put", "x", 0))
+        runs, order = [alone(planned(*calls)) for calls in plans], (0, 0, 1, 1, 2, 2, 1)
+        self.assertEqual((refused([run.calls for run in runs], order), self.explained(runs, order)), (False, False))
+
+    def test_it_can_refuse_an_agent_that_did_nothing_wrong(self) -> None:
+        """The first agent sets x and y. In between, the second one looks at both. So the first one's second change is refused."""
+        first, second = planned(("put", "x", 1), ("put", "y", 1)), planned(("look", "x"), ("look", "y"))
+        done = every_order([first, second])[0, 1, 1, 0]
+        self.assertEqual(done.histories, (("ok", "ok"), ("1", "0")))
+        self.assertTrue(refused([alone(agent).calls for agent in (first, second)], done.order))
 
 
 class GroupTests(unittest.TestCase):

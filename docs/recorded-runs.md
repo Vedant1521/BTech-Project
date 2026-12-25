@@ -77,4 +77,21 @@ Point 4 works only in WorkBench, because the other two benchmarks have no answer
 
 ## Deviations
 
-None yet.
+All on 25 December 2026. **A first full count was made and read before the official one.** It followed the rules above. Reading its errors by hand showed a mistake in our program (1), and gave us the idea for two further analyses (6 and 7). None of the rules above was changed after it, and the official count starts from nothing.
+
+1. **Numbers of new records.** An agent that makes a new record is told its number, and its later calls use that number. If the other agent makes a record first, the number is another one, so the program translates it. In the first count it mixed up different kinds of records: in WorkBench, the first new task and the first new meeting are both 00000300. A later update then hit the wrong record. 18 of the 1,194 errors (a model and a pair of tasks) were false for this reason, all in WorkBench.
+2. **Charts.** Our own check of a WorkBench run was stricter than the benchmark's for charts that end today, about 50 tasks per model. It now does what the benchmark does, and agrees with the published verdict on all but 1 of 14,943 runs.
+3. **Question 2.** The permutation test is two-sided, because better models could also go wrong more often.
+4. **Question 4.** "Shares a changed record" is read as "their order can matter". Otherwise nearly every group in a small database would count. A search ends without a result after 20,000 calls with DPOR. Equal states are joined only up to about 3,000 of them. DPOR is the version that is [proved for tool calls](dpor-for-tool-calls.md).
+5. **Intervals** say little where only a few pairs are at risk, as in all databases except WorkBench. We mark them.
+6. **Added later: what is wrong after an error.** In WorkBench the program compares the records with the right ones after both turns, and names the first that fits:
+
+   | Kind | Meaning |
+   | --- | --- |
+   | Two meetings at one time | More of them than after either turn |
+   | A change is gone | Both turns change a record in the same way, or both change it somehow, and here that is missing |
+   | A record as after neither turn | For example, a task was moved and also given to someone else, although in any turn only one of the two happens |
+   | Part of each turn | Every record is as after one of the turns, but not all as after the same one |
+
+   The first two are clear harm. The other two are wrong by the benchmark, but a person might accept some of them.
+7. **Added later: a third check.** The [check of all looks](order-theory.md#t9-a-check-that-is-enough-for-two-agents) repeats everything that the agent has been told. By T9 it lets no error of two agents through, so the question is how often it refuses something without need.
