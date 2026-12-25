@@ -24,9 +24,10 @@ import re
 import sys
 import threading
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, permutations
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -77,7 +78,7 @@ class Move(NamedTuple):
 
 
 class EveryOrder:
-    """Two agents in every order. Orders that reach the same records are joined if both agents know the same.
+    """Two or more agents in every order. Orders that reach the same records are joined if every agent knows the same.
 
     Here an agent is a list of calls, and what it knows is the calls left. The first methods after
     `__init__` say so, and live agents replace them. Tools that check more replace `act`.
@@ -85,13 +86,17 @@ class EveryOrder:
 
     nothing_changed = "{}"
 
-    def __init__(self, source: OriginalTools, first: list[Call], second: list[Call]) -> None:
-        self.source, self.start = source, json.dumps([self.nothing_changed, [0, first], [0, second]])
+    def __init__(self, source: OriginalTools, *agents: Any) -> None:
+        self.source, self.start, self.number_of_agents = source, json.dumps([self.nothing_changed, *([0, known] for known in agents)]), len(agents)
         self.moves: dict[str, dict[int, Move]] = {}  # state -> agent that acts -> what follows
         self.replies: dict[str, set[str]] = {}  # agent, number of the call, call -> what it was told, over all orders
         self.ends: dict[str, str] = {}  # final state -> result
         self.follow()
-        self.in_turn = {self.ends[self.run_in_turn((agent, 1 - agent))] for agent in (0, 1)}
+        self.in_turn = {self.ends[self.run_in_turn(agents)] for agents in self.turns_of_agents()}
+
+    def turns_of_agents(self) -> Iterable[tuple[int, ...]]:
+        """Every way in which each agent can finish before the next one starts."""
+        return permutations(range(self.number_of_agents))
 
     def follow(self) -> None:
         """Every order, step by step."""
@@ -130,8 +135,7 @@ class EveryOrder:
                 text, told, after, refused = self.act(agent, changed, call)
                 self.replies.setdefault(json.dumps([agent, made, call]), set()).add(told)
                 moved = [made + 1, self.after(agent, known, text)]
-                both = (moved, agents[1]) if agent == 0 else (agents[0], moved)
-                moves[agent] = Move(json.dumps([after, *both]), refused, self.thinks(agent, known))
+                moves[agent] = Move(json.dumps([after, *agents[:agent], moved, *agents[agent + 1 :]]), refused, self.thinks(agent, known))
         return moves
 
     def run_in_turn(self, agents: tuple[int, ...]) -> str:
@@ -142,14 +146,18 @@ class EveryOrder:
                 state = self.moves[state][agent].after
         return state
 
+    def end(self, steps: list[tuple[str, int]]) -> str:
+        """The state after the last of these steps."""
+        return self.moves[steps[-1][0]][steps[-1][1]].after if steps else self.start
+
     def timed_steps(self, rng: random.Random) -> list[tuple[str, int]]:
-        """Both agents start together, and every reply takes a random time. Gives each state and the agent that acts in it."""
+        """All agents start together, and every reply takes a random time. Gives each state and the agent that acts in it."""
         from size_order_study import SPREAD, THINK_MEDIAN_S, TOOL_S
 
         def wait(thinks: bool) -> float:
             return (rng.lognormvariate(math.log(THINK_MEDIAN_S), SPREAD) if thinks else 0.0) + rng.uniform(0, 2 * TOOL_S)
 
-        state, due, steps = self.start, [wait(True), wait(True)], []
+        state, due, steps = self.start, [wait(True) for _ in range(self.number_of_agents)], []
         while moves := self.moves[state]:
             agent = min(moves, key=due.__getitem__)
             steps.append((state, agent))

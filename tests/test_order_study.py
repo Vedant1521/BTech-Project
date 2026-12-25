@@ -36,6 +36,7 @@ from order_study.measures import (
     INTERVALS, Row, average, excess_error, holm, never_in_turn, order_effect, paired_test, share_that_meet, statements, t_quantile,
 )
 from order_study.sample import ALL_PAIRS, CONTROL, Candidate, draw, grouped, weights
+from study_methods import DPOR, EVERY, FROM_ALONE, LATER_STARTS, NATURAL, ONE_SWITCH, PREDICT_FIRST, RANDOM
 from study_orders import Run, meeting, renumbered, run_alone, search, share_a_written_record
 from study_pairs import PairJob, Reader, measure_pair
 from test_live_pilot import said
@@ -215,14 +216,17 @@ class StoreTests(unittest.TestCase):
             expected = sum(n / 120 * fmean(row[field] for row in drawn if row["group"] == group) for group, n in groups.items())
             self.assertAlmostEqual(report["main_tests"][test]["average"], expected)
             self.assertEqual(report["main_tests"][test]["statement"], "there is an effect")
-        self.assertEqual(report["all"]["of_the_unusual_runs"]["no_tool_refused"], 1)
+        of_the_unusual = report["all"]["of_the_unusual_runs"]
+        self.assertEqual((of_the_unusual["no_tool_refused"], of_the_unusual["foretold_by_the_runs_alone"]), (1, 1))
         self.assertEqual(len(report["confirmed_errors"]), 6)
-        self.assertEqual(set(report["requests_until_the_first_error"]), {
-            "natural runs", "natural runs with random start times", "random orders on stored replies", "every order, one reply set after the other",
-        })
-        for method in report["requests_until_the_first_error"].values():
+        methods = report["requests_until_the_first_error"]
+        self.assertEqual(set(methods), {NATURAL, LATER_STARTS, RANDOM, ONE_SWITCH, EVERY, DPOR, FROM_ALONE, PREDICT_FIRST})
+        for method in methods.values():
             self.assertEqual(method["pairs_where_it_finds_the_error"], 6)
-            self.assertAlmostEqual(method["median"], fmean(sorted(method["requests_by_pair"])[2:4]))
+            self.assertAlmostEqual(method["requests"]["median"], fmean(sorted(method["requests"]["by_pair"])[2:4]))
+        for name in (FROM_ALONE, PREDICT_FIRST):  # every error of the store shows in the runs alone
+            self.assertEqual((methods[name]["requests"]["median"], methods[name]["new_requests"]["median"]), (5, 0))
+        self.assertEqual(methods[NATURAL]["new_requests"], methods[NATURAL]["requests"])
         self.assertEqual(len(report["other_timings"]), 4)
         for kind, found in report["other_timings"].items():
             self.assertEqual(found["pairs"], 16)
@@ -312,7 +316,7 @@ class StoreTests(unittest.TestCase):
             full = next(r for r in self.pairs if r["tasks"] == row["tasks"])
             for name in ("order_effect", "never_in_turn"):
                 self.assertAlmostEqual(row[name], full[name])
-            self.assertNotIn("every order, one reply set after the other", row["methods"])
+            self.assertEqual(set(row["methods"]), {NATURAL, LATER_STARTS})
         fewer = Program(self, ["practice"], practice.stand_in(), most_requests=6, timed_runs_above_limit=50, sets=3)
         for row in fewer.stage("run", sample=self.run_.out / "draw.json")["pairs"]:
             self.assertEqual(row["timed_runs"], 400 if all(one["every_order"] for one in row["sets"]) else 50)
@@ -678,7 +682,7 @@ class BenchmarkTests(unittest.TestCase):
             changed = replies[-1].changed
         return Run(
             calls, [r.text for r in replies], [source.tools.told(r) for r in replies], frozenset().union(*(r.reads for r in replies)),
-            frozenset().union(*(r.writes for r in replies)), changed, 0, 0, "", "",
+            frozenset().union(*(r.writes for r in replies)), changed, 0, 0, "", "", [True] * len(calls),
         )
 
     @needs_tau2

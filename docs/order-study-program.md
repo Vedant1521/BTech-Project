@@ -2,7 +2,10 @@
 
 **Status, 25 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
 
-The main program is [run_order_study.py](../scripts/run_order_study.py). [What the tests showed](#what-the-tests-showed) questions four points of the study plan, so please read that part before step 4.16.
+The main program is [run_order_study.py](../scripts/run_order_study.py). Two parts matter most to a reader in a hurry:
+
+- [What the tests showed](#what-the-tests-showed) questions four points of the study plan. Please read it before step 4.16.
+- [Testing methods](#testing-methods-rq4) has a result on real replies: most overlap errors of our live pilot could have been foretold from runs in which each agent worked alone.
 
 ## Stages
 
@@ -53,7 +56,8 @@ None of the three has a default. The program does not start without them.
 - **Other timings** are shown next to the measured one on the same pairs, because a pair above the limit has only the measured one.
 - **How order acts.** The report splits the order effect within a reply set into two parts: both agents made the same calls and only the order of the writes differed, or an agent read something else and did something else.
 - **Write checks.** WorkBench uses the rules of [step 4.8](write-checks.md). The other two benchmarks use the same rules on the records that each tool read and wrote.
-- **RQ4.** The expected number of requests until the first error is the average cost of one attempt divided by its chance to find one. The report has four methods: natural runs, natural runs with random start times, up to 20 random orders on the replies of one set, and all orders of one set before the next.
+- **RQ4.** Eight testing methods are compared, among them DPOR and two that predict errors from the runs alone ([below](#testing-methods-rq4)).
+- **Two more checks on every reply set.** DPOR has to find every result of the full search and ask for exactly the same replies. And an order in which nobody is told anything new has to end as the runs alone foretell. Otherwise the program stops. The [theory](order-theory.md) says why both must hold.
 
 ## What the tests showed
 
@@ -112,6 +116,67 @@ In the rehearsal with the reference answers, 3 of the 48 pairs need more than 30
 - **For decision 6:** no other pair needs more than 84 requests. So in this sample a limit of 300 instead of 100 only makes the three long pairs more expensive.
 - **Live agents can differ both ways.** They often make several calls in one reply, which saves requests, but they also make mistakes and look for things that are gone.
 
+## Testing methods (RQ4)
+
+*Step 4.28, added on 25 December.* A method makes one attempt after the other, each with fresh replies, until it finds a result that taking turns does not give. So on average it needs the cost of one attempt divided by the chance that an attempt finds one. A method that never finds an error counts as infinitely expensive.
+
+| Method | One attempt |
+| --- | --- |
+| Natural runs | Both agents start together |
+| Random start times | One of them starts up to 20 seconds later |
+| Random orders | Up to 20 random orders on the replies of one set |
+| One switch | The same, but one agent works, is interrupted once, and goes on after the other. This is [PCT](https://doi.org/10.1145/1736020.1736040) with one change of priority |
+| Every order | All orders on the replies of one set. Orders that reach the same state are followed once |
+| Every order with DPOR | The same, but orders that only swap independent calls are followed once |
+| **Predicted from the runs alone** | Works out what overlap does as long as nobody is told anything new. Then runs only the orders that should go wrong |
+| **Predict first, then ask** | The same. If nothing is foretold, it asks for the reply that most likely runs are waiting for, until every order is known |
+
+Three costs are counted: all requests, the *further* requests beyond the runs alone (which a tester has anyway), and tool calls.
+
+### Why the runs alone say so much
+
+An agent that is told the same does the same. Alone, both agents looked at the records before the other one had changed anything. If they overlap and both look first, they are told exactly what they were told alone. So they make the same calls, and we can work out the final records without asking the model. The [theory](order-theory.md#t5-an-order-without-news-ends-as-the-replay-says) proves this and shows that nothing else can be foretold.
+
+### On the replies of the live pilot
+
+The stored replies of the [pilot](live-pilot-protocol.md) already hold every order, so we can check the prediction against what really happened. [report_predictions.py](../scripts/report_predictions.py) does this without a model. The reports are [here](../runs/live-pilot/inkling/predictions.json) and [here](../runs/live-pilot/lightning/predictions.json).
+
+| | Inkling | Lightning |
+| --- | --- | --- |
+| Finished pairs | 23 | 15 |
+| **Damaged runs in the risky pairs that the runs alone foretell** | **89%** | **88%** |
+| The same for double bookings, if the search shows all meetings | 100% | 100% |
+| Orders of all pairs together, per reply set: without and with DPOR | 7,937 and 180 | 1,081 and 108 |
+| Requests for them, without and with DPOR | 404.3 and 404.3 | 240.3 and 240.3 |
+| Tool calls for them, without and with DPOR | 1,514 and 1,256 | 705 and 621 |
+
+"Damaged" means that taking turns never gives this result with the same replies.
+
+Median cost until the first error, over the pairs with excess error. Each cell shows all requests, the further requests, and the tool calls:
+
+| Method | Inkling, 11 pairs | Lightning, 5 pairs |
+| --- | --- | --- |
+| Natural runs | 33.3 / 33.3 / 29.5 | 19.5 / 19.5 / 16.6 |
+| Random start times | 44.6 / 44.6 / 38.1 | 21.9 / 21.9 / 18.6 |
+| Random orders | 12.9 / 3.7 / 26.0 | 11.8 / 2.2 / 21.4 |
+| One switch | 15.3 / 5.4 / 67.6 | 13.6 / 3.5 / 44.0 |
+| Every order | 11.9 / 3.1 / 20.3 | 11.1 / 2.2 / 16.8 |
+| Every order with DPOR | 12.5 / 4.0 / 20.2 | 11.7 / 2.8 / 14.8 |
+| Predicted from the runs alone | 10.3 / 1.0 / 67.0 (finds 10) | 11.0 / 1.0 / 56.0 (finds 4) |
+| **Predict first, then ask** | 10.3 / 1.0 / 67.0 | 11.0 / 1.0 / 56.0 |
+
+- **Predicting needs one further request per error in the median,** natural runs 33 and 20. For the risky pairs it needs none at all. For double bookings it needs one or two, because the agent whose new meeting got another number replies once more.
+- **Predicting alone misses one pair of each model.** There an agent goes wrong only after it was told something new. "Predict first, then ask" finds these too.
+- **DPOR saves no requests at all,** as the [theory](order-theory.md#t1-dpor-saves-no-model-requests) says. With stored replies it saves tool calls, and only 12 to 17% here, because for two agents it already helps a lot to follow equal states once.
+- **DPOR should matter for groups of agents,** where the number of orders grows much faster. Step 4.35 measures this.
+- **"No turn explains it" is not the same as damage.** Of the runs in the risky pairs that no turn explains, only 55% (Inkling) and 62% (Lightning) end in a result that is unusual in the other reply sets. In the rest the agents overlooked each other, but the records look like those of a normal run.
+
+**Limits**
+
+- This look at the pilot was planned after we had seen its runs, so it is not a test of a hypothesis we had before. The study will repeat it on new pairs.
+- The pairs were picked because they are risky. The shares say nothing about ordinary pairs.
+- For plain bookings, 91% of Lightning's runs without news end as foretold, not all. A new record has another number there, so the agent's next request differs by this number and gets another stored reply. For the chances this makes no difference if the agent treats numbers only as names. For a single run it does.
+
 ## Details to settle in step 4.16
 
 These are my proposals. The study plan leaves the first five open. Numbers 6 to 8 would change what it says, and number 9 keeps it.
@@ -143,8 +208,17 @@ All with stand-in models that send nothing ([test_order_study.py](../tests/test_
 - **A second, separately written program** recomputed every measure of 76 pairs from the stored replies: 4,479 numbers, none different. It plays every timed run from the start and shares only the benchmarks' tools and texts with the first. The stand-in made mistakes on purpose.
 - **41 planted faults:** at first the tests missed six. They now catch all of them.
 
+For the testing methods ([test_study_methods.py](../tests/test_study_methods.py)):
+
+| Test | Known answer | Outcome |
+| --- | --- | --- |
+| Two agents on the made-up store | Orders, orders with DPOR, requests, and requests alone, counted by hand for six kinds of pairs. Example: two agents that look and then add have 6 orders, 4 with DPOR, 10 requests, and 6 alone | Holds |
+| Groups of three agents | Results and turns counted by hand | Holds |
+| Every statement of the theory | [Random small worlds](../tests/test_order_theory.py) against a separate search that tries each order | Holds |
+
+- **A second program** repeated the search, DPOR's classes and the predictions on the pilot's stored replies: 1,026 comparisons, none different.
+
 ## What the program does not do
 
-- **DPOR as a testing method for RQ4.** That is step 4.28.
 - **Read the agents' last messages.** An error counts as silent if no tool refused a call. Whether an agent mentioned a problem needs two readers (step 4.6 did this for the pilot).
 - **Compare RQ1 with TMerge's rate.** That is a sentence for the paper, not a computation.

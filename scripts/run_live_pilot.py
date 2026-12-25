@@ -146,13 +146,13 @@ def run_alone(source: WorkBenchTools, worker: TaskAgent) -> tuple[list[Reply], C
 
 
 class LiveOrders(EveryOrder):
-    """Two live agents in every order, with the replies of one set. What an agent knows is the tool replies it has had."""
+    """Live agents in every order, with the replies of one set. What an agent knows is the tool replies it has had."""
 
     most_requests = MOST_REQUESTS
 
     def __init__(self, source: WorkBenchTools, *agents: TaskAgent) -> None:
         self.agents = agents
-        super().__init__(source, [], [])
+        super().__init__(source, *([] for _agent in agents))
 
     def next_call(self, agent: int, known: list[str]) -> Call | None:
         if self.requests() > self.most_requests:

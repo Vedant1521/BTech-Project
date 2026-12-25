@@ -234,10 +234,10 @@
  "platform": "Darwin arm64",
  "python": "3.12.13",
  "replies": 52974,
- "revision": "791d9f8ae6e97cd403ee9c05cf554588632699b5",
+ "revision": "a39834c55bb09a553f75fbe975990391938a89d1",
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/run_order_study.py": "a652d289d0db29508c9d614b96a362f2dc65a667dd7a3ceacc07030391d9c3a7",
+  "scripts/run_order_study.py": "9185906225f59675a1484128651d53f078704dcd754bf4808f3badd76e051c9a",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",

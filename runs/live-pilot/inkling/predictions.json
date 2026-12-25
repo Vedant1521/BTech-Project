@@ -1,0 +1,2391 @@
+{
+ "by_group": {
+  "book": {
+   "excess_error": -0.0356111111111111,
+   "never_in_turn": 0.0,
+   "of_the_runs_never_in_turn_foretold": null,
+   "of_the_runs_that_no_turn_explains_unusual": null,
+   "of_the_runs_without_news_as_foretold": 1.0,
+   "of_the_unusual_runs_foretold": 0.0,
+   "pairs": 6,
+   "pairs_with_excess_error": 0,
+   "searches": {
+    "orders": 1799.0,
+    "orders_with_dpor": 36.66666666666667,
+    "requests": 87.33333333333333,
+    "requests_alone": 58.333333333333336,
+    "requests_with_dpor": 87.33333333333333,
+    "states": 233.0,
+    "steps": 360.6666666666667,
+    "steps_with_dpor": 291.0
+   },
+   "unusual": 0.0755,
+   "without_news": 0.9245
+  },
+  "book, all meetings shown": {
+   "excess_error": 0.3349444444444445,
+   "never_in_turn": 0.3349444444444445,
+   "of_the_runs_never_in_turn_foretold": 0.9999999999999999,
+   "of_the_runs_that_no_turn_explains_unusual": 1.0,
+   "of_the_runs_without_news_as_foretold": 1.0,
+   "of_the_unusual_runs_foretold": 0.9999999999999999,
+   "pairs": 6,
+   "pairs_with_excess_error": 6,
+   "searches": {
+    "orders": 3166.3333333333335,
+    "orders_with_dpor": 32.0,
+    "requests": 113.0,
+    "requests_alone": 58.666666666666664,
+    "requests_with_dpor": 113.0,
+    "states": 265.6666666666667,
+    "steps": 385.3333333333333,
+    "steps_with_dpor": 264.0
+   },
+   "unusual": 0.3349444444444445,
+   "without_news": 0.33494444444444443
+  },
+  "mild": {
+   "excess_error": 0.0,
+   "never_in_turn": 0.0003333333333333333,
+   "of_the_runs_never_in_turn_foretold": 0.0,
+   "of_the_runs_that_no_turn_explains_unusual": 0.0,
+   "of_the_runs_without_news_as_foretold": 1.0,
+   "of_the_unusual_runs_foretold": null,
+   "pairs": 2,
+   "pairs_with_excess_error": 0,
+   "searches": {
+    "orders": 117.0,
+    "orders_with_dpor": 17.666666666666668,
+    "requests": 41.0,
+    "requests_alone": 15.666666666666668,
+    "requests_with_dpor": 41.0,
+    "states": 79.66666666666667,
+    "steps": 103.0,
+    "steps_with_dpor": 130.0
+   },
+   "unusual": 0.0,
+   "without_news": 0.43183333333333335
+  },
+  "risky": {
+   "excess_error": 0.16695238095238096,
+   "never_in_turn": 0.19076190476190477,
+   "of_the_runs_never_in_turn_foretold": 0.8941587618572141,
+   "of_the_runs_that_no_turn_explains_unusual": 0.5533755600185385,
+   "of_the_runs_without_news_as_foretold": 1.0,
+   "of_the_unusual_runs_foretold": 0.7949400798934754,
+   "pairs": 7,
+   "pairs_with_excess_error": 5,
+   "searches": {
+    "orders": 1972.3333333333333,
+    "orders_with_dpor": 92.0,
+    "requests": 145.33333333333334,
+    "requests_alone": 62.333333333333336,
+    "requests_with_dpor": 145.33333333333334,
+    "states": 388.3333333333333,
+    "steps": 530.6666666666666,
+    "steps_with_dpor": 549.3333333333334
+   },
+   "unusual": 0.21457142857142858,
+   "without_news": 0.38252380952380954
+  },
+  "share no table": {
+   "excess_error": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_runs_never_in_turn_foretold": null,
+   "of_the_runs_that_no_turn_explains_unusual": null,
+   "of_the_runs_without_news_as_foretold": 1.0,
+   "of_the_unusual_runs_foretold": null,
+   "pairs": 2,
+   "pairs_with_excess_error": 0,
+   "searches": {
+    "orders": 882.0,
+    "orders_with_dpor": 2.0,
+    "requests": 17.666666666666664,
+    "requests_alone": 17.666666666666664,
+    "requests_with_dpor": 17.666666666666664,
+    "states": 80.0,
+    "steps": 134.66666666666666,
+    "steps_with_dpor": 21.333333333333336
+   },
+   "unusual": 0.0,
+   "without_news": 1.0
+  }
+ },
+ "jsonschema": "4.26.0",
+ "log_sha256": "c527c08cbde88a40f2964606520832b66914b9287c1f17ce9eee991ad4d8e760",
+ "pairs": [
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 27.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 39.0
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 10.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 8.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 10.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 8.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 160.0
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 86.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 47.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 160.0
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 56.0,
+    "orders_with_dpor": 4.0,
+    "requests": 13.0,
+    "requests_alone": 10.0,
+    "requests_with_dpor": 13.0,
+    "states": 26.0,
+    "steps": 39.0,
+    "steps_with_dpor": 25.0
+   },
+   "tasks": [
+    "multi_domain-157",
+    "multi_domain-9"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 23.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 31.0
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 7.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 7.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 140.0
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 69.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 38.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 140.0
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 35.0,
+    "orders_with_dpor": 4.0,
+    "requests": 11.0,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 11.0,
+    "states": 21.0,
+    "steps": 31.0,
+    "steps_with_dpor": 25.0
+   },
+   "tasks": [
+    "multi_domain-9",
+    "multi_domain-80"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  },
+  {
+   "excess_error": -0.12699999999999997,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.166666666666666,
+     "tool_calls_per_attempt": 34.166666666666664
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.066666666666666,
+     "tool_calls_per_attempt": 40.03333333333333
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.20633333333333334,
+     "new_requests_per_attempt": 11.285666666666666,
+     "requests_per_attempt": 11.285666666666666,
+     "tool_calls_per_attempt": 10.329
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.19666666666666666,
+     "new_requests_per_attempt": 11.256666666666666,
+     "requests_per_attempt": 11.256666666666666,
+     "tool_calls_per_attempt": 10.29
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 3.1,
+     "requests_per_attempt": 13.316666666666666,
+     "tool_calls_per_attempt": 126.63333333333334
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 13.666666666666666,
+     "tool_calls_per_attempt": 114.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 10.666666666666666,
+     "tool_calls_per_attempt": 61.666666666666664
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 3.1333333333333333,
+     "requests_per_attempt": 13.45,
+     "tool_calls_per_attempt": 127.25
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 154.0,
+    "orders_with_dpor": 6.666666666666667,
+    "requests": 15.333333333333334,
+    "requests_alone": 10.666666666666666,
+    "requests_with_dpor": 15.333333333333334,
+    "states": 36.333333333333336,
+    "steps": 55.333333333333336,
+    "steps_with_dpor": 48.666666666666664
+   },
+   "tasks": [
+    "multi_domain-80",
+    "calendar-64"
+   ],
+   "unusual": 0.20633333333333334,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.7936666666666666,
+   "without_news_and_as_foretold": 0.7936666666666666
+  },
+  {
+   "excess_error": -0.08666666666666664,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 2.6666666666666665,
+     "requests_per_attempt": 12.166666666666666,
+     "tool_calls_per_attempt": 42.333333333333336
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 2.6666666666666665,
+     "requests_per_attempt": 12.15,
+     "tool_calls_per_attempt": 56.65
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.24666666666666667,
+     "new_requests_per_attempt": 10.493333333333334,
+     "requests_per_attempt": 10.493333333333334,
+     "tool_calls_per_attempt": 12.32
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.226,
+     "new_requests_per_attempt": 10.452,
+     "requests_per_attempt": 10.452,
+     "tool_calls_per_attempt": 12.237333333333334
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 2.816666666666667,
+     "requests_per_attempt": 12.466666666666667,
+     "tool_calls_per_attempt": 154.0
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 2.6666666666666665,
+     "requests_per_attempt": 12.666666666666666,
+     "tool_calls_per_attempt": 159.66666666666666
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 87.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.3333333333333333,
+     "new_requests_per_attempt": 2.7666666666666666,
+     "requests_per_attempt": 12.316666666666666,
+     "tool_calls_per_attempt": 155.0
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 616.0,
+    "orders_with_dpor": 6.666666666666667,
+    "requests": 14.0,
+    "requests_alone": 10.0,
+    "requests_with_dpor": 14.0,
+    "states": 48.666666666666664,
+    "steps": 78.33333333333333,
+    "steps_with_dpor": 82.0
+   },
+   "tasks": [
+    "calendar-64",
+    "multi_domain-174"
+   ],
+   "unusual": 0.24666666666666667,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.7533333333333333,
+   "without_news_and_as_foretold": 0.7533333333333333
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 59.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 84.33333333333333
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.497,
+     "requests_per_attempt": 9.497,
+     "tool_calls_per_attempt": 11.497
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.506,
+     "requests_per_attempt": 9.506,
+     "tool_calls_per_attempt": 11.506
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.7,
+     "requests_per_attempt": 16.033333333333335,
+     "tool_calls_per_attempt": 228.98333333333332
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 179.66666666666666
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.333333333333334,
+     "tool_calls_per_attempt": 95.33333333333333
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.433333333333334,
+     "requests_per_attempt": 15.766666666666667,
+     "tool_calls_per_attempt": 228.5
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 616.0,
+    "orders_with_dpor": 7.666666666666667,
+    "requests": 17.0,
+    "requests_alone": 9.333333333333334,
+    "requests_with_dpor": 17.0,
+    "states": 53.666666666666664,
+    "steps": 84.33333333333333,
+    "steps_with_dpor": 54.333333333333336
+   },
+   "tasks": [
+    "multi_domain-174",
+    "multi_domain-195"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "book",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 54.666666666666664
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 72.66666666666667
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.499666666666666,
+     "requests_per_attempt": 9.499666666666666,
+     "tool_calls_per_attempt": 10.499666666666666
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.481666666666667,
+     "requests_per_attempt": 9.481666666666667,
+     "tool_calls_per_attempt": 10.481666666666667
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.9,
+     "requests_per_attempt": 16.233333333333334,
+     "tool_calls_per_attempt": 209.53333333333333
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.0,
+     "tool_calls_per_attempt": 155.33333333333334
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.333333333333334,
+     "tool_calls_per_attempt": 82.66666666666667
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.933333333333334,
+     "requests_per_attempt": 16.266666666666666,
+     "tool_calls_per_attempt": 209.06666666666666
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 322.0,
+    "orders_with_dpor": 7.666666666666667,
+    "requests": 17.0,
+    "requests_alone": 9.333333333333334,
+    "requests_with_dpor": 17.0,
+    "states": 47.333333333333336,
+    "steps": 72.66666666666667,
+    "steps_with_dpor": 56.0
+   },
+   "tasks": [
+    "multi_domain-195",
+    "multi_domain-201"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  },
+  {
+   "excess_error": 0.294,
+   "explained_by_no_turn": 0.294,
+   "foretold_unusual": 0.294,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.0,
+     "requests_per_attempt": 12.5,
+     "tool_calls_per_attempt": 15.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.466666666666667,
+     "requests_per_attempt": 12.483333333333333,
+     "tool_calls_per_attempt": 18.416666666666668
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.294,
+     "new_requests_per_attempt": 10.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 8.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.21,
+     "new_requests_per_attempt": 10.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 8.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.9333333333333333,
+     "new_requests_per_attempt": 5.166666666666667,
+     "requests_per_attempt": 14.916666666666666,
+     "tool_calls_per_attempt": 63.06666666666667
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 12.0,
+     "tool_calls_per_attempt": 56.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.0,
+     "requests_per_attempt": 12.0,
+     "tool_calls_per_attempt": 56.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.283333333333333,
+     "requests_per_attempt": 13.65,
+     "tool_calls_per_attempt": 25.2
+    }
+   },
+   "never_in_turn": 0.294,
+   "never_in_turn_and_foretold": 0.294,
+   "searches": {
+    "orders": 56.0,
+    "orders_with_dpor": 4.0,
+    "requests": 18.0,
+    "requests_alone": 10.0,
+    "requests_with_dpor": 18.0,
+    "states": 33.0,
+    "steps": 45.0,
+    "steps_with_dpor": 25.0
+   },
+   "tasks": [
+    "multi_domain-157",
+    "multi_domain-9"
+   ],
+   "unusual": 0.294,
+   "unusual_and_explained_by_no_turn": 0.294,
+   "unusual_and_foretold": 0.294,
+   "without_news": 0.294,
+   "without_news_and_as_foretold": 0.294
+  },
+  {
+   "excess_error": 0.27,
+   "explained_by_no_turn": 0.27,
+   "foretold_unusual": 0.27,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 13.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.566666666666667,
+     "requests_per_attempt": 11.05,
+     "tool_calls_per_attempt": 15.1
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.27,
+     "new_requests_per_attempt": 9.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 7.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.202,
+     "new_requests_per_attempt": 9.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 7.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.95,
+     "new_requests_per_attempt": 3.4166666666666665,
+     "requests_per_attempt": 12.033333333333333,
+     "tool_calls_per_attempt": 38.38333333333333
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 45.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 10.0,
+     "tool_calls_per_attempt": 45.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 11.466666666666667,
+     "tool_calls_per_attempt": 21.816666666666666
+    }
+   },
+   "never_in_turn": 0.27,
+   "never_in_turn_and_foretold": 0.27,
+   "searches": {
+    "orders": 35.0,
+    "orders_with_dpor": 4.0,
+    "requests": 15.0,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 15.0,
+    "states": 25.0,
+    "steps": 33.0,
+    "steps_with_dpor": 25.0
+   },
+   "tasks": [
+    "multi_domain-9",
+    "multi_domain-80"
+   ],
+   "unusual": 0.27,
+   "unusual_and_explained_by_no_turn": 0.27,
+   "unusual_and_foretold": 0.27,
+   "without_news": 0.27,
+   "without_news_and_as_foretold": 0.27
+  },
+  {
+   "excess_error": 0.25066666666666665,
+   "explained_by_no_turn": 0.25066666666666665,
+   "foretold_unusual": 0.25066666666666665,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.3333333333333335,
+     "requests_per_attempt": 12.333333333333334,
+     "tool_calls_per_attempt": 19.333333333333332
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.533333333333333,
+     "requests_per_attempt": 11.95,
+     "tool_calls_per_attempt": 19.166666666666668
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.25066666666666665,
+     "new_requests_per_attempt": 9.877,
+     "requests_per_attempt": 9.877,
+     "tool_calls_per_attempt": 8.877
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.19366666666666665,
+     "new_requests_per_attempt": 9.858666666666666,
+     "requests_per_attempt": 9.858666666666666,
+     "tool_calls_per_attempt": 8.858666666666666
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.9166666666666666,
+     "new_requests_per_attempt": 4.183333333333334,
+     "requests_per_attempt": 13.916666666666666,
+     "tool_calls_per_attempt": 76.05
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 67.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 11.0,
+     "tool_calls_per_attempt": 67.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.9833333333333333,
+     "new_requests_per_attempt": 3.683333333333333,
+     "requests_per_attempt": 13.183333333333334,
+     "tool_calls_per_attempt": 39.016666666666666
+    }
+   },
+   "never_in_turn": 0.25066666666666665,
+   "never_in_turn_and_foretold": 0.25066666666666665,
+   "searches": {
+    "orders": 135.33333333333334,
+    "orders_with_dpor": 6.0,
+    "requests": 16.666666666666668,
+    "requests_alone": 10.0,
+    "requests_with_dpor": 16.666666666666668,
+    "states": 35.666666666666664,
+    "steps": 51.333333333333336,
+    "steps_with_dpor": 35.666666666666664
+   },
+   "tasks": [
+    "multi_domain-80",
+    "calendar-64"
+   ],
+   "unusual": 0.25066666666666665,
+   "unusual_and_explained_by_no_turn": 0.25066666666666665,
+   "unusual_and_foretold": 0.25066666666666665,
+   "without_news": 0.25066666666666665,
+   "without_news_and_as_foretold": 0.25066666666666665
+  },
+  {
+   "excess_error": 0.3403333333333334,
+   "explained_by_no_turn": 0.3403333333333333,
+   "foretold_unusual": 0.3403333333333333,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.0,
+     "requests_per_attempt": 13.666666666666666,
+     "tool_calls_per_attempt": 25.166666666666668
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.1333333333333333,
+     "requests_per_attempt": 13.0,
+     "tool_calls_per_attempt": 25.683333333333334
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.3403333333333333,
+     "new_requests_per_attempt": 10.671333333333333,
+     "requests_per_attempt": 10.671333333333333,
+     "tool_calls_per_attempt": 12.461666666666666
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.286,
+     "new_requests_per_attempt": 10.656,
+     "requests_per_attempt": 10.656,
+     "tool_calls_per_attempt": 12.447
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.95,
+     "new_requests_per_attempt": 5.083333333333333,
+     "requests_per_attempt": 15.533333333333333,
+     "tool_calls_per_attempt": 77.11666666666666
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 11.666666666666666,
+     "tool_calls_per_attempt": 110.33333333333333
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.0,
+     "requests_per_attempt": 11.666666666666666,
+     "tool_calls_per_attempt": 110.33333333333333
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 12.95,
+     "tool_calls_per_attempt": 26.933333333333334
+    }
+   },
+   "never_in_turn": 0.3403333333333334,
+   "never_in_turn_and_foretold": 0.3403333333333333,
+   "searches": {
+    "orders": 1379.0,
+    "orders_with_dpor": 6.0,
+    "requests": 18.666666666666668,
+    "requests_alone": 10.666666666666666,
+    "requests_with_dpor": 18.666666666666668,
+    "states": 58.666666666666664,
+    "steps": 91.0,
+    "steps_with_dpor": 80.66666666666667
+   },
+   "tasks": [
+    "calendar-64",
+    "multi_domain-174"
+   ],
+   "unusual": 0.3403333333333334,
+   "unusual_and_explained_by_no_turn": 0.3403333333333333,
+   "unusual_and_foretold": 0.3403333333333333,
+   "without_news": 0.3403333333333333,
+   "without_news_and_as_foretold": 0.3403333333333333
+  },
+  {
+   "excess_error": 0.4386666666666667,
+   "explained_by_no_turn": 0.43866666666666665,
+   "foretold_unusual": 0.43866666666666665,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 5.0,
+     "requests_per_attempt": 14.0,
+     "tool_calls_per_attempt": 22.833333333333332
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.066666666666667,
+     "requests_per_attempt": 12.15,
+     "tool_calls_per_attempt": 24.8
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.43866666666666665,
+     "new_requests_per_attempt": 10.971666666666666,
+     "requests_per_attempt": 10.971666666666666,
+     "tool_calls_per_attempt": 12.94
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.3436666666666667,
+     "new_requests_per_attempt": 11.007333333333333,
+     "requests_per_attempt": 11.007333333333333,
+     "tool_calls_per_attempt": 12.981666666666667
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 5.533333333333333,
+     "requests_per_attempt": 15.283333333333333,
+     "tool_calls_per_attempt": 54.75
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.3333333333333333,
+     "requests_per_attempt": 11.666666666666666,
+     "tool_calls_per_attempt": 114.33333333333333
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.3333333333333333,
+     "requests_per_attempt": 11.666666666666666,
+     "tool_calls_per_attempt": 114.33333333333333
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.7,
+     "requests_per_attempt": 13.05,
+     "tool_calls_per_attempt": 22.966666666666665
+    }
+   },
+   "never_in_turn": 0.4386666666666667,
+   "never_in_turn_and_foretold": 0.43866666666666665,
+   "searches": {
+    "orders": 1309.0,
+    "orders_with_dpor": 6.0,
+    "requests": 24.333333333333332,
+    "requests_alone": 10.333333333333334,
+    "requests_with_dpor": 24.333333333333332,
+    "states": 65.0,
+    "steps": 96.66666666666667,
+    "steps_with_dpor": 51.333333333333336
+   },
+   "tasks": [
+    "multi_domain-174",
+    "multi_domain-195"
+   ],
+   "unusual": 0.4386666666666667,
+   "unusual_and_explained_by_no_turn": 0.43866666666666665,
+   "unusual_and_foretold": 0.43866666666666665,
+   "without_news": 0.43866666666666665,
+   "without_news_and_as_foretold": 0.43866666666666665
+  },
+  {
+   "excess_error": 0.416,
+   "explained_by_no_turn": 0.416,
+   "foretold_unusual": 0.416,
+   "group": "book, all meetings shown",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.8333333333333335,
+     "requests_per_attempt": 11.166666666666666,
+     "tool_calls_per_attempt": 18.166666666666668
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.8833333333333333,
+     "requests_per_attempt": 10.033333333333333,
+     "tool_calls_per_attempt": 20.333333333333332
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.416,
+     "new_requests_per_attempt": 8.776333333333334,
+     "requests_per_attempt": 8.776333333333334,
+     "tool_calls_per_attempt": 10.109666666666667
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.267,
+     "new_requests_per_attempt": 8.794333333333332,
+     "requests_per_attempt": 8.794333333333332,
+     "tool_calls_per_attempt": 10.127666666666666
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.9833333333333333,
+     "new_requests_per_attempt": 4.783333333333333,
+     "requests_per_attempt": 12.783333333333333,
+     "tool_calls_per_attempt": 40.06666666666667
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.6666666666666667,
+     "requests_per_attempt": 10.333333333333334,
+     "tool_calls_per_attempt": 84.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.6666666666666667,
+     "requests_per_attempt": 10.333333333333334,
+     "tool_calls_per_attempt": 84.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.8,
+     "requests_per_attempt": 10.133333333333333,
+     "tool_calls_per_attempt": 15.783333333333333
+    }
+   },
+   "never_in_turn": 0.416,
+   "never_in_turn_and_foretold": 0.416,
+   "searches": {
+    "orders": 252.0,
+    "orders_with_dpor": 6.0,
+    "requests": 20.333333333333332,
+    "requests_alone": 8.666666666666666,
+    "requests_with_dpor": 20.333333333333332,
+    "states": 48.333333333333336,
+    "steps": 68.33333333333333,
+    "steps_with_dpor": 46.333333333333336
+   },
+   "tasks": [
+    "multi_domain-195",
+    "multi_domain-201"
+   ],
+   "unusual": 0.416,
+   "unusual_and_explained_by_no_turn": 0.416,
+   "unusual_and_foretold": 0.416,
+   "without_news": 0.416,
+   "without_news_and_as_foretold": 0.416
+  },
+  {
+   "excess_error": 0.10099999999999999,
+   "explained_by_no_turn": 0.34,
+   "foretold_unusual": 0.101,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 6.833333333333333,
+     "requests_per_attempt": 16.166666666666668,
+     "tool_calls_per_attempt": 20.166666666666668
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.2,
+     "requests_per_attempt": 13.533333333333333,
+     "tool_calls_per_attempt": 20.95
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.101,
+     "new_requests_per_attempt": 10.066,
+     "requests_per_attempt": 10.066,
+     "tool_calls_per_attempt": 8.586666666666666
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.08666666666666667,
+     "new_requests_per_attempt": 9.705333333333334,
+     "requests_per_attempt": 9.705333333333334,
+     "tool_calls_per_attempt": 8.152333333333333
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.5833333333333334,
+     "new_requests_per_attempt": 10.8,
+     "requests_per_attempt": 20.133333333333333,
+     "tool_calls_per_attempt": 113.95
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.333333333333334,
+     "tool_calls_per_attempt": 47.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.333333333333334,
+     "tool_calls_per_attempt": 47.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.65,
+     "new_requests_per_attempt": 8.616666666666667,
+     "requests_per_attempt": 17.95,
+     "tool_calls_per_attempt": 98.36666666666666
+    }
+   },
+   "never_in_turn": 0.10099999999999999,
+   "never_in_turn_and_foretold": 0.101,
+   "searches": {
+    "orders": 30.333333333333332,
+    "orders_with_dpor": 5.333333333333333,
+    "requests": 23.0,
+    "requests_alone": 9.333333333333334,
+    "requests_with_dpor": 23.0,
+    "states": 36.666666666666664,
+    "steps": 43.333333333333336,
+    "steps_with_dpor": 33.333333333333336
+   },
+   "tasks": [
+    "calendar-26",
+    "calendar-29"
+   ],
+   "unusual": 0.10099999999999999,
+   "unusual_and_explained_by_no_turn": 0.101,
+   "unusual_and_foretold": 0.101,
+   "without_news": 0.34,
+   "without_news_and_as_foretold": 0.34
+  },
+  {
+   "excess_error": 0.262,
+   "explained_by_no_turn": 0.262,
+   "foretold_unusual": 0.262,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.333333333333333,
+     "requests_per_attempt": 13.333333333333334,
+     "tool_calls_per_attempt": 44.666666666666664
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.9833333333333334,
+     "requests_per_attempt": 10.983333333333333,
+     "tool_calls_per_attempt": 36.38333333333333
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.262,
+     "new_requests_per_attempt": 9.313666666666666,
+     "requests_per_attempt": 9.313666666666666,
+     "tool_calls_per_attempt": 12.817333333333334
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.20333333333333334,
+     "new_requests_per_attempt": 9.299666666666667,
+     "requests_per_attempt": 9.299666666666667,
+     "tool_calls_per_attempt": 12.774333333333333
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.8833333333333333,
+     "new_requests_per_attempt": 5.216666666666667,
+     "requests_per_attempt": 14.216666666666667,
+     "tool_calls_per_attempt": 108.58333333333333
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 110.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 110.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.3666666666666667,
+     "requests_per_attempt": 11.366666666666667,
+     "tool_calls_per_attempt": 45.86666666666667
+    }
+   },
+   "never_in_turn": 0.262,
+   "never_in_turn_and_foretold": 0.262,
+   "searches": {
+    "orders": 1036.0,
+    "orders_with_dpor": 13.333333333333334,
+    "requests": 17.666666666666668,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 17.666666666666668,
+    "states": 69.33333333333333,
+    "steps": 104.66666666666667,
+    "steps_with_dpor": 106.33333333333333
+   },
+   "tasks": [
+    "calendar-87",
+    "multi_domain-178"
+   ],
+   "unusual": 0.262,
+   "unusual_and_explained_by_no_turn": 0.262,
+   "unusual_and_foretold": 0.262,
+   "without_news": 0.262,
+   "without_news_and_as_foretold": 0.262
+  },
+  {
+   "excess_error": -0.0036666666666666514,
+   "explained_by_no_turn": 0.237,
+   "foretold_unusual": 0.108,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.166666666666667,
+     "requests_per_attempt": 11.666666666666666,
+     "tool_calls_per_attempt": 39.833333333333336
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.8,
+     "requests_per_attempt": 10.283333333333333,
+     "tool_calls_per_attempt": 26.366666666666667
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.32966666666666666,
+     "new_requests_per_attempt": 8.385,
+     "requests_per_attempt": 8.385,
+     "tool_calls_per_attempt": 12.38
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.27566666666666667,
+     "new_requests_per_attempt": 8.254333333333333,
+     "requests_per_attempt": 8.254333333333333,
+     "tool_calls_per_attempt": 12.114333333333333
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.8166666666666667,
+     "new_requests_per_attempt": 5.716666666666667,
+     "requests_per_attempt": 13.166666666666666,
+     "tool_calls_per_attempt": 96.96666666666667
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 76.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 76.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.95,
+     "new_requests_per_attempt": 4.5,
+     "requests_per_attempt": 12.066666666666666,
+     "tool_calls_per_attempt": 67.23333333333333
+    }
+   },
+   "never_in_turn": 0.163,
+   "never_in_turn_and_foretold": 0.108,
+   "searches": {
+    "orders": 120.0,
+    "orders_with_dpor": 12.0,
+    "requests": 17.333333333333332,
+    "requests_alone": 8.0,
+    "requests_with_dpor": 17.333333333333332,
+    "states": 61.333333333333336,
+    "steps": 81.33333333333333,
+    "steps_with_dpor": 72.33333333333333
+   },
+   "tasks": [
+    "customer_relationship_manager-30",
+    "customer_relationship_manager-40"
+   ],
+   "unusual": 0.32966666666666666,
+   "unusual_and_explained_by_no_turn": 0.108,
+   "unusual_and_foretold": 0.108,
+   "without_news": 0.237,
+   "without_news_and_as_foretold": 0.237
+  },
+  {
+   "excess_error": 0.4123333333333334,
+   "explained_by_no_turn": 0.45766666666666667,
+   "foretold_unusual": 0.334,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 10.333333333333334,
+     "requests_per_attempt": 18.666666666666668,
+     "tool_calls_per_attempt": 26.5
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 6.0,
+     "requests_per_attempt": 14.6,
+     "tool_calls_per_attempt": 19.916666666666668
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.41233333333333333,
+     "new_requests_per_attempt": 11.255,
+     "requests_per_attempt": 11.255,
+     "tool_calls_per_attempt": 10.505
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.293,
+     "new_requests_per_attempt": 11.063,
+     "requests_per_attempt": 11.063,
+     "tool_calls_per_attempt": 10.266666666666667
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 10.466666666666667,
+     "requests_per_attempt": 19.4,
+     "tool_calls_per_attempt": 47.333333333333336
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 52.333333333333336
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 52.333333333333336
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 6.766666666666667,
+     "requests_per_attempt": 15.566666666666666,
+     "tool_calls_per_attempt": 25.983333333333334
+    }
+   },
+   "never_in_turn": 0.4123333333333334,
+   "never_in_turn_and_foretold": 0.334,
+   "searches": {
+    "orders": 31.0,
+    "orders_with_dpor": 9.0,
+    "requests": 29.666666666666668,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 29.666666666666668,
+    "states": 49.333333333333336,
+    "steps": 58.333333333333336,
+    "steps_with_dpor": 61.666666666666664
+   },
+   "tasks": [
+    "customer_relationship_manager-9",
+    "customer_relationship_manager-70"
+   ],
+   "unusual": 0.4123333333333334,
+   "unusual_and_explained_by_no_turn": 0.334,
+   "unusual_and_foretold": 0.334,
+   "without_news": 0.45766666666666667,
+   "without_news_and_as_foretold": 0.45766666666666667
+  },
+  {
+   "group": "risky",
+   "tasks": [
+    "email-19",
+    "email-86"
+   ],
+   "unfinished": "a reply of set 0 is missing"
+  },
+  {
+   "excess_error": 0.008,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 4.333333333333333,
+     "requests_per_attempt": 11.833333333333334,
+     "tool_calls_per_attempt": 35.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 3.433333333333333,
+     "requests_per_attempt": 11.25,
+     "tool_calls_per_attempt": 31.016666666666666
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.008,
+     "new_requests_per_attempt": 8.789,
+     "requests_per_attempt": 8.789,
+     "tool_calls_per_attempt": 11.214
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.006333333333333333,
+     "new_requests_per_attempt": 8.759,
+     "requests_per_attempt": 8.759,
+     "tool_calls_per_attempt": 11.208
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.9333333333333333,
+     "new_requests_per_attempt": 4.583333333333333,
+     "requests_per_attempt": 12.983333333333333,
+     "tool_calls_per_attempt": 90.13333333333334
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 6.333333333333333,
+     "requests_per_attempt": 15.333333333333334,
+     "tool_calls_per_attempt": 134.33333333333334
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 72.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.9666666666666667,
+     "new_requests_per_attempt": 3.75,
+     "requests_per_attempt": 12.316666666666666,
+     "tool_calls_per_attempt": 55.5
+    }
+   },
+   "never_in_turn": 0.008,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 286.6666666666667,
+    "orders_with_dpor": 31.0,
+    "requests": 27.666666666666668,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 27.666666666666668,
+    "states": 88.33333333333333,
+    "steps": 120.0,
+    "steps_with_dpor": 156.66666666666666
+   },
+   "tasks": [
+    "project_management-3",
+    "project_management-47"
+   ],
+   "unusual": 0.008,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.52,
+   "without_news_and_as_foretold": 0.52
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.472,
+   "foretold_unusual": 0.0,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.333333333333332,
+     "tool_calls_per_attempt": 88.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.333333333333332,
+     "tool_calls_per_attempt": 80.66666666666667
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.330666666666668,
+     "requests_per_attempt": 9.330666666666668,
+     "tool_calls_per_attempt": 10.245666666666667
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.277666666666667,
+     "requests_per_attempt": 9.277666666666667,
+     "tool_calls_per_attempt": 10.041
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.45,
+     "requests_per_attempt": 16.116666666666667,
+     "tool_calls_per_attempt": 194.71666666666667
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.666666666666667,
+     "requests_per_attempt": 17.333333333333332,
+     "tool_calls_per_attempt": 163.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 82.33333333333333
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 6.633333333333334,
+     "requests_per_attempt": 16.3,
+     "tool_calls_per_attempt": 201.71666666666667
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 398.3333333333333,
+    "orders_with_dpor": 17.333333333333332,
+    "requests": 17.333333333333332,
+    "requests_alone": 9.666666666666666,
+    "requests_with_dpor": 17.333333333333332,
+    "states": 53.0,
+    "steps": 80.66666666666667,
+    "steps_with_dpor": 92.66666666666667
+   },
+   "tasks": [
+    "project_management-26",
+    "project_management-70"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.472,
+   "without_news_and_as_foretold": 0.472
+  },
+  {
+   "excess_error": 0.389,
+   "explained_by_no_turn": 0.389,
+   "foretold_unusual": 0.389,
+   "group": "risky",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 2.1666666666666665,
+     "requests_per_attempt": 10.5,
+     "tool_calls_per_attempt": 14.833333333333334
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.1333333333333333,
+     "requests_per_attempt": 9.466666666666667,
+     "tool_calls_per_attempt": 16.516666666666666
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.389,
+     "new_requests_per_attempt": 8.333333333333334,
+     "requests_per_attempt": 8.333333333333334,
+     "tool_calls_per_attempt": 8.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.269,
+     "new_requests_per_attempt": 8.333333333333334,
+     "requests_per_attempt": 8.333333333333334,
+     "tool_calls_per_attempt": 8.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.9666666666666667,
+     "new_requests_per_attempt": 3.283333333333333,
+     "requests_per_attempt": 11.616666666666667,
+     "tool_calls_per_attempt": 52.93333333333333
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.333333333333334,
+     "tool_calls_per_attempt": 56.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.333333333333334,
+     "tool_calls_per_attempt": 56.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 1.0,
+     "new_requests_per_attempt": 1.95,
+     "requests_per_attempt": 10.283333333333333,
+     "tool_calls_per_attempt": 24.8
+    }
+   },
+   "never_in_turn": 0.389,
+   "never_in_turn_and_foretold": 0.389,
+   "searches": {
+    "orders": 70.0,
+    "orders_with_dpor": 4.0,
+    "requests": 12.666666666666666,
+    "requests_alone": 8.333333333333334,
+    "requests_with_dpor": 12.666666666666666,
+    "states": 30.333333333333332,
+    "steps": 42.333333333333336,
+    "steps_with_dpor": 26.333333333333332
+   },
+   "tasks": [
+    "project_management-71",
+    "project_management-73"
+   ],
+   "unusual": 0.389,
+   "unusual_and_explained_by_no_turn": 0.389,
+   "unusual_and_foretold": 0.389,
+   "without_news": 0.389,
+   "without_news_and_as_foretold": 0.389
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "mild",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 12.0,
+     "tool_calls_per_attempt": 35.333333333333336
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 12.0,
+     "tool_calls_per_attempt": 47.666666666666664
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.154333333333334,
+     "requests_per_attempt": 9.154333333333334,
+     "tool_calls_per_attempt": 8.821
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.196,
+     "requests_per_attempt": 9.196,
+     "tool_calls_per_attempt": 8.862666666666666
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.966666666666667,
+     "requests_per_attempt": 11.966666666666667,
+     "tool_calls_per_attempt": 178.18333333333334
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 3.0,
+     "requests_per_attempt": 12.0,
+     "tool_calls_per_attempt": 99.66666666666667
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.0,
+     "tool_calls_per_attempt": 52.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 2.716666666666667,
+     "requests_per_attempt": 11.716666666666667,
+     "tool_calls_per_attempt": 174.9
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 85.66666666666667,
+    "orders_with_dpor": 5.333333333333333,
+    "requests": 12.0,
+    "requests_alone": 9.0,
+    "requests_with_dpor": 12.0,
+    "states": 31.666666666666668,
+    "steps": 47.666666666666664,
+    "steps_with_dpor": 37.333333333333336
+   },
+   "tasks": [
+    "calendar-51",
+    "multi_domain-194"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.742,
+   "without_news_and_as_foretold": 0.742
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.12166666666666667,
+   "foretold_unusual": 0.0,
+   "group": "mild",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 22.333333333333332,
+     "requests_per_attempt": 29.0,
+     "tool_calls_per_attempt": 91.33333333333333
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 22.333333333333332,
+     "requests_per_attempt": 29.0,
+     "tool_calls_per_attempt": 55.333333333333336
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 8.229666666666667,
+     "requests_per_attempt": 8.229666666666667,
+     "tool_calls_per_attempt": 9.069
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 7.620333333333333,
+     "requests_per_attempt": 7.620333333333333,
+     "tool_calls_per_attempt": 7.966
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 12.883333333333333,
+     "requests_per_attempt": 19.55,
+     "tool_calls_per_attempt": 153.06666666666666
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 22.333333333333332,
+     "requests_per_attempt": 29.0,
+     "tool_calls_per_attempt": 91.66666666666667
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 6.666666666666667,
+     "tool_calls_per_attempt": 36.333333333333336
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 20.183333333333334,
+     "requests_per_attempt": 26.85,
+     "tool_calls_per_attempt": 180.83333333333334
+    }
+   },
+   "never_in_turn": 0.0006666666666666666,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 31.333333333333332,
+    "orders_with_dpor": 12.333333333333334,
+    "requests": 29.0,
+    "requests_alone": 6.666666666666667,
+    "requests_with_dpor": 29.0,
+    "states": 48.0,
+    "steps": 55.333333333333336,
+    "steps_with_dpor": 92.66666666666667
+   },
+   "tasks": [
+    "calendar-70",
+    "calendar-79"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 0.12166666666666667,
+   "without_news_and_as_foretold": 0.12166666666666667
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "share no table",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 11.0
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 71.0
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 8.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 11.0
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 8.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 11.0
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 220.0
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 153.0
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 82.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 8.0,
+     "tool_calls_per_attempt": 220.0
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 532.0,
+    "orders_with_dpor": 1.0,
+    "requests": 8.0,
+    "requests_alone": 8.0,
+    "requests_with_dpor": 8.0,
+    "states": 42.0,
+    "steps": 71.0,
+    "steps_with_dpor": 11.0
+   },
+   "tasks": [
+    "multi_domain-178",
+    "email-19"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  },
+  {
+   "excess_error": 0.0,
+   "explained_by_no_turn": 0.0,
+   "foretold_unusual": 0.0,
+   "group": "share no table",
+   "methods": {
+    "every order with DPOR": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 10.333333333333334
+    },
+    "every order, one reply set after the other": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 63.666666666666664
+    },
+    "natural runs": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.666666666666666,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 10.333333333333334
+    },
+    "natural runs with random start times": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 9.666666666666666,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 10.333333333333334
+    },
+    "one switch at a random step, on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 206.66666666666666
+    },
+    "predict first, then ask for the likely orders": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 137.66666666666666
+    },
+    "predicted from the runs alone": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 74.0
+    },
+    "random orders on stored replies": {
+     "chance_per_attempt": 0.0,
+     "new_requests_per_attempt": 0.0,
+     "requests_per_attempt": 9.666666666666666,
+     "tool_calls_per_attempt": 206.66666666666666
+    }
+   },
+   "never_in_turn": 0.0,
+   "never_in_turn_and_foretold": 0.0,
+   "searches": {
+    "orders": 350.0,
+    "orders_with_dpor": 1.0,
+    "requests": 9.666666666666666,
+    "requests_alone": 9.666666666666666,
+    "requests_with_dpor": 9.666666666666666,
+    "states": 38.0,
+    "steps": 63.666666666666664,
+    "steps_with_dpor": 10.333333333333334
+   },
+   "tasks": [
+    "calendar-64",
+    "email-19"
+   ],
+   "unusual": 0.0,
+   "unusual_and_explained_by_no_turn": 0.0,
+   "unusual_and_foretold": 0.0,
+   "without_news": 1.0,
+   "without_news_and_as_foretold": 1.0
+  }
+ ],
+ "platform": "Darwin arm64",
+ "python": "3.12.13",
+ "requests_until_the_first_error": {
+  "every order with DPOR": {
+   "new_requests": {
+    "by_pair": [
+     4.0,
+     3.0,
+     3.3333333333333335,
+     4.0,
+     5.0,
+     3.8333333333333335,
+     6.833333333333333,
+     4.333333333333333,
+     10.333333333333334,
+     4.333333333333333,
+     2.1666666666666665
+    ],
+    "median": 4.0
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     12.5,
+     11.0,
+     12.333333333333334,
+     13.666666666666666,
+     14.0,
+     11.166666666666666,
+     16.166666666666668,
+     13.333333333333334,
+     18.666666666666668,
+     11.833333333333334,
+     10.5
+    ],
+    "median": 12.5
+   },
+   "tool_calls": {
+    "by_pair": [
+     15.0,
+     13.0,
+     19.333333333333332,
+     25.166666666666668,
+     22.833333333333332,
+     18.166666666666668,
+     20.166666666666668,
+     44.666666666666664,
+     26.5,
+     35.0,
+     14.833333333333334
+    ],
+    "median": 20.166666666666668
+   }
+  },
+  "every order, one reply set after the other": {
+   "new_requests": {
+    "by_pair": [
+     3.466666666666667,
+     2.566666666666667,
+     2.533333333333333,
+     3.1333333333333333,
+     3.066666666666667,
+     2.8833333333333333,
+     4.2,
+     1.9833333333333334,
+     6.0,
+     3.433333333333333,
+     1.1333333333333333
+    ],
+    "median": 3.066666666666667
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     12.483333333333333,
+     11.05,
+     11.95,
+     13.0,
+     12.15,
+     10.033333333333333,
+     13.533333333333333,
+     10.983333333333333,
+     14.6,
+     11.25,
+     9.466666666666667
+    ],
+    "median": 11.95
+   },
+   "tool_calls": {
+    "by_pair": [
+     18.416666666666668,
+     15.1,
+     19.166666666666668,
+     25.683333333333334,
+     24.8,
+     20.333333333333332,
+     20.95,
+     36.38333333333333,
+     19.916666666666668,
+     31.016666666666666,
+     16.516666666666666
+    ],
+    "median": 20.333333333333332
+   }
+  },
+  "natural runs": {
+   "new_requests": {
+    "by_pair": [
+     34.013605442176875,
+     33.33333333333333,
+     39.402925531914896,
+     31.355533790401566,
+     25.01139817629179,
+     21.09695512820513,
+     99.66336633663366,
+     35.54834605597964,
+     27.295877122069527,
+     1098.625,
+     21.422450728363327
+    ],
+    "median": 33.33333333333333
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     34.013605442176875,
+     33.33333333333333,
+     39.402925531914896,
+     31.355533790401566,
+     25.01139817629179,
+     21.09695512820513,
+     99.66336633663366,
+     35.54834605597964,
+     27.295877122069527,
+     1098.625,
+     21.422450728363327
+    ],
+    "median": 33.33333333333333
+   },
+   "tool_calls": {
+    "by_pair": [
+     27.2108843537415,
+     25.925925925925924,
+     35.413563829787236,
+     36.616062683643484,
+     29.498480243161094,
+     24.302083333333336,
+     85.01650165016501,
+     48.92111959287532,
+     25.47696038803557,
+     1401.75,
+     20.565552699228792
+    ],
+    "median": 29.498480243161094
+   }
+  },
+  "natural runs with random start times": {
+   "new_requests": {
+    "by_pair": [
+     47.61904761904762,
+     44.554455445544555,
+     50.9053356282272,
+     37.25874125874127,
+     32.02909796314258,
+     32.93757802746566,
+     111.98461538461538,
+     45.73606557377049,
+     37.75767918088738,
+     1383.0,
+     30.97893432465923
+    ],
+    "median": 44.554455445544555
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     47.61904761904762,
+     44.554455445544555,
+     50.9053356282272,
+     37.25874125874127,
+     32.02909796314258,
+     32.93757802746566,
+     111.98461538461538,
+     45.73606557377049,
+     37.75767918088738,
+     1383.0,
+     30.97893432465923
+    ],
+    "median": 44.554455445544555
+   },
+   "tool_calls": {
+    "by_pair": [
+     38.095238095238095,
+     34.65346534653465,
+     45.741824440619624,
+     43.52097902097902,
+     37.77400581959263,
+     37.931335830212234,
+     94.0653846153846,
+     62.824590163934424,
+     35.03981797497156,
+     1769.6842105263158,
+     29.739776951672862
+    ],
+    "median": 38.095238095238095
+   }
+  },
+  "one switch at a random step, on stored replies": {
+   "new_requests": {
+    "by_pair": [
+     5.535714285714286,
+     3.5964912280701755,
+     4.563636363636364,
+     5.350877192982456,
+     5.533333333333333,
+     4.864406779661017,
+     18.514285714285716,
+     5.905660377358491,
+     10.466666666666667,
+     4.910714285714286,
+     3.396551724137931
+    ],
+    "median": 5.350877192982456
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     15.982142857142856,
+     12.666666666666668,
+     15.181818181818182,
+     16.350877192982455,
+     15.283333333333333,
+     13.0,
+     34.51428571428571,
+     16.09433962264151,
+     19.4,
+     13.910714285714285,
+     12.017241379310345
+    ],
+    "median": 15.283333333333333
+   },
+   "tool_calls": {
+    "by_pair": [
+     67.57142857142857,
+     40.40350877192983,
+     82.96363636363637,
+     81.17543859649122,
+     54.75,
+     40.745762711864415,
+     195.34285714285713,
+     122.9245283018868,
+     47.333333333333336,
+     96.57142857142858,
+     54.75862068965517
+    ],
+    "median": 67.57142857142857
+   }
+  },
+  "predict first, then ask for the likely orders": {
+   "new_requests": {
+    "by_pair": [
+     2.0,
+     1.0,
+     1.0,
+     1.0,
+     1.3333333333333333,
+     1.6666666666666667,
+     0.0,
+     0.0,
+     0.0,
+     6.333333333333333,
+     0.0
+    ],
+    "median": 1.0
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     12.0,
+     10.0,
+     11.0,
+     11.666666666666666,
+     11.666666666666666,
+     10.333333333333334,
+     9.333333333333334,
+     9.0,
+     9.0,
+     15.333333333333334,
+     8.333333333333334
+    ],
+    "median": 10.333333333333334
+   },
+   "tool_calls": {
+    "by_pair": [
+     56.0,
+     45.0,
+     67.0,
+     110.33333333333333,
+     114.33333333333333,
+     84.0,
+     47.0,
+     110.0,
+     52.333333333333336,
+     134.33333333333334,
+     56.0
+    ],
+    "median": 67.0
+   }
+  },
+  "predicted from the runs alone": {
+   "new_requests": {
+    "by_pair": [
+     2.0,
+     1.0,
+     1.0,
+     1.0,
+     1.3333333333333333,
+     1.6666666666666667,
+     0.0,
+     0.0,
+     0.0,
+     null,
+     0.0
+    ],
+    "median": 1.0
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 10,
+   "requests": {
+    "by_pair": [
+     12.0,
+     10.0,
+     11.0,
+     11.666666666666666,
+     11.666666666666666,
+     10.333333333333334,
+     9.333333333333334,
+     9.0,
+     9.0,
+     null,
+     8.333333333333334
+    ],
+    "median": 10.333333333333334
+   },
+   "tool_calls": {
+    "by_pair": [
+     56.0,
+     45.0,
+     67.0,
+     110.33333333333333,
+     114.33333333333333,
+     84.0,
+     47.0,
+     110.0,
+     52.333333333333336,
+     null,
+     56.0
+    ],
+    "median": 67.0
+   }
+  },
+  "random orders on stored replies": {
+   "new_requests": {
+    "by_pair": [
+     4.283333333333333,
+     3.0,
+     3.7457627118644066,
+     3.0,
+     3.7,
+     2.8,
+     13.256410256410257,
+     2.3666666666666667,
+     6.766666666666667,
+     3.8793103448275863,
+     1.95
+    ],
+    "median": 3.7
+   },
+   "pairs": 11,
+   "pairs_where_it_finds_the_error": 11,
+   "requests": {
+    "by_pair": [
+     13.65,
+     11.466666666666667,
+     13.40677966101695,
+     12.95,
+     13.05,
+     10.133333333333333,
+     27.615384615384613,
+     11.366666666666667,
+     15.566666666666666,
+     12.741379310344827,
+     10.283333333333333
+    ],
+    "median": 12.95
+   },
+   "tool_calls": {
+    "by_pair": [
+     25.2,
+     21.816666666666666,
+     39.67796610169491,
+     26.933333333333334,
+     22.966666666666665,
+     15.783333333333333,
+     151.33333333333331,
+     45.86666666666667,
+     25.983333333333334,
+     57.41379310344828,
+     24.8
+    ],
+    "median": 25.983333333333334
+   }
+  }
+ },
+ "revision": "a39834c55bb09a553f75fbe975990391938a89d1",
+ "sources": {
+  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
+  "scripts/report_predictions.py": "52f5d7d76ce8d02b6eb8e33fa4559cbae25faac9e6f563f4bf6d7c53e034d97e",
+  "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
+  "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
+  "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
+  "src/checkpoint_replay/snapshot.py": "decf589f1ecfb63c04df6e27280e9be83e930fa35f92b3395cb3bdde9c58ec5c",
+  "src/dpor_explorer/__init__.py": "d4bf1260319c6e8ac64383367f33b5c19749d5a2515b9778bed84d47b76d5324",
+  "src/dpor_explorer/bitmodel.py": "9ef4934f2cad09c35a883acd46dc81d2a455d9023f00717ac63e886b7e1a887b",
+  "src/dpor_explorer/certification.py": "e38aefce5dfc2f93e7e1eda3ea240cbeb90272e9a690f10fc215e0b6c29bd255",
+  "src/dpor_explorer/derived.py": "fd4fc16aa7ed1841c3de1b6ecb32b8434a0e4691b3ada46896715cb7aac7ecff",
+  "src/dpor_explorer/explorer.py": "06aad5c8c1beb033bab2d8bba04a76354bb68899dd6653865cfda5354d8387b3",
+  "src/dpor_explorer/heldout_models.py": "8cbf86317bfde4b2d20b4c23a6b19146eb53cfb64293c84cd31062e12b806588",
+  "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
+  "src/dpor_explorer/models.py": "3df9cee617443516b2a4e585de63c40de3abfbed5a0774707c298db1503d5b6c",
+  "src/dpor_explorer/nidhugg_export.py": "88fdf64dd43be9cf058a0e8d6dde37056d8627218d8a45a76ca8adb47d913c4e",
+  "src/dpor_explorer/pilot_m10.py": "9c0de9faa0f3ff0d371da723a8c8b235a77804733f5e3245c7d9f623790c298f",
+  "src/dpor_explorer/product.py": "59b6be060b75edb7eb7add76f2baa53d926fb5a87e11532c40ab059539d95faa",
+  "src/dpor_explorer/ranking.py": "4408978571d82ab3cfe833c86434f09bd7471128f93080d80130ee73095178ac",
+  "src/dpor_explorer/reuse.py": "b15ebaf14ba3cd0f6a7f8e377fb9305417039355034bee931ab7ea71244508b2",
+  "src/dpor_explorer/schema_cache.py": "62699e19c27ccf8ac4fa1960c7625deabf6ead755618757cca25084113a3014b",
+  "src/dpor_explorer/tracer.py": "8947e0c9786d37772179b571cb7f6ee8e941edc1feb890077f07c36b16ea75fd",
+  "src/exhaustive_ref/__init__.py": "c46279f2b015fad691582dc21e6ca1b5144e37a4b2f3384dd7898416407e9d45",
+  "src/exhaustive_ref/engine.py": "86de0220238bc9a327c8b1b294d0b9a212a23bd4c25fc659b58e854548d27bb0",
+  "src/exhaustive_ref/heldout_workflows.py": "15fda974edd77727a957209c8b4d9dc2279ff66215041ac665667ceb3b44cba3",
+  "src/exhaustive_ref/incident.py": "6896acfb6a4aefde9f5831c028125c4b4b49e397eac661b23f311a3080bdaa9b",
+  "src/exhaustive_ref/stateful.py": "860bb86cca7f2ae1d87d3588f5522f51a1a2c635ff281691a32a8966a75fcd55",
+  "src/exhaustive_ref/unseen_workflows.py": "6a0b7a5f288819563046f366ed61879291077443fc41e31dadda7d54234e8f85",
+  "src/exhaustive_ref/workflows.py": "9d68fbf1190a7dce5620b834198340deac557e90320495199fe5eb6ac37ed883",
+  "src/external_cases/__init__.py": "35e77aa1d36337e301da3990f31001be5ae7f59877ce3d3f8bc506b1a89a17d3",
+  "src/external_cases/pasc_qualify.py": "3d4d865952ff07d2c6846ef65a4d05931cb89d8622a912e13ef8fc7a3e9782b6",
+  "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
+  "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
+  "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
+  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
+  "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
+  "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
+  "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
+  "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
+  "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
+  "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
+  "src/live_agents/task_agent.py": "1b06daa14d5be83d518ed52687b3fdc2587273448f0170d4c38380999ad3a858",
+  "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
+  "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
+  "src/order_study/databases.py": "b34649e486ebca80da5cea93fccc1b16d191dd8b7b34e8e1478e834a074cc433",
+  "src/order_study/measures.py": "2cb73c3a1e4f899cd7442b6cccb2dd5e8cd007e9b0473646dc75ab95527a5f48",
+  "src/order_study/practice.py": "cc129c0650647fd21b48f847d923c6c68893b5378231d7d09b7e7be48da04cfa",
+  "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
+  "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
+  "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
+  "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
+  "src/real_systems/git_backend.py": "5b86a5c72182338c11fc3f89265ce077edfcffcfd0da79a632f8672118039a6a",
+  "src/real_systems/k8s_http_backend.py": "c01c1269fd5909c3c6e71d8a00f27adff5a7d9da9ae3a99396e820684e483aa5",
+  "src/real_systems/langgraph_adapter.py": "f19a348167e4af3d3a88ec0ff9d810ccf99b54cbc9c0a3755f9c1e25f2e18661",
+  "src/real_systems/peer_handoff.py": "d4dd1ca5a2d44b4dd7bd09ab383b9a4878348a8454963d848fda17014b5978eb",
+  "src/real_systems/policies.py": "bbb2f105e94ccf3f50309c4c6343fcf17580e480f0dab9baf98ec9dc06f6a6b6",
+  "src/real_systems/sqlite_backend.py": "6bd26e3477c802deeb5e37730028e8b677283d69d402f8136f3907e1d2938537",
+  "src/real_systems/staged.py": "d1d2ecd5b666aef0872bd9767f5491d656bb3b3883381d8fec685c6b9770b09b",
+  "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
+  "src/real_systems/stateless_dpor.py": "1ed229d5ea912a244057246b751b3cc4fc11e83b702dcbaf732b26c9f0a5d523",
+  "src/real_systems/tracing.py": "7a90393582a428232c62e3f948749a8e81afb3bee89db378b6c8f2e089226a47",
+  "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
+  "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
+  "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
+  "src/workflow_specs/original_agentdojo.py": "685d62f65869978f79db85c2c49c13b1667e3c4ee67cc3d2c27cac8b28fd389e",
+  "src/workflow_specs/original_tools.py": "4185ed4509fcdd9a005eccc9260fd01179472bbb5db497e3096f7ccafa3d7b61",
+  "src/workflow_specs/original_workbench.py": "4eea1f77236bfeab1d2ce29dd86033bef9efac059fa3e1f4d84b1c083bd59706",
+  "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
+  "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
+  "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
+  "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b",
+  "src/workflow_specs/write_checks.py": "7b5621d60c179a6490f9547b9b86f4e280ddcb912ecec05f93f70732069bcc9e"
+ }
+}

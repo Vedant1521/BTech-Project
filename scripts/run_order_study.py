@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -351,7 +352,7 @@ def stage_confirm(at: Context) -> dict[str, Any]:
 
 
 RATIOS = {  # shares of the unusual runs
-    "no_tool_refused": "unusual_and_no_tool_refused", "shown_in_time": "unusual_and_shown_in_time",
+    "no_tool_refused": "unusual_and_no_tool_refused", "shown_in_time": "unusual_and_shown_in_time", "foretold_by_the_runs_alone": "unusual_and_foretold",
     **{f"stopped_by_{check}": f"unusual_and_stopped_by_{check}" for check in ("record", "calendar", "both")},
 }
 
@@ -417,9 +418,11 @@ def testing_methods(rows: list[Entry]) -> dict[str, Any]:
     found = {}
     for method in dict.fromkeys(method for row in rows for method in row["methods"]):
         some = [row["methods"][method] for row in rows if method in row["methods"]]
-        needed = [one["requests_per_attempt"] / one["chance_per_attempt"] if one["chance_per_attempt"] else None for one in some]
-        reached = [n for n in needed if n is not None]
-        found[method] = {"pairs": len(some), "pairs_where_it_finds_the_error": len(reached), "requests_by_pair": needed, "median": median(reached) if len(reached) == len(some) else None}
+        found[method] = {"pairs": len(some), "pairs_where_it_finds_the_error": sum(one["chance_per_attempt"] > 0 for one in some)}
+        for cost in ("requests", "new_requests", "tool_calls"):
+            needed = [one[f"{cost}_per_attempt"] / one["chance_per_attempt"] if one["chance_per_attempt"] else math.inf for one in some]
+            middle = median(needed) if needed else math.inf
+            found[method][cost] = {"median": None if middle == math.inf else middle, "by_pair": [None if n == math.inf else n for n in needed]}
     return found
 
 

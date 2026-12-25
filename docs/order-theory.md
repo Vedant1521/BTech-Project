@@ -1,0 +1,151 @@
+# What single-agent runs say about agents that work at the same time
+
+**Status, 25 December 2026: proved on paper by Claude Code and tested on random small worlds. A person has to check the proofs (step 5.3).**
+
+This is the theory behind steps 4.28, 4.35 and 5.3. It answers four questions:
+
+| Question | Answer | Statement |
+| --- | --- | --- |
+| Does DPOR save model requests if every reply is stored? | No, never. It saves tool calls | [T1](#t1-dpor-saves-no-model-requests) |
+| What do runs of single agents say about the same agents together? | Everything, as long as nobody is told anything new | [T5](#t5-an-order-without-news-ends-as-the-replay-says) |
+| Could a cleverer method read more out of them? | No | [T6](#t6-nothing-else-can-be-foretold) |
+| Do they also give the *chance* of an error? | Yes, a lower and an upper bound, for all pairs and groups at once | [T7](#t7-the-runs-alone-give-the-chances) |
+| Is it enough to test two agents at a time? | No. For every size there is a group that fails although every smaller part of it is fine | [T8](#t8-pairs-are-not-enough) |
+
+T2 to T4 are in the [updated plan](updated_plan.md#results-to-prove) and belong to our first idea.
+
+## Setting
+
+- **Records.** `s` stands for everything the tools can read or change. All agents start from the same records `s₀`.
+- **Tools.** A call `c` on the records `s` gives a reply `r(s, c)` and new records `t(s, c)`.
+- **Agents.** Agents are numbered 1 to `k`. The *history* of an agent is the list of tool replies it has been told so far. An agent is a function `aᵢ` that takes its history and gives its next call, or ■ if it has ended.
+- **Requests.** `qᵢ(h)` stands for the model requests needed to find out what agent `i` does after the history `h`, beyond those for shorter parts of `h`. It can be empty, because one reply of the model may contain several calls.
+- **Reply set.** Every request has one stored reply. So within a reply set each agent is a fixed function.
+- **Order.** A list of agents, such as 1, 2, 2, 1. Each entry makes that agent's next call. An order is *complete* when every agent has ended.
+- **Result.** What we compare at the end, worked out from the final records. In the study it leaves out wording.
+- **Turn.** An order in which each agent finishes before the next one starts.
+
+### Assumptions
+
+| | Assumption | Where it can fail |
+| --- | --- | --- |
+| **A1** | Tools are deterministic, and a call runs as a whole | A tool that reads the clock, or a slow call that others can interrupt |
+| **A2** | What an agent does depends only on its task and its history | Agents that see the clock, or that talk to each other outside the tools |
+| **A3** | The log of a call names every record that decided its reply or its effect, and every record it changed | A tool with a hidden counter |
+| **A4** | From any records, some call still changes the result | Tools that can only read |
+| **A5** | The chance in one agent's replies does not depend on the other agents, and neither does the time a reply takes | A shared random seed, or a service that slows down when both agents ask |
+| **A6** | The number of a new record is only a name to the agent. Told another number, it does the same with that number | An agent that stops because a number looks odd |
+
+- **A1 and A3 are tested** on every pair the study runs: if the logs of two runs share no written record, order must change nothing.
+- **A2 holds for our agents by construction.** They get their task and the tool replies, and nothing else.
+- **A6 matters only where the text says so.**
+
+## T1: DPOR saves no model requests
+
+**Lemma 1 (swapping).** Let `c` and `d` be neighbouring calls of different agents in an order, first `c` on the records `s`, then `d`. If neither call changed a record that the other one read or changed, then swapping them gives every agent the same replies and leaves the same records.
+
+*Proof.* `t(s, c)` and `s` differ only in records that `c` changed, and `d` read none of them. By A3, `d` on `s` gives the same reply and the same changes as it did after `c`. In turn, `t(s, d)` and `s` differ only in records that `d` changed, and `c` read none of them. So `c` after `d` gives the same reply and the same changes as before. The two calls changed different records, so both orders leave the same records. Every agent has the same history as before the swap, so the rest of the order runs the same. ∎
+
+This is why the logs of the calls that really ran are enough. We never have to guess what a call could have touched elsewhere.
+
+**T1.** *Let a search follow at least one order from every class of orders that differ only by such swaps. With stored replies, it asks the model for exactly the same requests as a search that follows every complete order.*
+
+*Proof.* The requests of an order are the union of `qᵢ(h)` over all agents `i` and all beginnings `h` of the history that agent `i` ends with. So they depend only on the final histories. Take any complete order. The search has followed an order of its class. By Lemma 1 both have the same final histories, so both need the same requests. Hence every request of the full search is asked. The other direction is clear, because the search only follows complete orders. ∎
+
+- **What DPOR does save** is orders and tool calls. Without stored replies, every order asks the model again, and then fewer orders also mean fewer requests.
+- **The same holds for every reduction that keeps the histories,** also with observers or certificates.
+- **To save requests, a method must join orders in which an agent was told different things.** That was our first idea. It then has to argue that the agent does the same anyway.
+
+## T5: An order without news ends as the replay says
+
+Let `Rᵢ` be the recorded run of agent `i` alone: its calls `cᵢ₁, cᵢ₂, …` and the replies `rᵢ₁, rᵢ₂, …`, until it ended by itself.
+
+To *replay* an order, run the recorded calls on the tools in this order and compare every reply with the recorded one. An order *has news* if some reply differs. It has none if every agent is told exactly what it was told alone.
+
+**T5.** *If the replay of an order has no news, then the order is complete, every agent is told what it was told alone, and the records end as in the replay. This holds for all agents that agree with the recorded runs. No further model request is needed.*
+
+*Proof.* We go through the order step by step and show that the real run and the replay agree. At the start they do. Suppose they agree up to some step, and agent `i` makes its `j`-th call next. It has been told `rᵢ₁, …, rᵢ,ⱼ₋₁`. Alone it made the call `cᵢⱼ` after these replies, so by A2 it makes the same call now. The records are the same, so by A1 the reply and the new records are the same as in the replay. After its last call, agent `i` has the history after which it ended alone, so it ends. ∎
+
+**Example.** Two agents each add to a stock of 10. Alone, one is told 10 and writes 15, the other is told 10 and writes 17. If both look before either of them writes, both are told 10, as when they were alone. So the record ends at 15 or 17, one addition is lost, and we know it without asking the model again.
+
+**New numbers.** A new record may get another number than alone, because the other agent made one first. The agent's next request then contains another number, so it is a new request. Under A6 the statement still holds for the *chances* in T7, but not for a single reply set. We call an order *exact* if every reply is the same to the letter, and report both kinds.
+
+## T6: Nothing else can be foretold
+
+**T6.** *Let some agent be told something new in the first steps of an order. Then there are two worlds that both agree with all recorded runs, but in which runs with these first steps end in different results.*
+
+*Proof.* Let `i` be the first agent that is told something new, and let `h` be its history after that. Up to there the recorded runs decide everything, by T5. But no recorded run says what `i` does after `h`, because `h` differs from what `i` was told alone. Now let the other agents go on until they have ended, whatever they do. The records are then `s*`. In the first world, `i` ends after `h`. The result is that of `s*`. In the second world, `i` makes a call after `h` that changes the result of `s*`, which exists by A4, and then ends. Both worlds agree with every recorded run and differ in the result. ∎
+
+So the orders without news are exactly those that recorded runs can foretell. A method that claims more either assumes something about the agent or asks the model.
+
+**Corollary (what a complete test must ask).** *Take a method that asks only about histories it has reached. If it is always right about how every order ends, it asks for `qᵢ(h)` for every history `h` that some order reaches.* If it leaves out one, it cannot have reached anything after it. So the same construction gives two worlds that agree with everything it has asked. A search that follows orders and asks only when it needs a reply asks for nothing else. So it needs the fewest requests possible, with or without DPOR.
+
+## T7: The runs alone give the chances
+
+A model draws its replies at random. So one recorded run is one draw, and we want the chance of an error.
+
+Let each agent's function be drawn at random, independently of the others (A5). Let the timing decide who acts next, from random reply times that belong to each agent and from what has happened so far. Let `E` be any set of results that count as errors. It may depend on the runs alone.
+
+**T7.** *The chance that an overlapping run has no news and ends in `E` equals the average, over independent runs alone and over the timing, of how often the replay has no news and ends in `E`.*
+
+*Proof.* Draw the agents and the timing. Let `Rᵢ` be what agent `i` would do alone with the same draw. By T5 the real run and the replay agree step by step until the first news. So either both have news or neither does, and without news both end the same. Thus the event "no news and in `E`" happens in the real run exactly when it happens in the replay. Taking the average over the draws gives the claim, and the `Rᵢ` are independent because the agents are. ∎
+
+**Three consequences**
+
+1. **Few runs cover all pairs and groups.** With `n` runs alone per task, all `n²` combinations may be used for each pair, and their average is still right on average. So `N` tasks need `n·N` runs, not one for each of the `N(N−1)/2` pairs.
+2. **Bounds.** For every kind of error: chance of the error without news ≤ chance of the error ≤ chance of the error without news + chance of news. Both ends come from runs alone.
+3. **What A5 is for.** If two agents share their chance, the claim is wrong. Suppose each picks one of two shelves with the same coin. They always collide, but independent runs alone say half of the time. The tests contain this example.
+
+## When does no turn explain a result?
+
+A turn *explains* an order if every agent is told the same in both and the results are the same. If no turn explains an order, the agents have done something together that they could not have done one after the other. Databases call this *not view-serialisable*, except that they compare which write a read has seen, and we compare what the agent was told.
+
+**T8a.** *An order without news is explained if and only if some turn without news gives the same result.*
+
+*Proof.* In an order without news every agent is told what it was told alone. A turn that explains it must tell every agent the same, so it has no news either. The rest is the definition. ∎
+
+- **So the runs alone decide this too.** Turns with news are not needed, although we do not know how they end.
+- **It is a statement about the order, not yet about harm.** Two agents may overlook each other and still leave records that everybody would accept. So we also use the benchmarks' own checks.
+- **The example again.** In both turns the second agent would have been told the new stock. Neither turn is free of news, so nothing explains 15 or 17.
+
+## T8: Pairs are not enough
+
+**T8.** *For every `n ≥ 2` there are `n` agents and an order of all of them that no turn explains, although every order without news of any smaller part of the group is explained.*
+
+*Proof.* Take `n` records that all hold 0, arranged in a ring. Agent `i` looks at record `i` and then writes 1 to record `i+1`. The last agent writes to the first record. Let all agents look before anyone writes. Everybody is told 0, as alone, so there is no news, and all records end at 1. In a turn without news, agent `i+1` must look at record `i+1` before agent `i` writes to it, so agent `i+1` must come before agent `i`. Around the ring that is impossible. So no turn explains the result.
+
+Now leave out some agents. The ring is broken, so the remaining agents can be sorted such that each comes before the one that writes to its record. This turn has no news, and it writes 1 to the same records. Every order without news of these agents ends with 1 in exactly the records they write. So this turn explains them all. ∎
+
+- **For databases this is a well-known cycle.** What we add is the question of how often it happens to agents with ordinary tasks. Step 4.35 measures it.
+- **DPOR is what makes groups affordable.** The recorded calls are a small program of their own, in which an agent stops as soon as it is told something new. Lemma 1 holds for this program. So DPOR finds every result that some order without news can have, and it asks the model nothing.
+
+## What the statements do not say
+
+- **Nothing about agents that were told something new.** They may adapt well or badly. Only a live run can tell. In our [live pilot](live-pilot-protocol.md) such orders made up 11 to 12% of the damaged runs in the risky pairs.
+- **Nothing about harm.** T8a says that agents overlooked each other, not that somebody minds.
+- **Nothing about how likely an order is in practice.** That depends on the timing, so the study tries several.
+- **Nothing about tools that ask back or wait.** A lock changes which orders are possible. The setting would need calls that can block.
+
+## Tests
+
+[test_order_theory.py](../tests/test_order_theory.py) checks each statement on random small worlds against a search that is written separately and tries every order one by one:
+
+| Statement | What is compared |
+| --- | --- |
+| Lemma 1 | Every possible swap in every order: replies and final records before and after |
+| T1 | The requests of one random order per class, and of our DPOR explorer, with those of all orders |
+| T5 | Every order without news: the replay with the real agents |
+| T6 | Every order with news: two agents are built that agree with the records and end differently |
+| T6, corollary | Every reachable history is left out once, and again two agents are built |
+| T7 | Exact chances as fractions, over all draws and timings. Also the example with a shared coin |
+| T8a | The program's answer with a search over all turns of the real agents |
+| T8 | Rings of two to five agents, and all their parts |
+| DPOR on groups | All results without news of random groups of three |
+
+A test on small worlds cannot prove a statement. It can show that the proof has overlooked something, or that the code does not do what the statement says.
+
+## Related results
+
+- **Predictive analysis of threads** works out other schedules from one observed run. [Maximal causal models](https://doi.org/10.1007/978-3-642-35632-2_16) (Șerbănuță, Chen and Roșu, 2012) show which schedules every program that produced the run can also produce. T5 and T6 are the same kind of statement for agents. The differences: our runs were recorded one agent at a time and never together, the agents are random, and so the statement also covers chances.
+- **View-serialisability** goes back to Yannakakis (1984) and Papadimitriou (1979). [IsoPredict](https://arxiv.org/abs/2404.04621) and [Augur](https://arxiv.org/abs/2609.05288) predict violations of it from an observed run of a database application.
+- **DPOR** with optimal reduction follows [Abdulla and others](https://doi.org/10.1145/3073408). The claim about requests in T1 is ours, as far as our searches show.

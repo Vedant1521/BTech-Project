@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Next for Claude Code:** step 4.16, freezing the rules. It needs the team's decisions in step 4.11 first.
+- **Next for Claude Code:** step 4.35, what overlapping agents would have done wrong in public recorded runs. After that a draft of the rules (step 4.16). Freezing them needs the team's decisions in step 4.11 first.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -153,12 +153,18 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.26 RQ2: order or luck?** How much of the difference between runs comes from order, and how much from the model's own randomness?
 - [ ] **4.27 RQ3: how often is the result wrong?** Did a tool or an agent notice? Was the agent shown the other one's change? Would a write check have helped?
 - [ ] **4.28 RQ4: which testing method finds the errors with the fewest requests?** With and without DPOR. This is where our explorer enters the paper.
+  - [x] Build the methods and try them on the stored replies of the pilot (iteration 22, [result](order-study-program.md#testing-methods-rq4)). DPOR saves no requests, only tool calls. Predicting errors from runs of single agents finds them with a median of one further request, against 33 and 20 for natural runs.
+  - [ ] Answer the question with the main runs.
 - [ ] **4.29 Repeat the analysis with four other timings,** to see whether the result depends on ours.
 - [ ] **4.30 Team: two people read up to 100 final messages** independently and note whether an agent saw the problem.
 - [ ] **4.31 Team: someone recounts the main numbers** from the raw logs with their own code.
 - [ ] **4.32 If time allows: a few groups of three agents.**
 - [ ] **4.33 Proposal: test the checks live with more models.** So far only one good model has shown that it recovers. Best inside the main study, on the pairs with confirmed errors.
 - [ ] **4.34 Proposal: let the agent pass the version itself,** as almost all real tools do. Does it pass the right one, and how often does it leave out a check that is optional?
+
+**4e. Public recorded runs, done early**
+
+- [ ] **4.35 Work out from public recorded runs what overlapping agents would have done wrong.** The three benchmarks publish runs of about 50 models, and most overlap errors can be foretold from runs of single agents (step 4.28). No model is asked, and it costs nothing.
 
 ## Part 5: Paper and submission
 
@@ -167,6 +173,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **5.1 Team: read the closest papers in full.** CoAgent, TMerge, Khan and Copula first, because so far they were read only in part. This can start now.
 - [ ] **5.2 Decide what the paper can claim,** as in M19, together with the strongest counterexample.
 - [ ] **5.3 Prove that DPOR saves no model requests when replies are stored** (T1 in the [updated plan](updated_plan.md#5-the-recommended-paper)), and have someone check the proof.
+  - [x] Write the proofs (iteration 22, [theory](order-theory.md)). It also covers what runs of single agents say about the same agents together, and why testing pairs is not enough. Every statement is tested on random small worlds.
+  - [ ] Team: someone checks the proofs.
 - [ ] **5.4 Write the paper.** It can open with the [change that disappears](order-study-plan.md#2-example-a-change-that-disappears). Use the [paper checklist](research-paper-checklist.md) while editing.
 - [ ] **5.5 Trace every number to a committed file.**
 - [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
@@ -204,3 +212,6 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 4.6 also covers the runs of step 4.9 | The rules of that step ask a person to repeat the reading | Added by Claude Code, then reported |
 | 25 December | Two proposals: 4.33 and 4.34 | Steps 4.9 and 4.10 leave open whether other models recover, and whether agents use the checks that real tools have | **Not yet** |
 | 25 December | Four more details for step 4.16: the method for the intervals, which excess error decides, fewer timed runs for very long pairs, and which average is the main one | The tests of step 4.15 showed that the study plan's rules can mislead or cost too much there | **Not yet** |
+| 25 December | Step 4.28 compares four more testing methods: PCT, DPOR, and two that first predict errors from the runs alone. It also counts tool calls and further requests | Prediction finds most overlap errors almost for free. PCT is the usual baseline for concurrency bugs | The user allowed changes to the plan on 25 December, if they are reported. This is the report |
+| 25 December | Step 5.3 proves more than T1: what runs alone can foretell, that nothing else can be, and that pairs are not enough | These statements carry the new idea | As above |
+| 25 December | New step 4.35: predict overlap errors from the runs that the benchmarks publish | It gives results for about 50 models without a request, and without the licence question of step 4.11 | As above |

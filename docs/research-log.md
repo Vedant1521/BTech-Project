@@ -1009,3 +1009,47 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - Whether an agent mentions a problem still needs two readers. The program only counts refused calls.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the design, the code, the tests, the second program and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 22: DPOR and prediction as testing methods, and why they work (steps 4.28 and 5.3)
+
+**Asked for:** go on with the plan step by step and test every step. The user allowed changes to the plan if they are reported. No model was asked, and it cost nothing.
+
+**The question.** Which testing method finds an overlap error with the fewest model requests, and does our DPOR explorer help?
+
+**Built** ([description](order-study-program.md#testing-methods-rq4))
+
+- `scripts/study_methods.py` compares eight testing methods instead of four. New are PCT with one switch, DPOR, and two that first predict errors from the runs in which each agent worked alone.
+- `scripts/report_predictions.py` applies them to the stored replies of the live pilot.
+- The program now checks every reply set in two more ways: DPOR must find every result and ask for the same replies as the full search, and an order without news must end as the runs alone foretell.
+- [Theory](order-theory.md): proofs that DPOR saves no model requests, that runs alone foretell every order in which nobody is told anything new, that nothing else can be foretold, that few runs give the chances for all pairs, and that testing pairs is not enough.
+
+**Result on the pilot's replies**
+
+- **The runs alone foretell 89% of Inkling's and 88% of Lightning's damaged runs in the risky pairs,** and every double booking if the search shows all meetings.
+- **Predicting needs a median of one further request per error.** Natural runs need 33 and 20.
+- **DPOR asks for exactly the same replies as the full search** in all 38 finished pairs, as the theory says. It saves 12 to 17% of the tool calls.
+
+**What this changes.** Until now the plan was to find overlap errors by running pairs of live agents. Most of them can be worked out from runs that every developer already has. This could become the main idea of the paper. The benchmarks also publish runs of about 50 models, so the next step applies it to them (step 4.35).
+
+**Mistakes I caught in my own work**
+
+- My first text said that the one further request comes from every kind of pair. It comes only from double bookings, where a new meeting gets another number. Risky pairs need none.
+- I had put numbers for groups of agents into the description that came from a scratch script. They are out. Step 4.35 will measure groups with a stored program.
+- I first counted 13 tool calls for DPOR on two agents that both look and then write. It makes 14, because it needs one more call to learn which record a skipped step reads. The program was right, and my count was wrong.
+- `report_predictions.py` first left out tasks that the pilot had and the study does not. Now it uses the pilot's own list.
+
+**Checks**
+
+- **Known answers:** the sizes of every search on six kinds of pairs in the made-up store, counted by hand, and groups of three agents.
+- **The theory's statements** are tested on random small worlds against a separate search that follows each order one by one.
+- **A second program** repeated the search, DPOR and the predictions on the pilot's replies: 1,026 comparisons, none different.
+- **38 planted faults** in the new code. At first the tests missed 14 of them. They now catch all, thanks to eleven more tests. One of these compares the timed runs with a simulation that follows every run by itself.
+- **The rehearsal of the whole study** ran again with the new methods. All 535 older numbers of its report are unchanged. In the raw data 36 numbers of the two methods that draw orders at random differ by 0.05% on average, because they now use the random numbers in another sequence.
+- **Full test suite:** a fresh copy gives 392 passed, 6 skipped and 1 failed with the benchmarks, and 303 passed, 95 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
+
+**Limits**
+
+- The pilot's pairs were picked because they are risky, and this look at them was planned after their runs were seen.
+- Nobody but Claude Code has checked the proofs.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the proofs, the tests and this entry. No teammate has checked it yet.
