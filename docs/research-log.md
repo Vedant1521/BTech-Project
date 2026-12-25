@@ -1241,4 +1241,6 @@ We moved no file, because records, hashes and older documents point to them. Rep
 - Three planted mistakes: a finished step shown as open, an open step left out, and a wrong link. The tests notice all of them.
 - **Full test suite** on that copy: 476 passed, 143 skipped and 1 failed. The failure is the missing `PASC/` folder again.
 
+**Added the same evening: a pull request into `main`.** The description is written, and a person opens it on GitHub, because this Mac has no login for it. The one failing test fails on `main` too. The README's clone instructions named our branch and would have been wrong after a merge. They now fit before and after it, tried with a fresh clone from GitHub.
+
 **AI use.** Claude Code (Claude Opus 5.6) wrote the README, the test and this entry. No teammate has checked it yet.

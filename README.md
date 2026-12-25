@@ -195,15 +195,21 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 
 You need Git and [uv](https://docs.astral.sh/uv/), which also fetches Python 3.12 if it is missing.
 
-**Take this branch.** `main` still holds the version of December, without the benchmarks and the new results.
-
 ```bash
-git clone --branch fix/u3-monitor-and-claims https://github.com/Vedant1521/BTech-Project.git
+git clone https://github.com/Vedant1521/BTech-Project.git
 ```
 
 ```bash
 cd BTech-Project
 ```
+
+**If there is no file `scripts/get_benchmarks.sh` in it,** our branch is not merged yet, and you have the [first version](#the-first-version-november-and-december). Then take the branch:
+
+```bash
+git switch fix/u3-monitor-and-claims
+```
+
+Now install the packages and run the tests:
 
 ```bash
 uv sync --locked --all-extras
