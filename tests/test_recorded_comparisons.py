@@ -21,7 +21,7 @@ from dpor_explorer.explorer import explore_workflow
 from order_study import recorded
 from order_study.databases import database
 from order_study.recorded import Recorded
-from study_double_bookings import EVEN_IN_TURN, NEVER, ONLY_OVERLAP, Pair, books_twice, by_model
+from study_double_bookings import CUT_OFF, EVEN_IN_TURN, NEVER, NO_LOOK, ONLY_OVERLAP, SAW_ALL, Pair, books_twice, by_model, saw
 from study_plain_dpor import TEXTBOOK, Watching
 from study_recorded_runs import Alone, GroupJob, Member, PairJob, Runs
 from test_dpor_for_tool_calls import RandomTests, every_end, the_example
@@ -179,31 +179,47 @@ class DoubleBookingTests(unittest.TestCase):
     """The afternoon of December 1 is free."""
 
     @staticmethod
-    def books(hour: int, looks: bool) -> Alone:
-        start, end = f"2023-12-01 {hour}:00:00", f"2023-12-01 {hour}:30:00"
-        calls: list[Call] = [("calendar_search_events", {"time_min": start, "time_max": end})] if looks else []
+    def books(hour: int, looks_from: str = "", to: str = "") -> Alone:
+        start = f"2023-12-01 {hour}:00:00"
+        calls: list[Call] = [("calendar_search_events", {"time_min": f"2023-12-01 {looks_from}", "time_max": f"2023-12-01 {to}"})] if to else []
         calls.append(("calendar_create_event", {"event_name": "Talk", "participant_email": "leila.azizi@atlas.com", "event_start": start, "duration": "30"}))
         texts = [reply.text for reply in database("workbench").tools.run(calls)[0]]
         found = recorded_runs.replay(database("workbench"), Recorded("m", "workbench", "t", 0, calls, texts, [True] * len(calls), len(calls) + 1, (), "Done.", None, ""))
         assert found
         return found
 
-    def test_only_an_agent_that_looks_first_is_safe_in_turn(self) -> None:
-        looks, blind, later = self.books(13, True), self.books(13, False), self.books(14, True)
+    def test_what_the_calendar_shows_before_a_booking(self) -> None:
+        """The day has more than five meetings, and the search shows five."""
+        for looks, to, expected in (("13:00:00", "13:30:00", SAW_ALL), ("00:00:00", "23:59:59", CUT_OFF), ("09:00:00", "10:00:00", NO_LOOK), ("14:00:00", "15:00:00", NO_LOOK), ("", "", NO_LOOK)):
+            self.assertEqual(saw(self.books(13, looks, to).run), expected, (looks, to))
+        run = self.books(13, "00:00:00", "23:59:59").run
+        search, booking = run.calls
+        by_name = ("calendar_search_events", {**search[1], "query": "leila"})
+        no_time = ("calendar_create_event", {"event_name": "Talk"})
+        for calls, texts, expected in (
+            ([by_name, booking], ["[]", ""], NO_LOOK),  # says nothing about other people's meetings
+            ([search, search, booking], [run.texts[0], "[]", ""], SAW_ALL), ([search, booking, search], [run.texts[0], "", "[]"], CUT_OFF),
+            ([search, no_time, search, booking], [run.texts[0], "refused", "[]", ""], SAW_ALL),
+        ):
+            self.assertEqual(saw(run._replace(calls=calls, texts=texts)), expected)
+
+    def test_an_agent_is_safe_in_turn_only_if_it_would_see_the_other_meeting(self) -> None:
+        looks, blind, later = self.books(13, "13:00:00", "13:30:00"), self.books(13), self.books(14, "14:00:00", "14:30:00")
+        whole_day = self.books(13, "00:00:00", "23:59:59")  # the search does not show it the new meeting
         for one, other, usual, expected in (
             (looks, looks, 0, ONLY_OVERLAP), (blind, blind, 0, EVEN_IN_TURN), (looks, blind, 0, EVEN_IN_TURN), (blind, looks, 0, EVEN_IN_TURN),
-            (looks, later, 0, NEVER), (looks, looks, 1, NEVER), (blind, blind, 1, NEVER),
+            (looks, later, 0, NEVER), (looks, looks, 1, NEVER), (blind, blind, 1, NEVER), (whole_day, whole_day, 0, EVEN_IN_TURN), (looks, whole_day, 0, EVEN_IN_TURN),
         ):
             self.assertEqual(books_twice(database("workbench"), one.run, other.run, usual), expected)
 
     def test_only_models_that_did_both_right_count(self) -> None:
-        some = [self.books(13, True), self.books(13, False)]
+        some = [self.books(13, "13:00:00", "13:30:00"), self.books(13)]
         members = {"careful": 0, "blind": 1}
         both = [Member(model, 0, n, True) for model, n in members.items()]
         tasks = ("project_management-3", "project_management-40")  # their right answers book nothing
         recorded_runs.take(Runs(some, {("workbench", task): [*both, Member("wrong", 0, 0, right)] for task, right in zip(tasks, (True, False))}))
         self.addCleanup(recorded_runs.take, Runs([], {}))
-        self.assertEqual(by_model(Pair(tasks, ("careful",))), {"careful": ONLY_OVERLAP, "blind": EVEN_IN_TURN})
+        self.assertEqual(by_model(Pair(tasks, ("careful",))), {"careful": (ONLY_OVERLAP, [SAW_ALL, SAW_ALL]), "blind": (EVEN_IN_TURN, [NO_LOOK, NO_LOOK])})
         with self.assertRaises(SystemExit):
             by_model(Pair(tasks, ("blind",)))
 
@@ -218,7 +234,7 @@ class DoubleBookingTests(unittest.TestCase):
         found: Counter[str] = Counter()
         for row in json.loads(study_double_bookings.PAIRS.read_text(encoding="utf-8")):
             if recorded_runs.TWICE in row.get("what_is_wrong", ()):
-                found.update(by_model(Pair(tuple(row["tasks"]), tuple(set(row["chance"]) & {model}))).values())
+                found.update(when for when, _agents in by_model(Pair(tuple(row["tasks"]), tuple(set(row["chance"]) & {model}))).values())
         self.assertEqual(dict(found), stored["by_model"][model])
 
 
