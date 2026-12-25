@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Download the pinned benchmarks into a folder next to this repository (about 64 MB).
+# Download the pinned benchmarks into a folder next to this repository.
 #
-#     scripts/get_benchmarks.sh [folder]        default: ../<name of this folder>-benchmarks
+#     scripts/get_benchmarks.sh [folder]                    tools, data and tasks (about 64 MB)
+#     scripts/get_benchmarks.sh --recorded-runs [folder]    what models did in them (about 195 MB)
 #
-# Only their tools, data and tasks are fetched, not the recorded runs. All three are MIT licensed.
-# If you choose another folder, set BENCHMARKS_DIR to it when you run the code.
+# The folder is ../<name of this folder>-benchmarks by default. If you choose another one, set
+# BENCHMARKS_DIR to it when you run the code. The recorded runs come from the same commits and go
+# into <folder>/recorded-runs. All three benchmarks are MIT licensed.
 set -euo pipefail
 
+recorded=
+if [ "${1:-}" = --recorded-runs ]; then recorded=yes; shift; fi
 repository="$(cd "$(dirname "$0")/.." && pwd)"
 target="${1:-${BENCHMARKS_DIR:-$repository-benchmarks}}"
 
@@ -28,10 +32,23 @@ get() { # folder, GitHub name, commit, paths to fetch
   echo "$folder is ready"
 }
 
-get tau2-bench sierra-research/tau2-bench 9daa383b5fe51615248e320759c86a9e100ba5fa \
+tau2=(sierra-research/tau2-bench 9daa383b5fe51615248e320759c86a9e100ba5fa)
+workbench=(olly-styles/WorkBench 49c7dfd00c03d384ec59ea57374f50b766aa5613)
+agentdojo=(ethz-spylab/agentdojo 089ed468cf3ed0322acc66b0211f26d9d90dbf60)
+
+if [ -n "$recorded" ]; then
+  target="$target/recorded-runs"
+  # Only runs in which nobody attacks the agent, and only the domains that we use.
+  get tau2-bench "${tau2[@]}" /LICENSE '/data/tau2/results/final/*_retail_*.json' '/data/tau2/results/final/*_airline_*.json'
+  get WorkBench "${workbench[@]}" /LICENSE /data/results/
+  get agentdojo "${agentdojo[@]}" /LICENSE '/runs/*/*/user_task_*/none/none.json'
+  exit
+fi
+
+get tau2-bench "${tau2[@]}" \
   /LICENSE /README.md /pyproject.toml /src/tau2/ '!/src/tau2/voice/' \
   /data/tau2/domains/retail/ /data/tau2/domains/airline/
-get WorkBench olly-styles/WorkBench 49c7dfd00c03d384ec59ea57374f50b766aa5613 \
+get WorkBench "${workbench[@]}" \
   '/*' '!/data/results/' '!/data/figures/' '!/data/plots/' '!/retro/'
-get agentdojo ethz-spylab/agentdojo 089ed468cf3ed0322acc66b0211f26d9d90dbf60 \
+get agentdojo "${agentdojo[@]}" \
   '/*' '!/runs/' '!/docs/' '!/notebooks/'
