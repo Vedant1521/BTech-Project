@@ -13,7 +13,8 @@ question L3 has no interval that leaves out templates.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/check_after_news.py runs/after-news-check
 
-The first part takes about ten minutes. With `--cells FILE` its sums are kept, and the second part alone can be repeated.
+For all 24 models this takes about half an hour, most of it for the first part. With `--cells FILE` the sums of the first
+part are kept, and the second part alone can be repeated.
 """
 from __future__ import annotations
 
@@ -27,7 +28,6 @@ import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
-from functools import lru_cache
 from pathlib import Path
 from statistics import fmean, pstdev
 from typing import Any, NamedTuple
@@ -44,7 +44,7 @@ from order_study.databases import PUBLISHED, database
 from order_study.published import names, stubborn
 from run_order_study import Study
 from study_after_news import (
-    ForecastJob, agents_of, draw_runs, forecast_pairs, foretell, free_part, groups_of, highest_chance, is_error, judge_of, take, timing_of, to_report, with_live_part,
+    SHARES, ForecastJob, agents_of, alike, draw_runs, forecast_pairs, foretell, free_part, groups_of, highest_chance, is_error, judge_of, take, timing_of, to_report, with_live_part,
 )
 from study_orders import Run, run_alone, timed_steps
 from study_recorded_runs import NOTHING, SEED, TIMED_RUNS, with_interval
@@ -101,19 +101,54 @@ def after_the_news(job: NewsJob) -> list[dict[str, Any]]:
     return found
 
 
-def everything(name: str, pool: ProcessPoolExecutor) -> dict[str, Any]:
-    """The forecast of one model, and what its stubborn stand-in does after the news."""
-    source, runs = database(name), right_alone(name)
-    tasks = [task for task in source.tasks if task in runs]
+def about(name: str, place: int, row: dict[str, Any]) -> dict[str, Any]:
+    """What a row about all models says about the one at this place. It looks as if the study had seen only this model."""
+    timings = {what: sum(number for a, _b, number in row[f"with_{what}"] if a == place) for what in SHARES.values()}
+    return {
+        "database": name, "tasks": row["tasks"], "ways": 1, **{share: timings[what] / TIMED_RUNS for share, what in SHARES.items()},
+        **{f"with_{what}": [[0, 0, number]] if number else [] for what, number in timings.items()},
+    }
+
+
+def forecasts(models: list[str], runs: dict[str, list[Run | None]], workers: int) -> dict[str, list[dict[str, Any]]]:
+    """For every model, the pairs in which something can happen.
+
+    The study's program gets the runs of all models as if they were several runs of one. Models often make the same
+    calls, and it follows those only once.
+    """
+    first, source = models[0], database(models[0])
     jobs = [
-        ForecastJob(name, task, others[start : start + 25], SEED, TIMED_RUNS)
-        for n, task in enumerate(tasks) if (others := tuple(other for other in tasks[n + 1 :] if frozenset((task, other)) not in source.same_job)) for start in range(0, len(others), 25)
+        ForecastJob(first, task, others[start : start + 25], SEED, TIMED_RUNS, same_place=True)
+        for n, task in enumerate(source.tasks) if (others := tuple(other for other in source.tasks[n + 1 :] if frozenset((task, other)) not in source.same_job)) for start in range(0, len(others), 25)
     ]
-    rows = [row for some in pool.map(forecast, jobs, chunksize=8) for row in some if row["error"] or row["news"]]
-    calm, with_news = [row for row in rows if not row["news"]], [row for row in rows if row["news"]]
-    parts = [NewsJob(name, with_news[start : start + 20]) for start in range(0, len(with_news), 20)]
-    compare(name, tasks, rows)
-    return {"tasks": {name: tasks}, "pairs": [*({**row, "wrong": []} for row in calm), *(row for some in pool.map(after_the_news, parts) for row in some)]}
+    with ProcessPoolExecutor(workers, initializer=take, initargs=({(first, task): some for task, some in runs.items()},)) as pool:
+        rows = [row for some in pool.map(forecast_pairs, jobs, chunksize=4) for row in some]
+    return {name: [mine for row in rows if any((mine := about(name, place, row))[share] for share in SHARES)] for place, name in enumerate(models)}
+
+
+def everything(models: list[str], workers: int) -> dict[str, dict[str, Any]]:
+    """The forecast of every model, and what its stubborn stand-in does after the news. This, too, is followed once for models with the same calls."""
+    with ProcessPoolExecutor(workers) as pool:
+        of_model = list(pool.map(right_alone, models))
+    runs = {task: [some.get(task) for some in of_model] for task in database(models[0]).tasks}
+    rows, same = forecasts(models, runs, workers), {task: alike(some) for task, some in runs.items()}
+    calls = {name: [tuple((task, same[task][place]) for task in row["tasks"]) for row in rows[name]] for place, name in enumerate(models)}
+    first: dict[tuple[tuple[str, int], ...], dict[str, Any]] = {}  # for every two runs, the row of the first model with these calls
+    for name, some in zip(models, of_model):
+        compare(name, list(some), rows[name])
+        for row, both in zip(rows[name], calls[name]):
+            if row["news"]:
+                first.setdefault(both, row)
+    jobs = [NewsJob(name, some[start : start + 20]) for name in models if (some := [row for row in first.values() if row["database"] == name]) for start in range(0, len(some), 20)]
+    with ProcessPoolExecutor(workers) as pool:
+        wrong = dict(zip(first, (row["wrong"] for some in pool.map(after_the_news, jobs) for row in some), strict=True))  # `first` is in the order of the models, too
+    return {
+        name: {
+            "tasks": {name: list(some)},  # and the pairs without news come first
+            "pairs": sorted(({**row, "wrong": wrong[both] if row["news"] else []} for row, both in zip(rows[name], calls[name])), key=lambda row: row["news"] > 0),
+        }
+        for name, some in zip(models, of_model)
+    }
 
 
 def compare(name: str, tasks: list[str], rows: list[dict[str, Any]]) -> None:
@@ -130,17 +165,6 @@ def compare(name: str, tasks: list[str], rows: list[dict[str, Any]]) -> None:
     for what, share in theirs.items():
         if not math.isclose(ours := sums.all[what] / sums.all["pairs"], share, rel_tol=1e-9, abs_tol=1e-15):
             raise SystemExit(f"{model}, {what}: the forecast says {ours}, but the report of step 4.35 says {share}")
-
-
-@lru_cache(1)
-def take_all(name: str) -> None:
-    take({(name, task): [run] for task, run in right_alone(name).items()})
-
-
-def forecast(job: ForecastJob) -> list[dict[str, Any]]:
-    """As in the study. Each process repeats the runs alone by itself, because sending them would take longer."""
-    take_all(job.database)
-    return forecast_pairs(job)
 
 
 # --- 1. The same tasks, other draws
@@ -298,11 +322,10 @@ def main() -> None:
     if args.cells and args.cells.exists():
         cells = {model: {(a, b): cell for a, b, cell in rows} for model, rows in json.loads(args.cells.read_text()).items()}
     else:
-        found = {}
+        found = {name.removeprefix(PUBLISHED): one for name, one in everything([PUBLISHED + model for model in args.models], args.workers).items()}
+        for model, one in found.items():
+            say(f"{model}: in {len(one['pairs'])} pairs something can happen")
         with ProcessPoolExecutor(args.workers) as pool:
-            for model in args.models:
-                found[model] = everything(PUBLISHED + model, pool)
-                say(f"{model}: {len(found[model]['pairs'])} pairs with an error or news")
             jobs = [DrawingJob(PUBLISHED + model, one, size, args.samples) for model, one in found.items() for size in SIZES]
             same_tasks: dict[str, list[dict[str, Any]]] = defaultdict(list)
             for job, result in zip(jobs, pool.map(draws, jobs)):

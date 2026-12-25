@@ -131,11 +131,20 @@ def foretell(
 
 
 _RUNS: dict[tuple[str, str], list[Run | None]] = {}  # in a worker process, only the runs in which the agent did its task
+_ALIKE: dict[tuple[str, str], list[int]] = {}
+
+
+def alike(runs: Sequence[Run | None]) -> list[int]:
+    """For each run, the place of the first one with the same calls. An agent often does the same again, and then one of these runs speaks for all."""
+    first: dict[str, int] = {}
+    return [first.setdefault(json.dumps([run.calls, run.thinks]), place) if run else place for place, run in enumerate(runs)]
 
 
 def take(runs: dict[tuple[str, str], list[Run | None]]) -> None:
-    _RUNS.clear()
+    for known in (_RUNS, _ALIKE):
+        known.clear()
     _RUNS.update(runs)
+    _ALIKE.update({task: alike(some) for task, some in runs.items()})
 
 
 class ForecastJob(NamedTuple):
@@ -144,24 +153,33 @@ class ForecastJob(NamedTuple):
     others: tuple[str, ...]
     seed: str
     timings: int
+    same_place: bool = False  # does a run only go together with the run at the same place of the other task's list?
 
 
 def forecast_pairs(job: ForecastJob) -> list[dict[str, Any]]:
+    """The pairs about which the runs alone say anything at all: an error, news, or a call that a check refuses."""
     source, found = database(job.database), []
     for other in job.others:
         pair = (job.task, other)
-        ways = [(a, b, one, two) for a, one in enumerate(_RUNS[job.database, job.task]) if one for b, two in enumerate(_RUNS[job.database, other]) if two]
-        if not ways:
+        ones, others = _RUNS[job.database, job.task], _RUNS[job.database, other]
+        ways = [(a, b) for a, one in enumerate(ones) if one for b, two in enumerate(others) if two and (a == b or not job.same_place)]
+        if not any(share_a_written_record(ones[a], others[b]) for a, b in ways):  # type: ignore[arg-type]
             continue
         timings = [timing_of(job.seed, source, pair, number) for number in range(job.timings)]
         judge, twice = lru_cache(partial(judge_of, source, pair)), lru_cache(partial(books_twice, source, pair))  # only made if somebody needs them
-        said = [(a, b, foretell(source, one, two, timings, judge, write_checks=source.benchmark in HAVE_A_JUDGE, twice=twice)) for a, b, one, two in ways]
+        first, second, known, said = _ALIKE[job.database, job.task], _ALIKE[job.database, other], {}, []  # type: ignore[var-annotated]
+        for a, b in ways:
+            if (same := (first[a], second[b])) not in known:
+                known[same] = foretell(source, ones[a], others[b], timings, judge, write_checks=source.benchmark in HAVE_A_JUDGE, twice=twice)  # type: ignore[arg-type]
+            said.append((a, b, known[same]))
         every = len(ways) * job.timings
-        found.append({
+        row = {
             "database": job.database, "tasks": list(pair), "ways": len(ways),
             **{name: sum(len(getattr(one, what)) for _a, _b, one in said) / every for name, what in SHARES.items()},
             **{f"with_{what}": [[a, b, len(some)] for a, b, one in said if (some := getattr(one, what))] for what in SHARES.values()},
-        })
+        }
+        if any(row[what] for what in SHARES):
+            found.append(row)
     return found
 
 
@@ -206,7 +224,7 @@ def stage_forecast(at: Context) -> dict[str, Any]:
             jobs += [ForecastJob(name, task, others[start : start + 25], at.study.seed, at.study.forecast_timings) for start in range(0, len(others), 25)]
     with at.pool(initializer=take, initargs=(runs,)) as pool:
         rows = [row for some in pool.map(forecast_pairs, jobs) for row in some]
-    found = {"tasks": {name: [task for task in database(name).tasks if any(runs[name, task])] for name in at.names}, "pairs": [row for row in rows if any(row[what] for what in SHARES)]}
+    found = {"tasks": {name: [task for task in database(name).tasks if any(runs[name, task])] for name in at.names}, "pairs": rows}
     return {"controls": controlled, "summary": {name: both_parts(name, found, []) for name in at.names}, **found}
 
 

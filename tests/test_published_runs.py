@@ -32,13 +32,14 @@ from live_agents.task_agent import OneReplyPerSet
 from workflow_specs.original_tools import BENCHMARKS
 
 try:
+    import check_after_news
     from order_study.databases import PUBLISHED, database
     from order_study.published import CRASHED, SAYS_NOTHING, PublishedAgent, Talk, assistant, names, stand_in
     from order_study.recorded import FOLDER
     from run_order_study import Context, Study, follow_stage
-    from study_after_news import timing_of
+    from study_after_news import ForecastJob, forecast_pairs, take, timing_of
     from study_orders import Timing, Unaware, run_alone, timed_steps
-    from study_recorded_runs import SEED
+    from study_recorded_runs import SEED, TIMED_RUNS
 
     MISSING = "" if (BENCHMARKS / "WorkBench").is_dir() and (FOLDER / "WorkBench").is_dir() else "the benchmarks or their recorded runs are not downloaded"
 except ImportError as problem:
@@ -280,6 +281,45 @@ class PublishedStageTests(unittest.TestCase):
             errors += wrong
         self.assertGreater(errors, 0)
         self.assertLess(errors, 80)
+
+
+@unittest.skipIf(MISSING, MISSING)
+class AllModelsAtOnceTests(unittest.TestCase):
+    """scripts/check_after_news.py follows what several models did at once. One model at a time has to say the same."""
+
+    TASKS = ("calendar-87", "multi_domain-29", "multi_domain-88", "multi_domain-103", "multi_domain-176", "multi_domain-200")
+
+    def setUp(self) -> None:
+        self.addCleanup(take, {})
+        self.models = [PUBLISHED + model for model in ("gemini-3.5-flash", "gpt-5.5", "claude-fable-5")]
+        for says in {id(some): some for some in (database(name).says for name in self.models)}.values():
+            few = patch.dict(says, {task: says[task] for task in self.TASKS}, clear=True)
+            few.start()
+            self.addCleanup(few.stop)
+
+    def one_at_a_time(self, name: str, runs: dict[str, Any]) -> list[dict[str, Any]]:
+        take({(name, task): [run] for task, run in runs.items()})
+        tasks, same_job = list(runs), database(name).same_job
+        jobs = [ForecastJob(name, task, tuple(other for other in tasks[n + 1 :] if frozenset((task, other)) not in same_job), SEED, TIMED_RUNS) for n, task in enumerate(tasks)]
+        rows = check_after_news.after_the_news(check_after_news.NewsJob(name, [row for job in jobs for row in forecast_pairs(job)]))
+        return [*(row for row in rows if not row["news"]), *(row for row in rows if row["news"])]
+
+    def test_the_same_as_one_at_a_time(self) -> None:
+        runs = {name: check_after_news.right_alone(name) for name in self.models}
+        twin, compared = PUBLISHED + "twin", []  # it makes the same calls as the first model. No such model exists, so nobody could ask what it does
+        runs[twin] = runs[self.models[0]]
+        with patch.multiple(
+            check_after_news, right_alone=runs.__getitem__, ProcessPoolExecutor=lambda _workers, **settings: ThreadPoolExecutor(1, **settings), compare=lambda *what: compared.append(what),
+        ):
+            found = check_after_news.everything([*self.models, twin], 4)
+        for name in self.models:
+            pairs = self.one_at_a_time(name, runs[name])
+            self.assertEqual(found[name], {"tasks": {name: list(runs[name])}, "pairs": pairs})
+            self.assertTrue(any(row["refused_needlessly"] and not row["news"] and not row["error"] for row in pairs), name)  # such pairs were once missing
+        self.assertEqual(found[twin]["pairs"], [{**row, "database": twin} for row in found[self.models[0]]["pairs"]])
+        self.assertTrue(any(any(row["wrong"]) for one in found.values() for row in one["pairs"]))
+        self.assertEqual([(name, len(tasks)) for name, tasks, _rows in compared], [(name, len(some)) for name, some in runs.items()])
+        self.assertEqual([len(rows) for _name, _tasks, rows in compared], [len(one["pairs"]) for one in found.values()])
 
 
 if __name__ == "__main__":

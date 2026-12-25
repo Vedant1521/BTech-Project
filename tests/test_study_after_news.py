@@ -30,11 +30,12 @@ from order_study.databases import database
 from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
 from study_after_news import (
-    Draw, DrawJob, Foretold, OwnReplies, agents_of, books_twice, both_parts, controls, draw_runs, foretell, go_on, highest_chance, judge_of, lowest_chance,
-    measures_of, numbers_to_draw, right_alone, timing_of, to_report,
+    Draw, DrawJob, ForecastJob, Foretold, OwnReplies, agents_of, books_twice, both_parts, controls, draw_runs, forecast_pairs, foretell, go_on, highest_chance,
+    judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone, take, timing_of, to_report,
 )
 from study_orders import StudyOrders, Timing, run_alone, timed_steps
 from study_recorded_runs import with_interval
+from test_recorded_runs import ADD, ADD_7, look, put, replayed
 
 NAME, SEED = "practice_checks", "order-study"
 STORE = database(NAME)
@@ -320,6 +321,54 @@ class RunsWithNewsTests(unittest.TestCase):
                 for number in said.in_error[:6]:
                     row = go_on(source, self.model, Draw(NAME, BOTH_ADD, (0, 1), number), timings[number])
                     self.assertEqual((row["error"], row["double_booking"]), (True, number in said.double_bookings))
+
+
+class ForecastRowTests(unittest.TestCase):
+    """What the runs alone say about a pair of tasks, if each task was done several times."""
+
+    def setUp(self) -> None:
+        self.source = database("practice")
+        self.short, self.long, self.other = (
+            replayed(calls).run for calls in ([look("figs"), put("figs", 15)], [look("figs"), look("corn"), put("figs", 15)], [look("figs"), put("figs", 17)])
+        )
+        self.addCleanup(take, {})
+
+    def rows(self, some: list[Any], others: list[Any], **settings: Any) -> tuple[list[dict[str, Any]], int]:
+        """The rows, and how often two runs were followed."""
+        take({("practice", ADD): some, ("practice", ADD_7): others})
+        with mock.patch.object(study_after_news, "foretell", wraps=foretell) as followed:
+            return forecast_pairs(ForecastJob("practice", ADD, (ADD_7,), SEED, TIMINGS, **settings)), followed.call_count
+
+    def directly(self, one: Any) -> Foretold:
+        return foretell(self.source, one, self.other, [timing_of(SEED, self.source, (ADD, ADD_7), n) for n in range(TIMINGS)], lambda: judge_of(self.source, (ADD, ADD_7)), write_checks=True)
+
+    def test_runs_with_the_same_calls_are_followed_once(self) -> None:
+        (row,), followed = self.rows([self.short, None, self.long, self.short], [self.other, self.other, None, self.other])
+        self.assertEqual((row["ways"], followed), (9, 2))
+        said = {place: self.directly(run) for place, run in enumerate((self.short, None, self.long, self.short)) if run}
+        self.assertNotEqual(said[0].news, said[2].news)
+        for name, what in (("news", "news"), ("error", "in_error"), ("refused_in_error", "refused_in_error")):
+            numbers = {place: len(getattr(one, what)) for place, one in said.items()}
+            self.assertGreater(min(numbers.values()), 0)
+            self.assertEqual(row[f"with_{what}"], [[a, b, numbers[a]] for a in (0, 2, 3) for b in (0, 1, 3)])
+            self.assertAlmostEqual(row[name], (2 * numbers[0] + numbers[2]) / 3 / TIMINGS)
+
+    def test_only_runs_at_the_same_place(self) -> None:
+        (row,), followed = self.rows([self.short, None, self.long, self.short], [self.other, self.other, None, self.other], same_place=True)
+        self.assertEqual((row["ways"], followed), (2, 1))
+        self.assertEqual([way[:2] for way in row["with_news"]], [[0, 0], [3, 3]])
+        self.assertEqual(self.rows([self.short, None], [None, self.other], same_place=True), ([], 0))
+
+    def test_the_time_to_think_counts_as_well(self) -> None:
+        """The same calls, but the second one came with the same reply of the model. So it follows sooner."""
+        quick = self.short._replace(thinks=[True, False])
+        self.assertEqual(study_after_news.alike([self.short, quick, None, None, quick, self.short]), [0, 1, 2, 3, 1, 0])
+        self.assertEqual(self.rows([self.short, quick], [self.other, None])[1], 2)
+
+    def test_a_pair_that_says_nothing_is_left_out(self) -> None:
+        same, elsewhere = replayed([put("figs", 3)]).run, replayed([look("corn"), put("corn", 3)]).run
+        self.assertEqual(self.rows([same], [same]), ([], 1))  # both write to one record, but it does not matter
+        self.assertEqual(self.rows([same], [elsewhere]), ([], 0))
 
 
 class ControlTests(unittest.TestCase):
