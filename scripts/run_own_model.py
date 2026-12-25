@@ -36,6 +36,7 @@ from live_agents.k1 import Limits, ReplyLog, reply_tokens
 from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
+from order_study.recorded import workbench_models, workbench_verdicts
 from run_k1 import PROBE_TOOL, check_settings, probe
 from run_live_pilot import SEED, SETS, Stored, able_tasks, agent, all_tasks, collect, rehearsal_provider, report_alone, run_alone
 from study_service import text_of
@@ -137,14 +138,20 @@ def report(out: Path) -> dict[str, Any]:
     }
 
 
-def against(alone: dict[str, list[dict[str, Any]]], other: Path) -> dict[str, Any]:
-    """The same tasks in the live pilot, where NVIDIA's service ran the model."""
-    there = json.loads(other.read_text(encoding="utf-8"))["alone"]
-    here, before = set(able_tasks(alone)), {task for task in able_tasks(there) if task in alone}
+def against(alone: dict[str, list[dict[str, Any]]], other: str) -> dict[str, Any]:
+    """The same tasks elsewhere: in the live pilot, where NVIDIA's service ran the model, or in the runs that WorkBench publishes."""
+    here = set(able_tasks(alone))
+    if (path := Path(other)).exists():
+        there = json.loads(path.read_text(encoding="utf-8"))["alone"]
+        before = {task for task in able_tasks(there) if task in alone}
+        source = {"report": path.resolve().relative_to(ROOT).as_posix(), "runs_done_there": sum(run["done"] for task in alone for run in there[task])}
+    else:  # one run per task, so "can do" means that this run was right
+        files = {file.name for file in workbench_models()[other]}
+        before = {task for (file, task), right in workbench_verdicts().items() if file in files and task in alone and right}
+        source = {"public_runs_of": other}
     return {
-        "report": other.resolve().relative_to(ROOT).as_posix(), "tasks_it_can_do_there": len(before),
+        **source, "tasks_it_can_do_there": len(before),
         "both": len(here & before), "only_here": sorted(here - before), "only_there": sorted(before - here),
-        "runs_done_there": sum(run["done"] for task in alone for run in there[task]),
     }
 
 
@@ -196,7 +203,7 @@ def main() -> None:
     parser.add_argument("--options", type=json.loads, default={}, help="JSON with the other request settings")
     parser.add_argument("--parallel", type=int, default=4, help="requests to send at once")
     parser.add_argument("--tasks", type=int, help="only the first tasks. For tests")
-    parser.add_argument("--against", type=Path, help="compare with this report of the live pilot")
+    parser.add_argument("--against", help="compare with this report of the live pilot, or with the public runs of this model of WorkBench")
     parser.add_argument("--stand-in", type=int, metavar="PORT", help="be a server without a model")
     args = parser.parse_args()
     if args.stand_in:

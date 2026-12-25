@@ -156,13 +156,23 @@ class ReportTests(unittest.TestCase):
             pilot = out / "pilot.json"
             pilot.write_text(json.dumps({"alone": {task: [{"done": number in (0, 3, 20)}] * 3 for number, task in enumerate(all_tasks())}}), encoding="utf-8")
             with mock.patch.object(trial, "ROOT", out.resolve()):
-                compared = trial.against(found["alone"], pilot)
+                compared = trial.against(found["alone"], str(pilot))
         self.assertEqual((found["tasks_the_model_can_do"], found["tasks"], found["good_enough"]), (4, 6, True))
         self.assertEqual((found["runs_done"], found["runs"]), (0 + 1 + 2 + 3 * 3, 18))
         self.assertEqual(found["seeds"], {"different_seeds_same_first_reply": 1 + 3, "sent_again_with_the_same_seed": 4, "same_reply": 3})
         self.assertEqual({k: v for k, v in compared.items() if k != "report"}, {
             "tasks_it_can_do_there": 2, "both": 1, "only_here": sorted([tasks[2], *tasks[4:]]), "only_there": [tasks[0]], "runs_done_there": 6,
         })
+
+    def test_a_comparison_with_public_runs(self) -> None:
+        """Two files of one model, one of another. Counted by hand."""
+        verdicts = {("a1", "email-1"): True, ("a1", "email-2"): True, ("a2", "calendar-1"): False, ("a2", "calendar-9"): True, ("b1", "calendar-1"): True}
+        files = {"a": [Path("x/a1"), Path("y/a2")], "b": [Path("x/b1")]}
+        alone = {task: [{"done": done} for done in sets] for task, sets in {"email-1": (1, 1, 0), "email-2": (0, 1, 0), "calendar-1": (1, 1, 1)}.items()}
+        with mock.patch.object(trial, "workbench_models", lambda: files), mock.patch.object(trial, "workbench_verdicts", lambda: verdicts):
+            self.assertEqual(trial.against(alone, "a"), {
+                "public_runs_of": "a", "tasks_it_can_do_there": 2, "both": 1, "only_here": ["calendar-1"], "only_there": ["email-2"],
+            })
 
     def test_half_of_the_tasks_is_enough(self) -> None:
         for able, verdict in ((14, True), (13, False)):
