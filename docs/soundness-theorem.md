@@ -65,4 +65,6 @@ Random workflows with hand-written footprints do reach that code. Of 10,000 work
 4. **Deferred write order (observer modes).** A blocked guard counts as a reader. A write stays asleep past another write only if their order really was deferred, and it wakes up when the sequence being added contains a reader.
 5. **A branch whose planned steps are blocked must still run something.** Otherwise, a request to reopen it is lost.
 
-**Status.** The proof sketch above does not cover points 1, 3 and 5. They are tested, not proved. The random workflows have at most six steps and three agents. Records: [`runs/soundness-2026-12-24/`](../runs/soundness-2026-12-24/).
+**Status.** The proof sketch above does not cover points 1, 3 and 5. They are tested, not proved. The random workflows have at most six steps and three agents.
+
+**Update, 25 December 2026.** For agents that make one call at a time and cannot block each other, points 1 to 5 do not arise. [dpor-for-tool-calls.md](dpor-for-tool-calls.md) proves four modes complete for them. It also shows that the textbook argument, which step 1 of the sketch relies on, has a gap for tool calls, and closes it. Records: [`runs/soundness-2026-12-24/`](../runs/soundness-2026-12-24/).

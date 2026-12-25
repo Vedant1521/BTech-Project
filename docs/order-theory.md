@@ -117,7 +117,7 @@ A turn *explains* an order if every agent is told the same in both and the resul
 Now leave out some agents. The ring is broken, so the remaining agents can be sorted such that each comes before the one that writes to its record. This turn has no news, and it writes 1 to the same records. Every order without news of these agents ends with 1 in exactly the records they write. So this turn explains them all. ∎
 
 - **For databases this is a well-known cycle.** What we add is the question of how often it happens to agents with ordinary tasks. Step 4.35 measures it.
-- **DPOR is what makes groups affordable.** The recorded calls are a small program of their own, in which an agent stops as soon as it is told something new. Lemma 1 holds for this program. So DPOR finds every result that some order without news can have, and it asks the model nothing.
+- **DPOR is what makes groups affordable.** The recorded calls are a small program of their own, in which an agent stops as soon as it is told something new. Lemma 1 holds for this program. So DPOR finds every result that some order without news can have, and it asks the model nothing. That our DPOR search really is complete for tool calls has its own proof, in [dpor-for-tool-calls.md](dpor-for-tool-calls.md).
 
 ## What the statements do not say
 

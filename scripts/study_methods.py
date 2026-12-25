@@ -24,7 +24,7 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-from dpor_explorer.explorer import ExplorerMode, explore_workflow
+from dpor_explorer.lasting import explore_calls
 from dpor_explorer.models import EventFootprint
 from measure_original_tasks import ONE_AT_A_TIME, EveryOrder
 from study_orders import Request, State, Steps, StudyOrders, Timing, Unaware, timed_steps
@@ -143,7 +143,7 @@ def with_dpor(one: ReplySet, first: int) -> Attempt:
     pair = AsWorkflow(one.orders, longest(one.orders), arrive)
     found = False
     try:
-        explore_workflow(pair, ExplorerMode.FIELD_RW_DPOR, actor_priority=(f"agent {first}", f"agent {1 - first}"))
+        explore_calls(pair, actor_priority=(f"agent {first}", f"agent {1 - first}"))
     except FoundOne:
         found = True
     cost.tool_calls = pair.tool_calls
@@ -234,7 +234,10 @@ def touched(source: OriginalTools, changed: str, call: str) -> tuple[frozenset[s
 
 
 class AsWorkflow:
-    """Agents in every order as a workflow for our DPOR explorer. A step is one tool call."""
+    """Agents in every order as a workflow for our DPOR explorer. A step is one tool call.
+
+    Its name holds all that the agent knows, because the proof in docs/dpor-for-tool-calls.md asks for that.
+    """
 
     complete_rw_contract = True  # the tools log every record that a call touches
 
@@ -250,7 +253,7 @@ class AsWorkflow:
         if not (moves := self.orders.moves[state]):
             self.ends.add(state)
         agents = json.loads(state)[1:]
-        return [(f"agent {agent}", f"call {agents[agent][0]}") for agent in sorted(moves)]
+        return [(f"agent {agent}", json.dumps(agents[agent])) for agent in sorted(moves)]
 
     def step_with_footprint(self, state: State, actor: str, _action: str) -> tuple[State, str, tuple[()], EventFootprint]:
         self.tool_calls += 1
@@ -282,7 +285,7 @@ def compare_searches(one: ReplySet) -> tuple[dict[str, int], str]:
     """
     orders, asked = one.orders, set()  # type: ignore[var-annotated]
     pair = AsWorkflow(orders, longest(orders), lambda state: asked.update(orders.asked_at(state)))
-    summary = explore_workflow(pair, ExplorerMode.FIELD_RW_DPOR)
+    summary, _searches = explore_calls(pair)
     requests = set().union(*map(orders.asked_at, orders.moves))
     fault = (
         "DPOR misses a result" if {orders.ends[state] for state in pair.ends} != set(orders.ends.values())

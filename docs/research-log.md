@@ -1053,3 +1053,41 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 - Nobody but Claude Code has checked the proofs.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the proofs, the tests and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 23: When is DPOR complete for agents that call tools? (step 2.13)
+
+**Asked for:** go on with the plan step by step and test every step. No model was asked, and it cost nothing.
+
+**The question.** Step 4.28 uses our DPOR explorer as a testing method. Is there a proof that it misses nothing for agents that call tools?
+
+**Result** ([proofs](dpor-for-tool-calls.md))
+
+- **The textbook proof does not cover tool calls.** It needs conflicts that last: two steps that conflict must still do so if an unrelated step comes in between. A tool call can touch several records, and what it finds in the first can decide which others it touches. So an unrelated call can make a conflict disappear.
+- **This is not only theory.** With four agents of one call each, our Source-DPOR mode misses a result in 1 of the 24 ways to number them, and in 8 of 120 with one more agent.
+- **The remedy.** The search remembers every pair of calls that it has seen conflict, and treats it as a conflict from then on. If it had treated the pair as unrelated before, it starts again and keeps the list.
+- **Two proofs.** Three simple rules are enough if conflicts are fixed (Theorem 1). And if the list explains everything that the last search has seen, then it explains everything (Theorem 2). So the search checks itself, and nobody has to analyse the tools.
+- **The mode that the study uses never missed anything,** even without the remedy, in about 32,000 random workflows. But only the repaired version is proved, so the study now uses it. The results of step 4.28 stay the same.
+
+**What is known.** Katz and Peled saw in 1992 that independence which depends on the state needs an extra condition, and later work solves it with an analysis of the program's code. We have found nothing on doing it after the search, from logs alone. The search for that was short.
+
+**Mistakes I caught in my own work**
+
+- My first tests compared the search's set of results with itself. They now compare it with a separate search through every order.
+- My first remedy let every call count as touching all records that it ever touched. It was right but too coarse: one example took 25 calls instead of 8. The list of pairs replaced it.
+- The first set of planted faults showed two that no test of this step noticed. One now has a test. The other is caught by the older random tests.
+
+**Checks**
+
+- **Random agents:** no miss in about 6,000 cases with four modes, against a search through every order. What each agent calls next, and what each call touches, depends on what it finds.
+- **The three rules by themselves:** a second search follows only them and leaves everything else to chance. With the remedy it misses nothing. Without it, it misses results in the example.
+- **24 planted faults,** all caught.
+- **Literature:** the six references of this step were checked against the publishers' records.
+- **Full test suite** on a fresh copy: 408 passed, 6 skipped and 1 failed with the benchmarks, and 319 passed, 95 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
+
+**Limits**
+
+- The proofs cover agents that make one call at a time and cannot block each other. Several open calls at once and locks are tested, not proved.
+- They need complete logs of what each call touched.
+- Nobody but Claude Code has checked the proofs.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the proofs, the code, the tests and this entry. No teammate has checked it yet.

@@ -15,7 +15,7 @@
 | Part | Dates | State |
 | --- | --- | --- |
 | [1. First version](#part-1-first-version) | 28 November – 15 December 2026 | 15 of 21 milestones done, 6 partly |
-| [2. Check and repair](#part-2-check-and-repair) | until 10 January 2027 | Code repaired. Review, old numbers and proof are open |
+| [2. Check and repair](#part-2-check-and-repair) | until 10 January 2027 | Code repaired, and the proof extended. The team's review and the old numbers are open |
 | [3. Go/no-go tests](#part-3-gono-go-tests) | planned for 11 January – 7 February, done early | Decided: we write the backup paper |
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
@@ -76,6 +76,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.6 Pass on violations that a tool adapter finds itself** (iteration 3).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
+- [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
 
 **Open**
 
@@ -83,7 +84,6 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [ ] **2.10 Team: settle the live numbers in the BTech report.** Find the raw Groq and Gemini logs, or remove the numbers. Also look for the old claim about 10,000 random workflows, which was wrong.
 - [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
 - [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
-- [ ] **2.13 Extend the soundness proof.** Three of the five fixes are tested but not proved ([details](soundness-theorem.md#correction--24-december-2026)).
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
 - [ ] **2.15 Update the README's status section.** It still describes 14 December.
 
@@ -215,3 +215,4 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 4.28 compares four more testing methods: PCT, DPOR, and two that first predict errors from the runs alone. It also counts tool calls and further requests | Prediction finds most overlap errors almost for free. PCT is the usual baseline for concurrency bugs | The user allowed changes to the plan on 25 December, if they are reported. This is the report |
 | 25 December | Step 5.3 proves more than T1: what runs alone can foretell, that nothing else can be, and that pairs are not enough | These statements carry the new idea | As above |
 | 25 December | New step 4.35: predict overlap errors from the runs that the benchmarks publish | It gives results for about 50 models without a request, and without the licence question of step 4.11 | As above |
+| 25 December | Step 2.13 also repairs a gap in the textbook argument for DPOR. The order study now uses the repaired and proved version | One tool call can touch several records, and what it finds in the first can decide which others it touches. Then a textbook search can miss a result | As above |

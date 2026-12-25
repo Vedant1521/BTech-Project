@@ -170,12 +170,14 @@ def explore_workflow(
     actor_priority: tuple[str, ...] = (),
     record_recipes: bool = False,
     schema_cache=None,
+    lasting_conflicts=None,
 ) -> ExplorationSummary:
     """Explore every awake choice. Sleep a prior sibling only across a checked swap.
 
     Probes execute pure modeled transitions. Opaque operations stay ordered.
     A local certificate expires after this prefix. No reachable-state prepass
     or certification across workflow instances is required.
+    `lasting_conflicts` is for the persistent, source, coarse and field modes (see lasting.py).
     """
     from .derived import InferredFootprintWorkflow, reachable_signatures
     from .product import LocalProduct
@@ -484,9 +486,10 @@ def explore_workflow(
                 return True
             return False
         # PERSISTENT_DPOR / SOURCE_DPOR / COARSE_RW_DPOR / FIELD_RW_DPOR
-        if are_dependent(TraceEvent(*first, fp_first), TraceEvent(*second, fp_second), effective):
-            return False
-        return _rw_complete(fp_first, fp_second)
+        conflict = are_dependent(TraceEvent(*first, fp_first), TraceEvent(*second, fp_second), effective)
+        if lasting_conflicts is not None:
+            conflict = lasting_conflicts(first, second, conflict)
+        return not conflict and _rw_complete(fp_first, fp_second)
 
     use_backtrack = (
         effective in (ExplorerMode.PERSISTENT_DPOR, ExplorerMode.SOURCE_DPOR)
