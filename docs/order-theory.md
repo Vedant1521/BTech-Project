@@ -172,7 +172,9 @@ A test on small worlds cannot prove a statement. It can show that the proof has 
 
 ## Related results
 
+- **Runs recorded alone** have been used for programs before: [ACIDRain](https://doi.org/10.1145/3035918.3064037) looks for possible clashes in the log of a web shop, and [Snowboard](https://doi.org/10.1145/3477132.3483549) picks pairs of kernel tests that touch the same memory and then runs them together.
 - **Predictive analysis of threads** works out other schedules from one observed run. [Maximal causal models](https://doi.org/10.1007/978-3-642-35632-2_16) (Șerbănuță, Chen and Roșu, 2012) show which schedules every program that produced the run can also produce. T5 and T6 are the same kind of statement for agents. The differences: our runs were recorded one agent at a time and never together, the agents are random, and so the statement also covers chances.
 - **View-serialisability** goes back to Yannakakis (1984) and Papadimitriou (1979). [IsoPredict](https://arxiv.org/abs/2404.04621) and [Augur](https://arxiv.org/abs/2609.05288) predict violations of it from an observed run of a database application.
 - **Checks before each write.** [S-Bus](https://arxiv.org/abs/2605.17076) rebuilds from the traffic what an agent has read and checks it when the agent writes. T9 says what such a check can guarantee if the tools have no transactions.
+- **Repeating stored replies** while the agent's input is unchanged is what [TMerge](https://arxiv.org/abs/2612.14219) does to merge the work of several agents. T5 uses the same principle for all orders, and says what follows for the chances.
 - **DPOR** with optimal reduction follows [Abdulla and others](https://doi.org/10.1145/3073408). The claim about requests in T1 is ours, as far as our searches show.

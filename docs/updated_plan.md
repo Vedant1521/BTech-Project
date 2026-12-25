@@ -147,6 +147,8 @@ Steps 1, 4 and the oracle reuse existing code. The six response arms become step
 
 ## 6. Novelty analysis
 
+> **The up-to-date version is [related-work.md](related-work.md).** This section shows what we knew on 23 December 2026, before the order study.
+
 ### Closest work
 
 "Read" says how much of each source I could open. Entries marked *partial* or *abstract* need a full reading by a team member before submission.

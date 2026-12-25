@@ -28,6 +28,8 @@ With scripted agents, 25.5% of simulated runs end this way when both agents star
 
 ## 3. What others have shown, and what is left
 
+> **The up-to-date version is [related-work.md](related-work.md)** (25 December 2026).
+
 Searched on 24 December 2026, and again the same day after the pilot, which added the last three rows. This area moves fast, and two of these papers appeared this month. Search again at every go/no-go point.
 
 | Paper | What it already shows | What it leaves open |
