@@ -157,6 +157,7 @@ class WorkBenchTools(OriginalTools):
         self.policy = _system_prompt(root, shared.HARDCODED_CURRENT_TIME)
         self.policy_without_questions = f"{self.policy} {_act_at_once(root)}"
         self.meetings_found = meetings_found
+        self._areas = _areas(root)
         # A model provider does not accept the dots in the tool names, so WorkBench replaces them too.
         self._tools = {_plain(tool.name): tool for tool in tools.all_tools}
         self.changing = {_plain(tool.name) for tool in tools.tools_with_side_effects}
@@ -315,6 +316,14 @@ class WorkBenchTools(OriginalTools):
             for name, d in described.items()
         ]
 
+    def as_sent(self) -> tuple[list[dict[str, Any]], dict[str, str]]:
+        """The tools as WorkBench's own program describes them to a model, in its order, and the names that they have in the program."""
+        dotted = {_plain(tool.name): tool.name for area in self._areas for tool in self._tools.values() if tool.name.startswith(f"{area}.")}
+        described = {tool["name"]: tool for tool in self.schemas()}
+        return [
+            {"type": "function", "function": {"name": name, "description": described[name]["description"], "parameters": described[name]["inputSchema"]}} for name in dotted
+        ], dotted
+
     # --- Answers
 
     def _make_tasks(self, shared: ModuleType, programs: dict[str, ModuleType], root: Path) -> dict[str, dict[str, Any]]:
@@ -441,6 +450,14 @@ def _act_at_once(root: Path) -> str:
     program = ast.parse((root / "src/evals/agent.py").read_text())
     name = "ACT_WITHOUT_CONFIRMATION_SUFFIX"
     return ast.literal_eval(next(n.value for n in program.body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == name)).strip()
+
+
+def _areas(root: Path) -> list[str]:
+    """The order in which the benchmark's main program puts the tools. It always adds the company directory."""
+    program = ast.parse((root / "src/evals/inference.py").read_text())
+    areas = next(n.value for n in program.body if isinstance(n, ast.AnnAssign) and ast.unparse(n.target) == "_TOOLKIT_MAP")
+    assert isinstance(areas, ast.Dict)
+    return [*(ast.literal_eval(key) for key in areas.keys if key), "company_directory"]
 
 
 def _workbench_files(root: Path) -> list[Path]:

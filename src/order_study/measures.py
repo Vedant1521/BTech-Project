@@ -9,6 +9,7 @@ import math
 import random
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
+from functools import lru_cache
 from itertools import permutations
 from statistics import fmean
 from typing import Any, NamedTuple
@@ -137,6 +138,7 @@ def by_t(rows: Sequence[Row], _seed: str = "") -> Callable[[float], tuple[float,
     return lambda level: (middle - (wide := t_quantile((1 + level) / 2, free) * math.sqrt(variance)), middle + wide)
 
 
+@lru_cache
 def t_quantile(chance: float, free: float) -> float:
     """The value that the t distribution with `free` degrees of freedom stays below with this chance (above 1/2)."""
     height = math.exp(math.lgamma((free + 1) / 2) - math.lgamma(free / 2)) / math.sqrt(free * math.pi)

@@ -85,6 +85,7 @@ class EveryOrder:
     """
 
     nothing_changed = "{}"
+    every_order = True  # a class that follows only some orders says False, and then nobody has to be asked for the turns
 
     def __init__(self, source: OriginalTools, *agents: Any) -> None:
         self.source, self.start, self.number_of_agents = source, json.dumps([self.nothing_changed, *([0, known] for known in agents)]), len(agents)
@@ -92,7 +93,11 @@ class EveryOrder:
         self.replies: dict[str, set[str]] = {}  # agent, number of the call, call -> what it was told, over all orders
         self.ends: dict[str, str] = {}  # final state -> result
         self.follow()
-        self.in_turn = {self.ends[self.run_in_turn(agents)] for agents in self.turns_of_agents()}
+        if self.every_order:
+            self.in_turn = self.results_in_turn()
+
+    def results_in_turn(self) -> set[str]:
+        return {self.ends[self.run_in_turn(agents)] for agents in self.turns_of_agents()}
 
     def turns_of_agents(self) -> Iterable[tuple[int, ...]]:
         """Every way in which each agent can finish before the next one starts."""

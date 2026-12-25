@@ -5,6 +5,10 @@ It shows whether the program measures what it should. It says nothing about real
 Each item has one number. The tasks of one item meet each other in a known way, and those of
 different items never do. The stand-in's replies depend only on the task and on what the tools
 said, except in the tasks that ask it to pick a number.
+
+A second set of tasks (`practice_checks`) asks the agent to look again after its change. If it finds
+another number than its own, it does the right thing or the wrong one by chance. So there, errors also
+happen after an agent was told something new.
 """
 from __future__ import annotations
 
@@ -88,8 +92,13 @@ class PracticeTools(OriginalTools):
         ]
 
 
+CHECKS = " and check it"
+
+
 def next_call(task: str, told: list[str], picked: int) -> Call | None:
     """What the stand-in does next. `picked` is a random number that it uses only if the task leaves it a choice."""
+    if CHECKS in task:
+        return next_checked_call(task.replace(CHECKS, ""), told, picked)
     found = re.fullmatch(r"(Add|Set|Look|Pick|Note)(?: (\d+))? ?(?:to |up )?(?:the )?(.*?)(?: to (\d+))?\.", task)
     assert found, task
     verb, amount, item, target = found.groups()
@@ -103,6 +112,35 @@ def next_call(task: str, told: list[str], picked: int) -> Call | None:
         return None
     step = plan[len(told)]
     return step() if callable(step) else step
+
+
+def next_checked_call(task: str, told: list[str], picked: int) -> Call | None:
+    """Look, change, and look again. If the number is not its own, the agent starts again from what it sees. But if `picked` is 1, it puts its own number back."""
+    if len(told) < 2:
+        return next_call(task, told, picked)
+    name, own = next_call(task, told[:1], picked) or ("", {})
+    if len(told) == 2:
+        return "look", {"item": own["item"]}
+    if len(told) > 3 or json.loads(told[2])["number"] == own["number"]:
+        return None
+    return (name, own) if picked == 1 else next_call(task, told[2:], picked)
+
+
+def practice_checks() -> Database:
+    says = {f"{verb}-{amount}-{item}": (f"{verb.title()} {amount} to the {item}{CHECKS}.",) for item in ITEMS[:4] for verb, amount in (("add", 5), ("add", 7))}
+    says |= {f"look-{item}": (f"Look up the {item}.",) for item in ITEMS[:4]}
+    alone = {task: reference(text) for task, (text,) in says.items()}
+    tools = PracticeTools(alone)
+
+    def right(tasks: Iterable[str]) -> str:
+        """Additions give the same in both turns."""
+        return tools.result(in_turn([says[task][0] for task in tasks], tools))
+
+    return Database(
+        "practice", "practice_checks", tools, tools.policy, says, 10, tools.result,
+        lambda task, _said, _calls, changed: tools.result(changed) == right([task]),
+        judge=lambda one, other: lambda result, _said, _calls, _changed: result == right([one, other]),
+    )
 
 
 def practice() -> Database:

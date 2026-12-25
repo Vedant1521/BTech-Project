@@ -358,6 +358,7 @@ def confirm_orders(job: ConfirmJob, model: OneReplyPerSet, reply_set: int) -> tu
     """Only the worst order and both turns, so only their replies are needed."""
     pair = job.pair
     orders = search(database(pair.database), model, pair.tasks, reply_set, pair.most_requests, every_order=False)
+    assert len(orders.turns) == 2  # this asks for their replies
     return orders, orders.end(timed_steps(orders, Timing(pair.timing_seed(), job.worst_timing)))
 
 

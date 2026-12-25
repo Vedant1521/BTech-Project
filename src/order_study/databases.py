@@ -151,6 +151,7 @@ def _workbench(meetings_found: int | None = None) -> Database:
 
 
 NAMES = (*TAU2_FILES, "workbench", *(f"agentdojo_{suite}" for suite in ("workspace", "travel", "banking", "slack")))
+PUBLISHED = "workbench_published/"  # and a model: WorkBench with the runs that it publishes of this model
 SHOWS_ALL = {"workbench": "workbench_all_meetings"}  # the variant whose search shows every meeting. It is adapted, not native
 
 
@@ -160,8 +161,12 @@ def database(name: str) -> Database:
         return _tau2(name)
     if name.startswith("agentdojo_"):
         return _agentdojo(name.removeprefix("agentdojo_"))
-    if name == "practice":
-        from .practice import practice
+    if name in ("practice", "practice_checks"):
+        from .practice import practice, practice_checks
 
-        return practice()
+        return practice() if name == "practice" else practice_checks()
+    if name.startswith(PUBLISHED):
+        from .published import published
+
+        return published(name.removeprefix(PUBLISHED))
     return {"workbench": _workbench, "workbench_all_meetings": lambda: _workbench(ALL_MEETINGS)}[name]()

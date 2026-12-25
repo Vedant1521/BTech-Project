@@ -378,6 +378,101 @@ def replay_timed(runs: list[Run], who: Callable[[int, list[int]], int]) -> tuple
     return True, TOOLS.result(changed)
 
 
+Choice = Callable[[int, History], list[Call | None]]  # agent, what it has been told -> equally likely replies of the model
+Chances = dict[Any, Fraction]
+
+
+def some_choices(seed: str) -> Choice:
+    """After each history the model gives one of two replies, whatever it said before (A7)."""
+    models = [[some_agent(f"{seed}/{number}/{reply}", most_calls=2) for reply in range(2)] for number in range(2)]
+    return lambda number, history: [agent(history) for agent in models[number]]
+
+
+def runs_alone(choose: Choice, number: int) -> Chances:
+    """How likely each run of this agent alone is. A run is its calls and what it is told."""
+    found: Chances = {}
+
+    def go(calls: tuple[Call | None, ...], history: History, changed: Changed, chance: Fraction) -> None:
+        for call in (options := choose(number, history)):
+            if call:
+                reply = step(changed, call)
+                go((*calls, call), (*history, reply.text), reply.changed, chance / len(options))
+            else:
+                run = json.dumps([[*calls, call], history])
+                found[run] = found.get(run, Fraction(0)) + chance / len(options)
+
+    go((), (), {}, Fraction(1))
+    return found
+
+
+def together(choose: Choice, bits: tuple[int, ...], *alone: str) -> Chances:
+    """How likely each overlapping run of two agents is with this timing. A run is all calls, all that is told, and the final records.
+
+    With runs `alone`, an agent repeats its recorded calls until it is told something else. Without them the model is always asked.
+    """
+    recorded, found = [json.loads(run) for run in alone], {}  # type: ignore[var-annotated]
+
+    def replies(number: int, history: History) -> list[Call | None]:
+        if recorded:
+            calls, told = recorded[number]
+            if list(history) == told[: len(history)]:
+                return [calls[len(history)]]
+        return choose(number, history)
+
+    def go(done: tuple[Any, ...], histories: tuple[History, ...], waiting: tuple[Call | None, ...], changed: Changed, chance: Fraction) -> None:
+        able = [number for number, call in enumerate(waiting) if call]
+        if not able:
+            run = json.dumps([done, histories, TOOLS.result(changed)])
+            found[run] = found.get(run, Fraction(0)) + chance
+            return
+        number = able[bits[len(done)]] if len(able) == 2 else able[0]
+        call = waiting[number]
+        assert call
+        reply = step(changed, call)
+        histories = tuple((*h, reply.text) if n == number else h for n, h in enumerate(histories))
+        for following in (options := replies(number, histories[number])):  # the next request is sent at once
+            go((*done, (number, call)), histories, tuple(following if n == number else w for n, w in enumerate(waiting)), reply.changed, chance / len(options))
+
+    first = [replies(number, ()) for number in range(2)]
+    for start in product(*first):
+        go((), ((), ()), start, {}, Fraction(1, len(first[0]) * len(first[1])))
+    return found
+
+
+class AfterNewsTests(unittest.TestCase):
+    """T10: first the runs alone, and the model again only after the first news. All chances are fractions."""
+
+    def test_t10_such_runs_are_as_likely_as_live_ones(self) -> None:
+        with_news = 0
+        for world in range(25):
+            choose = some_choices(str(world))
+            alone = [runs_alone(choose, number) for number in range(2)]
+            told = [{tuple(json.loads(run)[1]) for run in runs} for runs in alone]
+            for bits in product((0, 1), repeat=4):
+                live, ours = together(choose, bits), {}  # type: ignore[var-annotated]
+                for one, other in product(*alone):
+                    for run, chance in together(choose, bits, one, other).items():
+                        ours[run] = ours.get(run, Fraction(0)) + alone[0][one] * alone[1][other] * chance
+                self.assertEqual(ours, live)
+                self.assertEqual(sum(live.values()), 1)
+                with_news += any(tuple(history) not in told[number] for run in live for number, history in enumerate(json.loads(run)[1]))
+        self.assertGreater(with_news, 100)
+
+    def test_a_plan_that_the_model_keeps_in_mind_breaks_t10(self) -> None:
+        """This agent picks a number by a coin and keeps it in mind. A model that is asked anew after the news picks another one."""
+
+        def agent(number: int, after_news: int) -> Agent:
+            calls = lambda n: [("add", {"record": "x", "value": n}), ("look", {"record": "y"}), ("put", {"record": "z", "value": n})]  # noqa: E731
+            return lambda history: calls(after_news if history[1:] == ("1",) else number)[len(history)] if len(history) < 3 else None
+
+        def result(number: int, after_news: int) -> str:
+            return follow([agent(number, after_news), planned(("put", "y", 1))], lambda _n, able: max(able)).result
+
+        live = {result(number, number) for number in (1, 2)}
+        self.assertEqual(live, {TOOLS.result({"numbers": {"x": n, "y": 1, "z": n}}) for n in (1, 2)})
+        self.assertNotIn(result(1, 2), live)
+
+
 Calls = list[list[Call]]  # of each agent
 
 

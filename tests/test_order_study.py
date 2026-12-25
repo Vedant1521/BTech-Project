@@ -236,7 +236,7 @@ class StoreTests(unittest.TestCase):
 
     def test_nothing_is_asked_twice(self) -> None:
         before = (self.run_.out / "replies.jsonl").read_bytes()
-        self.assertEqual(self.run_.stage("alone", "run", "confirm")["replies"], self.stages["report"]["replies"])
+        self.assertEqual(self.run_.stage("alone", "run", "confirm")["replies"], self.stages["continue"]["replies"])
         self.assertEqual((self.run_.out / "replies.jsonl").read_bytes(), before)
 
     def test_another_model_gets_the_same_pairs(self) -> None:

@@ -6,6 +6,7 @@ import math
 import random
 import sys
 from collections.abc import Callable
+from functools import cached_property
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -243,13 +244,20 @@ class Unaware(EveryOrder):
 
 
 class StudyOrders(LiveOrders):
-    """Two live agents with the replies of one set, in every order or, if that needs too many requests, only as far as asked."""
+    """Two live agents with the replies of one set, in every order or, if that needs too many requests, only as far as asked.
+
+    Without `every_order` nothing is asked of the model before somebody follows a run.
+    """
 
     def __init__(self, database: Database, agents: tuple[TaskAgent, TaskAgent], most_requests: int, *, every_order: bool = True) -> None:
         self.database, self.most_requests, self.every_order = database, most_requests, every_order
         self._asked_at: dict[State, frozenset[Request]] = {}
         super().__init__(database.tools, *agents)  # type: ignore[arg-type]
-        self.turns = tuple(self.run_in_turn(agents) for agents in ((0, 1), (1, 0)))
+
+    @cached_property
+    def turns(self) -> tuple[State, ...]:
+        """Where both turns end. If not every order was followed, this may ask the model."""
+        return tuple(self.run_in_turn(agents) for agents in ((0, 1), (1, 0)))
 
     def follow(self) -> None:
         if self.every_order:

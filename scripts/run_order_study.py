@@ -9,7 +9,12 @@ The stages run one after the other, in one folder per model:
     confirm  20 fresh reply sets for each pair with excess error
     report   the answers to RQ2, RQ3 and RQ4
 
-Only `alone`, `run` and `confirm` ask a model. A rehearsal uses a stand-in and sends nothing. On the
+Two more stages need only `alone`. They give the errors of all pairs with much fewer requests (study_after_news.py):
+
+    forecast    what the runs alone say about all pairs
+    continue    runs with news go on from there
+
+Only `alone`, `run`, `confirm` and `continue` ask a model. A rehearsal uses a stand-in and sends nothing. On the
 practice store its numbers are known, and on the benchmarks it repeats their reference answers:
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/run_order_study.py alone --out runs/order-study/rehearsal \\
@@ -49,17 +54,18 @@ from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
 from order_study import practice
-from order_study.databases import BOOK_TWICE, NAMES, SHOWS_ALL, database
+from order_study.databases import BOOK_TWICE, NAMES, PUBLISHED, SHOWS_ALL, database
 from order_study.measures import INTERVALS, Row, average, holm, paired_test, share_that_meet, statements
 from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
 from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_settings, live_provider
 from run_live_pilot import collect
+from study_after_news import stage_continue, stage_forecast
 from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
 from study_pairs import ConfirmJob, PairJob, Stored, alone_job, confirm_orders, confirm_pair, measure_pair
 from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
-STAGES = ("alone", "pairs", "draw", "run", "confirm", "report")
+STAGES = ("alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue")
 ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
 Entry = dict[str, Any]  # a drawn pair
 
@@ -80,6 +86,8 @@ class Study:
     fresh_sets: int = 20
     timed_runs: int = 1000
     timed_runs_above_limit: int = 1000  # fewer make a pair with many calls much cheaper (docs/order-study-program.md)
+    forecast_timings: int = 200  # for each pair of runs alone
+    continued_runs: int = 200  # runs with news that go on, for each database
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
 
     @property
@@ -313,6 +321,7 @@ def stage_run(at: Context, sample: list[Entry]) -> dict[str, Any]:
     def follow(job: tuple[PairJob, int]) -> None:
         pair, reply_set = job
         orders = search(database(pair.database), at.model, pair.tasks, reply_set, pair.most_requests)
+        assert len(orders.turns) == 2  # this asks for their replies, if the search was cut short
         for number in range(0 if orders.every_order else pair.timed_runs_above_limit):  # too many requests for every order
             timed_steps(orders, Timing(pair.timing_seed(), number))
 
@@ -431,8 +440,12 @@ def testing_methods(rows: list[Entry]) -> dict[str, Any]:
 
 def stand_in(names: list[str]) -> httpx.MockTransport:
     """A model that sends nothing. On a benchmark it makes the calls of the reference answers, one per reply."""
-    if names == ["practice"]:
+    if set(names) <= {"practice", "practice_checks"}:
         return practice.stand_in()
+    if all(name.startswith(PUBLISHED) for name in names):
+        from order_study import published
+
+        return published.stand_in([database(name) for name in names])  # type: ignore[misc]
     answers = {
         (source.system, source.says[task][0]): (source.tools.tasks[task], source.last_words.get(task) or "Done.") for source in map(database, names) for task in source.tasks
     }
@@ -450,12 +463,23 @@ def stand_in(names: list[str]) -> httpx.MockTransport:
     return httpx.MockTransport(answer)
 
 
+def known_database(name: str) -> str:
+    if name.startswith(PUBLISHED):
+        from order_study.published import names
+
+        if name in names():
+            return name
+    elif name in (*NAMES, "practice", "practice_checks"):
+        return name
+    raise argparse.ArgumentTypeError(f"there is no database {name!r}")
+
+
 def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[str, Any]:
     if stage == "run":
         drawn = json.loads(sample.read_text()) if sample else at.read("draw")
         results = {"sample_sha256": hashlib.sha256(json.dumps(drawn["pairs"], sort_keys=True).encode()).hexdigest(), **stage_run(at, drawn["pairs"])}
     else:
-        results = {"alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report}[stage](at)
+        results = {"alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report, "forecast": stage_forecast, "continue": stage_continue}[stage](at)
     log = at.model.log
     usages = [entry["usage"] for entry in log.replies.values()]
     results |= {
@@ -472,7 +496,7 @@ def main() -> None:
     parser.add_argument("stage", choices=STAGES)
     parser.add_argument("--out", type=Path, required=True, help="folder of this model")
     parser.add_argument("--study", type=json.loads, required=True, help="JSON with the settings of the study. by_group, booking_apart and most_requests have no default")
-    parser.add_argument("--databases", nargs="+", default=list(NAMES), choices=[*NAMES, "practice"])
+    parser.add_argument("--databases", nargs="+", default=list(NAMES), type=known_database, metavar="NAME", help=f"{', '.join(NAMES)}, practice, practice_checks, or {PUBLISHED} and a model with published runs")
     parser.add_argument("--sample", type=Path, help="draw.json of the main model, for the other models")
     parser.add_argument("--allow-missing", action="store_true", help="go on although replies are missing, and report how many")
     add_provider_flags(parser)
@@ -486,7 +510,7 @@ def main() -> None:
     except TypeError as problem:
         raise SystemExit(f"--study: {problem}") from None
 
-    offline = args.stage in ("pairs", "draw", "report")
+    offline = args.stage in ("pairs", "draw", "report", "forecast")
     if args.rehearse:
         name, base_url, headers, limits = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}, Limits(float("inf"), 10**7, 0.0, 0.0)
         rules = None
@@ -510,7 +534,7 @@ def main() -> None:
         with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=stand_in(args.databases) if args.rehearse else None) as client:
             at.client, at.limits = client, limits
             results = follow_stage(at, args.stage, args.sample)
-    shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet")}
+    shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet", "runs")}
     print(json.dumps(shown, indent=1, ensure_ascii=False))
 
 
