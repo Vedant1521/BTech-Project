@@ -213,6 +213,7 @@ class RuleTests(unittest.TestCase):
         for name, one in sender.TRIALS.items():
             for command in one["server"] if one["gpu"] else []:
                 self.assertEqual(command[command.index("-dev") + 1], "CUDA0,CUDA1", name)
+                self.assertEqual(command[command.index("-a") + 1], "{model}", "otherwise it answers with the path of its file")
 
 
 @NEEDS_WORKBENCH
@@ -264,7 +265,7 @@ class Frail(trial.ThreadingHTTPServer):
             os._exit(1)
         super().process_request(*request)
 trial.ThreadingHTTPServer = Frail
-trial.stand_in(int(sys.argv[1]))
+trial.stand_in(int(sys.argv[1]), "stand-in")
 """
 TOOL = "#!/bin/sh\necho version 7, asked with $1, libraries in $LD_LIBRARY_PATH\n"
 FAILS = ["{python}", "-c", "raise SystemExit(1)"]
@@ -322,6 +323,7 @@ class MachineTests(unittest.TestCase):
                 "the server breaks down once": ({"server": [["{python}", "-c", FRAIL, "{port}"]]}, False),
                 "the time is up": ({"most_hours": 0}, False),
                 "our program fails": ({"options": {}}, False),
+                "the server has another name": ({"server": [STAND_IN[:-2]]}, False),
                 "a file is not the one we expect": ({"files": [{**program, "sha256": "0" * 64}]}, False),
                 "our code is damaged": ({}, True),
                 "the program does not run there": ({"try": ["/bin/sh", "-c", "echo GLIBC_9 not found; exit 1"]}, False),
@@ -359,6 +361,7 @@ class MachineTests(unittest.TestCase):
         self.assertEqual(len(asked), len(set(asked)), "after a breakdown, no stored reply is asked for again")
         for name, words in {
             "no server starts": "no server started", "the time is up": "stopped after 0 hours", "our program fails": "run_own_model.py ended with 1",
+            "the server has another name": "run_own_model.py ended with 1",
             "a file is not the one we expect": "program.tar.gz is not the file that we expect", "our code is damaged": "code.pack is not the file that we expect",
             "the program does not run there": "sh does not run here",
         }.items():

@@ -179,7 +179,7 @@ def main() -> None:
             shutil.copytree(earlier.parent, OUT / "trial", dirs_exist_ok=True)
         with timed("get everything ready"), ThreadPoolExecutor() as pool:
             python, files = pool.submit(environment, code), [pool.submit(fetch, file) for file in SETTINGS["files"]]
-            places = {"python": python.result(), "code": str(code), "work": str(WORK), "port": str(SETTINGS["port"])}
+            places = {"python": python.result(), "code": str(code), "work": str(WORK), "port": str(SETTINGS["port"]), "model": SETTINGS["model"]}
             for file in files:
                 file.result()
         if SETTINGS.get("try"):

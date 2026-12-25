@@ -66,7 +66,7 @@ LONGEST_TALK = 40_960  # tokens. The longest one of the pilot had 27,099
 
 def llama(slots: int, read_at_once: int) -> list[str]:
     return [
-        LLAMA_SERVER, "-m", "{work}/model.gguf", "--host", "127.0.0.1", "--port", "{port}", "-fit", "off", "-fa", "on",
+        LLAMA_SERVER, "-m", "{work}/model.gguf", "-a", "{model}", "--host", "127.0.0.1", "--port", "{port}", "-fit", "off", "-fa", "on",
         "-dev", "CUDA0,CUDA1", "-ngl", "all",  # without these two GPUs it must not start, because it would go on without any
         "-np", str(slots), "-c", str(slots * LONGEST_TALK), "-b", "2048", "-ub", str(read_at_once), "-to", "3600", "--jinja", "--no-ui", "--metrics",
     ]
@@ -77,7 +77,7 @@ COMMON = {"uv": "0.14.0", "python_version": "3.12.13", "port": 8080, "parallel":
 TRIALS: dict[str, dict[str, Any]] = {
     "rehearsal": {
         "gpu": False, "model": "stand-in", "options": {"max_tokens": 16384}, "files": LLAMA, "try": [LLAMA_SERVER, "--version"],
-        "server": [["{python}", "scripts/run_own_model.py", "--stand-in", "{port}"]],
+        "server": [["{python}", "scripts/run_own_model.py", "--stand-in", "{port}", "--model", "{model}"]],
     },
     "lightning": {
         "gpu": True, "model": "nemotron-3.5-lightning-30b-a3b-nvfp4", "server": SERVERS, "try": [LLAMA_SERVER, "--list-devices"],

@@ -151,9 +151,9 @@ def against(alone: dict[str, list[dict[str, Any]]], other: Path) -> dict[str, An
 # --- A server without a model
 
 
-def stand_in(port: int) -> None:
-    """It answers in the form of llama.cpp's server. Its words follow from the seed, as those of a real model should."""
-    answers = rehearsal_provider()
+def stand_in(port: int, name: str | None) -> None:
+    """It answers like llama.cpp's server, also with its own name and not the one in the request. Its words follow from the seed."""
+    answers, name = rehearsal_provider(), name or "/tmp/trial/model.gguf"
 
     def reply_to(body: dict[str, Any]) -> dict[str, Any]:
         if body.get("tools") == [PROBE_TOOL]:
@@ -162,11 +162,11 @@ def stand_in(port: int) -> None:
             if said["role"] == "user" and "P-17" in said["content"]:
                 call = {"name": "parcel_status", "arguments": '{"parcel_id": "P-17"}'}
                 message = {"role": "assistant", "content": "", "tool_calls": [{"id": os.urandom(8).hex(), "type": "function", "function": call}]}
-            return {"model": body["model"], "choices": [{"message": message, "finish_reason": "stop"}], "usage": {"prompt_tokens": 200, "completion_tokens": 20}}
+            return {"model": name, "choices": [{"message": message, "finish_reason": "stop"}], "usage": {"prompt_tokens": 200, "completion_tokens": 20}}
         data = answers.handle_request(httpx.Request("POST", "https://rehearsal.invalid", content=json.dumps(body).encode())).json()
         data["choices"][0]["message"]["reasoning_content"] = f"I follow seed {body['seed']}."
         data["usage"]["prompt_tokens_details"] = {"cached_tokens": data["usage"]["prompt_tokens"] // 2}
-        return data
+        return {**data, "model": name}
 
     class Answer(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -200,7 +200,7 @@ def main() -> None:
     parser.add_argument("--stand-in", type=int, metavar="PORT", help="be a server without a model")
     args = parser.parse_args()
     if args.stand_in:
-        stand_in(args.stand_in)
+        stand_in(args.stand_in, args.model)
     if not args.out:
         raise SystemExit("Say with --out where the replies are or shall go")
     if os.getenv("PYTHONHASHSEED") != "0":
