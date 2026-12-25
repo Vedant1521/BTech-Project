@@ -25,6 +25,7 @@ Each study fixed its rules before its first request or result. We never edit a r
 | 4.9 | Do refused agents recover? **Yes,** if the tools show what changed | [Live checks](live-checks-protocol.md) | [live-checks](../runs/live-checks) |
 | 4.10 | Do real tool servers have such checks? 7 of 20, for a few of their tools | [Server checks](server-checks.md) | – |
 | 4.35 | What would recorded agents of about 50 models have done wrong together? **Little, but every model something** | [Recorded runs](recorded-runs.md) | [recorded-runs](../runs/recorded-runs) |
+| 4.38 | Can we run a model ourselves at no cost, so that we may publish its replies? **Not run yet** | [Kaggle trial](kaggle-trial-protocol.md) | – |
 
 ## The first idea, set aside on 24 December
 
