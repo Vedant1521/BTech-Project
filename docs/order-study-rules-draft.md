@@ -44,7 +44,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 
 ### Before the first request
 
-1. **Freeze** this text, the program, the seed, the list of tasks and the settings in one commit.
+1. **Freeze** this text, the program, the seed, the list of tasks and the settings in one commit. Put a git tag on it, and push both before the first request, so that anyone can check the order.
 2. **Test the service.** Send 20 requests twice, some minutes apart. If the second replies are all letter for letter the first ones, the service may return stored replies, and then T10 does not apply. Also check that it returns no hidden thoughts that our requests leave out.
 3. **Controls.** 20 pairs that share no table. Any news or error there is a fault in our code and stops the study.
 

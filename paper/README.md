@@ -43,6 +43,7 @@ The tests fail if a report has changed and this was forgotten. These numbers are
 
 - [ ] The team decides on the paper, the title, the authors and their order (4.11, 5.10).
 - [ ] A person checks the proofs (5.3) and repeats what was read by hand (4.6, 4.35).
+- [ ] Two harsh reviews of this draft, with everything fixed that they say must be fixed (5.13).
 - [ ] The main live study, or a reason why the pilots are enough (4.18 to 4.29).
 - [ ] A person reads the closest papers in full (5.1). Search for new ones again (4.20).
 - [ ] The official template, page limit and rules on AI use (5.8).

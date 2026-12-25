@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Next for Claude Code:** build the five missing parts of the [new rules](order-study-rules-draft.md#what-is-not-built-yet), if the team likes the draft (step 4.16).
+- **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13), the tags (2.16) and the trial on Kaggle's GPUs (4.38).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
@@ -86,6 +86,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
 - [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
+- [ ] **2.16 Put a git tag on every set of frozen rules,** so that anyone can check that the rules are older than the results. Eight sets exist: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, and the recorded runs. Tags reach GitHub only with a push.
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
 
@@ -122,7 +123,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
-  - [ ] Where do the final runs happen, so that we may publish the replies? Ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240.
+  - [ ] Where do the final runs happen, so that we may publish the replies? Ask NVIDIA, ask the institute for a GPU, use Kaggle's free GPUs if the trial in step 4.38 works, or pay a host about $60 to $240.
   - [ ] Do we draw the pairs by group?
   - [ ] Is ICSE 2028 the target?
   - [ ] Do double bookings get their own group?
@@ -130,10 +131,16 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
+- [ ] **4.38 Small trial on Kaggle's free GPUs.** If an open model is good enough and fast enough there, we can run it ourselves, and then we could publish its replies (second decision in 4.11). We would also set the random seeds ourselves, which settles step 4.14 for this model. Kaggle gives about [30 hours a week](https://www.kaggle.com/docs/efficient-gpu-usage) at no cost.
+  - [ ] Write the rules first: the exact version of the model, the tasks, and what counts as good enough and fast enough. Then build the script and test it without a GPU.
+  - [ ] User: a Kaggle account with a verified phone number, any time before that. The token for `.env` only when the script is ready.
+  - [ ] Ask for a yes to installing Kaggle's tool, and to uploading our code and the benchmarks to a private folder there.
+  - [ ] Do the 28 tasks of the live pilot three times each, about 400 requests. The candidate is Nemotron 3.5 Lightning. Its 4-bit version has 19 GB, and the two GPUs have 31 GB together. On NVIDIA's service it did 18 of the 28 tasks.
+  - [ ] Report the tasks done, the seconds per request, and whether the licences let us publish the replies.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
 - [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
 - [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.**
-- [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
+- [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
   - [x] A [draft](order-study-rules-draft.md) by Claude Code, built around steps 4.35 and 4.36. It needs about half as many requests as the study plan and no longer needs two of the six decisions in 4.11.
   - [ ] Team: change it or accept it. Then the parts that are not built yet, and the freeze.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
@@ -185,6 +192,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
   - [x] First draft, as a proposal (iteration 25, [paper/](../paper)). It is built around the public recorded runs and the theory. Title, structure and research questions are suggestions.
   - [ ] Team: decide whether this is the main paper (step 4.11), read the draft, and build the PDF. LaTeX is not installed on this Mac.
   - [ ] Add the main live study.
+- [ ] **5.13 Harsh review of our own draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. The first round starts when the last test of step 4.16 is done, the second one before submission. This does not replace a human reader.
 - [ ] **5.5 Trace every number to a committed file.** Done for the draft: a script writes every measured number, and a test notices if a report has changed since. Repeat for the final version.
 - [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
 - [ ] **5.7 Team: someone who did not write the code repeats the main results** on a clean computer.
@@ -233,3 +241,6 @@ Not planned at the moment, so these have no box.
 | 25 December | New step 4.36: live runs that start at the first news | The first part of a run is known from the stored replies, so asking again wastes requests | As above |
 | 25 December | New step 4.37: go on from the runs that WorkBench publishes | It would show what 24 known models do after news, for a few dollars per model. It needs a paid host | **Not yet.** Only the program exists |
 | 25 December | A draft of new rules for the live study: the errors over all pairs including after news, a test of the forecast, and the effect of two checks, instead of 48 drawn pairs in ten reply sets | Steps 4.35 and 4.36 answer most of the old questions with far fewer requests. Order against luck (RQ2) would no longer be a main result | **Not yet.** The study plan stays as it is until the team decides |
+| 25 December | New step 4.38: a small trial on Kaggle's free GPUs | With an open model on a GPU of our own we could publish the replies, which NVIDIA's terms may not allow. One of the two reference repositories ran models with 7 and 8 billion parameters there for about 40 hours at no cost | Yes, by the user |
+| 25 December | New step 5.13: Claude Code reviews the draft as a strict reviewer | It is free and finds weak points before a real reviewer does. The other reference repository did this | Yes, by the user |
+| 25 December | New step 2.16 for the rules that are already frozen, and a git tag in step 4.16 | Anyone can then check that the rules are older than the results | Yes, by the user |

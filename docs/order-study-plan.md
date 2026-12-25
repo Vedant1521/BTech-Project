@@ -213,6 +213,7 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 2. **Where do the final runs happen?** Reviewers will expect the replies.
    - **Ask NVIDIA** whether the replies may be published with a paper. It costs one e-mail and keeps the current setup.
    - **Use our own GPU.** Ask the institute for one with 24 GB or more, for a model of about 30B parameters in 4-bit form. This Mac has 8 GB, which is too little.
+   - **Use Kaggle's free GPUs** (new, 25 December). They are free for about [30 hours a week](https://www.kaggle.com/docs/efficient-gpu-usage), and two T4 GPUs have 31 GB together. The [4-bit version](https://huggingface.co/ggml-org/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF) of Nemotron 3.5 Lightning has 19 GB and should fit. Nobody has tested yet whether this version is good enough, and whether the hours are enough for over 30,000 requests. Step 4.38 of the [checklist](progress-checklist.md) is a small trial of both.
    - **Groq** leaves the rights to outputs with the customer ([terms](https://console.groq.com/docs/legal/services-agreement)), but its free plan stops at 100 requests a day per model. That is enough for a small public subset only.
    - Mistral's free plan no longer includes the API, and Cerebras now asks for a payment method.
    - **New since the pilot:** the best model, Inkling 2 Small, does not fit on a 24 GB GPU. Either NVIDIA agrees, or we pay a host about $60 to $240, or a smaller model becomes the main one. Nemotron 3.5 Lightning would fit, but it does only 18 of the 28 tasks.

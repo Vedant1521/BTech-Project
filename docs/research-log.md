@@ -1244,3 +1244,25 @@ We moved no file, because records, hashes and older documents point to them. Rep
 **Added the same evening: a pull request into `main`.** The description is written, and a person opens it on GitHub, because this Mac has no login for it. The one failing test fails on `main` too. The README's clone instructions named our branch and would have been wrong after a merge. They now fit before and after it, tried with a fresh clone from GitHub.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the README, the test and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Three additions to the plan (steps 2.16, 4.38 and 5.13)
+
+**Asked for:** what we learned from the two reference repositories, [BTech-Proj](https://github.com/HitG010/BTech-Proj) and [Bytebench](https://github.com/HitG010/Bytebench), what of it is in our codebase, and then to plan the three things that were still missing.
+
+**What our first look had missed**
+
+- **Free GPUs.** Bytebench ran its [7B](https://github.com/HitG010/Bytebench/blob/main/docs/main_7b.md) and [8B](https://github.com/HitG010/Bytebench/blob/main/docs/main_8b.md) models on Kaggle's free GPUs, for 17 and 23 GPU hours. We had never considered this, although step 4.11 looks for a place where we may publish the replies.
+- **Reviews of the own draft.** BTech-Proj let an AI [review its short paper twice](https://github.com/HitG010/BTech-Proj/tree/master/papers/thinking-selection/short/reviews) and list what must be fixed.
+- **Tags on frozen rules.** Bytebench has eleven. Ours are frozen too, but only in commits, which are hard to find.
+
+**What we checked about Kaggle**
+
+- The GPUs are free for about [30 hours a week](https://www.kaggle.com/docs/efficient-gpu-usage), and a session ends after [12 hours](https://www.kaggle.com/docs/notebooks). Only linked services such as Colab Pro or Google Cloud cost money, and we need none of them.
+- A GPU needs an account with a verified phone number. This comes from a [course page](https://course.fast.ai/Resources/kaggle.html), not from Kaggle's own pages.
+- **What fits.** Bytebench measured 15.6 GB for each of the two T4 GPUs, so 31 GB together. The [4-bit version](https://huggingface.co/ggml-org/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF) of Nemotron 3.5 Lightning has 19 GB. We also thought of Qwen4-35B-A3B, but its [4-bit versions](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) have 32 GB or more and do not fit.
+
+**Not known yet:** whether the 4-bit version does as many tasks as the hosted one (18 of 28), how long a request takes, and whether the licences let us publish the replies. The trial needs about 400 requests. The full study needs over 30,000, so 30 hours a week may be too little for it.
+
+**Changed:** the [checklist](progress-checklist.md), the [study plan](order-study-plan.md#11-decisions-for-the-team), the [draft of the rules](order-study-rules-draft.md), the README and the [guide to the paper](../paper/README.md). No model was asked, nothing was installed and nothing was spent.
+
+**AI use.** Claude Code (Claude Opus 5.6) compared the repositories, looked up the facts and wrote this entry. No teammate has checked it yet.
