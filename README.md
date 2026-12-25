@@ -159,7 +159,6 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 - [ ] Finish the last test of the program: do its new intervals hold what they promise? Its code is already here, although the checklist and the draft of the rules still list parts of it as missing (4.16)
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13)
-- [ ] Put a git tag on every set of frozen rules, so that anyone can check that they are older than the results (2.16)
 - [ ] Small trial on Kaggle's free GPUs: is an open model that we run ourselves good enough and fast enough? Then we could publish its replies (4.38)
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)

@@ -1266,3 +1266,13 @@ We moved no file, because records, hashes and older documents point to them. Rep
 **Changed:** the [checklist](progress-checklist.md), the [study plan](order-study-plan.md#11-decisions-for-the-team), the [draft of the rules](order-study-rules-draft.md), the README and the [guide to the paper](../paper/README.md). No model was asked, nothing was installed and nothing was spent.
 
 **AI use.** Claude Code (Claude Opus 5.6) compared the repositories, looked up the facts and wrote this entry. No teammate has checked it yet.
+
+## 2026-12-26 — Tags on the frozen rules (step 2.16)
+
+Every set of rules now has a git tag on the commit that changed it last before its first result. The [map of the documents](README.md#the-frozen-rules) lists all nine.
+
+- **What we checked.** In the history, every one of these commits comes before the first result of its study. The rules themselves have not changed since then. Only the deviations and the results were written later, and in two introductions a link to the result.
+- **What we found.** Only the rules of K2 were on GitHub before their first result. All others were pushed together with it. So our history shows that the rules came first, but an outsider has to trust the dates of our computer. For the main study, the tag has to be on GitHub before the first request. Step 4.16 already says so.
+- **A new test** compares today's rules with the tagged ones. Three planted mistakes were all noticed: a sentence added to a rule, a commit that already holds the result, and a tag that was moved. It also passes in a copy without tags.
+
+**AI use.** Claude Code (Claude Opus 5.6) set the tags and wrote the test and this entry. No teammate has checked it yet.

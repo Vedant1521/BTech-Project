@@ -27,6 +27,24 @@ Each study fixed its rules before its first request or result. We never edit a r
 | 4.35 | What would recorded agents of about 50 models have done wrong together? **Little, but every model something** | [Recorded runs](recorded-runs.md) | [recorded-runs](../runs/recorded-runs) |
 | 4.38 | Can we run a model ourselves at no cost, so that we may publish its replies? **Not run yet** | [Kaggle trial](kaggle-trial-protocol.md) | – |
 
+## The frozen rules
+
+Every set of rules has a git tag on the commit that changed it last before the first result. For example, `git show rules-live-pilot:docs/live-pilot-protocol.md` shows the rules of the live pilot as they were then. A [test](../tests/test_documents.py) checks that they still read the same.
+
+| Tag | Rules | Commit |
+| --- | --- | --- |
+| `rules-k1` | [K1](k1-protocol.md) | `47116eb` |
+| `rules-k2` | [K2](k2-protocol.md) | `47116eb` |
+| `rules-reply-survey` | [Survey of 20 tool servers](reply-survey.md) | `70db9e4` |
+| `rules-live-pilot` | [Live pilot](live-pilot-protocol.md) | `2dac599` |
+| `rules-write-checks` | [Write checks](write-checks.md) | `4278a2b` |
+| `rules-live-checks` | [Live checks](live-checks-protocol.md) | `1543ff8` |
+| `rules-server-checks` | [Second look at the servers](server-checks.md) | `ee14275` |
+| `rules-recorded-runs` | [Recorded runs](recorded-runs.md) | `eb877f3` |
+| `rules-kaggle-trial` | [Kaggle trial](kaggle-trial-protocol.md) | `747dcad` |
+
+**What this shows, and what it does not.** In our history, each of these commits comes before the first result of its study. But the dates are those of our own computer, and the tags were set on 26 December, after most of the results. Only the rules of K2 were on GitHub before their first result, the others came with it. So an outsider has to trust our dates. For the main study, the tag goes to GitHub before the first request (step 4.16).
+
 ## The first idea, set aside on 24 December
 
 It asked whether two replies can count as equal if they lead to the same decision. The tests did not support it, by a rule agreed beforehand.

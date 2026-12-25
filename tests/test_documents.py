@@ -14,12 +14,15 @@ LINK = re.compile(r"\]\((?!https?:|mailto:)([^)\s]+)\)")
 KEYS = re.compile(r"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|KGAT_\w{20}|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
-def tracked() -> list[Path]:
+def git(*command: str) -> str:
     try:
-        names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode().split("\0")
+        return subprocess.run(["git", *command], cwd=ROOT, capture_output=True, check=True).stdout.decode()
     except (OSError, subprocess.CalledProcessError) as problem:
-        raise unittest.SkipTest("needs the git repository") from problem
-    return [ROOT / name for name in names if name and (ROOT / name).is_file()]
+        raise unittest.SkipTest("needs the git repository with its history") from problem
+
+
+def tracked() -> list[Path]:
+    return [ROOT / name for name in git("ls-files", "-z").split("\0") if name and (ROOT / name).is_file()]
 
 
 @cache
@@ -64,6 +67,23 @@ class DocumentTests(unittest.TestCase):
         text = (ROOT / "runs/README.md").read_text(encoding="utf-8")
         folders = {path.relative_to(ROOT).parts[1] for path in tracked() if path.is_relative_to(ROOT / "runs")} - {"README.md"}
         self.assertEqual({folder for folder in folders if f"]({folder})" not in text}, set())
+
+    def test_the_frozen_rules_have_not_changed(self) -> None:
+        """After the freeze, only the deviations and the result may change. They have headings of their own."""
+
+        def sections(text: str) -> dict[str, str]:
+            return {part.partition("\n")[0]: part.strip() for part in re.split(r"^(?=## )", text, flags=re.M)[1:]}
+
+        table = re.findall(r"^\| `(rules-[\w-]+)` \| \[[^\]]+\]\(([\w.-]+)\) \| `(\w{7})` \|$", (ROOT / "docs/README.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(len(table), 9)
+        for tag, page, commit in table:
+            with self.subTest(tag=tag):
+                then, now = sections(git("show", f"{commit}:docs/{page}")), sections((ROOT / "docs" / page).read_text(encoding="utf-8"))
+                self.assertIn(then.get("## Result"), (None, "## Result\n\nNot run yet.", "## Result\n\nNot done yet."), "there was a result already")
+                later = re.compile("## (Deviations|Result)")
+                self.assertEqual({name: text for name, text in then.items() if not later.match(name)}, {name: text for name, text in now.items() if not later.match(name)})
+                if git("tag", "--list", tag):  # a copy of the repository does not always bring its tags
+                    self.assertEqual(git("rev-parse", f"{tag}^{{commit}}")[:7], commit)
 
     def test_the_checklist_has_every_number_once(self) -> None:
         text = (ROOT / "docs/progress-checklist.md").read_text(encoding="utf-8")

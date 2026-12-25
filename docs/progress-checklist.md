@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13), the tags (2.16) and the trial on Kaggle's GPUs (4.38).
+- **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13) and the trial on Kaggle's GPUs (4.38).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
@@ -86,7 +86,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
 - [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
-- [ ] **2.16 Put a git tag on every set of frozen rules,** so that anyone can check that the rules are older than the results. Eight sets exist: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, and the recorded runs. Tags reach GitHub only with a push.
+- [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. Nine sets have one now: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, the recorded runs and the trial on Kaggle. A test checks that all of them still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
 
