@@ -1,4 +1,4 @@
-"""Two comparisons on the recorded runs: with a textbook DPOR search, and with what TMerge reports."""
+"""Three more questions to the recorded runs: about a textbook DPOR search, about TMerge's numbers, and about who books twice."""
 from __future__ import annotations
 
 import json
@@ -13,17 +13,21 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts"), str(ROOT / "tests")]
 
+import study_double_bookings
 import study_later_task as later_task
 import study_plain_dpor as program
 import study_recorded_runs as recorded_runs
 from dpor_explorer.explorer import explore_workflow
 from order_study import recorded
 from order_study.databases import database
+from order_study.recorded import Recorded
+from study_double_bookings import EVEN_IN_TURN, NEVER, ONLY_OVERLAP, Pair, books_twice, by_model
 from study_plain_dpor import TEXTBOOK, Watching
-from study_recorded_runs import GroupJob, Member, PairJob, Runs
+from study_recorded_runs import Alone, GroupJob, Member, PairJob, Runs
 from test_dpor_for_tool_calls import RandomTests, every_end, the_example
 from test_original_tools import needs_workbench
-from test_recorded_runs import ADD, ADD_7, LOOK, SET, SET_4, does, look, put, replayed
+from test_recorded_runs import ADD, ADD_7, LOOK, SET, SET_4, InPlace, does, look, put, replayed
+from workflow_specs.original_tools import Call
 
 RESULTS = ROOT / "runs" / "recorded-runs"
 
@@ -160,6 +164,54 @@ class LaterTaskTests(unittest.TestCase):
         self.assertEqual(len(later_task.RUNS), stored["usable_runs"])
         found = sum((later_task.with_all_later_ones(job) for job in later_task.jobs_by_application(later_task.RUNS)[name]), Counter())
         self.assertEqual(dict(found), {what: number for what, number in stored["by_application"][name].items() if not what.startswith("share")})
+
+
+@needs_workbench
+class DoubleBookingTests(unittest.TestCase):
+    """The afternoon of December 1 is free."""
+
+    @staticmethod
+    def books(hour: int, looks: bool) -> Alone:
+        start, end = f"2023-12-01 {hour}:00:00", f"2023-12-01 {hour}:30:00"
+        calls: list[Call] = [("calendar_search_events", {"time_min": start, "time_max": end})] if looks else []
+        calls.append(("calendar_create_event", {"event_name": "Talk", "participant_email": "leila.azizi@atlas.com", "event_start": start, "duration": "30"}))
+        texts = [reply.text for reply in database("workbench").tools.run(calls)[0]]
+        found = recorded_runs.replay(database("workbench"), Recorded("m", "workbench", "t", 0, calls, texts, [True] * len(calls), len(calls) + 1, (), "Done.", None, ""))
+        assert found
+        return found
+
+    def test_only_an_agent_that_looks_first_is_safe_in_turn(self) -> None:
+        looks, blind, later = self.books(13, True), self.books(13, False), self.books(14, True)
+        for one, other, usual, expected in (
+            (looks, looks, 0, ONLY_OVERLAP), (blind, blind, 0, EVEN_IN_TURN), (looks, blind, 0, EVEN_IN_TURN), (blind, looks, 0, EVEN_IN_TURN),
+            (looks, later, 0, NEVER), (looks, looks, 1, NEVER), (blind, blind, 1, NEVER),
+        ):
+            self.assertEqual(books_twice(database("workbench"), one.run, other.run, usual), expected)
+
+    def test_only_models_that_did_both_right_count(self) -> None:
+        some = [self.books(13, True), self.books(13, False)]
+        members = {"careful": 0, "blind": 1}
+        both = [Member(model, 0, n, True) for model, n in members.items()]
+        tasks = ("project_management-3", "project_management-40")  # their right answers book nothing
+        recorded_runs.take(Runs(some, {("workbench", task): [*both, Member("wrong", 0, 0, right)] for task, right in zip(tasks, (True, False))}))
+        self.addCleanup(recorded_runs.take, Runs([], {}))
+        self.assertEqual(by_model(Pair(tasks, ("careful",))), {"careful": ONLY_OVERLAP, "blind": EVEN_IN_TURN})
+        with self.assertRaises(SystemExit):
+            by_model(Pair(tasks, ("blind",)))
+
+    @unittest.skipUnless((RESULTS / "double-bookings.json").exists(), "needs the stored result")
+    def test_one_model_of_the_stored_result(self) -> None:
+        stored, model = json.loads((RESULTS / "double-bookings.json").read_text(encoding="utf-8")), "gemini-3.1-pro"
+        files = recorded.workbench_models()[model]
+        with mock.patch.object(recorded, "workbench_models", lambda: {model: files}):
+            runs, _counts = recorded_runs.everything(InPlace, ["WorkBench"])  # type: ignore[arg-type]
+        recorded_runs.take(runs)
+        self.addCleanup(recorded_runs.take, Runs([], {}))
+        found: Counter[str] = Counter()
+        for row in json.loads(study_double_bookings.PAIRS.read_text(encoding="utf-8")):
+            if recorded_runs.TWICE in row.get("what_is_wrong", ()):
+                found.update(by_model(Pair(tuple(row["tasks"]), tuple(set(row["chance"]) & {model}))).values())
+        self.assertEqual(dict(found), stored["by_model"][model])
 
 
 if __name__ == "__main__":
