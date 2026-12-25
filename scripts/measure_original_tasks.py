@@ -90,6 +90,11 @@ class EveryOrder:
         self.moves: dict[str, dict[int, Move]] = {}  # state -> agent that acts -> what follows
         self.replies: dict[str, set[str]] = {}  # agent, number of the call, call -> what it was told, over all orders
         self.ends: dict[str, str] = {}  # final state -> result
+        self.follow()
+        self.in_turn = {self.ends[self.run_in_turn((agent, 1 - agent))] for agent in (0, 1)}
+
+    def follow(self) -> None:
+        """Every order, step by step."""
         todo = [self.start]
         while todo:
             if (state := todo.pop()) not in self.moves:
@@ -97,7 +102,6 @@ class EveryOrder:
                 todo += [move.after for move in self.moves[state].values()]
                 if not self.moves[state]:
                     self.ends[state] = self.result(self.changed(state))
-        self.in_turn = {self.ends[self.run_in_turn((agent, 1 - agent))] for agent in (0, 1)}
 
     def next_call(self, agent: int, known: Any) -> Call | None:
         return known[0] if known else None

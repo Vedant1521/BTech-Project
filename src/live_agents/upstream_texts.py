@@ -134,16 +134,17 @@ def _slack(texts: dict[str, str]) -> WorkflowText:
     return WorkflowText({f"task{n}": AgentText(system, (_dojo_prompt(tasks, n),)) for n in (1, 2, 11)}, tables)
 
 
+def customer_notes(task: dict[str, str]) -> str:
+    """What tau2-bench tells its simulated customer, given to the agent instead."""
+    parts = [task[key] for key in ("reason_for_call", "known_info", "unknown_info", "task_instructions")]
+    return 'These notes were written for a customer, so "you" means the customer. Please handle the request.\n\n' + "\n".join(
+        part for part in parts if part and part != "."
+    )
+
+
 def _retail(texts: dict[str, str]) -> WorkflowText:
     tasks = {str(task["id"]): task["user_scenario"]["instructions"] for task in json.loads(texts["retail_tasks"])}
-
-    def notes(task: dict[str, str]) -> str:
-        parts = [task[key] for key in ("reason_for_call", "known_info", "unknown_info", "task_instructions")]
-        return 'These notes were written for a customer, so "you" means the customer. Please handle the request.\n\n' + "\n".join(
-            part for part in parts if part and part != "."
-        )
-
-    return WorkflowText({f"task{n}": AgentText(texts["retail_policy"], (notes(tasks[str(n)]), CONFIRMATION)) for n in (0, 1, 2)})
+    return WorkflowText({f"task{n}": AgentText(texts["retail_policy"], (customer_notes(tasks[str(n)]), CONFIRMATION)) for n in (0, 1, 2)})
 
 
 def _trading(texts: dict[str, str]) -> WorkflowText:

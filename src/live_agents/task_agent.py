@@ -43,12 +43,17 @@ class OneReplyPerSet(RepeatedModel):
 
 
 class TaskAgent:
-    def __init__(self, model: OneReplyPerSet, reply_set: int, label: dict[str, Any], system: str, task: str, schemas: list[dict[str, Any]]) -> None:
-        self._model, self._reply_set, self._label = model, reply_set, label
+    def __init__(
+        self, model: OneReplyPerSet, reply_set: int, label: dict[str, Any], system: str, task: str, schemas: list[dict[str, Any]],
+        *, later: Sequence[str] = (), most_replies: int = MOST_REPLIES,
+    ) -> None:
+        """`later` holds messages of the user. Each is the answer to one reply without a tool call."""
+        self._model, self._reply_set, self._label, self._later, self._most_replies = model, reply_set, label, later, most_replies
         self._opening = [{"role": "system", "content": system}, {"role": "user", "content": task}]
         self._tools = [{"type": "function", "function": {"name": s["name"], "description": s["description"], "parameters": s["inputSchema"]}} for s in schemas]
         self._names = [s["name"] for s in schemas]
         self.steps: dict[tuple[str, ...], Step] = {}
+        self.last_words: dict[tuple[str, ...], str] = {}  # what it said when it ended after these tool replies
         self.asked: dict[str, dict[str, Any]] = {}  # every request so far and its reply
         self.news: dict[str, list[str]] = {}  # the tool replies that each request was the first to hold
 
@@ -59,14 +64,18 @@ class TaskAgent:
         return step
 
     def _work_out(self, told: list[str]) -> Step:
-        talk, news = list(self._opening), []
-        for position in range(MOST_REPLIES):
+        heard, talk, news, later = tuple(told), list(self._opening), [], list(self._later)
+        for position in range(self._most_replies):
             entry = self._model.reply(talk, self._tools, {**self._label, "position": position}, self._reply_set)
             self.asked[entry["key"]], self.news[entry["key"]], news = entry, news, []
             message, finish = entry["message"], str(entry["finish_reason"] or "stop")
             calls = [self.read(call) for call in message.get("tool_calls") or []]
             if not calls:
                 unreadable = not message or finish == "length" or "MALFORMED" in finish or (finish != "stop" and not message.get("content"))
+                if later and not unreadable:
+                    talk += [as_said(message, [], position), {"role": "user", "content": later.pop(0)}]
+                    continue
+                self.last_words[heard] = str(message.get("content") or "")
                 return Step(None, replies=position + 1, note="unreadable" if unreadable else "")
             talk.append(as_said(message, calls, position))
             thinks = True
@@ -78,7 +87,8 @@ class TaskAgent:
                     text, thinks = told.pop(0), False
                 talk.append({"role": "tool", "tool_call_id": f"call_{position}_{number}", "content": text})
                 news.append(text)
-        return Step(None, replies=MOST_REPLIES, note="stopped")
+        self.last_words[heard] = str(message.get("content") or "")
+        return Step(None, replies=self._most_replies, note="stopped")
 
     def read(self, call: dict[str, Any]) -> dict[str, Any]:
         """A call as WorkBench reads it. A faulty one runs no tool and gets the fault as its reply."""

@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | Not started |
 
-- **Next for Claude Code:** step 4.15, the program for the whole study. It needs neither the host nor a real model yet.
+- **Next for Claude Code:** step 4.16, freezing the rules. It needs the team's decisions in step 4.11 first.
 - **Waiting for the team:** most urgent are the decisions in step 4.11. After that 2.9, 2.10 and 4.6.
 
 ## Part 1: First version
@@ -130,8 +130,8 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
-- [ ] **4.15 Extend the live test's runner to the whole study:** all three benchmarks, the draw and the analysis. Test it on a fake model with known answers. *Started on 25 December: the [design](order-study-program.md) is written, the program is not.*
-- [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis.
+- [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
+- [ ] **4.16 Freeze the rules** and commit them before the first request: what counts as a result, groups, seed, limit and analysis. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies.
 
 **4b. Every task alone, then all pairs, 18 January – 7 February**
@@ -203,3 +203,4 @@ Not planned at the moment, so these have no box.
 | 25 December | Step 3.9 also covers the table of step 4.10 | That table, too, has had only one reader | Added by Claude Code, then reported |
 | 25 December | Step 4.6 also covers the runs of step 4.9 | The rules of that step ask a person to repeat the reading | Added by Claude Code, then reported |
 | 25 December | Two proposals: 4.33 and 4.34 | Steps 4.9 and 4.10 leave open whether other models recover, and whether agents use the checks that real tools have | **Not yet** |
+| 25 December | Four more details for step 4.16: the method for the intervals, which excess error decides, fewer timed runs for very long pairs, and which average is the main one | The tests of step 4.15 showed that the study plan's rules can mislead or cost too much there | **Not yet** |

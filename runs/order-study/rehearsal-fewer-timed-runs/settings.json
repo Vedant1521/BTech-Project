@@ -1,0 +1,34 @@
+{
+ "base_url": "https://rehearsal.invalid/v1",
+ "databases": [
+  "retail",
+  "airline",
+  "workbench",
+  "agentdojo_workspace",
+  "agentdojo_travel",
+  "agentdojo_banking",
+  "agentdojo_slack"
+ ],
+ "model": "scripted-rehearsal",
+ "options": {
+  "max_completion_tokens": 16384,
+  "reasoning_effort": "high"
+ },
+ "protocol_sha256": null,
+ "study": {
+  "booking_apart": true,
+  "by_group": true,
+  "controls": 6,
+  "enough_sets": 2,
+  "fresh_sets": 20,
+  "intervals": "t",
+  "meets_in": 1,
+  "most_requests": 300,
+  "pairs_per_benchmark": 16,
+  "seed": "order-study",
+  "sets": 10,
+  "sets_alone": 3,
+  "timed_runs": 1000,
+  "timed_runs_above_limit": 100
+ }
+}

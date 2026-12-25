@@ -1,0 +1,515 @@
+"""The order study, from single tasks to the main numbers (docs/order-study-program.md).
+
+The stages run one after the other, in one folder per model:
+
+    alone    every task alone, in 3 reply sets
+    pairs    which pairs can affect each other? Worked out from the runs alone (RQ1)
+    draw     the sample and the control pairs
+    run      every order of each drawn pair, in 10 reply sets
+    confirm  20 fresh reply sets for each pair with excess error
+    report   the answers to RQ2, RQ3 and RQ4
+
+Only `alone`, `run` and `confirm` ask a model. A rehearsal uses a stand-in and sends nothing. On the
+practice store its numbers are known, and on the benchmarks it repeats their reference answers:
+
+    PYTHONHASHSEED=0 PYTHONPATH=src python scripts/run_order_study.py alone --out runs/order-study/rehearsal \\
+        --rehearse --databases practice --study '{"by_group": true, "booking_apart": true, "most_requests": 300}'
+
+A live run needs the frozen rules in docs/order-study-protocol.md, which do not exist yet, and --probe
+first. Run the same command again to continue after a limit or a failure. Stored replies are not asked for
+twice.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import random
+import re
+import sys
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict, dataclass
+from functools import cached_property
+from itertools import combinations
+from pathlib import Path
+from statistics import fmean, median
+from typing import Any
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+
+from live_agents.k1 import Limits, ReplyLog, reply_tokens
+from live_agents.task_agent import OneReplyPerSet
+from measure_original_tasks import WORKERS
+from measure_search_cost import save
+from order_study import practice
+from order_study.databases import BOOK_TWICE, NAMES, SHOWS_ALL, database
+from order_study.measures import INTERVALS, Row, average, holm, paired_test, share_that_meet, statements
+from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
+from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_settings, live_provider
+from run_live_pilot import collect
+from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
+from study_pairs import ConfirmJob, PairJob, Stored, alone_job, confirm_orders, confirm_pair, measure_pair
+from workflow_specs.original_tools import NEW_ID
+
+PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
+STAGES = ("alone", "pairs", "draw", "run", "confirm", "report")
+ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
+Entry = dict[str, Any]  # a drawn pair
+
+
+@dataclass(frozen=True)
+class Study:
+    # The team has not decided these three (step 4.11 of the checklist), so there is no default.
+    by_group: bool
+    booking_apart: bool
+    most_requests: int  # for one pair in one reply set. Above it, only the timed runs are followed
+    seed: str = "order-study"
+    sets_alone: int = 3
+    enough_sets: int = 2  # a model can do a task if it does it alone in so many sets
+    meets_in: int = 1  # a pair can be drawn if it meets in so many of the sets
+    pairs_per_benchmark: int = 16
+    controls: int = 6  # over all benchmarks
+    sets: int = 10
+    fresh_sets: int = 20
+    timed_runs: int = 1000
+    timed_runs_above_limit: int = 1000  # fewer make a pair with many calls much cheaper (docs/order-study-program.md)
+    intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
+
+    @property
+    def main_sets(self) -> tuple[int, ...]:
+        """New ones, because the first ones decided which tasks and pairs were drawn."""
+        return tuple(range(self.sets_alone, self.sets_alone + self.sets))
+
+    @property
+    def confirming_sets(self) -> tuple[int, ...]:
+        return tuple(range(self.main_sets[-1] + 1, self.main_sets[-1] + 1 + self.fresh_sets))
+
+
+class Context:
+    """One folder with its settings, replies and stages."""
+
+    def __init__(self, out: Path, study: Study, names: list[str], model: str, options: dict[str, Any], *, label: str, parallel: int = 6, workers: int = WORKERS, allow_missing: bool = False) -> None:
+        self.out, self.study, self.names, self.model_name, self.options = out, study, names, model, options
+        self.label, self.parallel, self.workers, self.allow_missing = label, parallel, workers, allow_missing
+        self.client: httpx.Client | None = None
+        self.limits: Limits | None = None
+
+    @cached_property
+    def model(self) -> OneReplyPerSet:
+        return OneReplyPerSet(ReplyLog(self.out / "replies.jsonl"), self.model_name, self.options, client=self.client, limits=self.limits)
+
+    def stored(self) -> Stored:
+        return Stored(self.out / "replies.jsonl", self.model_name, json.dumps(self.options), self.model.log.attempts)
+
+    def ask(self, work: Callable[[Any], Any], jobs: list[Any], names: Iterable[str]) -> None:
+        for name in names:
+            database(name)  # ready before the threads start, because loading one changes the working directory for a moment
+        collect(work, jobs, self.parallel, self.model.log)
+
+    def read(self, stage: str) -> dict[str, Any]:
+        path = self.out / f"{stage}.json"
+        if not path.exists():
+            raise SystemExit(f"{path} is missing. Run the stage `{stage}` first")
+        return json.loads(path.read_text())
+
+    def write(self, stage: str, results: dict[str, Any]) -> None:
+        save(self.out / f"{stage}.json", Path(__file__), {"label": self.label, "study": asdict(self.study), **results})
+
+    def pool(self, **settings: Any) -> ProcessPoolExecutor:
+        return ProcessPoolExecutor(self.workers, **settings)
+
+    def missing(self, what: str, number: int) -> None:
+        """Nothing is dropped without saying so."""
+        if number and not self.allow_missing:
+            raise SystemExit(f"{number} {what} miss a reply. Run the stage that asks for them again, or go on with --allow-missing, which reports them")
+
+    def agents_alone(self) -> dict[tuple[str, str], list[Run | None]]:
+        """What every agent did alone, by database and task, for each reply set."""
+        jobs = [(self.stored(), name, task, reply_set) for name in self.names for task in database(name).tasks for reply_set in range(self.study.sets_alone)]
+        found: dict[tuple[str, str], list[Run | None]] = defaultdict(list)
+        with self.pool() as pool:
+            for (_stored, name, task, _set), run in zip(jobs, pool.map(alone_job, jobs, chunksize=8)):
+                found[name, task].append(run)
+        self.missing("runs alone", sum(run is None for runs in found.values() for run in runs))
+        return dict(found)
+
+
+# --- Tasks alone
+
+
+def stage_alone(at: Context) -> dict[str, Any]:
+    jobs = [(name, task, reply_set) for reply_set in range(at.study.sets_alone) for name in at.names for task in database(name).tasks]
+    at.ask(lambda job: run_alone(database(job[0]), database(job[0]).agent(at.model, job[1], job[2])), jobs, at.names)
+    tasks = []
+    for (name, task), runs in at.agents_alone().items():
+        source = database(name)
+        tasks.append({
+            "database": name, "task": task,
+            "sets": [{"unfinished": True} if run is None else {
+                "done": source.done(task, run.said, run.calls, run.changed), "note": run.note, "replies": run.replies,
+                "calls": len(run.calls), "refused": run.refused, "changes_something": bool(run.writes),
+            } for run in runs],
+        })
+    summary = {}
+    for name in at.names:
+        rows = [task for task in tasks if task["database"] == name]
+        sets = [one for row in rows for one in row["sets"] if "done" in one]
+        summary[name] = {
+            "tasks": len(rows), "tasks_it_can_do": sum(can_do(row, at.study) for row in rows), "unfinished": sum("unfinished" in one for row in rows for one in row["sets"]),
+            "runs_done": f"{sum(one['done'] for one in sets)} of {len(sets)}", "requests": sum(one["replies"] for one in sets),
+            "notes": dict(Counter(one["note"] for one in sets if one["note"])),
+        }
+    return {"summary": summary, "tasks": tasks}
+
+
+def can_do(row: dict[str, Any], study: Study) -> bool:
+    return sum(one.get("done", False) for one in row["sets"]) >= study.enough_sets
+
+
+# --- Pairs that meet
+
+
+_RUNS: dict[tuple[str, str], list[Run | None]] = {}
+
+
+def _take_runs(runs: dict[tuple[str, str], list[Run | None]]) -> None:
+    _RUNS.update(runs)
+
+
+def _meeting(job: tuple[str, str, str, int]) -> str:
+    name, a, b, reply_set = job
+    one, other = _RUNS[name, a][reply_set], _RUNS[name, b][reply_set]
+    assert one and other
+    return meeting(database(name), one, other)
+
+
+def pairs_of(name: str) -> Iterable[tuple[str, str]]:
+    source = database(name)
+    return (pair for pair in combinations(source.tasks, 2) if frozenset(pair) not in source.same_job)
+
+
+def stage_pairs(at: Context) -> dict[str, Any]:
+    runs, able = at.agents_alone(), {(row["database"], row["task"]) for row in at.read("alone")["tasks"] if can_do(row, at.study)}
+    jobs, settled = [], Counter()  # pairs of runs that share no written record cannot meet
+    sets_of: dict[tuple[str, str, str], int] = {}
+    for name in at.names:
+        for a, b in pairs_of(name):
+            both = [(s, one, other) for s, (one, other) in enumerate(zip(runs[name, a], runs[name, b])) if one and other]
+            sets_of[name, a, b] = len(both)
+            touching = [(name, a, b, s) for s, one, other in both if share_a_written_record(one, other)]
+            jobs += touching
+            settled[name] += len(both) - len(touching)
+    with at.pool(initializer=_take_runs, initargs=(runs,)) as pool:
+        found = list(pool.map(_meeting, jobs, chunksize=max(1, min(200, len(jobs) // (20 * at.workers)))))
+    meets: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for (name, a, b, _set), how in zip(jobs, found):
+        if how:
+            meets[name, a, b].append(how)
+    share = {pair: len(how) / sets_of[pair] for pair, how in meets.items()}
+    unknown = {pair for pair, number in sets_of.items() if not number}  # no set in which both agents finished
+
+    summary: dict[str, Any] = {}
+    benchmarks = {name: database(name).benchmark for name in at.names}
+    for benchmark in dict.fromkeys(benchmarks.values()):
+        names = [name for name in at.names if benchmarks[name] == benchmark]
+        everyone = [(name, task) for name in names for task in database(name).tasks]
+        not_pairs = {(name, *pair) for name in names for pair in combinations(database(name).tasks, 2) if frozenset(pair) in database(name).same_job}
+        not_pairs |= {pair for pair in unknown if pair[0] in names}
+        summary[benchmark] = {"databases": names, "pairs_left_out_because_no_set_is_finished": sum(pair[0] in names for pair in unknown)}
+        for which, tasks in (("all tasks", everyone), ("tasks done alone", [task for task in everyone if task in able])):
+            inside, by_kind = set(tasks), defaultdict(list)
+            for name in names:
+                for a, b in pairs_of(name):
+                    if (name, a) in inside and (name, b) in inside and (name, a, b) not in unknown:
+                        by_kind[name, database(name).kind((a, b))].append(share.get((name, a, b), 0.0))
+            pairs = sum(map(len, by_kind.values()))
+            if pairs:
+                summary[benchmark][which] = {
+                    **share_that_meet(tasks, share, not_pairs, lambda name, task: (name, database(name).kinds.get(task, task)), f"{at.study.seed}/RQ1/{benchmark}/{which}"),
+                    "pairs": pairs, "share_over_kinds_of_pairs": fmean(map(fmean, by_kind.values())), "kinds_of_pairs": len(by_kind),
+                    "meet_in_at_least_one_set": sum(any(name == p[0] and {p[1], p[2]} <= {t for d, t in inside if d == name} for name in names) for p in meets),
+                }
+    return {
+        "summary": summary, "pairs_of_runs_without_a_shared_record": dict(settled), "pairs_of_runs_followed": len(jobs),
+        "pairs_that_meet": [{"database": name, "tasks": [a, b], "sets": len(how), "how": sorted(set(how)), "group": database(name).group((a, b))} for (name, a, b), how in sorted(meets.items())],
+    }
+
+
+# --- The sample
+
+
+def stage_draw(at: Context) -> dict[str, Any]:
+    study, runs = at.study, at.agents_alone()
+    able = {(row["database"], row["task"]) for row in at.read("alone")["tasks"] if can_do(row, study)}
+    meet = [pair for pair in at.read("pairs")["pairs_that_meet"]]
+    benchmarks = list(dict.fromkeys(database(name).benchmark for name in at.names))
+    entries: list[Entry] = []
+    used: set[tuple[str, str]] = set()
+    short, unseen, single = {}, {}, {}
+    for benchmark in benchmarks:
+        candidates = grouped([
+            Candidate(pair["database"], tuple(pair["tasks"]), database(pair["database"]).kind(tuple(pair["tasks"])), pair["group"])
+            for pair in meet if database(pair["database"]).benchmark == benchmark and pair["sets"] >= study.meets_in
+            and {(pair["database"], task) for task in pair["tasks"]} <= able
+        ], by_group=study.by_group, booking_apart=study.booking_apart)
+        drawn = draw(candidates, study.pairs_per_benchmark, random.Random(f"{study.seed}/draw/{benchmark}"), used)
+        for pair, weight in zip(drawn, weights(candidates, drawn)):
+            entries.append({"benchmark": benchmark, "database": pair.database, "tasks": list(pair.tasks), "kind": list(pair.kind), "group": pair.group, "weight": weight})
+            if pair.group == BOOK_TWICE and pair.database in SHOWS_ALL:
+                entries.append({**entries[-1], "database": SHOWS_ALL[pair.database], "group": ALL_SHOWN, "weight": None})
+        groups = Counter(pair.group for pair in drawn)
+        short[benchmark] = study.pairs_per_benchmark - len(drawn)
+        unseen[benchmark] = sorted({c.group for c in candidates} - set(groups))
+        single[benchmark] = sorted(group for group, number in groups.items() if number == 1)
+    entries += controls(at, runs, able, {(pair["database"], *pair["tasks"]) for pair in meet}, benchmarks, used)
+    return {
+        "pairs": entries,
+        "gate": "passed" if not any(short.values()) else f"not passed: {', '.join(f'{n} pairs short in {b}' for b, n in short.items() if n)}",
+        "groups_that_gave_no_pair": unseen, "groups_with_one_pair_whose_spread_is_unknown": single,
+        "drawn": {b: dict(Counter(e["group"] for e in entries if e["benchmark"] == b)) for b in benchmarks},
+    }
+
+
+def controls(at: Context, runs: dict[tuple[str, str], list[Run | None]], able: set[tuple[str, str]], meet: set[tuple[str, ...]], benchmarks: list[str], used: set[tuple[str, str]]) -> list[Entry]:
+    """Pairs in which both agents change something, but never what the other one touches. The benchmarks take turns."""
+    found: list[Entry] = []
+    left = {}
+    for benchmark in benchmarks:
+        rng, pairs = random.Random(f"{at.study.seed}/controls/{benchmark}"), []
+        for name in (name for name in at.names if database(name).benchmark == benchmark):
+            writers = {task for task in database(name).tasks if (name, task) in able and all(run and run.writes for run in runs[name, task])}
+            pairs += [(name, a, b) for a, b in pairs_of(name) if a in writers and b in writers and (name, a, b) not in meet]
+        rng.shuffle(pairs)
+        left[benchmark] = iter(pairs)
+    while left and len(found) < at.study.controls:
+        for benchmark in list(left):
+            for name, a, b in left[benchmark]:
+                alone = zip(runs[name, a], runs[name, b])
+                if not used & {(name, a), (name, b)} and not any(share_a_written_record(one, other) for one, other in alone if one and other):
+                    if len(found) < at.study.controls:
+                        found.append({"benchmark": benchmark, "database": name, "tasks": [a, b], "group": CONTROL, "weight": None})
+                        used |= tasks_of(Candidate(name, (a, b), (), ""))
+                    break
+            else:
+                del left[benchmark]
+    return found
+
+
+# --- Main runs
+
+
+def pair_job(at: Context, entry: Entry, sets: tuple[int, ...]) -> PairJob:
+    return PairJob(at.stored(), entry["database"], tuple(entry["tasks"]), sets, at.study.most_requests, at.study.timed_runs, at.study.timed_runs_above_limit, at.study.seed)
+
+
+def stage_run(at: Context, sample: list[Entry]) -> dict[str, Any]:
+    def follow(job: tuple[PairJob, int]) -> None:
+        pair, reply_set = job
+        orders = search(database(pair.database), at.model, pair.tasks, reply_set, pair.most_requests)
+        for number in range(0 if orders.every_order else pair.timed_runs_above_limit):  # too many requests for every order
+            timed_steps(orders, Timing(pair.timing_seed(), number))
+
+    # Controls first. If order changes something there, our code is wrong, and nothing else is asked.
+    measured: dict[int, dict[str, Any]] = {}
+    for control in (True, False):
+        if not (some := [n for n, entry in enumerate(sample) if (entry["group"] == CONTROL) == control]):
+            continue
+        at.ask(follow, [(pair_job(at, sample[n], ()), reply_set) for n in some for reply_set in at.study.main_sets], {sample[n]["database"] for n in some})
+        with at.pool() as pool:
+            measured |= zip(some, pool.map(measure_pair, [pair_job(at, sample[n], at.study.main_sets) for n in some]))
+        if faults := [measured[n]["fault"] for n in some if "fault" in measured[n]]:
+            raise SystemExit("Our code is wrong. " + "; ".join(faults))
+        at.missing("pairs", sum("unfinished" in measured[n] for n in some))
+    return {"pairs": [{**entry, **measured[n]} for n, entry in enumerate(sample)]}
+
+
+def stage_confirm(at: Context) -> dict[str, Any]:
+    rows = [row for row in at.read("run")["pairs"] if row["group"] != CONTROL and row.get("excess_error", 0) > 0]
+    jobs = [ConfirmJob(pair_job(at, row, at.study.confirming_sets), at.study.main_sets, row["worst_timing"], row["worse_turn"]) for row in rows]
+    at.ask(lambda job: confirm_orders(job[0], at.model, job[1]), [(job, reply_set) for job in jobs for reply_set in job.pair.sets], {row["database"] for row in rows})
+    jobs = [job._replace(pair=job.pair._replace(stored=at.stored())) for job in jobs]
+    with at.pool() as pool:
+        found = list(pool.map(confirm_pair, jobs))
+    at.missing("pairs", sum("unfinished" in one for one in found))
+    chances = {n: paired_test(one["worst_order_unusual"], one["turn_unusual"]) for n, one in enumerate(found) if "unfinished" not in one}
+    held: set[int] = set()
+    for variant in (False, True):  # the adapted variant is a family of its own, so it does not touch the main result
+        held |= holm({n: chance for n, chance in chances.items() if (rows[n]["group"] == ALL_SHOWN) == variant})
+    return {"pairs": [
+        {**{key: row[key] for key in ("benchmark", "database", "tasks", "group", "excess_error")}, **one, "chance_by_luck": chances.get(n), "confirmed": n in held}
+        for n, (row, one) in enumerate(zip(rows, found))
+    ]}
+
+
+# --- Report
+
+
+RATIOS = {  # shares of the unusual runs
+    "no_tool_refused": "unusual_and_no_tool_refused", "shown_in_time": "unusual_and_shown_in_time",
+    **{f"stopped_by_{check}": f"unusual_and_stopped_by_{check}" for check in ("record", "calendar", "both")},
+}
+
+
+def stage_report(at: Context) -> dict[str, Any]:
+    pairs = at.read("run")["pairs"]
+    main = [row for row in pairs if row["weight"]]
+    finished, seed = [row for row in main if "unfinished" not in row], at.study.seed
+
+    def rows(value: Callable[[Entry], float], weight: str = "pairs", some: list[Entry] = finished) -> list[Row]:
+        return [Row(row["benchmark"], row["group"], row["weight"][weight], value(row)) for row in some]
+
+    def field(name: str, kind: str = MEASURED) -> Callable[[Entry], float]:
+        return lambda row: row["timings"][kind][name]
+
+    def with_interval(some: list[Row], name: str) -> dict[str, Any]:
+        return {"average": average(some), "interval_95": INTERVALS[at.study.intervals](some, f"{seed}/{name}")(0.95)}
+
+    def side(some: list[Entry], name: str) -> dict[str, Any]:
+        values = {key: average(rows(lambda row, key=key: row[key], some=some)) for key in some[0] if all(isinstance(row.get(key), float) for row in some)}
+        unusual = values["unusual"]
+        return {
+            "pairs": len(some), "order_effect": with_interval(rows(field("order_effect"), some=some), f"{name}/effect"),
+            "excess_error": with_interval(rows(field("excess_error"), some=some), f"{name}/error"),
+            "excess_error_by_other_sets": with_interval(rows(field("excess_error_by_other_sets"), some=some), f"{name}/error, other sets"),
+            "pairs_with_excess_error": sum(row["excess_error"] > 0 for row in some),
+            **{key: value for key, value in values.items() if key not in ("order_effect", "excess_error", "excess_error_by_other_sets") and not key.startswith("unusual_and")},
+            "of_the_unusual_runs": {short: values[long] / unusual if unusual else None for short, long in RATIOS.items()},
+        }
+
+    judged = [row for row in finished if "excess_wrong" in row]
+    confirmed = at.read("confirm")["pairs"] if (at.out / "confirm.json").exists() else None
+    in_error = [row for row in finished if confirmed and any(c["confirmed"] and c["database"] == row["database"] and c["tasks"] == row["tasks"] for c in confirmed)]
+    report = {
+        "main_tests": statements({"RQ2 order effect": rows(field("order_effect")), "RQ3 excess error": rows(field("excess_error"))}, seed, at.study.intervals),
+        "unfinished_pairs": [[row["database"], *row["tasks"]] for row in main if "unfinished" in row],
+        "sets_in_which_only_timed_runs_were_followed": {
+            f"{row['database']}: {' and '.join(row['tasks'])}": cut for row in finished if (cut := sum(not one["every_order"] for one in row["sets"]))
+        },
+        "over_kinds_of_pairs": {name: with_interval(rows(field(name), "kinds"), f"kinds/{name}") for name in ("order_effect", "excess_error")},
+        "all": side(finished, "all"),
+        "by_benchmark": {b: side([row for row in finished if row["benchmark"] == b], b) for b in dict.fromkeys(row["benchmark"] for row in finished)},
+        "by_group": {f"{b}: {g}": side([row for row in finished if (row["benchmark"], row["group"]) == (b, g)], f"{b}/{g}") for b, g in dict.fromkeys((row["benchmark"], row["group"]) for row in finished)},
+        "all_meetings_shown": {name: fmean(row[name] for row in shown) for name in ("order_effect", "excess_error", "unusual", "never_in_turn")}
+        if (shown := [row for row in pairs if row["group"] == ALL_SHOWN and "unfinished" not in row]) else None,
+        "controls": [{"tasks": [row["database"], *row["tasks"]], "order_effect": row.get("order_effect"), "never_in_turn": row.get("never_in_turn")} for row in pairs if row["group"] == CONTROL],
+        "by_the_benchmarks_own_judge": {b: with_interval(rows(lambda row: row["excess_wrong"], some=some), f"judge/{b}") for b in dict.fromkeys(row["benchmark"] for row in judged) if (some := [row for row in judged if row["benchmark"] == b])},
+        "other_timings": {  # next to the measured timing on the same pairs, because a search that was cut short has only that one
+            kind: {"pairs": len(some), **{
+                name: {"with_this_timing": average(rows(field(name, kind), some=some)), "as_measured": average(rows(field(name), some=some))}
+                for name in ("order_effect", "excess_error", "excess_error_by_other_sets")
+            }}
+            for kind in TIMINGS if kind != MEASURED and (some := [row for row in finished if "unfinished" not in row["timings"][kind]])
+        },
+        "confirmed_errors": None if confirmed is None else [[c["database"], *c["tasks"]] for c in confirmed if c["confirmed"]],
+        "requests_until_the_first_error": testing_methods(in_error),
+    }
+    return report
+
+
+def testing_methods(rows: list[Entry]) -> dict[str, Any]:
+    """RQ4, over the pairs with a confirmed error."""
+    found = {}
+    for method in dict.fromkeys(method for row in rows for method in row["methods"]):
+        some = [row["methods"][method] for row in rows if method in row["methods"]]
+        needed = [one["requests_per_attempt"] / one["chance_per_attempt"] if one["chance_per_attempt"] else None for one in some]
+        reached = [n for n in needed if n is not None]
+        found[method] = {"pairs": len(some), "pairs_where_it_finds_the_error": len(reached), "requests_by_pair": needed, "median": median(reached) if len(reached) == len(some) else None}
+    return found
+
+
+# --- Main program
+
+
+def stand_in(names: list[str]) -> httpx.MockTransport:
+    """A model that sends nothing. On a benchmark it makes the calls of the reference answers, one per reply."""
+    if names == ["practice"]:
+        return practice.stand_in()
+    answers = {
+        (source.system, source.says[task][0]): (source.tools.tasks[task], source.last_words.get(task) or "Done.") for source in map(database, names) for task in source.tasks
+    }
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        told = [message["content"] for message in body["messages"] if message["role"] == "tool"]
+        calls, last_words = answers[body["messages"][0]["content"], body["messages"][1]["content"]]
+        left = calls[len(told):]
+        if left and NEW_ID in left[0][1].values():
+            made = re.findall(r"^id_: '(\w+)'$", told[-1], re.MULTILINE)[0]
+            left = [(left[0][0], {key: made if value == NEW_ID else value for key, value in left[0][1].items()})]
+        return practice.chat_reply(body["model"], left[:1], last_words)
+
+    return httpx.MockTransport(answer)
+
+
+def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[str, Any]:
+    if stage == "run":
+        drawn = json.loads(sample.read_text()) if sample else at.read("draw")
+        results = {"sample_sha256": hashlib.sha256(json.dumps(drawn["pairs"], sort_keys=True).encode()).hexdigest(), **stage_run(at, drawn["pairs"])}
+    else:
+        results = {"alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report}[stage](at)
+    log = at.model.log
+    usages = [entry["usage"] for entry in log.replies.values()]
+    results |= {
+        "model": at.model_name, "model_answering": log.model, "replies": len(log.replies), "attempts": log.attempts,
+        "tokens": {"prompt": sum(u.get("prompt_tokens", 0) for u in usages), "reply": sum(map(reply_tokens, usages))},
+        "log_sha256": hashlib.sha256(log.path.read_bytes()).hexdigest() if log.path.exists() else None,
+    }
+    at.write(stage, results)
+    return results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("--out", type=Path, required=True, help="folder of this model")
+    parser.add_argument("--study", type=json.loads, required=True, help="JSON with the settings of the study. by_group, booking_apart and most_requests have no default")
+    parser.add_argument("--databases", nargs="+", default=list(NAMES), choices=[*NAMES, "practice"])
+    parser.add_argument("--sample", type=Path, help="draw.json of the main model, for the other models")
+    parser.add_argument("--allow-missing", action="store_true", help="go on although replies are missing, and report how many")
+    add_provider_flags(parser)
+    parser.add_argument("--parallel", type=int, default=6, help="requests to send at once")
+    args = parser.parse_args()
+    if os.getenv("PYTHONHASHSEED") != "0":
+        raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
+    args.out, args.sample = args.out.resolve(), args.sample and args.sample.resolve()  # loading a benchmark changes the working directory for a moment
+    try:
+        study = Study(**args.study)
+    except TypeError as problem:
+        raise SystemExit(f"--study: {problem}") from None
+
+    offline = args.stage in ("pairs", "draw", "report")
+    if args.rehearse:
+        name, base_url, headers, limits = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}, Limits(float("inf"), 10**7, 0.0, 0.0)
+        rules = None
+    else:
+        if not PROTOCOL.exists():
+            raise SystemExit(f"The rules are not frozen yet. Write {PROTOCOL.relative_to(ROOT)} first (step 4.16 of the checklist)")
+        rules = PROTOCOL.read_text(encoding="utf-8").split("\n## Deviations")[0]
+        if f"**Study: `{json.dumps(asdict(study), sort_keys=True)}`**" not in rules:
+            raise SystemExit(f"{PROTOCOL.relative_to(ROOT)} does not name these settings of the study")
+        name, base_url, headers, limits = args.model, args.base_url, {}, None
+        if not offline:
+            headers, limits = live_provider(args, PROTOCOL)
+    check_settings(args.out, {
+        "model": name, "base_url": base_url, "options": args.options, "study": asdict(study), "databases": args.databases,
+        "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),
+    })
+    at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
+    if offline:
+        results = follow_stage(at, args.stage)
+    else:
+        with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=stand_in(args.databases) if args.rehearse else None) as client:
+            at.client, at.limits = client, limits
+            results = follow_stage(at, args.stage, args.sample)
+    shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet")}
+    print(json.dumps(shown, indent=1, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

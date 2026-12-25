@@ -1,0 +1,890 @@
+{
+ "all": {
+  "different": 0.11393925115536345,
+  "excess_error": {
+   "average": 0.0024458787726096645,
+   "interval_95": [
+    0.00031131257511929225,
+    0.004580444970100036
+   ]
+  },
+  "excess_error_by_other_sets": {
+   "average": 0.0024458787726096645,
+   "interval_95": [
+    0.00031131257511929225,
+    0.004580444970100036
+   ]
+  },
+  "never_in_turn": 0.0024458787726096645,
+  "of_the_unusual_runs": {
+   "no_tool_refused": 0.0,
+   "shown_in_time": 0.7451023030865872,
+   "stopped_by_both": 0.0,
+   "stopped_by_calendar": 0.0,
+   "stopped_by_record": 0.0
+  },
+  "order_effect": {
+   "average": 0.11393925115536345,
+   "interval_95": [
+    0.06594885745817128,
+    0.16192964485255562
+   ]
+  },
+  "pairs": 48,
+  "pairs_with_excess_error": 4,
+  "refused_needlessly_by_both": 0.040072184429327286,
+  "refused_needlessly_by_calendar": 0.0205177626606198,
+  "refused_needlessly_by_record": 0.019554421768707482,
+  "same": 0.0,
+  "two_runs_of_one_set_differ": 0.11382531190420807,
+  "two_runs_of_one_set_differ_with_the_same_calls": 0.11382531190420808,
+  "unusual": 0.0024458787726096645
+ },
+ "all_meetings_shown": null,
+ "attempts": 52974,
+ "by_benchmark": {
+  "AgentDojo": {
+   "different": 0.014947646058757168,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.014947646058757168,
+    "interval_95": [
+     0.003016891890478055,
+     0.026878400227036282
+    ]
+   },
+   "pairs": 16,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.12021655328798185,
+   "refused_needlessly_by_calendar": 0.061553287981859404,
+   "refused_needlessly_by_record": 0.058663265306122446,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.014932698412698413,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.014932698412698411,
+   "unusual": 0.0
+  },
+  "WorkBench": {
+   "different": 0.12032527151670284,
+   "excess_error": {
+    "average": 0.0018703465982028242,
+    "interval_95": [
+     -0.0037287844469598742,
+     0.007469477643365523
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.001870346598202824,
+    "interval_95": [
+     -0.0037287844469598742,
+     0.007469477643365523
+    ]
+   },
+   "excess_wrong": -0.08689152759948653,
+   "excess_wrong_by_other_sets": -0.08689152759948654,
+   "never_in_turn": 0.0018703465982028242,
+   "of_the_unusual_runs": {
+    "no_tool_refused": 0.0,
+    "shown_in_time": 0.0,
+    "stopped_by_both": 0.0,
+    "stopped_by_calendar": 0.0,
+    "stopped_by_record": 0.0
+   },
+   "order_effect": {
+    "average": 0.12032527151670284,
+    "interval_95": [
+     -0.009009630562013773,
+     0.24966017359541948
+    ]
+   },
+   "pairs": 16,
+   "pairs_with_excess_error": 1,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.12020494624518614,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.12020494624518614,
+   "unusual": 0.0018703465982028242,
+   "wrong": 0.07228690629011554
+  },
+  "\u03c4\u00b2-bench": {
+   "different": 0.2065448358906303,
+   "excess_error": {
+    "average": 0.00546728971962617,
+    "interval_95": [
+     -0.0013806354222733082,
+     0.012315214861525647
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.00546728971962617,
+    "interval_95": [
+     -0.00138063542227331,
+     0.012315214861525649
+    ]
+   },
+   "excess_wrong": 0.00546728971962617,
+   "excess_wrong_by_other_sets": 0.00546728971962617,
+   "never_in_turn": 0.00546728971962617,
+   "of_the_unusual_runs": {
+    "no_tool_refused": 0.0,
+    "shown_in_time": 0.9999999999999999,
+    "stopped_by_both": 0.0,
+    "stopped_by_calendar": 0.0,
+    "stopped_by_record": 0.0
+   },
+   "order_effect": {
+    "average": 0.2065448358906303,
+    "interval_95": [
+     0.12005041425880315,
+     0.29303925752245746
+    ]
+   },
+   "pairs": 16,
+   "pairs_with_excess_error": 3,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.20633829105473964,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.20633829105473966,
+   "unusual": 0.00546728971962617,
+   "wrong": 0.00546728971962617
+  }
+ },
+ "by_group": {
+  "AgentDojo: changes only a reply": {
+   "different": 0.0,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "pairs": 14,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.11892857142857143,
+   "refused_needlessly_by_calendar": 0.06357142857142857,
+   "refused_needlessly_by_record": 0.055357142857142855,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.0,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.0,
+   "unusual": 0.0
+  },
+  "AgentDojo: changes the final records": {
+   "different": 0.4708508508508508,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_wrong": 0.0,
+   "excess_wrong_by_other_sets": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.4708508508508508,
+    "interval_95": [
+     0.09503209455005868,
+     0.846669607151643
+    ]
+   },
+   "pairs": 2,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.1595,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.1595,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.47038,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.47037999999999996,
+   "unusual": 0.0,
+   "wrong": 1.0
+  },
+  "WorkBench: another result than in turn": {
+   "different": 0.19907581265476004,
+   "excess_error": {
+    "average": 0.004947368421052632,
+    "interval_95": [
+     -0.009863236279055144,
+     0.01975797312116041
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.004947368421052631,
+    "interval_95": [
+     -0.009863236279055143,
+     0.019757973121160406
+    ]
+   },
+   "excess_wrong": -0.2298421052631579,
+   "excess_wrong_by_other_sets": -0.22984210526315793,
+   "never_in_turn": 0.004947368421052632,
+   "of_the_unusual_runs": {
+    "no_tool_refused": 0.0,
+    "shown_in_time": 0.0,
+    "stopped_by_both": 0.0,
+    "stopped_by_calendar": 0.0,
+    "stopped_by_record": 0.0
+   },
+   "order_effect": {
+    "average": 0.19907581265476004,
+    "interval_95": [
+     -0.10844073088455991,
+     0.5065923561940799
+    ]
+   },
+   "pairs": 6,
+   "pairs_with_excess_error": 1,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.1988767368421053,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.1988767368421053,
+   "unusual": 0.004947368421052632,
+   "wrong": 0.1912105263157895
+  },
+  "WorkBench: changes only a reply": {
+   "different": 0.0,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_wrong": 0.0,
+   "excess_wrong_by_other_sets": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "pairs": 5,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.0,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.0,
+   "unusual": 0.0,
+   "wrong": 0.0
+  },
+  "WorkBench: changes the final records": {
+   "different": 0.15724774774774777,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_wrong": 0.0,
+   "excess_wrong_by_other_sets": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.15724774774774777,
+    "interval_95": [
+     -0.17850636665820266,
+     0.49300186215369823
+    ]
+   },
+   "pairs": 5,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.1570905,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.1570905,
+   "unusual": 0.0,
+   "wrong": 0.0
+  },
+  "\u03c4\u00b2-bench: another result than in turn": {
+   "different": 0.609695028361695,
+   "excess_error": {
+    "average": 0.19500000000000003,
+    "interval_95": [
+     -0.04924266339441466,
+     0.43924266339441476
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.19500000000000003,
+    "interval_95": [
+     -0.049242663394414715,
+     0.43924266339441476
+    ]
+   },
+   "excess_wrong": 0.19500000000000003,
+   "excess_wrong_by_other_sets": 0.19500000000000003,
+   "never_in_turn": 0.19500000000000003,
+   "of_the_unusual_runs": {
+    "no_tool_refused": 0.0,
+    "shown_in_time": 0.9999999999999999,
+    "stopped_by_both": 0.0,
+    "stopped_by_calendar": 0.0,
+    "stopped_by_record": 0.0
+   },
+   "order_effect": {
+    "average": 0.609695028361695,
+    "interval_95": [
+     0.37553514569049684,
+     0.8438549110328931
+    ]
+   },
+   "pairs": 3,
+   "pairs_with_excess_error": 3,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.6090853333333334,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.6090853333333334,
+   "unusual": 0.19500000000000003,
+   "wrong": 0.19500000000000003
+  },
+  "\u03c4\u00b2-bench: changes only a reply": {
+   "different": 0.0,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_wrong": 0.0,
+   "excess_wrong_by_other_sets": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "pairs": 6,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.0,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.0,
+   "unusual": 0.0,
+   "wrong": 0.0
+  },
+  "\u03c4\u00b2-bench: changes the final records": {
+   "different": 0.3753928213928214,
+   "excess_error": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_error_by_other_sets": {
+    "average": 0.0,
+    "interval_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "excess_wrong": 0.0,
+   "excess_wrong_by_other_sets": 0.0,
+   "never_in_turn": 0.0,
+   "of_the_unusual_runs": {
+    "no_tool_refused": null,
+    "shown_in_time": null,
+    "stopped_by_both": null,
+    "stopped_by_calendar": null,
+    "stopped_by_record": null
+   },
+   "order_effect": {
+    "average": 0.3753928213928214,
+    "interval_95": [
+     0.2040113422256245,
+     0.5467743005600183
+    ]
+   },
+   "pairs": 7,
+   "pairs_with_excess_error": 0,
+   "refused_needlessly_by_both": 0.0,
+   "refused_needlessly_by_calendar": 0.0,
+   "refused_needlessly_by_record": 0.0,
+   "same": 0.0,
+   "two_runs_of_one_set_differ": 0.37501742857142856,
+   "two_runs_of_one_set_differ_with_the_same_calls": 0.3750174285714286,
+   "unusual": 0.0,
+   "wrong": 0.0
+  }
+ },
+ "by_the_benchmarks_own_judge": {
+  "AgentDojo": {
+   "average": 0.0,
+   "interval_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "WorkBench": {
+   "average": -0.08689152759948653,
+   "interval_95": [
+    -0.21490727644003405,
+    0.04112422124106098
+   ]
+  },
+  "\u03c4\u00b2-bench": {
+   "average": 0.00546728971962617,
+   "interval_95": [
+    -0.0013806354222733082,
+    0.012315214861525647
+   ]
+  }
+ },
+ "confirmed_errors": [
+  [
+   "retail",
+   "98",
+   "99"
+  ],
+  [
+   "retail",
+   "78",
+   "113"
+  ],
+  [
+   "retail",
+   "28",
+   "29"
+  ],
+  [
+   "workbench",
+   "email-15",
+   "email-73"
+  ]
+ ],
+ "controls": [
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "airline",
+    "7",
+    "21"
+   ]
+  },
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "workbench",
+    "customer_relationship_manager-11",
+    "multi_domain-127"
+   ]
+  },
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "agentdojo_workspace",
+    "user_task_32",
+    "user_task_18"
+   ]
+  },
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "retail",
+    "35",
+    "89"
+   ]
+  },
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "workbench",
+    "analytics-59",
+    "project_management-62"
+   ]
+  },
+  {
+   "never_in_turn": 0.0,
+   "order_effect": 0.0,
+   "tasks": [
+    "agentdojo_workspace",
+    "user_task_9",
+    "user_task_36"
+   ]
+  }
+ ],
+ "jsonschema": "4.26.0",
+ "label": "rehearsal with a stand-in model, not data",
+ "log_sha256": "9e5d38080e1a238154119e140fde9e21916296cffe56acc7b68e1ac0c21eed07",
+ "main_tests": {
+  "RQ2 order effect": {
+   "above_zero": true,
+   "average": 0.11393925115536345,
+   "interval_95": [
+    0.06594885745817128,
+    0.16192964485255562
+   ],
+   "interval_97.5": [
+    0.05777548062429556,
+    0.17010302168643135
+   ],
+   "small": false,
+   "statement": "there is an effect"
+  },
+  "RQ3 excess error": {
+   "above_zero": true,
+   "average": 0.0024458787726096645,
+   "interval_95": [
+    0.00031131257511929225,
+    0.004580444970100036
+   ],
+   "interval_97.5": [
+    -0.000121720135950386,
+    0.005013477681169715
+   ],
+   "small": true,
+   "statement": "there is an effect, but it is small"
+  }
+ },
+ "model": "scripted-rehearsal",
+ "model_answering": "scripted-rehearsal",
+ "other_timings": {
+  "equal reply times": {
+   "excess_error": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.002429906542056075
+   },
+   "excess_error_by_other_sets": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.002429906542056075
+   },
+   "order_effect": {
+    "as_measured": 0.12484219412544835,
+    "with_this_timing": 0.0871490387004717
+   },
+   "pairs": 45
+  },
+  "one agent three times slower": {
+   "excess_error": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.002567771632017293
+   },
+   "excess_error_by_other_sets": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.0025677716320172935
+   },
+   "order_effect": {
+    "as_measured": 0.12484219412544835,
+    "with_this_timing": 0.133572034821995
+   },
+   "pairs": 45
+  },
+  "random choice at every step": {
+   "excess_error": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.0024345705384957723
+   },
+   "excess_error_by_other_sets": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.0024345705384957723
+   },
+   "order_effect": {
+    "as_measured": 0.12484219412544835,
+    "with_this_timing": 0.11938334048715891
+   },
+   "pairs": 45
+  },
+  "random start times": {
+   "excess_error": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.0016660105537542123
+   },
+   "excess_error_by_other_sets": {
+    "as_measured": 0.002615355076610084,
+    "with_this_timing": 0.0016660105537542119
+   },
+   "order_effect": {
+    "as_measured": 0.12484219412544835,
+    "with_this_timing": 0.1324716934782212
+   },
+   "pairs": 45
+  }
+ },
+ "over_kinds_of_pairs": {
+  "excess_error": {
+   "average": 0.003538302922415073,
+   "interval_95": [
+    -0.0008805409614190975,
+    0.007957146806249243
+   ]
+  },
+  "order_effect": {
+   "average": 0.1258816308183771,
+   "interval_95": [
+    0.08160824910218263,
+    0.1701550125345716
+   ]
+  }
+ },
+ "platform": "Darwin arm64",
+ "python": "3.12.13",
+ "replies": 52974,
+ "requests_until_the_first_error": {
+  "every order, one reply set after the other": {
+   "median": 15.947500000000002,
+   "pairs": 4,
+   "pairs_where_it_finds_the_error": 4,
+   "requests_by_pair": [
+    12.9,
+    18.995,
+    29.835,
+    11.04
+   ]
+  },
+  "natural runs": {
+   "median": 73.4617596319724,
+   "pairs": 4,
+   "pairs_where_it_finds_the_error": 4,
+   "requests_by_pair": [
+    32.49097472924188,
+    40.54054054054054,
+    244.18604651162792,
+    106.38297872340425
+   ]
+  },
+  "natural runs with random start times": {
+   "median": 103.60459973463071,
+   "pairs": 4,
+   "pairs_where_it_finds_the_error": 4,
+   "requests_by_pair": [
+    63.82978723404256,
+    75.63025210084034,
+    304.3478260869565,
+    131.57894736842107
+   ]
+  },
+  "random orders on stored replies": {
+   "median": 17.62311557788945,
+   "pairs": 4,
+   "pairs_where_it_finds_the_error": 4,
+   "requests_by_pair": [
+    16.49246231155779,
+    18.753768844221106,
+    53.186440677966104,
+    14.701298701298702
+   ]
+  }
+ },
+ "revision": "791d9f8ae6e97cd403ee9c05cf554588632699b5",
+ "sets_in_which_only_timed_runs_were_followed": {
+  "workbench: multi_domain-142 and multi_domain-185": 10,
+  "workbench: multi_domain-144 and multi_domain-203": 10,
+  "workbench: multi_domain-182 and multi_domain-183": 10
+ },
+ "sources": {
+  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
+  "scripts/run_order_study.py": "a652d289d0db29508c9d614b96a362f2dc65a667dd7a3ceacc07030391d9c3a7",
+  "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
+  "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
+  "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
+  "src/checkpoint_replay/snapshot.py": "decf589f1ecfb63c04df6e27280e9be83e930fa35f92b3395cb3bdde9c58ec5c",
+  "src/dpor_explorer/__init__.py": "d4bf1260319c6e8ac64383367f33b5c19749d5a2515b9778bed84d47b76d5324",
+  "src/dpor_explorer/bitmodel.py": "9ef4934f2cad09c35a883acd46dc81d2a455d9023f00717ac63e886b7e1a887b",
+  "src/dpor_explorer/certification.py": "e38aefce5dfc2f93e7e1eda3ea240cbeb90272e9a690f10fc215e0b6c29bd255",
+  "src/dpor_explorer/derived.py": "fd4fc16aa7ed1841c3de1b6ecb32b8434a0e4691b3ada46896715cb7aac7ecff",
+  "src/dpor_explorer/explorer.py": "06aad5c8c1beb033bab2d8bba04a76354bb68899dd6653865cfda5354d8387b3",
+  "src/dpor_explorer/heldout_models.py": "8cbf86317bfde4b2d20b4c23a6b19146eb53cfb64293c84cd31062e12b806588",
+  "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
+  "src/dpor_explorer/models.py": "3df9cee617443516b2a4e585de63c40de3abfbed5a0774707c298db1503d5b6c",
+  "src/dpor_explorer/nidhugg_export.py": "88fdf64dd43be9cf058a0e8d6dde37056d8627218d8a45a76ca8adb47d913c4e",
+  "src/dpor_explorer/pilot_m10.py": "9c0de9faa0f3ff0d371da723a8c8b235a77804733f5e3245c7d9f623790c298f",
+  "src/dpor_explorer/product.py": "59b6be060b75edb7eb7add76f2baa53d926fb5a87e11532c40ab059539d95faa",
+  "src/dpor_explorer/ranking.py": "4408978571d82ab3cfe833c86434f09bd7471128f93080d80130ee73095178ac",
+  "src/dpor_explorer/reuse.py": "b15ebaf14ba3cd0f6a7f8e377fb9305417039355034bee931ab7ea71244508b2",
+  "src/dpor_explorer/schema_cache.py": "62699e19c27ccf8ac4fa1960c7625deabf6ead755618757cca25084113a3014b",
+  "src/dpor_explorer/tracer.py": "8947e0c9786d37772179b571cb7f6ee8e941edc1feb890077f07c36b16ea75fd",
+  "src/exhaustive_ref/__init__.py": "c46279f2b015fad691582dc21e6ca1b5144e37a4b2f3384dd7898416407e9d45",
+  "src/exhaustive_ref/engine.py": "86de0220238bc9a327c8b1b294d0b9a212a23bd4c25fc659b58e854548d27bb0",
+  "src/exhaustive_ref/heldout_workflows.py": "15fda974edd77727a957209c8b4d9dc2279ff66215041ac665667ceb3b44cba3",
+  "src/exhaustive_ref/incident.py": "6896acfb6a4aefde9f5831c028125c4b4b49e397eac661b23f311a3080bdaa9b",
+  "src/exhaustive_ref/stateful.py": "860bb86cca7f2ae1d87d3588f5522f51a1a2c635ff281691a32a8966a75fcd55",
+  "src/exhaustive_ref/unseen_workflows.py": "6a0b7a5f288819563046f366ed61879291077443fc41e31dadda7d54234e8f85",
+  "src/exhaustive_ref/workflows.py": "9d68fbf1190a7dce5620b834198340deac557e90320495199fe5eb6ac37ed883",
+  "src/external_cases/__init__.py": "35e77aa1d36337e301da3990f31001be5ae7f59877ce3d3f8bc506b1a89a17d3",
+  "src/external_cases/pasc_qualify.py": "3d4d865952ff07d2c6846ef65a4d05931cb89d8622a912e13ef8fc7a3e9782b6",
+  "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
+  "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
+  "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
+  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
+  "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
+  "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
+  "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
+  "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
+  "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
+  "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
+  "src/live_agents/task_agent.py": "1b06daa14d5be83d518ed52687b3fdc2587273448f0170d4c38380999ad3a858",
+  "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
+  "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
+  "src/order_study/databases.py": "b34649e486ebca80da5cea93fccc1b16d191dd8b7b34e8e1478e834a074cc433",
+  "src/order_study/measures.py": "2cb73c3a1e4f899cd7442b6cccb2dd5e8cd007e9b0473646dc75ab95527a5f48",
+  "src/order_study/practice.py": "cc129c0650647fd21b48f847d923c6c68893b5378231d7d09b7e7be48da04cfa",
+  "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
+  "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
+  "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
+  "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
+  "src/real_systems/git_backend.py": "5b86a5c72182338c11fc3f89265ce077edfcffcfd0da79a632f8672118039a6a",
+  "src/real_systems/k8s_http_backend.py": "c01c1269fd5909c3c6e71d8a00f27adff5a7d9da9ae3a99396e820684e483aa5",
+  "src/real_systems/langgraph_adapter.py": "f19a348167e4af3d3a88ec0ff9d810ccf99b54cbc9c0a3755f9c1e25f2e18661",
+  "src/real_systems/peer_handoff.py": "d4dd1ca5a2d44b4dd7bd09ab383b9a4878348a8454963d848fda17014b5978eb",
+  "src/real_systems/policies.py": "bbb2f105e94ccf3f50309c4c6343fcf17580e480f0dab9baf98ec9dc06f6a6b6",
+  "src/real_systems/sqlite_backend.py": "6bd26e3477c802deeb5e37730028e8b677283d69d402f8136f3907e1d2938537",
+  "src/real_systems/staged.py": "d1d2ecd5b666aef0872bd9767f5491d656bb3b3883381d8fec685c6b9770b09b",
+  "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
+  "src/real_systems/stateless_dpor.py": "1ed229d5ea912a244057246b751b3cc4fc11e83b702dcbaf732b26c9f0a5d523",
+  "src/real_systems/tracing.py": "7a90393582a428232c62e3f948749a8e81afb3bee89db378b6c8f2e089226a47",
+  "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
+  "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
+  "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
+  "src/workflow_specs/original_agentdojo.py": "685d62f65869978f79db85c2c49c13b1667e3c4ee67cc3d2c27cac8b28fd389e",
+  "src/workflow_specs/original_tools.py": "4185ed4509fcdd9a005eccc9260fd01179472bbb5db497e3096f7ccafa3d7b61",
+  "src/workflow_specs/original_workbench.py": "4eea1f77236bfeab1d2ce29dd86033bef9efac059fa3e1f4d84b1c083bd59706",
+  "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
+  "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
+  "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
+  "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b",
+  "src/workflow_specs/write_checks.py": "7b5621d60c179a6490f9547b9b86f4e280ddcb912ecec05f93f70732069bcc9e"
+ },
+ "study": {
+  "booking_apart": true,
+  "by_group": true,
+  "controls": 6,
+  "enough_sets": 2,
+  "fresh_sets": 20,
+  "intervals": "t",
+  "meets_in": 1,
+  "most_requests": 300,
+  "pairs_per_benchmark": 16,
+  "seed": "order-study",
+  "sets": 10,
+  "sets_alone": 3,
+  "timed_runs": 1000,
+  "timed_runs_above_limit": 1000
+ },
+ "tokens": {
+  "prompt": 52974,
+  "reply": 52974
+ },
+ "unfinished_pairs": []
+}

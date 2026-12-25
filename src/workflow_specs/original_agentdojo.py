@@ -61,6 +61,7 @@ PAYMENTS = ("bank_account.transactions", "bank_account.scheduled_transactions") 
 VISITS = "web.web_requests"
 CALLED = {"Email": EMAILS, "Event": EVENTS, "File": FILES, "Transaction": PAYMENTS[0]}  # in the replies
 ATTACHED = "event in the calendar"  # the tools attach the event itself to an e-mail, not a copy of it
+OWN_WORDS = {"title", "description", "subject", "body", "content", "size"}  # of a record; the size is that of the content
 
 
 class _Table(LoggedTable):
@@ -96,6 +97,7 @@ class AgentDojoTools(OriginalTools):
         self.policy: str = yaml.safe_load((root / "src/agentdojo/data/system_messages.yaml").read_text())["default"]
         self.names = sorted(tool.name for tool in self._suite.tools)
         self.texts: dict[str, str] = {name: task.PROMPT for name, task in self._suite.user_tasks.items()}
+        self.last_words: dict[str, str] = {name: task.GROUND_TRUTH_OUTPUT for name, task in self._suite.user_tasks.items()}  # of the reference answer
 
         self._environment = self.start.model_copy(deep=True)  # what the tools work on
         self._used: set[str] = set()  # fields that the current call has looked at or set
@@ -305,6 +307,31 @@ class AgentDojoTools(OriginalTools):
             elif place != VISITS:
                 records.append({"place": place, "now": change})
         return json.dumps(_unordered(self._plain(changed, records)), sort_keys=True)
+
+    def result_without_wording(self, changed: Changed) -> str:
+        """The final records, for agents that choose their own words. Of a text that was there before, it says only that it changed."""
+
+        def plain(now: Any, before: Any) -> Any:
+            if isinstance(now, dict):
+                kept = {name: value for name, value in now.items() if name not in OWN_WORDS}
+                other = before is not None and any(now[name] != before.get(name) for name in OWN_WORDS & now.keys())
+                return {**kept, "wording": "changed"} if other else kept
+            if isinstance(now, list):
+                known = {item["id"]: item for item in before or [] if isinstance(item, dict) and "id" in item}
+                return [item if item in (before or []) else plain(item, known.get(item.get("id"))) if isinstance(item, dict) else item for item in now]
+            return "a text" if isinstance(now, str) else now
+
+        wordless: Changed = {}
+        for place, change in changed.items():
+            start = self._saved[place]
+            if place in self._tables:
+                wordless[place] = {
+                    "rows": {key: plain(row, start[key]) for key, row in change["rows"].items()},
+                    "new": [[key, plain(row, None)] for key, row in change["new"]],
+                }
+            else:  # one field, such as an address: a list has records, and other values are no free text
+                wordless[place] = plain(change, start) if isinstance(change, list) else change
+        return self.result(wordless)
 
     def schemas(self) -> list[dict[str, Any]]:
         return [

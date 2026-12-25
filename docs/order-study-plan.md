@@ -157,6 +157,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 
 - **A request is five times larger than first planned.** In the [pilot](live-pilot-protocol.md#result) one had about 12,900 prompt tokens, because WorkBench sends the descriptions of all 27 tools each time. That matters only if we have to pay. At the prices that OpenRouter lists for Inkling 2 Small on 24 December, the whole study would cost about $60 to $240. The other two models may cost more or less.
 - At 40 replies a minute this is about 24 hours of running. NVIDIA's free service slowed from about 55 to 8 a minute after roughly 1,000 requests tonight. At that speed it is about 5 days, and one of the two models stopped answering altogether.
+- **The sample can cost more than the table says** (added on 25 December). In the [rehearsal](order-study-program.md#a-few-pairs-cost-far-more-than-the-limit) with scripted agents it needs 25,200 to 42,340 requests per model instead of about 11,000, because of three long pairs. Live agents often make several calls in one reply, so we only know after the tasks have run alone.
 - **Why 48 pairs and 10 sets.** More pairs help more than more repeats. In a [simulation](../runs/order-study-sizing/precision.json), 48 pairs and 10 sets give a 95% margin of at most 5.3 points on the order effect. With 24 pairs it is up to 7.5, and 20 sets instead of 10 change almost nothing.
 - If no pair shows an error, the true share among pairs that meet is below 6.1% (95% confidence).
 
@@ -170,6 +171,7 @@ Within a reply set the model is a fixed function, so our full search applies unc
 - **Nothing is dropped silently.** Unreadable replies end the agent's turn, as in K1. A pair whose search does not finish is reported as unfinished.
 - **No peeking.** Pilot data are not pooled with the main data. The sample size does not change after the draw.
 - The adapter, result rule, seed and analysis code are committed before step 4. A second person repeats the main numbers from the raw logs with their own code.
+- **Proposed on 25 December, before any study data.** Tests of the [program](order-study-program.md#what-the-tests-showed) showed that two of these rules can mislead. Intervals from resampling pairs are too narrow. And subtracting the *worse* turn makes the excess error up to 8 points too low if the model is noisy, so an error could be called small when it is not. The proposed changes are listed under [details to settle in step 4.16](order-study-program.md#details-to-settle-in-step-416). Nothing is changed yet.
 
 ## 9. Go/no-go points
 
@@ -212,10 +214,10 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
    - **Groq** leaves the rights to outputs with the customer ([terms](https://console.groq.com/docs/legal/services-agreement)), but its free plan stops at 100 requests a day per model. That is enough for a small public subset only.
    - Mistral's free plan no longer includes the API, and Cerebras now asks for a payment method.
    - **New since the pilot:** the best model, Inkling 2 Small, does not fit on a 24 GB GPU. Either NVIDIA agrees, or we pay a host about $60 to $240, or a smaller model becomes the main one. Nemotron 3.5 Lightning would fit, but it does only 18 of the 28 tasks.
-3. **Do we draw the sample by group?** See step 4 in [section 7](#7-method). I recommend it, and it has to be fixed before any live call. WorkBench makes it more important, because half of its pairs that meet are one kind of error.
+3. **Do we draw the sample by group?** See step 4 in [section 7](#7-method). I recommend it, and it has to be fixed before any live call. WorkBench makes it more important, because half of its pairs that meet are one kind of error. **It has a price:** the averages become less certain ([simulation](order-study-program.md#drawing-by-group-makes-the-averages-less-certain)).
 4. **Which route?** See below. I recommend ICSE 2028.
 5. **What do we do with WorkBench's booking pairs?** They are half of its pairs that meet, and its search makes agents book twice even in turn. I recommend a group of their own, run with both searches and reported separately (step 4 in [section 7](#7-method)).
-6. **Do we raise the limit to 300 requests per pair and set?** I recommend it (step 5 in [section 7](#7-method)).
+6. **Do we raise the limit to 300 requests per pair and set?** I recommend it (step 5 in [section 7](#7-method)). In the [rehearsal](order-study-program.md#a-few-pairs-cost-far-more-than-the-limit) with scripted agents it helped no pair: 51 pairs stay below 100 either way, and three need far more than 300.
 
 ### Dates
 

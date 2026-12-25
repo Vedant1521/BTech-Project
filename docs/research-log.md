@@ -953,3 +953,59 @@ The team has to agree to these before the study starts. They are decisions 2, 3,
 **Two proposals, not agreed.** Test the checks with more models, best inside the main study (4.33). Let the agent pass the version itself, as real tools do (4.34).
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the code, the tests and this entry, ran the test and read the runs. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 21: the program for the whole study (step 4.15)
+
+**Asked for:** "Push, then step 4.15", and later "Continue 4.15". No real model was asked, nothing was downloaded, and it cost nothing.
+
+**The question.** Can one program run the whole study on all three benchmarks, and does it measure what the [study plan](order-study-plan.md) says? Only stand-in models can tell, because only there the right answer is known.
+
+**Built** ([description](order-study-program.md))
+
+- `scripts/run_order_study.py` has six stages: every task alone, the pairs that meet, the draw, the runs, the confirmation and the report. A live run is refused until step 4.16 has frozen the rules.
+- `src/order_study/` holds the common view of the seven databases, the draw, the measures, and a made-up store on which every number can be worked out by hand.
+- `scripts/study_orders.py` and `scripts/study_pairs.py` follow the orders of one pair and read all measures off it.
+- `scripts/check_intervals.py` simulates how far the intervals can be trusted.
+- Small changes to older code: a live agent can now have a customer who confirms once, and AgentDojo's records can be compared without the wording.
+
+**Result: the program gives the known answers.**
+
+- With the reference answers as agents, it finds exactly the recorded pairs that meet: 107 in τ²-bench, 189 in AgentDojo and 164 in WorkBench. (The 258 recorded for WorkBench include repeated jobs, which the study leaves out.)
+- On the made-up store, two blind writes give an order effect of 50 points and no excess error. Two agents that look at a number and then add to it do damage as often as a separate calculation says. Noise alone gives an order effect of exactly 0.
+- The whole study ran once from start to end on all seven databases: 890 tasks alone, 48 pairs and 6 control pairs, and the confirmation of 4 pairs with an error. The control pairs show exactly 0. This is a rehearsal and says nothing about real agents. Its [reports](../runs/order-study/rehearsal/report.json) are stored.
+
+**Findings that matter for the rules (step 4.16).** I changed no rule of the study plan. These are proposals.
+
+- **Intervals from resampling pairs are too narrow.** With common errors 91.1–94.6% of them contain the truth instead of 95%, and with noise only they claim an effect about twice as often as the plan allows. Intervals from the t distribution are better: 93.9–94.8%.
+- **If errors are rare, 48 pairs cannot show the average,** whichever of the two methods we use. A sample then typically holds only 2 or 3 pairs with an error. Single confirmed errors would still count.
+- **"Minus the worse turn" hides errors.** With ten reply sets and a noisy model, the excess error comes out up to 8 points too low. Our limit for "small" is 5 points. The report now also gives a second version that does not have this fault, but can be up to 3 points too high.
+- **Drawing by group has a price.** It finds a common error in 80.5–88.5% of samples, drawing from all pairs in all of them. But only drawing by group makes sure that rare kinds are there at all. The team should know this for decision 3.
+- **A few long pairs could cost more than all others together.** In the rehearsal 3 of 48 pairs pass the limit of 300 requests, and then their 1,000 timed runs take 80% of all requests. With 100 timed runs for such pairs, the sample needs 25,200 requests instead of 42,340.
+
+**Mistakes I caught in my own work**
+
+- The stand-in for AgentDojo first ended every task with "Done.", and only 162 of 291 runs alone counted as done. AgentDojo's checks also read the agent's last words. It now repeats the reference answer's words.
+- I first allowed an AgentDojo agent 15 replies. The benchmark allows one reply and then 15 rounds, so 16.
+- The report failed when only some of AgentDojo's pairs had a judge. The rehearsal showed it.
+- The adapted tools, whose search shows all meetings, would have been loaded by several threads at once. The same mistake sent replies to the wrong folder in step 4.9. It is now loaded first.
+- I had written a class that drops the requests from the reply log to save memory. The log never holds them, so the class is gone.
+- My draft said that a sample often holds no error at all if errors are rare. I had not counted. It is so in about 6% of samples, so the sentence is gone.
+- A last review of the code found five weak spots: all replies were asked for before the control pairs were checked, the adapted booking pairs could influence which errors count as confirmed, a pair without any finished run counted as one that does not meet, other timings were compared over other pairs, and one median was off. All five are fixed, each with a test.
+- My first run of the planted faults said that all 36 were missed. The copies of the project were not git repositories, so no test had run at all. There is now a copy without a fault, which has to pass.
+
+**Checks**
+
+- **A second program** plays every timed run from the start, with its own agents, clock and measures. It shares only the benchmarks' tools and texts with the first. On 76 pairs with a stand-in that makes mistakes on purpose, 4,479 numbers were compared and none differs.
+- **41 planted faults.** At first the tests missed six. They now catch all of them.
+- **42 new tests.** Three of them tie the numbers in the description to the stored reports.
+- **Two rehearsals on the final code** gave the same numbers as before the last review. The documented command works on a fresh copy without the benchmarks.
+- **Full test suite:** 351 passed, 6 skipped and 1 failed, the missing `PASC/` folder again. A fresh copy gives the same with the benchmarks, and 262 passed, 95 skipped and 1 failed without them.
+
+**Limits**
+
+- Stand-in models only. How real agents behave in this program is open until the study itself.
+- The simulations use made-up errors, and the size of the bias depends on them.
+- RQ4 has four testing methods. DPOR as a fifth one is step 4.28.
+- Whether an agent mentions a problem still needs two readers. The program only counts refused calls.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the design, the code, the tests, the second program and this entry. No teammate has checked it yet.
