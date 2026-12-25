@@ -75,6 +75,15 @@ class DocumentTests(unittest.TestCase):
         for part, numbers in steps.items():
             self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)), f"part {part}")
 
+    def test_the_readme_names_the_open_steps(self) -> None:
+        """The README repeats the plan, so it has to follow the checklist."""
+        plan = (ROOT / "README.md").read_text(encoding="utf-8").partition("\n## What is still missing")[2].partition("\n## ")[0]
+        named = set()
+        for part, first, last in re.findall(r"\b([2-5])\.(\d+)(?: to [2-5]\.(\d+))?", plan):
+            named |= {f"{part}.{number}" for number in range(int(first), int(last or first) + 1)}
+        checklist = (ROOT / "docs/progress-checklist.md").read_text(encoding="utf-8")
+        self.assertEqual(named, set(re.findall(r"^- \[ \] \*\*([2-5]\.\d+) ", checklist, re.M)))
+
 
 class PrivateTests(unittest.TestCase):
     def test_no_keys(self) -> None:

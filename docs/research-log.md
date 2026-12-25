@@ -1217,3 +1217,28 @@ We moved no file, because records, hashes and older documents point to them. Rep
 - **Full test suite** on a fresh copy: 537 passed, 6 skipped and 1 failed with the benchmarks, and 409 passed, 134 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
 
 **AI use.** Claude Code (Claude Opus 5.6) had the idea, wrote the proof, the programs, the tests, the draft of the rules and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — A detailed README (step 2.15)
+
+**Asked for:** say what the downloaded benchmarks are for and how anyone can get them, and describe what is done and what is still missing for a strong paper.
+
+**What the [README](../README.md) now says**
+
+- What we use each benchmark for, the exact versions, the two download commands, and what works without them. The same for the live models.
+- What we have done, with dates and links.
+- What a reviewer would still ask today, and every open step in order. The list repeats the [checklist](progress-checklist.md), so a new test fails if the two differ.
+
+**Found on the way**
+
+- **A normal clone does not give our work.** It gives `main`, which still holds the version of December. That one has no download script and no new results, and its README repeats the claim about 10,000 random workflows that turned out to be wrong. The new README names our branch in the clone command. Whether to merge the branch is for the team to decide.
+- **One sentence of our README was wrong.** It said that the proofs of the first version are unchanged. They were corrected on 24 December and got an addition on 25 December.
+
+**Checks**
+
+- 30 numbers compared with the committed records by a script. The numbers of tasks were counted again with the study's own code.
+- GitHub still serves the three exact versions, and both download commands run. On this Mac they found everything in place, so nothing was downloaded again.
+- The commands for the tests, for the paper's numbers and for the records of the first version, on a clean copy without the benchmarks. `uv sync` was not run again.
+- Three planted mistakes: a finished step shown as open, an open step left out, and a wrong link. The tests notice all of them.
+- **Full test suite** on that copy: 476 passed, 143 skipped and 1 failed. The failure is the missing `PASC/` folder again.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the README, the test and this entry. No teammate has checked it yet.
