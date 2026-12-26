@@ -2,7 +2,7 @@
 
 Every number in our documents comes from a file here. A record is never edited afterwards. If something turns out to be wrong, the correction gets its own record. Most files say which version of the code made them (`revision`).
 
-**What is not here:** the raw replies of the live models, because the terms of the free NVIDIA service may not allow us to publish them (step 4.11 of the [checklist](../docs/progress-checklist.md)). Each live report holds a hash of its replies, so the owner can show later that they are the same ones.
+**What is not here:** the raw replies of the live models, because the terms of the free NVIDIA service may not allow us to publish them (step 4.11 of the [checklist](../docs/progress-checklist.md)). Each live report holds a hash of its replies, so the owner can show later that they are the same ones. The replies of our own trial on Kaggle are not here either. As far as we can tell we may publish them, but nobody has decided it yet.
 
 `Again` says what you need to repeat a record:
 
@@ -31,6 +31,7 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | `live-pilot/*/write-checks.json` | Which damage two checks would have stopped ([rules and result](../docs/write-checks.md)) | `report_write_checks` | Replies |
 | `live-pilot/*/shown-changes.json` | Had an agent been shown the other one's change? | `report_shown_changes` | Replies |
 | [live-checks](live-checks) | The same agents when the tools can refuse a change ([rules and result](../docs/live-checks-protocol.md)) | `run_live_checks` | Live |
+| [kaggle-trial](kaggle-trial) | Two open models that we ran ourselves on Kaggle, on the pilot's tasks. **Not part of the study's data** ([rules and result](../docs/kaggle-trial-protocol.md)) | `run_own_model`, started by `send_to_kaggle` | Live |
 | [order-study](order-study) | Tests of the study's program with stand-in models, **not results**, and a check of the intervals | `run_order_study --rehearse`, `check_intervals` | Nothing |
 | [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | First estimates for the size of the study | `size_order_study`, `size_forecast_test`, `measure_task_overlap` | Nothing, except the live half |
 

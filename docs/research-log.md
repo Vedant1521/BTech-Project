@@ -1276,3 +1276,56 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **A new test** compares today's rules with the tagged ones. Three planted mistakes were all noticed: a sentence added to a rule, a commit that already holds the result, and a tag that was moved. It also passes in a copy without tags.
 
 **AI use.** Claude Code (Claude Opus 5.6) set the tags and wrote the test and this entry. No teammate has checked it yet.
+
+## 2026-12-26 — Iteration 28: can we run a model ourselves on Kaggle? (step 4.38)
+
+**Asked for:** set up the trial on Kaggle's free GPUs. The user created the account and the token, and agreed to install Kaggle's tool and to upload our code and the benchmarks to a private folder there.
+
+**Result: yes.** By the limits that we had fixed before, two open models are good enough and fast enough there. Nemotron 3.5 Lightning does 17 of the pilot's 28 tasks and needs 7.0 seconds per request. Qwen3.5-35B-A3B does 18 and needs 4.4 seconds. So the whole study for one model would take two to three weeks of free hours. As far as we can tell, we may publish the replies. I recommend Kaggle for the final runs, and the team decides (step 4.11). All numbers are on the [page with the rules](kaggle-trial-protocol.md#result).
+
+**Models we looked at**
+
+| Model | Decision |
+| --- | --- |
+| Nemotron 3.5 Lightning, NVIDIA's own 4-bit version (NVFP4) | **First.** It did 18 of the pilot's 28 tasks on NVIDIA's service, so we can compare. NVIDIA's page reports almost the same scores as for the full version. Its licence sets no conditions on the outputs |
+| Qwen3.5-35B-A3B, 4-bit | **Second.** WorkBench publishes the runs of its hosted version, Qwen3.5-Flash, which did 17 of the 28 tasks. Another family, and Apache 2.0 |
+| Qwen4-35B-A3B | No. Its 4-bit versions have 32 GB or more, and the two GPUs have 31 GB |
+
+**Design choices**
+
+- **llama.cpp serves the model.** It can split a 4-bit model over the two T4 GPUs, reads NVIDIA's format, and offers a program that is ready to run. Kaggle's machines and this program both use Ubuntu 24.04.
+- **Our code comes from the last commit,** packed with the part of WorkBench that it runs. The pack is checked for keys and for stored replies before it leaves this Mac. Nothing starts unless Kaggle says that the folder is private.
+- **Every request has its own seed,** worked out from the request and its reply set. So the replies are separate draws.
+- **An unreadable reply counts as the model's fault.** llama.cpp answers with an error when the model writes a broken tool call. Our program would have asked six times and then given up on the task. It now treats this like the same error of another service in our earlier tests. In the end it never happened.
+
+**What we found before the first run**
+
+- Without a working GPU, llama.cpp goes on with the processor and only prints a warning. The trial would have used up hours for nothing. Our command now names both GPUs, and then it refuses to start.
+- After a second upload, Kaggle's tool can still report the older version of a folder as ready. Our script now waits for the new version.
+- If Kaggle cannot attach our folder to the script, its tool prints a line and still reports success. We now stop there.
+- Kaggle's own CUDA files would have been taken before those that come with llama.cpp. They are now taken in the right order.
+
+**The sessions**
+
+| Session | What happened |
+| --- | --- |
+| Rehearsal, 02:17 | 28 of 28 tasks with the stand-in, in one and a half minutes. llama.cpp's program starts on Kaggle's Linux |
+| Lightning, 02:20 | Both GPUs were there and the model was loaded. Then our check stopped the session after ten minutes, because the server called the model by the path of its file. The stand-in had repeated the name from our request, so the rehearsal could not notice it. Both are repaired |
+| Rehearsal, 02:33 | Passed again, now with a stand-in that answers with its own name |
+| Lightning, 02:34 | Complete after 56 minutes |
+| Qwen, 02:46 | Complete after 41 minutes, at the same time as Lightning on another machine |
+
+**What we did not expect.** The same seed brought the same reply back only once in 40 times. The replies start alike and part after about 200 characters. Probably the server's work on four requests at once changes how tiny fractions are rounded. We had hoped that anybody could make our replies again from the seeds. That does not work, so we have to publish the replies themselves.
+
+**Kaggle's terms** ([terms](https://www.kaggle.com/terms), [acceptable use](https://www.kaggle.com/aup), both of 22 June 2025). An account is for personal and non-commercial use, and nobody may share it. Work that has nothing to do with machine learning is not allowed. We found nothing that forbids publishing what we make there. The team should read both before weeks of the main study run there.
+
+**Checks**
+
+- **24 tests** for the three scripts. One of them plays a whole session on this Mac, with ten ways to fail.
+- **43 planted mistakes,** all noticed in the end. The first round proved nothing: the copies had no git history, so the tests failed even without a mistake. Unchanged copies now run first. The repeated round showed two gaps in the tests, and both are closed.
+- **The result, a second way.** The report made on Kaggle and the one made here are the same. A second program gets the same tasks, times and seeds from the raw replies. The judge agrees with a plain comparison of the changes with the reference answer in all 168 runs. I also read the failed runs. They are real mistakes of the models, such as a wrong due date or a meeting too many that was cancelled.
+- **Full test suite** on a clean copy, once before and once after this entry was written: 638 passed, 6 skipped and 1 failed both times. The failure is the missing `PASC/` folder again.
+
+**Not in the repository:** the replies of both models. As far as we can tell we may publish them, but nobody has decided it. Nothing was spent.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the scripts, the tests and this entry, and started the sessions. No teammate has checked it yet.

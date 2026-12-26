@@ -73,4 +73,26 @@ PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_own_model.py --out 
 
 ## Result
 
-Not run yet.
+**26 December 2026: both models are good enough and fast enough, so I recommend Kaggle for them.** Both sessions ended normally. With the failed first one they took 1.8 free GPU hours, and nothing was spent.
+
+| | Nemotron 3.5 Lightning | Qwen3.5-35B-A3B |
+| --- | --- | --- |
+| **Tasks it can do** (at least 14 needed) | **17 of 28** | **18 of 28** |
+| Runs that did their task | 50 of 84 | 55 of 84 |
+| The same tasks elsewhere | 18 on NVIDIA's service, 16 in common | 17 in WorkBench's public run, 14 in common |
+| **Seconds per request** (at most 20 allowed) | **7.0** | **4.4** |
+| Seconds until the reply, median | 17 | 10 |
+| Requests | 376 | 415 |
+| Tokens read and written per request, median | 9,690 and 351 | 9,200 and 275 |
+| Minutes to fetch and start the model | 7 | 8 |
+| First replies that differ if the seed differs | in all 28 tasks | in all 28 tasks |
+| Same reply again if the seed is the same | 0 of 20 | 1 of 20 |
+
+1. **Good enough? Yes, both.** As expected, Lightning does about as many tasks as on NVIDIA's service. Typical failures are a wrong due date, a wrong hour, or too many records changed. The server could read every reply.
+2. **Fast enough? Yes, for the whole study.** 40,000 requests would take 78 hours with Lightning and 49 with Qwen. That is 2.6 and 1.6 weeks of free hours.
+3. **May we publish the replies? As far as we can tell, yes.** Lightning's licence sets no conditions on outputs, and Qwen's does not mention them. Kaggle's [terms](https://www.kaggle.com/terms) of 22 June 2025 only ask for the rights that it needs to run its service. They allow personal, non-commercial use, and nobody may share an account. Its [rules of use](https://www.kaggle.com/aup) forbid work that has nothing to do with machine learning. This is our own reading. The team should read both pages before weeks of the study run there.
+4. **Do our own seeds work? Only half.** Another seed gives another reply, so the three sets are separate draws. But the same seed brought the same reply back only once in 40 times, and the same tool calls 21 times. The replies part after about 200 characters. A likely reason is that the server works on four requests at once, which changes how tiny fractions are rounded. So nobody can make our replies again from their seeds. We have to keep them and publish them.
+
+**What stays open.** The pilot's best model, Inkling 2 Small, did all 28 tasks, but it needs about 500 GB of GPU memory. With Lightning or Qwen as the main model, 11 or 10 of these 28 tasks would drop out, because the study only uses tasks that the model can do alone.
+
+**How we checked this.** The report made on Kaggle and the one worked out again here are the same. A second program gets the same tasks, times and seeds from the raw replies. In all 168 runs, the judge agrees with a plain comparison of the changes with the reference answer. The [records](../runs/kaggle-trial) hold the reports, the settings and the facts about the machines. The replies are only on our computer so far.

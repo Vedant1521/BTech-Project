@@ -1,0 +1,28 @@
+{
+ "seconds": {
+  "fetch llama.tar.gz": 3.0,
+  "fetch cuda.tar.gz": 8.1,
+  "get everything ready": 17.7,
+  "start the server": 8.0,
+  "ask the model": 14.1,
+  "everything": 32.8
+ },
+ "machine": {
+  "gpus": [],
+  "newest_cuda_of_the_driver": "",
+  "processors": 4,
+  "memory_gb": 34,
+  "free_disk_gb": 2684,
+  "python": "3.13.18"
+ },
+ "our_commit": "21e4fbfb1bd0c5871d46b5f8105148af298d0f0e",
+ "program_says": "version: 1.2.0-dev (build 13712, commit 0376b39f9)\nbuilt with GNU 13.3.0 for Linux x86_64",
+ "server_command": [
+  "{python}",
+  "scripts/run_own_model.py",
+  "--stand-in",
+  "{port}",
+  "--model",
+  "{model}"
+ ]
+}

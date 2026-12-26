@@ -1,0 +1,56 @@
+{
+ "seconds": {
+  "fetch llama.tar.gz": 3.3,
+  "fetch cuda.tar.gz": 13.6,
+  "fetch model.gguf": 245.2,
+  "get everything ready": 245.2,
+  "start the server": 215.3,
+  "ask the model": 2188.8,
+  "everything": 2439.8
+ },
+ "machine": {
+  "gpus": [
+   "Tesla T4, 15360 MiB, 580.178.04",
+   "Tesla T4, 15360 MiB, 580.178.04"
+  ],
+  "newest_cuda_of_the_driver": "13.0",
+  "processors": 4,
+  "memory_gb": 34,
+  "free_disk_gb": 2684,
+  "python": "3.13.16"
+ },
+ "our_commit": "14afc8534073fbf22ffcaa6a238dcdbd5ef517da",
+ "program_says": "Available devices:\n  CUDA0: Tesla T4 (14911 MiB, 14806 MiB free)\n  CUDA1: Tesla T4 (14911 MiB, 14806 MiB free)",
+ "server_command": [
+  "{work}/llama/llama-server",
+  "-m",
+  "{work}/model.gguf",
+  "-a",
+  "{model}",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "{port}",
+  "-fit",
+  "off",
+  "-fa",
+  "on",
+  "-dev",
+  "CUDA0,CUDA1",
+  "-ngl",
+  "all",
+  "-np",
+  "4",
+  "-c",
+  "163840",
+  "-b",
+  "2048",
+  "-ub",
+  "2048",
+  "-to",
+  "3600",
+  "--jinja",
+  "--no-ui",
+  "--metrics"
+ ]
+}

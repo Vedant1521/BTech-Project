@@ -97,6 +97,8 @@ Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on,
 
 **The smallest version that still answers L1 for WorkBench costs about 800 requests per model.** WorkBench publishes the runs alone of 24 models, and we can [go on from them exactly](order-study-program.md#going-on-from-published-runs). They are single runs, so this gives no L2. None of these models is on NVIDIA's free service.
 
+**On Kaggle's free GPUs** we can run open models ourselves. There a request took 7.0 seconds with Nemotron 3.5 Lightning and 4.4 seconds with Qwen3.5-35B-A3B ([trial](kaggle-trial-protocol.md#result)). So the whole study for one model fits into two to three weeks of free hours.
+
 ## What each outcome would mean
 
 | Outcome | The paper says |

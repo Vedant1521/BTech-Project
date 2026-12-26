@@ -20,7 +20,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13) and the trial on Kaggle's GPUs (4.38).
+- **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
 
 ## Part 1: First version
@@ -123,23 +123,18 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
 - [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
-  - [ ] Where do the final runs happen, so that we may publish the replies? Ask NVIDIA, ask the institute for a GPU, use Kaggle's free GPUs if the trial in step 4.38 works, or pay a host about $60 to $240.
+  - [ ] Where do the final runs happen, so that we may publish the replies? **Claude Code recommends Kaggle's free GPUs,** because the trial in step 4.38 worked. But the pilot's best model does not fit there. The other ways are to ask NVIDIA, to ask the institute for a GPU, or to pay a host about $60 to $240.
   - [ ] Do we draw the pairs by group?
   - [ ] Is ICSE 2028 the target?
   - [ ] Do double bookings get their own group?
   - [ ] Does the limit rise from 100 to 300 requests per search?
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
-- [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11.
-- [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it.
-- [ ] **4.38 Small trial on Kaggle's free GPUs.** If an open model is good enough and fast enough there, we can run it ourselves, and then we could publish its replies (second decision in 4.11). We would also set the random seeds ourselves, which settles step 4.14 for this model. Kaggle gives about [30 hours a week](https://www.kaggle.com/docs/efficient-gpu-usage) at no cost.
-  - [ ] Write the rules first: the exact version of the model, the tasks, and what counts as good enough and fast enough. Then build the script and test it without a GPU.
-  - [ ] User: a Kaggle account with a verified phone number, any time before that. The token for `.env` only when the script is ready.
-  - [ ] Ask for a yes to installing Kaggle's tool, and to uploading our code and the benchmarks to a private folder there.
-  - [ ] Do the 28 tasks of the live pilot three times each, about 400 requests. The candidate is Nemotron 3.5 Lightning. Its 4-bit version has 19 GB, and the two GPUs have 31 GB together. On NVIDIA's service it did 18 of the 28 tasks.
-  - [ ] Report the tasks done, the seconds per request, and whether the licences let us publish the replies.
+- [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11. If that is Kaggle, Nemotron 3.5 Lightning and Qwen3.5-35B-A3B are ready (step 4.38).
+- [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38).
+- [x] **4.38 Small trial on Kaggle's free GPUs** (iteration 28, [rules and result](kaggle-trial-protocol.md#result)). **It works, at no cost.** Nemotron 3.5 Lightning does 17 of the pilot's 28 tasks at 7.0 seconds per request, and Qwen3.5-35B-A3B does 18 at 4.4 seconds. Both pass the limits that we had fixed. The whole study would take two to three weeks of free hours per model, and as far as we can tell we may publish the replies. Our own seeds give separate replies, but the same seed does not bring a reply back.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
 - [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
-- [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.**
+- [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.** For one of the 24 there may be a free way: Qwen3.5-Flash is the hosted version of Qwen3.5-35B-A3B, which runs on Kaggle. Ours is a 4-bit version, so this would only be an approximation.
 - [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
   - [x] A [draft](order-study-rules-draft.md) by Claude Code, built around steps 4.35 and 4.36. It needs about half as many requests as the study plan and no longer needs two of the six decisions in 4.11.
   - [ ] Team: change it or accept it. Then the parts that are not built yet, and the freeze.
@@ -244,3 +239,4 @@ Not planned at the moment, so these have no box.
 | 25 December | New step 4.38: a small trial on Kaggle's free GPUs | With an open model on a GPU of our own we could publish the replies, which NVIDIA's terms may not allow. One of the two reference repositories ran models with 7 and 8 billion parameters there for about 40 hours at no cost | Yes, by the user |
 | 25 December | New step 5.13: Claude Code reviews the draft as a strict reviewer | It is free and finds weak points before a real reviewer does. The other reference repository did this | Yes, by the user |
 | 25 December | New step 2.16 for the rules that are already frozen, and a git tag in step 4.16 | Anyone can then check that the rules are older than the results | Yes, by the user |
+| 26 December | Step 4.38 tried two models instead of one | Qwen3.5-35B-A3B comes from another family, and WorkBench publishes runs of its hosted version. Everything together took 1.8 free GPU hours | The user allowed the trial. This is the report on the second model |

@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The proposed target is ICSE 2028, with a deadline around 2 July 2027.
 
-**State on 25 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
+**State on 26 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -108,6 +108,7 @@ The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com
 
 - **You need this only for a new live run.** It takes a free key of your own, in a file named `.env` in the project folder, as `NVIDIA_API_KEY=...`. Git ignores this file. Never commit a key.
 - **The replies of the pilots are not in this repository,** because the terms of the free service may not allow it. The reports hold counts, labels and hashes.
+- **We can also run two open models ourselves,** on Kaggle's free GPUs ([rules, commands and result](docs/kaggle-trial-protocol.md)). This takes a free Kaggle account of your own, with its token in `.env` as `KAGGLE_API_TOKEN=...`.
 
 ## What is done
 
@@ -123,6 +124,7 @@ The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com
 | 25 December | **Study of public recorded runs** | The [main result](docs/recorded-runs.md#result) so far |
 | 25 December | **Program for the live study** ([description](docs/order-study-program.md)) | Built, and tested with stand-in models whose answers we know. It asks a model only once an agent is told something new, which takes about a third of the requests |
 | 25 December | **First draft of the paper** and a page on [related work](docs/related-work.md) | A [proposal](paper/README.md). Nobody has built the PDF yet |
+| 26 December | **Trial on Kaggle's free GPUs** with two open models that we run ourselves | [Both are good enough and fast enough](docs/kaggle-trial-protocol.md#result). So the main study could run there at no cost |
 
 ## What is still missing for a strong paper
 
@@ -131,7 +133,7 @@ The results so far carry a first draft. A careful reviewer would still ask:
 | Question of a reviewer | Where we stand | What we plan |
 | --- | --- | --- |
 | Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves | The main live study, with three models (4.13, 4.18 to 4.24) |
-| Can I see what the models replied? | No. The free service may not let us publish the replies | The team decides where the final runs happen (4.11). A small trial shows whether Kaggle's free GPUs are enough (4.38) |
+| Can I see what the models replied? | No. The free service may not let us publish the replies | The team decides where the final runs happen (4.11). On Kaggle's free GPUs we can run open models ourselves, and then we may publish the replies as far as we can tell ([trial](docs/kaggle-trial-protocol.md#result)) |
 | Who has checked this? | Claude Code wrote nearly everything since 23 December, and checked it itself | People check the proofs, the DPOR code and the readings by hand, and someone recounts the main numbers (2.9, 3.9, 4.6, 4.31, 4.35, 5.3) |
 | How exact are the numbers? | Less exact than planned. Our 95% intervals for the share of pairs at risk hold the true value in [only 88% of samples](docs/recorded-runs.md#are-the-intervals-wide-enough), so wider ones stand next to them | The live study uses better intervals. Their last test is still open (4.16) |
 | How bad and how common are these errors? | About a third is clear harm, as Claude Code reads them. They are rare here, but these benchmarks were not made for agents that share records | A second person reads them (4.35). The live study adds the errors that come after an agent was told something new |
@@ -144,7 +146,7 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 **Now: decisions of the team**
 
 - [ ] Is a paper about these errors now our main paper, instead of one about DPOR? (4.11)
-- [ ] Where do the final live runs happen, so that we may publish the replies? We can ask NVIDIA, ask the institute for a GPU, use Kaggle's free GPUs if they are enough, or pay a host about $60 to $240 (4.11)
+- [ ] Where do the final live runs happen, so that we may publish the replies? Claude Code recommends Kaggle's free GPUs, where two open models passed a [trial](docs/kaggle-trial-protocol.md#result). We could also ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240 (4.11)
 - [ ] Do we accept the [draft of new rules](docs/order-study-rules-draft.md) for the live study? It covers all pairs of tasks instead of 48 drawn ones, and makes two of the [six decisions](docs/order-study-plan.md#11-decisions-for-the-team) unnecessary (4.16)
 - [ ] Is ICSE 2028 the target, and do we report double bookings apart? (4.11)
 
@@ -159,7 +161,6 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 - [ ] Finish the last test of the program: do its new intervals hold what they promise? Its code is already here, although the checklist and the draft of the rules still list parts of it as missing (4.16)
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13)
-- [ ] Small trial on Kaggle's free GPUs: is an open model that we run ourselves good enough and fast enough? Then we could publish its replies (4.38)
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
