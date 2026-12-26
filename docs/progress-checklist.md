@@ -83,8 +83,8 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 
 - [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes.
 - [ ] **2.10 Team: settle the live numbers in the BTech report.** Find the raw Groq and Gemini logs, or remove the numbers. Also look for the old claim about 10,000 random workflows, which was wrong.
-- [ ] **2.11 Download the `PASC/` and `sieve/` folders again,** at their pinned versions (public, up to about 125 MB). Without them one test fails and a few are skipped. Needs a yes to the download.
-- [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Needs 2.11.
+- [x] **2.11 Download the parts of `PASC/` and `sieve/` that our tests read** (26 December, after the user's yes). 49 files at their pinned versions, 5.5 MB instead of the 286 MB of both projects. One command fetches them: `scripts/get_benchmarks.sh --outside-cases`. The test that had failed since 23 December passes now, and so do the five that were skipped. On these cases, December's code and the repaired explorer give the same results. Without the two folders, these six tests are skipped and none fails.
+- [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Possible since 26 December (2.11).
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
 - [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. Nine sets have one now: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, the recorded runs and the trial on Kaggle. A test checks that all of them still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
 

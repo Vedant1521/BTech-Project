@@ -99,7 +99,7 @@ scripts/get_benchmarks.sh --recorded-runs
 The first command fetches the tools, the data and the tasks (about 64 MB). The second one fetches the public runs (about 195 MB). Both take fixed versions, so everybody gets the same files.
 
 - **Where they go:** into a folder next to this one, with the same name and `-benchmarks` at the end, for example `BTech-Project-benchmarks`. Our programs look for them there. To use another place, set `BENCHMARKS_DIR` to it.
-- **Without them** you can still read everything and test most of the code. About 140 tests are skipped, and you cannot work out the numbers of the benchmarks again.
+- **Without them** you can still read everything and test most of the code. About 150 tests are skipped, and you cannot work out the numbers of the benchmarks again.
 - **Why they are not in this repository:** they are other people's work, and more than 30 times as large as everything on this branch. Please don't copy them in, and don't change anything in that folder. What we adapted for our own small workflows is listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ### Live models
@@ -191,7 +191,7 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 
 **Open, but this paper does not need it**
 
-- For the BTech report: settle its old live numbers (2.10), repeat the December test run with the repaired explorer (2.11, 2.12), and build the PDF of the old draft again (2.14).
+- For the BTech report: settle its old live numbers (2.10), repeat the December test run with the repaired explorer (2.12), and build the PDF of the old draft again (2.14).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test
@@ -222,8 +222,8 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-- **One test fails** until the `PASC/` folder is there (step 2.11 of the checklist).
 - **Tests that need the benchmarks are skipped** until you [download them](#how-to-get-them).
+- **Six tests need small parts of two other projects,** [PASC](https://github.com/hasenoz/PASC) and [Sieve](https://github.com/sieve-project/sieve). They are skipped, too, until you run `scripts/get_benchmarks.sh --outside-cases`. It puts 5.5 MB into the folders `PASC` and `sieve` of this project, and Git ignores both.
 - **On Windows,** use `.venv\Scripts\python.exe`, and set the variables with `$env:NAME="value"`. The download script should run in Git Bash, but we have not tried that.
 
 ## Repeat our results

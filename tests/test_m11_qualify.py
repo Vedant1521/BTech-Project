@@ -11,13 +11,19 @@ if str(REPO_ROOT / "src") not in sys.path:
 
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from external_cases import qualify_pasc_offline, qualify_sieve_offline
+from external_cases.provenance import PASC, SIEVE
 
 
 class M11ExternalQualificationTests(unittest.TestCase):
     PASC_ROOT = REPO_ROOT / "PASC"
     SIEVE_ROOT = REPO_ROOT / "sieve"
 
-    @unittest.skipUnless(PASC_ROOT.exists(), "Place PASC checkout ae1ee633 at PASC/ with core.autocrlf=false")
+    def test_the_download_script_fetches_the_versions_that_we_check(self) -> None:
+        script = (REPO_ROOT / "scripts" / "get_benchmarks.sh").read_text(encoding="utf-8")
+        self.assertIn(f"pasc=(hasenoz/PASC {PASC})", script)
+        self.assertIn(f"sieve=(sieve-project/sieve {SIEVE})", script)
+
+    @unittest.skipUnless(PASC_ROOT.exists(), "needs parts of PASC: run scripts/get_benchmarks.sh --outside-cases")
     def test_pasc_native_trace_parsing_and_interleaving(self) -> None:
         self.assertTrue(self.PASC_ROOT.exists(), "Local PASC clone missing")
         res = qualify_pasc_offline(self.PASC_ROOT)
@@ -40,7 +46,7 @@ class M11ExternalQualificationTests(unittest.TestCase):
         self.assertGreater(ts.agent_digest_publishes["agent_1"], 0)
         self.assertGreater(ts.silent_commit_count or 0, len(ts.commits))
 
-    @unittest.skipUnless(PASC_ROOT.exists(), "Place PASC checkout ae1ee633 at PASC/ with core.autocrlf=false")
+    @unittest.skipUnless(PASC_ROOT.exists(), "needs parts of PASC: run scripts/get_benchmarks.sh --outside-cases")
     def test_pasc_native_and_adapted_dpor_preservation(self) -> None:
         res = qualify_pasc_offline(self.PASC_ROOT)
         # Native prefix has multiple legal schedules and matches exhaustive vs DPOR.
@@ -53,7 +59,7 @@ class M11ExternalQualificationTests(unittest.TestCase):
         self.assertEqual(len(res["bound_exh"].signatures), 0)
         self.assertEqual(res["bound_exh"].signatures, res["bound_dpor"].signatures)
 
-    @unittest.skipUnless(SIEVE_ROOT.exists(), "Place Sieve checkout 763cd38 at sieve/ with core.autocrlf=false")
+    @unittest.skipUnless(SIEVE_ROOT.exists(), "needs parts of Sieve: run scripts/get_benchmarks.sh --outside-cases")
     def test_sieve_recreate_oracle_calibration_matches_six_alarms(self) -> None:
         self.assertTrue(self.SIEVE_ROOT.exists(), "Local sieve clone missing")
         res = qualify_sieve_offline(self.SIEVE_ROOT)
@@ -70,7 +76,7 @@ class M11ExternalQualificationTests(unittest.TestCase):
         self.assertEqual(len(cal.perturbed_inconsistencies), 6)
         self.assertTrue(cal.perturbed_counts_match_demo)
 
-    @unittest.skipUnless(SIEVE_ROOT.exists(), "Place Sieve checkout 763cd38 at sieve/ with core.autocrlf=false")
+    @unittest.skipUnless(SIEVE_ROOT.exists(), "needs parts of Sieve: run scripts/get_benchmarks.sh --outside-cases")
     def test_sieve_adapted_multi_agent_dpor_and_lossy_diagnostic(self) -> None:
         res = qualify_sieve_offline(self.SIEVE_ROOT)
         ts_exh = res["ts_exh"]

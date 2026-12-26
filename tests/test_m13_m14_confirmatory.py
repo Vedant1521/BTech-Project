@@ -99,7 +99,7 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
     def test_h3a_sieve_heldout_native_oracle_calibration(self) -> None:
         sieve_root = REPO_ROOT / "sieve"
         if not sieve_root.exists():
-            self.skipTest("Optional local sieve clone not present")
+            self.skipTest("needs parts of Sieve: run scripts/get_benchmarks.sh --outside-cases")
         cals = calibrate_sieve_heldout_ops(sieve_root)
         self.assertEqual(set(cals.keys()), {"scaleup-scaledown", "resize-pvc"})
         self.assertEqual(cals["scaleup-scaledown"].tracked_keys, 31)

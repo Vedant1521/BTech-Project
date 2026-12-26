@@ -300,7 +300,7 @@ Owners are suggestions based on who built what. Change them as needed.
 
 **P0 on 23 December: the code repairs are done.** Each one is tested and logged in [research-log.md](research-log.md). What remains, in order:
 
-1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). Still open: restore the `PASC/` checkout (`ae1ee63`), which one test needs, then run the full confirmatory suite and issue the v2.2 manifest.
+1. ~~Install the pinned environment and repeat the results in it.~~ **Done** (iteration 4). ~~Restore the `PASC/` checkout (`ae1ee63`), which one test needs.~~ **Done** on 26 December (step 2.11 of the [checklist](progress-checklist.md)). Still open: run the full confirmatory suite and issue the v2.2 manifest.
 2. Settle row 4: either commit the raw logs behind the report's live-model numbers or remove those numbers. Then rebuild `main.pdf`.
 3. ~~Start P1 by porting the six larger workflows.~~ **Done** (iteration 5). Still open: a teammate checks the ports against the pinned sources.
 4. ~~Build the live K1 run with the upstream task texts and a spending limit.~~ **Done** (iteration 6), and rehearsed with scripted agents. The live run with `gemini-helium` started on 24 December (iteration 8) and stopped after 12 replies, because a free key allows only 20 requests a day. It then moved to NVIDIA's free service. The first complete run, with Nemotron 3.5 Lightning, does not count, because only 11 of 18 agents did their task (iteration 11). The fallback model, Nemotron Ultra, has done two of six workflows and is not being served at the moment. K2 on Lightning is complete and does not pass ([K1](k1-protocol.md), [K2](k2-protocol.md)).

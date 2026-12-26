@@ -157,7 +157,7 @@ class ModuleCUnifiedTests(unittest.TestCase):
         # First value persisted cleanly via idempotency dedup on retry!
         self.assertEqual(data["world"]["order"], "created")
 
-    def test_git_k8s_and_mcp_staged_backends_with_dpor(self) -> None:
+    def test_git_and_k8s_staged_backends_with_dpor(self) -> None:
         # 1. Git disjoint branches + single real `git write-tree` subprocess parity check
         def branch_writer(path: str, branch: str):
             def fn(req):
@@ -216,7 +216,9 @@ class ModuleCUnifiedTests(unittest.TestCase):
         self.assertEqual(len(dpor_k.signatures), 1)
         self.assertLess(dpor_k.schedules_explored, exh_k.schedules_explored)
 
-        # 3. MCP adapter backend wrapping PeerHandoffBackend
+    @unittest.skipUnless((REPO_ROOT / "PASC").exists(), "needs parts of PASC: run scripts/get_benchmarks.sh --outside-cases")
+    def test_mcp_staged_backend_on_a_recorded_handoff_with_dpor(self) -> None:
+        # MCP adapter backend wrapping PeerHandoffBackend, which reads recorded runs of PASC
         mcp_backend = MCPStagedBackend(PeerHandoffBackend(rich_receipt=False), is_instrumented=False)
         mcp_wf = StagedWorkflow(
             name="mcp_peer_opaque",

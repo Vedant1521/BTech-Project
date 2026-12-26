@@ -1329,3 +1329,24 @@ Every set of rules now has a git tag on the commit that changed it last before i
 **Not in the repository:** the replies of both models. As far as we can tell we may publish them, but nobody has decided it. Nothing was spent.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the scripts, the tests and this entry, and started the sessions. No teammate has checked it yet.
+
+## 2026-12-26 — The missing files of PASC and Sieve (step 2.11)
+
+**Asked for:** the user wanted to know how to stop the one test that always failed, and agreed to download what it needs.
+
+**The cause.** Our code was not broken. The test reads recorded agent runs of [PASC](https://github.com/hasenoz/PASC). Git ignores that folder in our repository, and it was missing on this Mac.
+
+**What we did**
+
+- **Only what the tests read:** 49 files at the versions that our code checks (`ae1ee63` and `763cd38`), 5.5 MB instead of the 286 MB of both projects. PASC's code has the MIT licence and its results CC BY 4.0. [Sieve](https://github.com/sieve-project/sieve) has the BSD 2-Clause licence.
+- **One command for everybody:** `scripts/get_benchmarks.sh --outside-cases`. The first list of files lacked two folders of Sieve, and two tests failed until they were there.
+- **The failing test is now two.** The part about Git and Kubernetes needs no download and always runs. The part that reads PASC is skipped without the folder, like the five other tests of this kind. Their messages now name the command.
+
+**Checks**
+
+- **The three test files:** with the folders all 18 tests pass, without them 12 pass and 6 are skipped.
+- **The old results:** December's code (`bc47d97`) and today's print the same 24 lines about these cases, although the explorer was repaired in between. They also agree with the log of December: 6 interleaved commits against 14 silent ones, no alarm on the clean history and 6 on the changed one.
+- **Five planted mistakes,** all noticed: a changed file of each project, another version of each in the script, and a missing folder.
+- **Full test suite** on a clean copy: 646 passed and 1 skipped with all downloads. That one needs a tool that we only have on Windows. Without any download, 493 passed and 154 were skipped. Nothing failed, for the first time since 23 December.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the script, the tests and this entry. No teammate has checked it yet.
