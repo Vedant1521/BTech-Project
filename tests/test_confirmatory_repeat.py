@@ -1,10 +1,12 @@
 """The comparison of the December run with its repeat (docs/protocol-v2.2.md)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,12 +21,12 @@ CORRECTED = json.loads(repeat.CORRECTED.read_text(encoding="utf-8"))["results"]
 def as_the_rules_expect() -> dict[str, Any]:
     """The December records with the changes that the rules ask for, put in by hand."""
     run = {name: json.loads((repeat.OLD / f"{name}.json").read_text(encoding="utf-8")) for name in repeat.FILES}
-    staged = run["staged-6arm-reuse"]
+    staged, corrected = run["staged-6arm-reuse"], deepcopy(CORRECTED)  # a copy, so that a planted fault stays in its own run
     for start, family in (("u1", "U1_k8s_hpa"), ("u2", "U2_git_merge_queue"), ("u3", "U3_mcp_refund_escrow")):
-        staged[f"{start}_funnel"], staged[f"{start}_utility"] = CORRECTED[family]["funnel"], CORRECTED[family]["utility"]
+        staged[f"{start}_funnel"], staged[f"{start}_utility"] = corrected[family]["funnel"], corrected[family]["utility"]
     for start in ("degraded", "healthy"):
         for kind in ("funnel", "utility"):
-            staged["routing_and_4cell"][f"{start}_{kind}"] = CORRECTED[f"routing_{start}"][kind]
+            staged["routing_and_4cell"][f"{start}_{kind}"] = corrected[f"routing_{start}"][kind]
     for row in (*staged["routing_and_4cell"]["reuse_4cell"], staged["u4_staged_reuse"]):
         for key in [key for key in row if key.startswith("recontest_")]:
             row[key.replace("recontest_", "impacted_replay_")] = row.pop(key)
@@ -100,7 +102,7 @@ class CompareTests(unittest.TestCase):
             "more orders in another case": lambda run: other_case(run).update(random_budget_schedules=21),
             "the gate opens": lambda run: run["m19-gate"].update(retreat_triggered=False),
             "a win over the other mode": lambda run: run["m19-gate"].update(cert_vs_albert_schedule_wins=1),
-            "ties not counted": lambda run: run["m19-gate"].pop("cert_vs_albert_schedule_ties"),
+            "other ties": lambda run: run["m19-gate"].update(cert_vs_albert_schedule_ties=12),
             "a number became a text": lambda run: run["m19-gate"].update(total_unseen_cases="15"),
         }
         for name, plant in faults.items():
@@ -109,7 +111,44 @@ class CompareTests(unittest.TestCase):
                 plant(run)
                 found = compared(run)
                 self.assertFalse(found["the_december_run_stands"])
-                self.assertTrue(found["changed"]["broken"])
+                self.assertEqual(len(found["changed"].get("broken", {})), 24 if name == "a row gone" else 1)  # a row has 24 values
+
+    def test_a_gate_that_does_not_count_ties(self) -> None:
+        run = as_the_rules_expect()
+        del run["m19-gate"]["cert_vs_albert_schedule_ties"]
+        found = compared(run)
+        self.assertEqual((found["gate"]["cert_vs_albert_schedule_ties"], found["the_december_run_stands"]), (repeat.ABSENT, False))
+
+    def test_two_rows_of_one_name(self) -> None:
+        run = as_the_rules_expect()
+        run["real-systems"]["rows"].append(run["real-systems"]["rows"][0])
+        with self.assertRaises(AssertionError):
+            compared(run)
+
+
+class ResultTests(unittest.TestCase):
+    """The stored repeat, and the frozen December run next to it."""
+
+    NEW = ROOT / "runs/confirmatory-v2.2"
+
+    def test_the_records_are_the_ones_of_the_two_runs(self) -> None:
+        for folder, digest in ((repeat.OLD, "e5c97811f464edaabfcd05f549ec713b83f26f9bc35781ac58f5d4641be1b2be"), (self.NEW, "2a3331f0779c707902e0b01b3de5d63dc27fc68c135b1983264465da046c73b1")):
+            manifest = (folder / "manifest.json").read_bytes()
+            self.assertEqual(hashlib.sha256(manifest).hexdigest(), digest)
+            written = {value for key, value in json.loads(manifest).items() if key.endswith("_sha256")}
+            self.assertEqual(written, {hashlib.sha256((folder / f"{name}.json").read_bytes()).hexdigest() for name in repeat.FILES})
+
+    def test_the_stored_comparison(self) -> None:
+        found = repeat.report(self.NEW)
+        self.assertEqual(json.loads((self.NEW / "compared.json").read_text(encoding="utf-8")), json.loads(json.dumps(found)))
+        rows = "unseen-confirmatory/rows/u4:sku_batch_"
+        self.assertEqual(found["changed"]["broken"], {  # named under "Deviations" in the rules
+            f"{rows}n3_aud albert_odpor_cs_ob/backtracks": [7, 8],
+            f"{rows}n4_aud albert_odpor_cs_ob/backtracks": [15, 20],
+            f"{rows}n4_aud odpor_observers/backtracks": [121, 126],
+        })
+        self.assertEqual(found["gate"], repeat.GATE)
+        self.assertNotIn("orders", found["changed"])
 
 
 if __name__ == "__main__":

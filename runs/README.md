@@ -53,7 +53,9 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 
 | Folder | What it holds | Made by | Again |
 | --- | --- | --- | --- |
-| [confirmatory-v2.1](confirmatory-v2.1) | The frozen December run ([decision](../docs/m19-claim-decision.md)). It verifies at commit `bc47d97` | `run_confirmatory_v2`, `run_m13_m14_confirmatory` | `PASC/` and `sieve/` (step 2.12) |
+| [confirmatory-v2.1](confirmatory-v2.1) | The frozen December run ([decision](../docs/m19-claim-decision.md)). It verifies at commit `bc47d97` | `run_confirmatory_v2` | Nothing |
+| [confirmatory-v2.2](confirmatory-v2.2) | The same run with the repaired explorer, and a comparison with the old one, value by value ([rules and result](../docs/protocol-v2.2.md)) | `run_confirmatory_v2`, `compare_confirmatory` | Nothing, about seven minutes |
+| [report-table-check](report-table-check) | Totals of 20 DPOR cases at three versions of the code, next to a table in the BTech report | `run_m13_m14_confirmatory` | `sieve/` |
 | [corrections-2026-12-23](corrections-2026-12-23) | The part of it that a mistake in the U3 test had made wrong | `run_staged_workflow` | Nothing |
 | [soundness-2026-12-24](soundness-2026-12-24) | 40,000 random tests of the repaired explorer, and what the one before had missed | `run_soundness_stress` | Nothing |
 | [step4-soundness-cbmc-mutants](step4-soundness-cbmc-mutants) | Planted faults, and a comparison with the model checker CBMC | `run_cbmc_differential`, `tests/mutant_harness.py` | CBMC 5.95.1 |

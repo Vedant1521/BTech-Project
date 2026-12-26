@@ -1,0 +1,181 @@
+{
+ "what": "Totals of the 20 evaluation cases (families H1 to H3b), as scripts/run_m13_m14_confirmatory.py prints them at three commits. The two cases with a depth limit are left out, as in the report.",
+ "how": "git checkout COMMIT; PYTHONHASHSEED=0 PYTHONPATH=src python scripts/run_m13_m14_confirmatory.py; add up Sched, Calls and the rows with Miss > 0",
+ "python": "3.12.13",
+ "platform": "macOS arm64",
+ "date": "2026-12-27",
+ "btech_report_table": {
+  "field_rw_dpor": [
+   158,
+   634
+  ],
+  "certified_observer_dpor": [
+   130,
+   584
+  ],
+  "inferred_field_rw_dpor": [
+   130,
+   462
+  ],
+  "inferred_certified_dpor": [
+   130,
+   462
+  ],
+  "lossy_state_only_diagnostic": [
+   35,
+   135
+  ],
+  "exhaustive": [
+   2815,
+   8277
+  ],
+  "coarse_rw_dpor": [
+   2815,
+   8277
+  ]
+ },
+ "a137c1b (9 December)": {
+  "exhaustive": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "coarse_rw_dpor": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "field_rw_dpor": {
+   "cases": 20,
+   "orders": 158,
+   "tool_calls": 634,
+   "cases_with_a_missed_violation": 0
+  },
+  "certified_observer_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 584,
+   "cases_with_a_missed_violation": 0
+  },
+  "lossy_state_only_diagnostic": {
+   "cases": 20,
+   "orders": 35,
+   "tool_calls": 135,
+   "cases_with_a_missed_violation": 7
+  },
+  "inferred_field_rw_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 462,
+   "cases_with_a_missed_violation": 0
+  },
+  "inferred_certified_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 462,
+   "cases_with_a_missed_violation": 0
+  }
+ },
+ "bc47d97 (main on 23 December)": {
+  "exhaustive": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "coarse_rw_dpor": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "field_rw_dpor": {
+   "cases": 20,
+   "orders": 184,
+   "tool_calls": 597,
+   "cases_with_a_missed_violation": 0
+  },
+  "albert_odpor_cs_ob": {
+   "cases": 20,
+   "orders": 125,
+   "tool_calls": 1234,
+   "cases_with_a_missed_violation": 0
+  },
+  "certified_observer_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 464,
+   "cases_with_a_missed_violation": 0
+  },
+  "lossy_state_only_diagnostic": {
+   "cases": 20,
+   "orders": 35,
+   "tool_calls": 464,
+   "cases_with_a_missed_violation": 5
+  },
+  "inferred_field_rw_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 472,
+   "cases_with_a_missed_violation": 0
+  },
+  "inferred_certified_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 709,
+   "cases_with_a_missed_violation": 0
+  }
+ },
+ "fec099f (27 December, repaired explorer)": {
+  "exhaustive": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "coarse_rw_dpor": {
+   "cases": 20,
+   "orders": 2815,
+   "tool_calls": 8277,
+   "cases_with_a_missed_violation": 0
+  },
+  "field_rw_dpor": {
+   "cases": 20,
+   "orders": 184,
+   "tool_calls": 597,
+   "cases_with_a_missed_violation": 0
+  },
+  "albert_odpor_cs_ob": {
+   "cases": 20,
+   "orders": 125,
+   "tool_calls": 1234,
+   "cases_with_a_missed_violation": 0
+  },
+  "certified_observer_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 464,
+   "cases_with_a_missed_violation": 0
+  },
+  "lossy_state_only_diagnostic": {
+   "cases": 20,
+   "orders": 35,
+   "tool_calls": 464,
+   "cases_with_a_missed_violation": 5
+  },
+  "inferred_field_rw_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 472,
+   "cases_with_a_missed_violation": 0
+  },
+  "inferred_certified_dpor": {
+   "cases": 20,
+   "orders": 130,
+   "tool_calls": 709,
+   "cases_with_a_missed_violation": 0
+  }
+ }
+}

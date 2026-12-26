@@ -62,9 +62,9 @@ Nine errors in the code or in our claims are fixed. The two that matter most are
 | Truthfulness check | It never tested anything | It compares each reply with the real state |
 | “Uniform” sampling | It is a random walk over the steps that are possible | Relabelled |
 
-The explorer fixes are tested. For agents that make one call at a time there is also a [proof](dpor-for-tool-calls.md), which no person has checked yet. The frozen v2.1 records are unchanged and still verify on the original commit.
+The explorer fixes are tested. For agents that make one call at a time there is also a [proof](dpor-for-tool-calls.md), which no person has checked yet. The frozen v2.1 records are unchanged and still verify on the original commit. On 27 December we repeated that run with the repaired code. [Every result that we quote holds](protocol-v2.2.md#result).
 
-**Still open:** the BTech report gives live Groq and Gemini results and a 2.192× speedup, and the repository has no logs for them. The paper draft calls those runs mocks. The report has not been edited.
+**Still open:** the BTech report gives live Groq and Gemini results and a 2.192× speedup, and the repository has no logs for them. The paper draft calls those runs mocks. Its summary table of 20 DPOR cases is older than our code and needs [new numbers](protocol-v2.2.md#beyond-the-rules-the-table-in-the-btech-report). The report has not been edited.
 
 ## What was built
 
@@ -285,7 +285,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 512 tests pass and 162 are skipped. With all downloads, 673 pass and 1 is skipped.
+Without downloads, 530 tests pass and 164 are skipped. With all downloads, 693 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -347,5 +347,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Push, finish the last checks, and repair the test that fails | Step 2.11: one command downloads the missing files of two other projects. Step 4.16: both long checks were started again, but stopped halfway | No test fails any more. The longer check now goes on after a stop instead of starting again. Both were finished on 27 December |
 | Start both checks again, bring all status pages up to date, and keep this summary as a file, too | Both checks are finished, and with them iteration 27. The first pages of the older plans now say that they are old | The better margins of error mostly work. A second program found a gap in the draft of our rules, which is closed now. Our tests noticed all 119 planted mistakes. This summary is now a page in the repository, and a test fails if it gets older than the research log |
 | Make every step easy to find in the checklist, then review the draft (5.13), then run the live trial (4.39) | The steps stand in the order of their numbers, with a table “Now” at the top. Iteration 29: round 1 of the strict review | Three claims are weaker now. The live trial is in progress |
+| Do another task while the live trial waits for a GPU | Step 2.12: the December run, repeated with the repaired code by rules that we fixed first | Every result that we quote holds. One table in the BTech report shows older code and needs new numbers |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.

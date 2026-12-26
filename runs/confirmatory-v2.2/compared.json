@@ -1,0 +1,131 @@
+{
+ "rules": "docs/protocol-v2.2.md",
+ "values": 9198,
+ "counts": {
+  "broken": 3,
+  "computer": 2300,
+  "expected": 3,
+  "same": 6891,
+  "work": 1
+ },
+ "by_file": {
+  "funnels": {
+   "same": 930
+  },
+  "m15-cache-summary": {
+   "computer": 915,
+   "same": 1491
+  },
+  "m17-calibration": {
+   "computer": 105,
+   "same": 967
+  },
+  "m18-ranking": {
+   "computer": 45,
+   "same": 114
+  },
+  "m19-gate": {
+   "computer": 5,
+   "expected": 2,
+   "same": 9
+  },
+  "real-systems": {
+   "computer": 90,
+   "same": 495
+  },
+  "staged-6arm-reuse": {
+   "computer": 48,
+   "expected": 1,
+   "same": 485,
+   "work": 1
+  },
+  "unseen-confirmatory": {
+   "broken": 3,
+   "computer": 1092,
+   "same": 2400
+  }
+ },
+ "changed": {
+  "expected": {
+   "m19-gate/cert_vs_albert_schedule_losses": [
+    "(absent)",
+    2
+   ],
+   "m19-gate/cert_vs_albert_schedule_ties": [
+    "(absent)",
+    13
+   ],
+   "staged-6arm-reuse/reuse/invariant_null/fresh_new_schedules": [
+    3,
+    21
+   ]
+  },
+  "work": {
+   "staged-6arm-reuse/reuse/invariant_null/fresh_new_tool_calls": [
+    46,
+    255
+   ]
+  },
+  "broken": {
+   "unseen-confirmatory/rows/u4:sku_batch_n3_aud albert_odpor_cs_ob/backtracks": [
+    7,
+    8
+   ],
+   "unseen-confirmatory/rows/u4:sku_batch_n4_aud albert_odpor_cs_ob/backtracks": [
+    15,
+    20
+   ],
+   "unseen-confirmatory/rows/u4:sku_batch_n4_aud odpor_observers/backtracks": [
+    121,
+    126
+   ]
+  }
+ },
+ "gate": {
+  "methods_claim_maintained": false,
+  "retreat_triggered": true,
+  "cert_vs_albert_schedule_wins": 0,
+  "cert_vs_albert_schedule_ties": 13,
+  "cert_vs_albert_schedule_losses": 2,
+  "sound_missing_total": 0,
+  "sound_unexpected_total": 0,
+  "total_unseen_cases": 15
+ },
+ "the_december_run_stands": false,
+ "times": {
+  "december": {
+   "certificate_cold_ms": [
+    19.4521,
+    24.5017
+   ],
+   "faster_than_albert_style_cold": 0,
+   "faster_than_albert_style_warm": 1,
+   "break_even_runs": {
+    "product": null,
+    "shared_state": 35,
+    "unseen_sku": 34
+   },
+   "schedules_in_30_s": {
+    "exhaustive": 686430,
+    "field_rw_dpor": 258117
+   }
+  },
+  "repeat": {
+   "certificate_cold_ms": [
+    1.2637,
+    1.5837
+   ],
+   "faster_than_albert_style_cold": 1,
+   "faster_than_albert_style_warm": 8,
+   "break_even_runs": {
+    "product": null,
+    "shared_state": 6,
+    "unseen_sku": 6
+   },
+   "schedules_in_30_s": {
+    "exhaustive": 2164157,
+    "field_rw_dpor": 852102
+   }
+  }
+ }
+}

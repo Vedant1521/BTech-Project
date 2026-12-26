@@ -7,6 +7,7 @@ normalization, reachable-state swap certification, and protocol edge controls.
 from __future__ import annotations
 
 import ast
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -135,6 +136,16 @@ class M13M14ConfirmatoryTests(unittest.TestCase):
             self.assertEqual(o_row.unexpected_signatures, 0, msg=o_row.case_name)
 
         by_key = {(r.case_name, r.mode): r for r in report.case_results}
+
+        # The totals that we give next to the table in the BTech report (step 2.12).
+        record = json.loads((REPO_ROOT / "runs/report-table-check/totals.json").read_text(encoding="utf-8"))
+        (stored,) = (totals for name, totals in record.items() if name.startswith("fec099f"))
+        found: dict[str, list[int]] = {}
+        for row in report.case_results:
+            total = found.setdefault(row.mode, [0, 0, 0, 0])
+            for place, value in enumerate((1, row.schedules_explored, row.tool_calls, row.missing_signatures > 0)):
+                total[place] += value
+        self.assertEqual(found, {mode: list(values.values()) for mode, values in stored.items()})
 
         # Shared advisory: certified_observer_dpor & inferred_certified_dpor strictly prune writer swaps.
         for case_name, exp_field, exp_cert in (

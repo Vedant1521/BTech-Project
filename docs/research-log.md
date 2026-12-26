@@ -1480,3 +1480,29 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on fresh copies: 512 passed and 162 skipped without the downloads, 673 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote both reviews, the program, the tests, the changes to the draft and this entry. It also wrote the draft, so this review is not independent.
+
+## 2026-12-27 — The December run, repeated with the repaired explorer (step 2.12)
+
+**Why.** The frozen run of December used an explorer that could miss orders and a faulty monitor in U3. While the live trial (4.39) waited for a GPU on Kaggle, the user asked for another task that can run next to it. This one is free and needs no model.
+
+**How.** The [rules](protocol-v2.2.md) were committed before the run (`fec099f`, tag `rules-repeat`): which values must stay the same, which must change and to what, and which depend on the computer. The run took place once, in a clean copy. A [program](../scripts/compare_confirmatory.py) compares old and new value by value.
+
+**Result.** Every result that we quote holds: all counts of orders, all violations, the runs on real backends, the corrected funnels, and the gate, which still withdraws the claim of a faster search. Of 9,198 values, three broke a rule: `backtracks`, the count of planned extra branches, is slightly higher in three rows. The [cause](protocol-v2.2.md#result) is a repair of iteration 6, and the branches led to no further order. We had forgotten to name this count in the rules. They stay as they are, and the program still reports the three.
+
+**Times are another matter.** Certificates cost 1.3–1.6 ms here instead of 19.5–24.5 ms, and certified search beats the Albert-style mode in 8 cases instead of 1. So neither computer's times should carry a claim.
+
+**Found on the way: a table in the BTech report is older than the code.** Its totals over 20 cases are exactly those of `a137c1b` of 9 December. With the code of 23 December and with today's, four of its rows are different, for example 184 orders instead of 158 for `field_rw_dpor`. The repairs since 23 December change nothing there. The [comparison](protocol-v2.2.md#beyond-the-rules-the-table-in-the-btech-report) is for the team (step 2.10).
+
+**Mistakes on the way**
+
+- We had said that the report takes its numbers from the frozen run. Most of its DPOR numbers come from another script. That is why we ran that one, too.
+- The first test of the comparing program planted 19 faults and seemed to notice all of them. But one fault stayed in a shared record and set off the alarm for all that came after it. Planting 17 mistakes in the program itself showed this: five got through. The test now uses a fresh copy each time, and both all 19 faults and all 17 mistakes are noticed. This was after the run, but the program did not change.
+
+**Checks**
+
+- A second program that shares no code with the first gives the same picture.
+- `reproduce_from_manifests.py`, unchanged, accepts the new records and replays the seven violations.
+- The December records are untouched, and a test now holds the checksums of both runs.
+- **Full test suite** on fresh copies: 530 passed and 164 skipped without the downloads, 693 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the rules, both programs, the tests and this entry, and searched for the causes.

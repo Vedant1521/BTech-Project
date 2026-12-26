@@ -65,4 +65,6 @@ The gate verdict does not change: the retreat still applies. These statements we
 
 **Evidence:** [`staged-funnel.json`](../runs/corrections-2026-12-23/staged-funnel.json). This rerun matched every unaffected v2.1 funnel value. It was first run on Python 3.15.3 with a stand-in for `jsonschema`, then repeated in the pinned environment (Python 3.12.13, `uv.lock`) with identical results.
 
+**Repeated on 27 December** with the repaired explorer, on another computer ([rules and result](protocol-v2.2.md)): the gate gives the same verdict, again with 13 ties and 2 losses. The times above depend strongly on the computer. Making a certificate took 1.3–1.6 ms there, and the certified search won on time in 8 of 15 cases instead of 1.
+
 **Protocol deviations not declared earlier:** the protocol names `/observed_generation` for `U1` and `/digest/tested_files_sha` for `U2`. The code uses `/generation` and `/digest/tested_commit`.

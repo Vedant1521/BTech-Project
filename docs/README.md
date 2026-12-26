@@ -46,6 +46,7 @@ Every set of rules has a git tag on the commit that changed it last before the f
 | `rules-recorded-runs` | [Recorded runs](recorded-runs.md) | `eb877f3` |
 | `rules-kaggle-trial` | [Kaggle trial](kaggle-trial-protocol.md) | `747dcad` |
 | `rules-live-trial` | [Live trial](live-trial-protocol.md) | `d9d5e4a` |
+| `rules-repeat` | [Repeat of the December run](protocol-v2.2.md) | `fec099f` |
 
 **What this shows, and what it does not.** In our history, each of these commits comes before the first result of its study. But the dates are those of our own computer, and the first nine tags were set on 26 December, after most of the results. Only the rules of K2 were on GitHub before their first result, the others came with it. So an outsider has to trust our dates. For the main study, the tag goes to GitHub before the first request (step 4.16).
 
@@ -67,7 +68,7 @@ It asked whether two replies can count as equal if they lead to the same decisio
 | [plan.md](plan.md), [milestones.md](milestones.md) | The first plan with milestones M01 to M21 |
 | [soundness-theorem.md](soundness-theorem.md) | Proofs for the DPOR explorer, with a correction of 24 December |
 | [protocol-v2.1.md](protocol-v2.1.md) | The frozen rules of the December run. [Version 1](protocol-v1.md) and [version 2](protocol.md) came before it |
-| [protocol-v2.2.md](protocol-v2.2.md) | The rules for repeating the December run with the repaired explorer (step 2.12) |
+| [protocol-v2.2.md](protocol-v2.2.md) | The December run, repeated with the repaired explorer: rules and result (step 2.12) |
 | [m19-claim-decision.md](m19-claim-decision.md) | Why we withdrew the claim that DPOR is faster |
 | [m02-challenge-matrix.md](m02-challenge-matrix.md), [m11-pasc-qualification.md](m11-pasc-qualification.md) | The first novelty check, and an outside case that only partly worked |
 | [research-ideation.md](research-ideation.md), [first-paper-roadmap.md](first-paper-roadmap.md) | Ideas and a teaching example |

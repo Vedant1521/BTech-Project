@@ -192,7 +192,7 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 
 **Open, but this paper does not need it**
 
-- For the BTech report: settle its old live numbers (2.10), repeat the December test run with the repaired explorer (2.12), and build the PDF of the old draft again (2.14).
+- For the BTech report: settle its old live numbers and update one table (2.10), and build the PDF of the old draft again (2.14).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test
@@ -276,7 +276,7 @@ The main folder also holds the rules for AI agents ([AGENTS.md](AGENTS.md)), the
 
 ## The first version, November and December
 
-It asked which tool replies make the order of steps matter, and used DPOR to test small workflows that we wrote ourselves. Its [frozen rules](docs/protocol-v2.1.md) and [records](runs/confirmatory-v2.1) are unchanged, and its [proofs](docs/soundness-theorem.md) got corrections in December. To check the records, go to commit `bc47d97` and run:
+It asked which tool replies make the order of steps matter, and used DPOR to test small workflows that we wrote ourselves. Its [frozen rules](docs/protocol-v2.1.md) and [records](runs/confirmatory-v2.1) are unchanged, and its [proofs](docs/soundness-theorem.md) got corrections in December. A [repeat](docs/protocol-v2.2.md) with the repaired code gave the same results. To check the old records, go to commit `bc47d97` and run:
 
 ```bash
 PYTHONHASHSEED=0 .venv/bin/python scripts/reproduce_from_manifests.py --verify-confirmatory runs/confirmatory-v2.1 --sha256 e5c97811f464edaabfcd05f549ec713b83f26f9bc35781ac58f5d4641be1b2be
