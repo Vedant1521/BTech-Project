@@ -51,7 +51,7 @@ LONGEST_REPLY_S = 3600.0  # a short limit would drop long replies and keep short
 
 
 def seed_of(key: str) -> int:
-    """The key names the request and its reply set. So every reply is a draw of its own, and anybody can ask for it again."""
+    """The key names the request and its reply set, so every reply is a draw of its own. The same seed seldom brings a reply back."""
     return int.from_bytes(hashlib.sha256(key.encode()).digest()[:4], "big") >> 1
 
 
