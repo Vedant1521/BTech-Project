@@ -8,7 +8,7 @@
 - **Team** marks a step that needs a person. Claude Code does the others.
 - **Proposal** marks a step that nobody has agreed to yet. It starts only after a yes.
 - Claude Code updates this list and the [team summary](team-summary.md) at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
-- Step numbers never change. A new step gets the next free number.
+- Step numbers never change. A new step gets the next free number, but it stands where it is due. So the numbers are not always in order: 5.13 comes right after 5.4.
 
 ## Where we are
 
@@ -21,7 +21,7 @@
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
 - **Finished last:** the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
-- **Next for Claude Code:** the review of our draft (5.13). If somebody says yes, also a small live trial of agents that really run at the same time (4.39). Everything else in the study waits for the team.
+- **Next for Claude Code:** the review of our draft (5.13, in [Part 5](#part-5-paper-and-submission) right after 5.4). If somebody says yes, also a small live trial of agents that really run at the same time (4.39). Everything else in the study waits for the team.
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the old live numbers (2.10).
 
 ## Part 1: First version
