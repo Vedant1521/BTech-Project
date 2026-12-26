@@ -291,6 +291,10 @@ class AllModelsAtOnceTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.addCleanup(take, {})
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.kept = check_after_news.Kept(self.folder / "pieces", 4)
         self.models = [PUBLISHED + model for model in ("gemini-3.5-flash", "gpt-5.5", "claude-fable-5")]
         for says in {id(some): some for some in (database(name).says for name in self.models)}.values():
             few = patch.dict(says, {task: says[task] for task in self.TASKS}, clear=True)
@@ -311,7 +315,7 @@ class AllModelsAtOnceTests(unittest.TestCase):
         with patch.multiple(
             check_after_news, right_alone=runs.__getitem__, ProcessPoolExecutor=lambda _workers, **settings: ThreadPoolExecutor(1, **settings), compare=lambda *what: compared.append(what),
         ):
-            found = check_after_news.everything([*self.models, twin], 4)
+            found = check_after_news.everything([*self.models, twin], self.kept)
         for name in self.models:
             pairs = self.one_at_a_time(name, runs[name])
             self.assertEqual(found[name], {"tasks": {name: list(runs[name])}, "pairs": pairs})
@@ -320,6 +324,26 @@ class AllModelsAtOnceTests(unittest.TestCase):
         self.assertTrue(any(any(row["wrong"]) for one in found.values() for row in one["pairs"]))
         self.assertEqual([(name, len(tasks)) for name, tasks, _rows in compared], [(name, len(some)) for name, some in runs.items()])
         self.assertEqual([len(rows) for _name, _tasks, rows in compared], [len(one["pairs"]) for one in found.values()])
+
+    def test_the_whole_check(self) -> None:
+        def run(name: str) -> tuple[dict[str, Any], dict[str, Any]]:
+            check_after_news.both_parts(self.folder / name, ["gpt-5.5"], 8, self.kept)
+            return tuple(json.loads((self.folder / name / f"{part}.json").read_text()) for part in ("report", "intervals"))  # type: ignore[return-value]
+
+        with patch.multiple(check_after_news, ProcessPoolExecutor=lambda _workers, **settings: ThreadPoolExecutor(1, **settings), compare=lambda *_what: None):
+            report, intervals = run("first")
+            with patch.object(ThreadPoolExecutor, "submit", side_effect=AssertionError("every piece should be there already")):
+                self.assertEqual(run("again"), (report, intervals))
+        sizes = list(check_after_news.SIZES)
+        self.assertEqual([case["runs_that_go_on"] for case in report["same_tasks"]["gpt-5.5"]], sizes)
+        self.assertEqual(set(report["pairs_for_the_test_of_the_forecast"]) | set(report["errors_gone_if_every_refused_agent_recovered"]), {"gpt-5.5"})
+        cases = {f"gpt-5.5/{behavior}" for behavior in check_after_news.BEHAVIORS}
+        self.assertEqual(set(intervals["true_rates"]), cases)
+        self.assertAlmostEqual(intervals["true_rates"]["gpt-5.5/goes on as recorded"], report["same_tasks"]["gpt-5.5"][0]["true_rate"], places=12)  # added up in two ways
+        self.assertEqual(list(intervals["share_of_worlds_by_runs_that_go_on"]), [str(size) for size in sizes])
+        for held in intervals["share_of_worlds_by_runs_that_go_on"].values():
+            self.assertEqual({name.rsplit("/", 2)[0] for name in held if name.endswith("/all_errors/to report")}, cases)
+            self.assertTrue(all(8 * share == round(8 * share) and 0 <= share <= 1 for share in held.values()))
 
 
 if __name__ == "__main__":

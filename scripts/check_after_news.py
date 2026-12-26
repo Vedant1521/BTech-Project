@@ -13,21 +13,24 @@ question L3 has no interval that leaves out templates.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/check_after_news.py runs/after-news-check
 
-For all 24 models this takes about half an hour, most of it for the first part. With `--cells FILE` the sums of the first
-part are kept, and the second part alone can be repeated.
+For all 24 models this takes about half an hour, most of it for the first part. With `--keep FOLDER` a check that was
+stopped goes on where it was.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
+import pickle
 import random
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from statistics import fmean, pstdev
 from typing import Any, NamedTuple
@@ -54,6 +57,43 @@ SIZES = (50, 100, 200, 1000)  # runs that go on
 SAMPLES = 2000
 SUMS = ("pairs", "error", "news", "wrong")
 BEHAVIORS = ("goes on as recorded", "1 in 20 goes wrong", "3 in 10 go wrong", "some templates often go wrong")
+
+
+class Kept:
+    """Hands jobs to several processes and keeps every finished piece in a file. So a check that was stopped goes on where it was.
+
+    The name of a file depends on the code, the function, the job and what all jobs share. So a piece of another version is never used.
+    """
+
+    def __init__(self, folder: Path, workers: int) -> None:
+        self.folder, self.workers, self.started = folder, workers, time.time()
+        self.code = [path.read_bytes() for path in sorted([*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").glob("*.py")])]
+        folder.mkdir(parents=True, exist_ok=True)
+
+    def say(self, what: str) -> None:
+        print(f"{time.time() - self.started:6.0f} s  {what}", flush=True)
+
+    def each(self, work: Callable[[Any], Any], jobs: list[Any], start: Callable[[Any], None] | None = None, shared: Any = None) -> list[Any]:
+        """The results in the order of the jobs. Every process begins with `start(shared)`."""
+        name, files = work.__name__, []
+        begun = hashlib.sha256(pickle.dumps((self.code, shared)))
+        for job in jobs:
+            digest = begun.copy()
+            digest.update(pickle.dumps(job))
+            files.append(self.folder / f"{name}-{digest.hexdigest()}")
+        with ProcessPoolExecutor(self.workers, initializer=start, initargs=(shared,) if start else ()) as pool:
+            open_jobs = {pool.submit(work, job): file for job, file in zip(jobs, files) if not file.exists()}
+            try:
+                for number, done in enumerate(as_completed(open_jobs), 1):
+                    half = open_jobs[done].with_suffix(".half")  # a stop in the middle of writing must not leave a broken piece
+                    half.write_bytes(pickle.dumps(done.result()))
+                    half.replace(open_jobs[done])
+                    if number * 10 // len(open_jobs) > (number - 1) * 10 // len(open_jobs):
+                        self.say(f"{name}: {len(jobs) - len(open_jobs) + number:,} of {len(jobs):,}")
+            except BaseException:
+                pool.shutdown(cancel_futures=True)
+                raise
+        return [pickle.loads(file.read_bytes()) for file in files]
 
 
 class Stubborn:
@@ -110,7 +150,7 @@ def about(name: str, place: int, row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def forecasts(models: list[str], runs: dict[str, list[Run | None]], workers: int) -> dict[str, list[dict[str, Any]]]:
+def forecasts(models: list[str], runs: dict[str, list[Run | None]], kept: Kept) -> dict[str, list[dict[str, Any]]]:
     """For every model, the pairs in which something can happen.
 
     The study's program gets the runs of all models as if they were several runs of one. Models often make the same
@@ -121,17 +161,15 @@ def forecasts(models: list[str], runs: dict[str, list[Run | None]], workers: int
         ForecastJob(first, task, others[start : start + 25], SEED, TIMED_RUNS, same_place=True)
         for n, task in enumerate(source.tasks) if (others := tuple(other for other in source.tasks[n + 1 :] if frozenset((task, other)) not in source.same_job)) for start in range(0, len(others), 25)
     ]
-    with ProcessPoolExecutor(workers, initializer=take, initargs=({(first, task): some for task, some in runs.items()},)) as pool:
-        rows = [row for some in pool.map(forecast_pairs, jobs, chunksize=4) for row in some]
+    rows = [row for some in kept.each(forecast_pairs, jobs, take, {(first, task): some for task, some in runs.items()}) for row in some]
     return {name: [mine for row in rows if any((mine := about(name, place, row))[share] for share in SHARES)] for place, name in enumerate(models)}
 
 
-def everything(models: list[str], workers: int) -> dict[str, dict[str, Any]]:
+def everything(models: list[str], kept: Kept) -> dict[str, dict[str, Any]]:
     """The forecast of every model, and what its stubborn stand-in does after the news. This, too, is followed once for models with the same calls."""
-    with ProcessPoolExecutor(workers) as pool:
-        of_model = list(pool.map(right_alone, models))
+    of_model = kept.each(right_alone, models)
     runs = {task: [some.get(task) for some in of_model] for task in database(models[0]).tasks}
-    rows, same = forecasts(models, runs, workers), {task: alike(some) for task, some in runs.items()}
+    rows, same = forecasts(models, runs, kept), {task: alike(some) for task, some in runs.items()}
     calls = {name: [tuple((task, same[task][place]) for task in row["tasks"]) for row in rows[name]] for place, name in enumerate(models)}
     first: dict[tuple[tuple[str, int], ...], dict[str, Any]] = {}  # for every two runs, the row of the first model with these calls
     for name, some in zip(models, of_model):
@@ -140,8 +178,7 @@ def everything(models: list[str], workers: int) -> dict[str, dict[str, Any]]:
             if row["news"]:
                 first.setdefault(both, row)
     jobs = [NewsJob(name, some[start : start + 20]) for name in models if (some := [row for row in first.values() if row["database"] == name]) for start in range(0, len(some), 20)]
-    with ProcessPoolExecutor(workers) as pool:
-        wrong = dict(zip(first, (row["wrong"] for some in pool.map(after_the_news, jobs) for row in some), strict=True))  # `first` is in the order of the models, too
+    wrong = dict(zip(first, (row["wrong"] for some in kept.each(after_the_news, jobs) for row in some), strict=True))  # `first` is in the order of the models, too
     return {
         name: {
             "tasks": {name: list(some)},  # and the pairs without news come first
@@ -310,50 +347,43 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", default=[name.removeprefix(PUBLISHED) for name in names()])
     parser.add_argument("--samples", type=int, default=SAMPLES)
     parser.add_argument("--workers", type=int, default=WORKERS)
-    parser.add_argument("--cells", type=Path, help="keep the sums of every two templates here. If they are there already, only the second part is done")
+    parser.add_argument("--keep", type=Path, help="keep every finished piece in this folder. With the same folder, a check that was stopped goes on where it was")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
-    started = time.time()
+    with tempfile.TemporaryDirectory() as folder:
+        both_parts(args.out, args.models, args.samples, Kept(args.keep or Path(folder), args.workers))
 
-    def say(what: str) -> None:
-        print(f"{time.time() - started:6.0f} s  {what}", flush=True)
 
-    if args.cells and args.cells.exists():
-        cells = {model: {(a, b): cell for a, b, cell in rows} for model, rows in json.loads(args.cells.read_text()).items()}
-    else:
-        found = {name.removeprefix(PUBLISHED): one for name, one in everything([PUBLISHED + model for model in args.models], args.workers).items()}
-        for model, one in found.items():
-            say(f"{model}: in {len(one['pairs'])} pairs something can happen")
-        with ProcessPoolExecutor(args.workers) as pool:
-            jobs = [DrawingJob(PUBLISHED + model, one, size, args.samples) for model, one in found.items() for size in SIZES]
-            same_tasks: dict[str, list[dict[str, Any]]] = defaultdict(list)
-            for job, result in zip(jobs, pool.map(draws, jobs)):
-                same_tasks[job.database.removeprefix(PUBLISHED)].append(result)
-        save(args.out / "report.json", Path(__file__), {
-            "settings": {"seed": SEED, "timings": TIMED_RUNS, "samples": args.samples}, "same_tasks": same_tasks,
-            "pairs_for_the_test_of_the_forecast": {model: len(pairs_for_l2(PUBLISHED + model, one["pairs"])) for model, one in found.items()},
-            "errors_gone_if_every_refused_agent_recovered": {model: if_every_refused_agent_recovered(PUBLISHED + model, one) for model, one in found.items()},
-        })
-        say("the same tasks")
-        cells = {model: cells_of(PUBLISHED + model, one) for model, one in found.items()}
-        if args.cells:
-            args.cells.write_text(json.dumps({model: [[*pair, cell] for pair, cell in some.items()] for model, some in cells.items()}))
+def both_parts(out: Path, models: list[str], samples: int, kept: Kept) -> None:
+    found = {name.removeprefix(PUBLISHED): one for name, one in everything([PUBLISHED + model for model in models], kept).items()}
+    for model, one in found.items():
+        kept.say(f"{model}: in {len(one['pairs'])} pairs something can happen")
+    jobs = [DrawingJob(PUBLISHED + model, one, size, samples) for model, one in found.items() for size in SIZES]
+    same_tasks: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for job, result in zip(jobs, kept.each(draws, jobs)):
+        same_tasks[job.database.removeprefix(PUBLISHED)].append(result)
+    save(out / "report.json", Path(__file__), {
+        "settings": {"seed": SEED, "timings": TIMED_RUNS, "samples": samples}, "same_tasks": same_tasks,
+        "pairs_for_the_test_of_the_forecast": {model: len(pairs_for_l2(PUBLISHED + model, one["pairs"])) for model, one in found.items()},
+        "errors_gone_if_every_refused_agent_recovered": {model: if_every_refused_agent_recovered(PUBLISHED + model, one) for model, one in found.items()},
+    })
+    kept.say("the same tasks are done")
+    cells = {model: cells_of(PUBLISHED + model, one) for model, one in found.items()}
     templates = sorted({template for some in cells.values() for pair in some for template in pair})
     cases = {f"{model}/{behavior}": as_if(some, behavior) for model, some in cells.items() for behavior in BEHAVIORS}
-    step, held = max(1, args.samples // (4 * args.workers)), {}
-    with ProcessPoolExecutor(args.workers) as pool:
-        for size in SIZES:
-            counts: Counter[str] = Counter()
-            for part in pool.map(worlds, [WorldJob(cases, templates, first, min(first + step, args.samples), size) for first in range(0, args.samples, step)]):
-                counts.update(part)
-            held[size] = {what: number / args.samples for what, number in sorted(counts.items())}
-    say("other templates")
-    save(args.out / "intervals.json", Path(__file__), {
-        "settings": {"seed": SEED, "samples": args.samples}, "templates": len(templates),
+    step, held = max(1, samples // (4 * kept.workers)), {}
+    for size in SIZES:
+        counts: Counter[str] = Counter()
+        for part in kept.each(worlds, [WorldJob(cases, templates, first, min(first + step, samples), size) for first in range(0, samples, step)]):
+            counts.update(part)
+        held[size] = {what: number / samples for what, number in sorted(counts.items())}
+    save(out / "intervals.json", Path(__file__), {
+        "settings": {"seed": SEED, "samples": samples}, "templates": len(templates),
         "true_rates": {name: (truth(some, templates, "error") + truth(some, templates, "wrong")) / truth(some, templates, "pairs") for name, some in cases.items()},
         "share_of_worlds_by_runs_that_go_on": held,
     })
+    kept.say("other templates are done")
 
 
 if __name__ == "__main__":

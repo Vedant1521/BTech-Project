@@ -1,13 +1,16 @@
 """The checks of the study's intervals (scripts/check_recorded_intervals.py and check_after_news.py), on worlds small enough to list."""
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import random
 import sys
 import tempfile
+import time
 import unittest
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations, combinations_with_replacement, product
 from pathlib import Path
 from statistics import NormalDist, fmean
@@ -132,6 +135,102 @@ class RateTests(unittest.TestCase):
         with mock.patch.object(after, "with_live_part", lambda *_all: {"all_errors": {"value": 0.0, "interval_95_to_report": [0.0, 0.0]}}):
             self.assertEqual(after.draws(after.DrawingJob("workbench", {"tasks": {"workbench": tasks}, "pairs": rows}, 31, 10))["intervals_that_hold_the_truth"], 0)
         self.assertLess(found["standard_deviation"], 1.1 * found["standard_deviation_by_formula"])  # the draws are spread evenly, so it can be smaller
+
+    def test_a_forecast_that_does_not_fit_step_4_35_stops_the_check(self) -> None:
+        tasks, news = [f"calendar-{n}" for n in range(0, 40, 10)], {"with_news": [[0, 0, 60]], "with_in_error": [[0, 0, 40]]}  # six pairs
+        rows = [{"database": "workbench", "tasks": tasks[:2], "ways": 1, "error": 0.2, "double_booking": 0.1, "news": 0.3, "refused_in_error": 0.15, "refused_needlessly": 0.06, **news}]
+        fits = {
+            "number_of_pairs_right_alone": 6, "chance": 0.2 / 6, "news": 0.3 / 6, "share_of_errors, two meetings at one time": 1 / 2, "errors_stopped_by_check, both": 3 / 4,
+            "needlessly_stopped_by_check, both": 0.01,
+        }
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(after, "ROOT", Path(folder)):
+            report = Path(folder) / "runs/recorded-runs/report.json"
+            report.parent.mkdir(parents=True)
+            for wrong in (None, *fits):
+                numbers = {what: value * (1.01 if what == wrong else 1) for what, value in fits.items()}
+                if wrong == "number_of_pairs_right_alone":
+                    numbers[wrong] = 7
+                report.write_text(json.dumps({"databases": {"workbench": {"by_model": {"workbench": numbers}}}}))
+                with self.subTest(wrong), self.assertRaises(SystemExit) if wrong else contextlib.nullcontext():
+                    after.compare("workbench", tasks, rows)
+
+
+@unittest.skipIf(MISSING, MISSING)
+class KeptTests(unittest.TestCase):
+    """The whole check takes half an hour. If it is stopped, it goes on where it was."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder, self.stop_at, self.tried, self.done, self.begun = Path(folder.name) / "pieces", math.inf, 0, [], []  # type: ignore[var-annotated]
+
+    def square(self, number: int) -> dict[str, Any]:
+        self.tried += 1
+        if number >= self.stop_at:
+            while len(list(self.folder.iterdir())) < self.stop_at:  # until the earlier pieces are there
+                time.sleep(0.001)
+            time.sleep(0.001)
+            raise InterruptedError
+        self.done.append(number)
+        return {"square": number * number, "of": (number, frozenset({number}))}
+
+    def each(self, jobs: Any, shared: Any = "runs", code: Any = None) -> tuple[list[int], list[str]]:
+        """The squares, and what was said meanwhile."""
+        jobs, kept, self.done, self.begun = list(jobs), after.Kept(self.folder, 1), [], []
+        kept.code = code or kept.code
+        with mock.patch.object(after, "ProcessPoolExecutor", lambda _workers, **settings: ThreadPoolExecutor(1, **settings)), mock.patch.object(kept, "say") as said:
+            found = kept.each(self.square, jobs, self.begun.append, shared)
+        self.assertEqual([one["of"] for one in found], [(number, frozenset({number})) for number in jobs])
+        return [one["square"] for one in found], [call.args[0] for call in said.call_args_list]
+
+    def test_a_stopped_check_goes_on_where_it_was(self) -> None:
+        self.stop_at = 6
+        with self.assertRaises(InterruptedError):
+            self.each(range(2000))
+        self.assertEqual(self.done, [0, 1, 2, 3, 4, 5])
+        self.assertLess(self.tried, 1000)  # it stops at once
+        self.stop_at = math.inf
+        squares, said = self.each(range(10))
+        self.assertEqual((squares, self.done, self.begun), ([0, 1, 4, 9, 16, 25, 36, 49, 64, 81], [6, 7, 8, 9], ["runs"]))
+        self.assertEqual(said, [f"square: {number} of 10" for number in (7, 8, 9, 10)])
+        self.assertEqual((self.each(reversed(range(10)))[0], self.done), (squares[::-1], []))
+        self.assertEqual(self.each(range(10, 40))[1], [f"square: {number} of 30" for number in range(3, 31, 3)])  # ten lines at most
+        self.assertEqual([file.suffix for file in self.folder.iterdir()], [""] * 40)
+
+    def test_only_pieces_of_the_same_job_and_code_are_used(self) -> None:
+        self.each([1, 2])
+        for what, settings, new in (
+            ("the same", {}, []), ("another job", {"jobs": [1, 3]}, [3]), ("other runs", {"shared": "other"}, [1, 2]), ("other code", {"code": [b"other"]}, [1, 2]),
+        ):
+            with self.subTest(what):
+                self.each(**{"jobs": [1, 2], **settings})  # type: ignore[arg-type]
+                self.assertEqual(self.done, new)
+        cube = mock.Mock(side_effect=lambda number: number**3, __name__="cube")
+        with mock.patch.object(after, "ProcessPoolExecutor", lambda _workers, **settings: ThreadPoolExecutor(1, **settings)):
+            self.assertEqual(after.Kept(self.folder, 1).each(cube, [1, 2], self.begun.append, "runs"), [1, 8])  # another function with the same jobs
+
+    def test_the_code_is_all_of_ours(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(after, "ROOT", Path(folder)):
+            for number, name in enumerate(("src/a/b.py", "scripts/c.py", "scripts/d.py", "docs/e.md")):
+                (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(folder) / name).write_text(str(number))
+            self.assertEqual(sorted(after.Kept(self.folder, 1).code), [b"0", b"1", b"2"])
+
+    def test_a_half_written_piece_is_made_again(self) -> None:
+        def cut_off(path: Path, data: bytes) -> None:
+            with path.open("wb") as file:
+                file.write(data[: len(data) // 2])
+            raise KeyboardInterrupt
+
+        with mock.patch.object(Path, "write_bytes", cut_off), self.assertRaises(KeyboardInterrupt):
+            self.each([1, 2, 3])
+        self.assertEqual(len(list(self.folder.iterdir())), 1)
+        self.assertEqual((self.each([1, 2, 3])[0], self.done), ([1, 4, 9], [1, 2, 3]))
+        self.assertEqual([file.suffix for file in self.folder.iterdir()], [""] * 3)
+
+    def test_in_real_processes(self) -> None:
+        with mock.patch("builtins.print"):
+            self.assertEqual(after.Kept(self.folder, 2).each(math.factorial, [5, 3, 4]), [120, 6, 24])
 
 
 @unittest.skipIf(MISSING, MISSING)
