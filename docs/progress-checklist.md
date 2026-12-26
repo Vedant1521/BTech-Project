@@ -1,13 +1,13 @@
 # Project checklist: what is done and what comes next
 
-**As of 25 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 27 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **How to read it**
 
 - `[x]` is a cross: the step is done. `[ ]` is still open. A step that is only partly done stays open, and the text says what is missing.
 - **Team** marks a step that needs a person. Claude Code does the others.
 - **Proposal** marks a step that nobody has agreed to yet. It starts only after a yes.
-- Claude Code updates this list at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
+- Claude Code updates this list and the [team summary](team-summary.md) at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
 - Step numbers never change. A new step gets the next free number.
 
 ## Where we are
@@ -20,8 +20,9 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
+- **Finished last:** on 26 December the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Next for Claude Code:** finish the last test of the program for the [new rules](order-study-rules-draft.md) (step 4.16). Then the review of our draft (5.13).
-- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), 2.9 and 2.10.
+- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the old live numbers (2.10).
 
 ## Part 1: First version
 
@@ -77,7 +78,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
 - [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
-- [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository.
+- [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository. Since 27 December the [team summary](team-summary.md) is a page here, too, and a test fails if a status page is older than the log.
 
 **Open**
 
@@ -240,3 +241,4 @@ Not planned at the moment, so these have no box.
 | 25 December | New step 5.13: Claude Code reviews the draft as a strict reviewer | It is free and finds weak points before a real reviewer does. The other reference repository did this | Yes, by the user |
 | 25 December | New step 2.16 for the rules that are already frozen, and a git tag in step 4.16 | Anyone can then check that the rules are older than the results | Yes, by the user |
 | 26 December | Step 4.38 tried two models instead of one | Qwen3.5-35B-A3B comes from another family, and WorkBench publishes runs of its hosted version. Everything together took 1.8 free GPU hours | The user allowed the trial. This is the report on the second model |
+| 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |

@@ -1,5 +1,7 @@
 # Current State of the Project
 
+> **This is the state of 14 December 2026,** kept because older documents refer to it. For today's state, see the [README](README.md) and the [checklist](docs/progress-checklist.md).
+
 **14 December branch unification (`unified/publication-v1` over `a3bf31a`).** Earlier Dec 6 (`33/33` tests) and Dec 8 (`53/53` tests) status snapshots have been superseded. This branch reconciles `codex/unified-research` (`a3bf31a`), `codex/verified-findings` (`7480ff9`), `main` governance docs (`docs/updated_plan_vedant.md`, `docs/research-paper-checklist.md`), and the pre-execution baseline in [`docs/baseline-2026-12.md`](docs/baseline-2026-12.md).
 
 **Current baseline:** **`122/122` tests passing (`50` subtests, `286.18s`)** in locked `uv` `.venv` (`Python 3.12.13`) with pinned `PASC/` (`ae1ee63`) and `sieve/` (`763cd38`).

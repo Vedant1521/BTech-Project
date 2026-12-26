@@ -1,6 +1,8 @@
 # Map of the documents
 
-**New here?** Read the [README](../README.md) first, then the [checklist](progress-checklist.md) for what is done and what comes next. Every decision and every run is in the [research log](research-log.md), including the failed ones.
+**New here?** Read the [README](../README.md) first, then the [team summary](team-summary.md) for the whole story. Every decision and every run is in the [research log](research-log.md), including the failed ones.
+
+**Which plan do we follow?** The [checklist](progress-checklist.md) has every step, and the next one always comes from there. Behind it stands the [study plan](order-study-plan.md), with [proposed changes](order-study-rules-draft.md) that the team still has to accept. All other plans are [older](team-summary.md#which-files-we-follow).
 
 ## The paper that we are writing
 

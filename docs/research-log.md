@@ -1350,3 +1350,23 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on a clean copy: 646 passed and 1 skipped with all downloads. That one needs a tool that we only have on Windows. Without any download, 493 passed and 154 were skipped. Nothing failed, for the first time since 23 December.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the script, the tests and this entry. No teammate has checked it yet.
+
+## 2026-12-27 — A look through all status pages, and the team summary as a page (step 2.15)
+
+**Asked for:** the user could not see that the list of finished steps had changed, and asked us to bring it and all other files of this kind up to date. Then they asked for the team summary as a page in the repository, and which of the many plans we follow.
+
+**What was out of date**
+
+- **The checklist** still said "As of 25 December" at the top, although three steps had been ticked on 26 December (2.11, 2.16 and 4.38).
+- **The plan of 23 December** opens with the first idea. Only its section 8 said that we set this idea aside on 24 December, and the first page had no link to the checklist.
+- **Three older pages** sounded current: [current_state.md](../current_state.md), the [milestones](milestones.md) and the [December roadmap](updated_plan_vedant.md).
+- **Two sentences of the team summary** said that nothing is proved about our explorer. Since iteration 23 there is a proof for agents that make one call at a time, which no person has checked yet.
+
+**What we did**
+
+- The checklist has today's date and names the steps that were finished last. The plan says at the top where it stands. The three older pages point to the checklist. Nothing else in them has changed.
+- **The [team summary](team-summary.md) is a page here.** Until now it was only an online document. Both have the same text, except that the drawing of the decision rule is a table here, and that the links lead to files.
+- **Which plan counts** stands at the top of the [map](README.md) and in the team summary.
+- **Two new tests.** One compares the dates on the checklist, the README and the team summary with the newest entry of this log. The other one checks that the summary lists every iteration of this log. Eight mistakes planted on purpose were all noticed.
+
+**AI use.** Claude Code (Claude Opus 5.6) made the changes and wrote the tests and this entry.

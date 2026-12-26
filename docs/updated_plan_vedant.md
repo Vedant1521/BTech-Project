@@ -1,5 +1,7 @@
 # Senior Researcher Audit & Generalized Publication Roadmap (`updated_plan_vedant.md`)
 
+> **Replaced on 23 December 2026** by the [updated plan](updated_plan.md). What is done and what comes next is in the [checklist](progress-checklist.md).
+
 - **Date:** 2026-12-11
 - **Author Role:** Critical Code, Experimental & Literature Audit (across all 7 repository branches/worktrees)
 - **Target:** Upgrade the codebase from its current partially unified multi-branch state into a **generalized, unstubbed, industry/publication-grade multi-agent LLM concurrency verification framework & empirical study** suitable for peer-reviewed software engineering / formal methods venues (or an honors BTech thesis under explicit fallback gates).

@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The proposed target is ICSE 2028, with a deadline around 2 July 2027.
 
-**State on 26 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
+**State on 27 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -35,6 +35,7 @@ We want to publish the answers at a top conference. The proposed target is ICSE 
 | See what is done and what is missing | [Done](#what-is-done), [missing](#what-is-still-missing-for-a-strong-paper), and every single step in the [checklist](docs/progress-checklist.md) |
 | Run it yourself | [Set up and test](#set-up-and-test), [repeat our results](#repeat-our-results) |
 | Find a file | [Folders](#repository-layout), [map of the documents](docs/README.md), [map of the recorded runs](runs/README.md) |
+| Read the whole story since 23 December on one page | [Team summary](docs/team-summary.md) |
 | Know what others have done, and what is new here | [Related work](docs/related-work.md) |
 | Know why we decided something | [Research log](docs/research-log.md) |
 
@@ -99,7 +100,7 @@ scripts/get_benchmarks.sh --recorded-runs
 The first command fetches the tools, the data and the tasks (about 64 MB). The second one fetches the public runs (about 195 MB). Both take fixed versions, so everybody gets the same files.
 
 - **Where they go:** into a folder next to this one, with the same name and `-benchmarks` at the end, for example `BTech-Project-benchmarks`. Our programs look for them there. To use another place, set `BENCHMARKS_DIR` to it.
-- **Without them** you can still read everything and test most of the code. About 150 tests are skipped, and you cannot work out the numbers of the benchmarks again.
+- **Without them** you can still read everything and test most of the code. About 160 tests are skipped, and you cannot work out the numbers of the benchmarks again.
 - **Why they are not in this repository:** they are other people's work, and more than 30 times as large as everything on this branch. Please don't copy them in, and don't change anything in that folder. What we adapted for our own small workflows is listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ### Live models
@@ -270,7 +271,7 @@ The main folder also holds the rules for AI agents ([AGENTS.md](AGENTS.md)), the
 
 - **Take one step of the [checklist](docs/progress-checklist.md) at a time,** and write into the [research log](docs/research-log.md) what you did, also if it failed.
 - **Fix the rules before you see a result.** Finished rules and records stay as they are. A correction gets its own entry.
-- **Run the tests before you commit.** When a step is done, update the checklist and this page. A test compares the two.
+- **Run the tests before you commit.** When a step is done, update the checklist, the [team summary](docs/team-summary.md) and this page. Tests notice when one of them falls behind.
 - **Keep private things out:** no keys, no `.env`, no replies of the free service. A test looks for them.
 
 ## The first version, November and December

@@ -1,5 +1,7 @@
 # Milestones for testing concurrent LLM-agent workflows
 
+> **Which of them are done** is in [part 1 of the checklist](progress-checklist.md#part-1-first-version). This page is the plan of 28 November 2026.
+
 **Current stage, 28 November 2026.** This is a planning document. The counts and decisions in the worked examples are predictions. M01–M05 can all be reviewed before writing code. The question that connects the milestones is whether a tester can skip legal orders while retaining every reachable safety violation in a bounded workflow, and how the information returned to an agent affects that trade-off. [Technical plan](plan.md)
 
 Use one research meeting for a milestone that raises a design decision. An experiment may need several working sessions between meetings. Reserve a full review after M05, M10, M14 and M19. At each review, keep the current claim, a counterexample that would change it, the decision taken and the earlier results that must be repeated. Freeze a new version when a change affects the legal schedules, observed input, oracle or primary endpoint. This lets the question evolve while preserving a fair comparison with the earlier version.

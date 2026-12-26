@@ -6,6 +6,7 @@ import re
 import subprocess
 import unittest
 from collections import Counter
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 
@@ -94,6 +95,20 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(set(steps), {2, 3, 4, 5})
         for part, numbers in steps.items():
             self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)), f"part {part}")
+
+    def test_the_status_pages_are_as_new_as_the_log(self) -> None:
+        """They say which day they describe. With an old date they look as if nothing had happened since."""
+        newest = max(re.findall(r"^## (\d{4}-\d\d-\d\d) ", (ROOT / "docs/research-log.md").read_text(encoding="utf-8"), re.M))
+        for page, words in (("docs/progress-checklist.md", "As of"), ("docs/team-summary.md", "As of"), ("README.md", "State on")):
+            with self.subTest(page=page):
+                (day,) = re.findall(rf"\*\*{words} (.+?)\.\*\*", (ROOT / page).read_text(encoding="utf-8"))
+                self.assertGreaterEqual(datetime.strptime(day, "%d %B %Y").date().isoformat(), newest)
+
+    def test_the_team_summary_has_every_iteration(self) -> None:
+        log, summary = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("research-log.md", "team-summary.md"))
+        logged = {int(number) for number in re.findall(r"^## \S+ — Iteration (\d+)", log, re.M)}
+        self.assertGreater(len(logged), 25)
+        self.assertEqual({int(number) for number in re.findall(r"^\| (\d+) \|", summary, re.M)}, logged)
 
     def test_the_readme_names_the_open_steps(self) -> None:
         """The README repeats the plan, so it has to follow the checklist."""

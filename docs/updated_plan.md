@@ -2,6 +2,8 @@
 
 **Date:** 23 December 2026 · **Code audited:** `main` at `bc47d97` · **Status:** proposal, needs team and supervisor sign-off. Corrections made the same day are marked in section 3
 
+> **Where this plan stands on 27 December 2026.** The code is repaired (phase P0), and the tests of phase P1 have decided: the idea recommended below (points 4 to 6) did not pass. By the [rule agreed beforehand](#how-k1-and-k2-decide-together) we now follow Fallback A, which has a [study plan](order-study-plan.md) of its own. Every step, done or open, is in the [checklist](progress-checklist.md). The text below keeps the state of 23 December, with notes where something has changed since.
+
 This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated_plan_vedant.md). [plan.md](plan.md) stays the reference for the execution model and correctness rules. [What was checked](#11-what-was-checked-and-what-was-not) lists the limits of this audit.
 
 ## 1. Short version
@@ -297,6 +299,8 @@ Owners are suggestions based on who built what. Change them as needed.
 | **P3. Workloads and baselines** | 22 Feb – 18 Apr | Reach 12 or more workflows. Real Nidhugg. SURW. Published RECONTEST (done early). Independent authors for held-out cases | Every baseline passes the oracle on small cases | Virat |
 | **P4. Main experiment** | 19 Apr – 23 May | Freeze the protocol. Run E1–E5. Report bugs upstream | All runs in hashed manifests, deviations listed | Vedant |
 | **P5. Reproduce and write** | 24 May – 2 Jul | Clean-machine reproduction by someone who did not write the code. Paper and artifact | Supervisor sign-off | All |
+
+**Since 24 December, parts 4 and 5 of the [checklist](progress-checklist.md#part-4-the-study) replace phases P2 to P5.** Most of P2 to P4 belongs to the first idea, which is set aside.
 
 **P0 on 23 December: the code repairs are done.** Each one is tested and logged in [research-log.md](research-log.md). What remains, in order:
 

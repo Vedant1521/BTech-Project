@@ -1,0 +1,347 @@
+# Team summary: what has been done, and what comes next
+
+**As of 27 December 2026.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
+
+## In short
+
+The code and the claims built on it are repaired. The second live test did not pass, so the rule we agreed on points to the backup paper. The team still has to confirm that. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Newest result: most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models.
+
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. Iterations 1 to 26 and 28 are finished, and 27 still needs its last checks. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
+- **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
+- **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
+- **Backup paper:** it measures how often order really matters when live agents work at the same time. The study plan is drafted, and our checker already runs the original tools of all three planned benchmarks. WorkBench’s tools let one agent spoil another’s work without complaining, and live agents do run into this. τ²-bench’s tools complain.
+- **What we need most from the team:** a decision on where the final runs happen, the raw logs behind the live numbers in the BTech report, and a second person to check the DPOR fixes.
+
+## Which files we follow
+
+Several plans have piled up since November. Only the first three rows count today.
+
+| File | What it is for |
+| --- | --- |
+| [progress-checklist.md](progress-checklist.md) | **Progress.** The one list of all steps, with a cross for the finished ones. The next step always comes from here |
+| [order-study-plan.md](order-study-plan.md) | **The plan** of the paper that we are writing now, the backup paper |
+| [order-study-rules-draft.md](order-study-rules-draft.md) | **Proposed changes** to this plan. The team still has to accept them |
+| [research-log.md](research-log.md) | The diary: every step with its results, mistakes and checks |
+| [updated_plan.md](updated_plan.md) | Background: the audit, the novelty analysis and the decision rule of 23 and 24 December |
+| [plan.md](plan.md), [milestones.md](milestones.md), [updated_plan_vedant.md](updated_plan_vedant.md), [current_state.md](../current_state.md) | Older plans. We keep them, but take no steps from them |
+
+## Where we started
+
+The audit on 23 December compared the code on `main` (`bc47d97`), the paper draft and the BTech report with `docs/plan.md`. The engineering was solid, but the headline claims were not ready for a top venue.
+
+**Already strong**
+
+- An exhaustive checker (M06) that shares no code with the DPOR explorer, and replay checks (M07).
+- A wide set of baselines: persistent, source, optimal, observer-aware, and our own port of Albert et al.
+- Hash-checked run records, and honest reporting of negative results.
+
+**Weak**
+
+- The workflows were small, written by us, and run by scripted agents that react to exactly the field being tested.
+- We never beat the closest baseline.
+- M17 (live agents) had a working harness, but its only committed run is a mock. M11, M16 and M20 were partly done.
+
+**The finding that changed the plan.** If model replies are stored and reused, DPOR saves no LLM calls. On seven workflows it cut up to 23,279,256 schedules to between 1 and 12, yet it needed exactly the same model requests as a full search. So “fewer schedules means fewer paid calls” does not hold, and the paper needs a sharper idea.
+
+The state of every milestone is in section 2 of [updated_plan.md](updated_plan.md).
+
+## What was corrected
+
+Nine errors in the code or in our claims are fixed. The two that matter most are the U3 result and the DPOR explorer, which could miss violations.
+
+| What | What was wrong | What holds now |
+| --- | --- | --- |
+| U3 “null result” | The monitor could not see the state it checks, so it flagged nothing | 119 of 128 runs break the rule without the added field, and 57 of 128 with it |
+| DPOR explorer | Five faults, mostly when an agent makes several tool calls in one reply | Random workflows with a missed violation fell from 1,131 to 0 of 10,000. With one call at a time, from 23 to 0 |
+| “10,000 random workflows, 0 mismatches” | That check never reached the DPOR algorithm | Withdrawn from the README, the draft and the soundness document |
+| “Exact tie” with the Albert-style baseline | There were losses too | 13 ties and 2 losses |
+| RECONTEST comparison | The baseline was not the published method | The old one is renamed, and the published algorithm now runs |
+| Reuse table, `invariant_null` | The faulty explorer reported 3 fresh schedules | 21 |
+| U2 review counts | The counter matched the tool name `read_review` | 0 and 25, not 128 and 153 |
+| Truthfulness check | It never tested anything | It compares each reply with the real state |
+| “Uniform” sampling | It is a random walk over the steps that are possible | Relabelled |
+
+The explorer fixes are tested. For agents that make one call at a time there is also a [proof](dpor-for-tool-calls.md), which no person has checked yet. The frozen v2.1 records are unchanged and still verify on the original commit.
+
+**Still open:** the BTech report gives live Groq and Gemini results and a 2.192× speedup, and the repository has no logs for them. The paper draft calls those runs mocks. The report has not been edited.
+
+## What was built
+
+Twenty-seven iterations were finished between 23 and 26 December. Iteration 27 is missing in the table, because its last checks are still open. Each one was tested, written up in the research log and committed on its own.
+
+| # | Built | What it showed | Commit |
+| --- | --- | --- | --- |
+| 1 | Full search that stores model replies, as a baseline | DPOR saves no model calls against it, but at field level it needs 4 to 36 times fewer tool runs | `796084d` |
+| 2 | The published RECONTEST algorithm | It misses the new bug from half of the agent orders in 3 of 6 reuse pairs. One small extension catches all six, so a paper on schedule reuse looks weak | `44fa85f` |
+| 3 | The MCP wrapper now passes on violations that an adapter reports | Wrapped adapters could look safe when they were not. No recorded result changed | `fc52050` |
+| 4 | The pinned environment: Python 3.12.13 and 60 locked packages | Every earlier result repeats, apart from timing | `d6cb93e` |
+| 5 | Six larger workflows from AgentDojo, τ²-bench, BFCL and WorkBench | DPOR finds every hazard and final state with 4 to 57 times fewer tool runs. Scripted agents give 1.96 requests per decision | `6f4edc1` |
+| 6 | The live K1 runner, with a hard spending limit | Its tests exposed the five explorer faults | `1d3faae` |
+| 7 | K1 set up for Gemini | A stopped run continues without paying for anything twice | `f85ad35` |
+| 8 | First live calls, and the K2 test | Google’s free key allows only 20 requests a day, so the run paused after 12 replies | `071d4bc` |
+| 9 | A move to NVIDIA’s free service, and a survey of 20 real tool servers | 10 of 20 return a field that can differ between orders. It is always a time that belongs to the record | `ea6e46f` |
+| 10 | K2 also tests the “last changed” time | A model must ignore it to pass. One model needs 1,080 requests | `e82b777` |
+| 11 | The first complete live K1 run | See the next section | `b356040` |
+| 12 | The study plan for the backup paper, with size estimates | 48 pairs of tasks and 10 repeats give a margin of at most 5.3 points | `74bde7d` |
+| 13 | τ²-bench’s own retail and airline tools, run unchanged by our checker | Order changes a reply in only 107 of 7,434 pairs of tasks. In 3 of them, some order gives records that taking turns never gives | `ed62db0` |
+| 14 | The finished K2 run on the first model. The runner now also stops at the first refusal | It does not pass, so the agreed rule gives the backup paper | `af90738` |
+| 15 | WorkBench’s own 27 tools, run unchanged by our checker, with agents that look before they write | Two random tasks seldom touch each other (1.1% of pairs). When they do, WorkBench’s tools often let both spoil the records without complaining | `518e7fc` |
+| 16 | The first live run on WorkBench’s own tools, with three free models | In 6 of 7 risky pairs, live agents that overlap can undo each other’s work, and no tool complains. A weaker second model goes wrong in the same ways. WorkBench’s search makes agents book twice even when they take turns | `05ebe13` |
+| 17 | AgentDojo’s own tools, run unchanged by our checker | Order can matter in 189 of 1,293 pairs of tasks (15%), because the data are small. No pair goes wrong, but these scripted agents do not react to what they read | `6f71894` |
+| 18 | Two write checks, tested on the stored live runs of iteration 16 | One check stops 67% of the damaged runs in the risky pairs, but no double booking. The other stops every double booking, if the search shows all meetings. Three kinds of damage get past both | `f90a40d` |
+| 19 | A second look at the 20 surveyed servers: can they refuse an outdated change? | 7 of 20 can. Even in those seven, only 38 of 571 writing tools do it. So the check is not our idea, and the paper can recommend it | `0cf0de4` |
+| 20 | Live agents that meet the write checks | Every refused agent looked again. The two checks remove 76% of the damage in the risky pairs, and every double booking if the search shows all meetings | `06d9aaa` |
+| 21 | The program for the whole study, for all three benchmarks | With stand-in models it gives the known answers. Its tests question four points of the study plan | `a39834c` |
+| 22 | DPOR and prediction as testing methods, with proofs | Runs of single agents foretell 88% to 89% of the damaged runs in the risky pairs. DPOR saves tool calls, but no model requests | `2655754` |
+| 23 | Is DPOR complete for agents that call tools? | The textbook version can miss results. Ours is repaired, with a proof | `078efe1` |
+| 24 | What 50 models would have done wrong together, worked out from 19,165 public runs of single agents | Such errors are rare (0.03% of the pairs of WorkBench tasks), but all 24 models tested there have them, and better models are not safer | `9e3be70`, `5e0d208` |
+| 25 | New README, maps of all documents and records, a related-work page and a first draft of the paper | Four rounds of searches found no paper that does the same. The draft is a proposal, and nobody has built its PDF yet | `718010f` |
+| 26 | Live runs that ask the model only after an agent was told something new, and a draft of new rules for the study | Such runs end exactly like full ones on all 108 usable reply sets of the pilots, with about a third of the requests | `9d1360f` |
+| 28 | Two open models that we ran ourselves on Kaggle’s free GPUs, and a git tag on every set of frozen rules | Both models are good enough and fast enough: 17 and 18 of the pilot’s 28 tasks, 7.0 and 4.4 seconds per request. The main study could run there at no cost | `9ce8771` |
+
+Only iterations 8, 11, 14, 16, 18, 20 and 28 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22 and 26 use the stored replies of 16. None of them asked a model.
+
+## What the live tests show so far
+
+K2 can no longer pass as planned, because its first model failed. K1 has no official result yet and will probably fail too. A small test for the backup paper gave its first live evidence.
+
+### K1: is there enough to save?
+
+K1 counts how many different model requests end in the same decision. The main idea only pays off if the median over six workflows is at least 3. These are the numbers of the first complete live run, with Nemotron 3.5 Lightning (235 requests, free):
+
+| Workflow | Requests per decision | If each agent always decided the same | Agents that did their task |
+| --- | --- | --- | --- |
+| AgentDojo banking | 1.08 | 1.18 | 1 of 3 |
+| AgentDojo slack | 1.00 | 1.00 | 1 of 3 |
+| τ²-bench retail | 1.40 | 1.83 | 3 of 3 |
+| BFCL trading | 1.21 | 1.25 | 2 of 3 |
+| WorkBench calendar | 1.54 | 3.17 | 3 of 3 |
+| WorkBench CRM | 1.35 | 2.47 | 1 of 3 |
+| **Median or total** | **1.28** | **1.54** | **11 of 18** |
+
+- **The run does not count.** The rule fixed beforehand needs 12 agents that do their task. The fallback model named in advance, Nemotron Ultra, was tried next.
+- **The Ultra run stopped with two of six workflows complete,** because NVIDIA is not serving that model at the moment. It continues from its saved replies when the model is back. So far it points the same way.
+
+### K2: do agents ignore extra fields?
+
+K2 adds a time, a request number, a revision number and a “last changed” time to the tool replies, one at a time. It then checks whether the agents decide differently more often than they do by chance. A field counts as ignored if we can show that the usual decision becomes at most 10 points rarer. A model must ignore the “last changed” time and two of the other three, and two model families must pass. These are the numbers of Nemotron 3.5 Lightning (1,080 requests, free):
+
+| What changed in the reply | How much rarer the usual decision became | 90% interval | Shown to be ignored? |
+| --- | --- | --- | --- |
+| “Last changed” time | −2.2 points | −13.4 to +9.0 | Yes |
+| Time of the reply | +0.5 points | −8.1 to +9.1 | Yes |
+| Request number | +2.7 points | −8.2 to +13.6 | No |
+| Revision number | +1.8 points | −10.4 to +14.0 | No |
+| Results replaced by an error, to check the test itself | +47.7 points | +23.7 to +71.7 | Noticed, as it should be |
+
+- **The model is too noisy to tell, rather than clearly sensitive.** No field shows a clear effect. But when the model gets the same request twice, it makes the same decision only 57% of the time.
+- **The second model was not started.** K2 needs both planned families, so another 1,080 requests could not change the outcome. Trying a third model would be a new decision by the team.
+- **One agent did use the added times.** They were its only source for the date of a bill payment, and it used that date in all 50 payments. So such fields cannot simply be removed by hand.
+
+### Do live agents really get into trouble?
+
+The first live run showed nine ordering problems, and all nine are real. For example, three agents read the same order, then two exchange it and one returns it, so whichever goes second is refused. But none of the nine left the records in a state that running the agents one after another could not also produce. In that run, order decided who wins, but it destroyed nobody’s work. The next test shows that it can.
+
+### Live agents on WorkBench’s own tools
+
+**The test.** Two live agents get one WorkBench task each and share the same records. We keep one reply for every request and try every order of their steps. We also start both agents together 1,000 times, with random reply times. The rules were fixed before the run.
+
+**The model.** Three free models first did 28 single tasks. Inkling 2 Small can do all 28, Nemotron 3.5 Lightning 18 and Nemotron 3 Nano Omni 12. So Inkling ran 24 pairs. Lightning, the second best, then ran 15 pairs of its own.
+
+For Inkling, the table shows how often the records end in a way that taking turns never gives, if both agents start together. We picked these pairs because they are risky, so **the numbers do not say how often this happens in practice.**
+
+| What goes wrong | Share of runs |
+| --- | --- |
+| One agent’s change to a customer is overwritten | 40% |
+| Both agents give away the same task, and the last one wins | 38% |
+| Both agents book the same free slot (6 pairs, with a search that shows all meetings) | 33% |
+| One agent cancels meetings while the other books one, and one of them misses the other’s change | 27% |
+| A new customer goes to the wrong person | 16% |
+| One of two moves of the same meeting is lost | 10% |
+| One agent sees only half of the other’s bulk change | 1% |
+
+Two more risky pairs are not in the table. One showed no problem, and one did not finish.
+
+**Nobody notices.** No tool complained in the pairs that finished. We read all 148 last messages that the agents wrote in such runs, and only one suspects a change from outside. In 96% of these runs, no tool reply had shown the agent the other one’s change. When a reply did show it in time, 98.5% of the runs ended as if the agents had taken turns. We thought of this check after seeing the data, so it is a lead for the study.
+
+**The second model goes wrong in the same ways.** Nemotron 3.5 Lightning finished all 15 of its pairs. Each of its 5 risky pairs has an order that ends in records taking turns never gives, 4 of them in every set of replies. With a search that shows all meetings, overlap makes 3 of its 4 booking pairs book twice. It is less steady than Inkling: two runs in the same order agree in 71% of cases, against 94%.
+
+**Two simple checks would have stopped most of the damage.** We followed the stored runs again and noted which call each check would refuse. The table shows how many of Inkling’s damaged runs are stopped, averaged over the pairs that have any.
+
+| Check in the tools | Risky pairs | Double bookings, if the search shows all meetings |
+| --- | --- | --- |
+| Refuse a change if the record changed since the agent saw it | 67% | 0% |
+| Refuse a booking if the calendar changed since the agent looked | 9% | 100% |
+| Both | 76% | 100% |
+
+Lightning gives nearly the same result. In the risky pairs, both checks together also refuse a call in 11% of Inkling’s runs without need. And some damage gets past both. For example, an agent that cancels all meetings with a person misses one that was booked after its search. This replay could not show whether an agent recovers after a refusal.
+
+**Live, refused agents recover if the tools show them what changed.** Inkling went on from the same runs with the checks switched on. Every agent that was refused looked again first, and all these runs ended as if the agents had taken turns. Of 9,850 damaged runs, 403 are left. A broader check, which also refuses an outdated cancellation, leaves 32. This is one good model, and only 108 different conversations stand behind the refusals.
+
+**Two warnings.** If the search hides a new meeting, a check does not help. With WorkBench’s own search, 95% of those runs still end with a double booking, and in one case a check did harm. And a refusal should probably say what has changed, because some agents looked again only at what was still the same.
+
+**Real servers have such a check, but few of their tools use it.** 7 of the 20 servers in our survey can refuse an outdated change. Even in those seven, only 38 of 571 writing tools do it. So the check is not our idea. We can say how much it helps, what it costs, and what agents do after a refusal.
+
+**A correction to iteration 15.** WorkBench’s own calendar search returns only five meetings, and new ones come last. So live agents book twice in 34 of 36 runs even when they take turns. Those double bookings say little about overlap.
+
+**The method is nearly ready.** The report can be worked out again from the stored replies, and two runs in the same order agree in 94% of cases. But one of 24 pairs did not finish: one agent deletes an e-mail, and the other keeps looking for it. The plan now proposes a limit of 300 requests per pair instead of 100.
+
+## The main idea, and what is really ours
+
+Today's partial-order reduction treats two orders as different as soon as an agent *sees* something different. We want to treat them as the same when every agent *decides* the same, with a measured bound on what that can miss.
+
+**Example.** A routing agent reads `{"eligible": ["S1","S2"], "generation": 7, "trace_id": "ab3"}`. If another agent first touches an unrelated server, the reply has generation 8 and a new trace ID. Every existing method explores both orders. If the choice depends only on `eligible`, one order is enough.
+
+| Claim | Free to claim? | Closest work |
+| --- | --- | --- |
+| Concurrent agents have race conditions | No | Several 2026 papers |
+| Checking every interleaving of agent programs | No | [CoAgent](https://arxiv.org/abs/2606.15376) |
+| Tool-result order changes a decision, beyond noise | No, for one agent | [ChronosAttack](https://arxiv.org/abs/2609.27857), [Hidden Retriever](https://arxiv.org/abs/2610.26310) |
+| Two steps depend on each other only if someone observes it | No | [Albert et al.](https://docta.ucm.es/entities/publication/7b979ee4-44d9-42e1-b9d2-c5d9e05e8369/full) |
+| Old schedules can miss bugs in a new version | The idea is taken | [RECONTEST](https://valerio-terragni.github.io/assets/pdf/terragni-icse-2015.pdf) |
+| Reusing stored model replies | No | [TMerge](https://arxiv.org/abs/2612.14219), [Copula](https://arxiv.org/abs/2612.00629) |
+| First DPOR for LLM agents | Yes, but weak on its own | None found |
+| DPOR that keeps what agents see cannot lower model cost once replies are stored | Yes | None found |
+| **Orders are equal when agents decide the same, with a tested error bound** | **Yes, the main paper's claim** | None found |
+| **Order separated from the model's own randomness, over every order, with live agents** | **Yes, the backup paper's claim** | TMerge covers part of the setting |
+
+"None found" means that our searches found nothing. It is not proof, and several papers were read only in part.
+
+**The biggest risks:** a reviewer could call the main idea a mix of two known ones, value-centric DPOR and approximate reduction. The authors of CoAgent and TMerge could also get here first, because they already have the tasks and the runtime.
+
+## How we decide which paper to write
+
+The rule was agreed on 24 December, before K1 or K2 had a result, and its thresholds do not move.
+
+| K1: at least 3 requests per decision? | K2: do agents ignore the added reply fields? | Survey: do at least half of real servers return such fields? | Then we write |
+| --- | --- | --- | --- |
+| Yes | Yes | It does not matter | **The main paper:** orders are equal when agents decide the same |
+| No | Yes | Yes | **The main paper, narrower:** only for tools that return such fields |
+| No | Yes | No | **The backup paper:** how much does order matter for live agents? |
+| It does not matter | **No, this is what happened** | It does not matter | **The backup paper** |
+
+**K2 did not pass, so the rule gives the backup paper,** whatever K1 says. The survey no longer decides. It stands exactly at its threshold: 10 of 20 servers, judged by one reader. The team still has to confirm the direction.
+
+**The backup paper** asks how much of the difference between runs comes from order and how much from the model’s own randomness. The plan is to store one reply for every request, run every order on the stored replies, and repeat this with fresh replies ten times. It needs 48 pairs of tasks, three model families and about 56,000 requests.
+
+**First numbers for it.** Our checker now runs the tools of τ²-bench, WorkBench and AgentDojo unchanged. It tried every pair of tasks, in every order wherever the two touch a common record. No model is involved: the scripted agents follow the benchmarks’ own answers. In WorkBench they first look up what is right at that moment. The small live test above shows how live agents differ.
+
+| Pairs of tasks where… | τ²-bench retail | τ²-bench airline | WorkBench | AgentDojo |
+| --- | --- | --- | --- | --- |
+| All pairs checked | 6,211 | 1,223 | 237,633 | 1,293 |
+| Order changes a reply or the records | 93 (1.5%) | 14 (1.1%) | 2,549 (1.1%) | 189 (15%) |
+| Order changes the final records | 50 (0.8%) | 7 (0.6%) | 2,459 (1.0%) | 6 (0.5%) |
+| Some order gives records that taking turns never gives | 3 | 0 | 1,513 (0.6%) | 0 |
+
+**In WorkBench nobody would notice.** 1,272 of the 1,513 pairs are double bookings. Two agents look for the first free slot tomorrow, both find 13:00 and both book it, and the tool accepts both. When the agents of the 2,549 pairs start together, 31% of the runs end in such records, almost always without a refused call. In τ²-bench a tool refused a call every time.
+
+**The double bookings should count for little.** WorkBench has one calendar and one fixed date, and its search hides new meetings even from agents that take turns. Without them, 241 pairs are left that can go wrong, in 3.0% of the runs instead of 31%.
+
+**AgentDojo’s data are small, so order matters more often there.** Mostly one agent lists payments, messages or files while the other adds one. The 0 in the last row is too low, because these scripted agents do not react to what they read. For example, two tasks ask for a lunch at 12:00 if that time is free, and the scripted agents book it in any case. Only live agents can tell.
+
+In the two larger benchmarks, two random tasks seldom touch each other, so pairs drawn at random would mostly show nothing. The plan now proposes to sort the pairs by what can happen and to draw some from each group, with the double bookings as a group of their own. The team has to agree to that first.
+
+**The program for the study is ready, and its tests question four points of the plan.** The planned error margins are too narrow. The planned formula can hide errors of up to 8 points if a model is noisy. Drawing by group makes the averages less certain. And a few long pairs could use most of the requests. Nothing is changed yet. These points have to be settled before the first real run.
+
+**A proposal for the centre of the paper.** As long as no agent is told anything new, runs of single agents already show how the agents end together. We can prove that. The benchmarks publish such runs, so we worked out what 50 models would have done wrong together, without asking any of them.
+
+- **Rare, but in every model.** In WorkBench, 0.03% of the pairs of tasks can end wrong although both agents did their task right alone. All 24 models tested there have such pairs. In such a pair, 29% of the overlapping runs end wrong.
+- **About a third is clear harm:** two meetings at one time, or a change that is lost. Nearly half is mild.
+- **Better models are not safer.**
+- **The two write checks would stop 82% of these errors.** A third check stops all errors of two agents of this kind, with a proof.
+- **The margins of error are a little too narrow.** 95% intervals should hold the true value in 95% of samples. For the main rate, ours do so in only 88%. We give wider ones next to them.
+
+**A cheaper live study.** What an agent does after it was told something new, only the model knows. But a live run can start at that point. The [draft of new rules](order-study-rules-draft.md) builds on this. It covers all pairs of tasks instead of 48, needs about 30,000 requests for the main model, and makes two of the six open decisions unnecessary.
+
+**Target for either paper:** ICSE 2028, with the paper due around 2 July 2027. That date comes from a community tracker and has to be confirmed.
+
+## What needs a person on the team
+
+First, confirm the backup paper as the direction. Its plan lists six decisions, such as how the task pairs are drawn. The open jobs below cannot be done by Claude alone either. The ones that block the most come first.
+
+- [ ] **Decide where the final runs happen, so that we may publish the replies.** Reviewers will expect them. Claude recommends Kaggle’s free GPUs: two open models passed a trial there on 26 December, with 17 and 18 of the 28 tasks. The best model so far, Inkling 2 Small, did all 28, but it does not fit there. It would need NVIDIA’s permission, or a paid host for about $60 to $240.
+- [ ] **Settle the live numbers in the BTech report.** Add the raw Groq and Gemini logs, or take the numbers out. Also check whether the report repeats the “10,000 random workflows” result.
+- [ ] **Review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on the five fixes, and no teammate has checked them or the proof.
+- [ ] **Check the [survey table](reply-survey.md) as a second reader.** It no longer decides the direction, but the paper will still use it. The same goes for the new table of servers that can refuse an outdated change.
+- [ ] **Repeat the reading of the live tests.** Claude judged by hand why the runs went wrong and what the refused agents did. A second person should do the same with [read_live_pair.py](../scripts/read_live_pair.py), on the Mac that holds the replies.
+- [x] **Agree to a new download of the `PASC/` folder at revision `ae1ee63`.** Done on 26 December: 5.5 MB, together with a few files of the project Sieve.
+- [ ] **Compare the trading workflow with the original benchmark.** It was rewritten by hand from the public sources. The other five are already checked: their replies differ from the originals only in empty fields, field order and shortened texts.
+- [ ] **Read CoAgent, TMerge and Copula in full.** They are the closest work, and they were read only in part.
+- [ ] **Rebuild `paper_prewrite/main.pdf` with LaTeX.** It still shows the old claims.
+- [x] **Decide whether the repository stays public.** Decided on 24 December: it stays public for now.
+
+## Where everything is, and how to run it
+
+Everything except the raw model replies is on GitHub, on the branch [fix/u3-monitor-and-claims](https://github.com/Vedant1521/BTech-Project/tree/fix/u3-monitor-and-claims). To set it up and run all tests:
+
+```bash
+git fetch origin
+git switch fix/u3-monitor-and-claims
+uv sync --locked --all-extras
+PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
+```
+
+Without downloads, 495 tests pass and 161 are skipped. With all downloads, 655 pass and 1 is skipped.
+
+| File | What it holds |
+| --- | --- |
+| [updated_plan.md](updated_plan.md) | The audit, the main idea, the novelty analysis, the decision rule and the dates |
+| [research-log.md](research-log.md) | Every iteration with results, corrections and limits |
+| [k1-protocol.md](k1-protocol.md), [k2-protocol.md](k2-protocol.md) | The fixed rules and commands of the two live tests |
+| [reply-survey.md](reply-survey.md) | What 20 real tool servers return |
+| [soundness-theorem.md](soundness-theorem.md) | The proof sketch and the correction about the five explorer faults |
+| [m19-claim-decision.md](m19-claim-decision.md) | The corrected numbers |
+| [order-study-plan.md](order-study-plan.md) | The backup paper’s study plan, with the dates and the six decisions for the team |
+| [live-pilot-protocol.md](live-pilot-protocol.md) | The rules and the result of the small live test on WorkBench |
+| [write-checks.md](write-checks.md) | The rules and the result of the two write checks |
+| [live-checks-protocol.md](live-checks-protocol.md) | The rules and the result of the live test with these checks |
+| [server-checks.md](server-checks.md) | Which of the 20 servers can refuse an outdated change |
+| [order-study-program.md](order-study-program.md) | How the study’s program works, what its tests showed, and nine details to settle before the study |
+| [recorded-runs.md](recorded-runs.md) | The rules and the result of the count over public runs |
+| [order-theory.md](order-theory.md), [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The statements with their proofs. No person has checked them yet |
+| [order-study-rules-draft.md](order-study-rules-draft.md) | Draft of new rules for the live study. The team has to accept or change it |
+| [related-work.md](related-work.md) | What others have done, what is new here, and what we must not claim |
+| [paper/](../paper) | The first draft of the paper, with generated numbers and tables |
+| [scripts/get_benchmarks.sh](../scripts/get_benchmarks.sh) | Downloads the pinned versions of WorkBench, AgentDojo and τ²-bench (64 MB, all MIT). Two options fetch their public runs, and the files of PASC and Sieve (5.5 MB) |
+| [progress-checklist.md](progress-checklist.md) | Every step from the first milestone to submission, with a cross for the finished ones |
+
+- **Model replies stay on the Mac that ran the tests.** NVIDIA’s trial terms may not let us share them, so only the reports are in the repository.
+- **API keys are never committed.** Each person puts their own key in a `.env` file, which git ignores.
+
+## Timeline
+
+What the user asked Claude Code to do from the first audit on 23 December to 27 December 2026, in this order.
+
+| Request | What was done | Outcome |
+| --- | --- | --- |
+| Go through the repo, map what is done, search for close papers, write a new plan | Audit of code, draft and report. Literature search and novelty analysis | [updated_plan.md](updated_plan.md), with the new main idea |
+| Fix the errors | U3 monitor, counters, baselines and wrong claims corrected, with new tests | The U3 “null result” became 119 of 128 violations |
+| Put it on a new branch and push it | New branch `fix/u3-monitor-and-claims`, scanned for secrets | On GitHub. `main` untouched |
+| Work through the plan step by step, log and test everything | Iterations 1 to 3: cached full search, RECONTEST, MCP wrapper | DPOR’s saving is in tool runs, not in model calls |
+| Install the environment | Iteration 4: Python 3.12.13 and 60 locked packages | All results repeated |
+| Port larger workflows | Iteration 5: six workflows, chosen by a rule fixed before measuring | First warning that the saving is about 2 times, not 3 |
+| Build the live test | Iteration 6: the K1 runner | Five faults in the DPOR explorer found and fixed |
+| Use Gemini, without paying | Iterations 7 and 8: setup, first live calls, K2 built | The free key allows 20 requests a day, so the run paused |
+| Should K1 and K2 decide together? Use free services only | Joint decision rule, then a move to open-weight models on NVIDIA’s free service | Rule fixed before any result |
+| Go ahead | Iteration 9: survey of 20 real tool servers | 10 of 20 return a field that differs between orders |
+| Add the “last changed” time to K2 | Iteration 10: a fourth field, and a stricter rule | Fixed before any K2 call |
+| NVIDIA key is ready | Iteration 11: first complete live K1 run, K2 started | Median 1.28 against 3. The run does not count |
+| Push, and say what comes next | All nine live ordering problems checked by hand | All real, but none damaged the final records |
+| Draft the backup plan | Iteration 12: literature search, size estimates, study plan | [order-study-plan.md](order-study-plan.md) |
+| Summarise everything for the team, download the benchmarks, then do what should come next | This document, then iterations 13 and 14: τ²-bench’s own tools, and the end of the first K2 run | K2 did not pass, so the rule gives the backup paper |
+| Install the packages for the next benchmarks | Iteration 15: WorkBench’s own tools, with agents that look before they write | 1,513 pairs of tasks can end in records that taking turns never gives, mostly double bookings |
+| Run the live test | Iteration 16: three free models on single tasks, the best one on 24 pairs, and the bad runs read by hand | Live agents that overlap can undo each other’s work, and almost never does a tool complain |
+| Push everything, and say which plan we follow | Seven commits scanned for keys and raw replies, pushed, and tested from a clean copy | All 16 iterations are on GitHub. The plan’s next step is AgentDojo’s own tools |
+| Make one list of all steps, finished and open | Every step from the first milestone to submission, with a cross for the finished ones | [progress-checklist.md](progress-checklist.md). It also marks what the team has to do or agree to |
+| Push the list, then go on with the next task | Pushed. Step 4.5: the second model’s live runs. Step 4.7, iteration 17: AgentDojo’s own tools | The second model goes wrong in the same ways. In AgentDojo, order can matter in 15% of the pairs |
+| Test both write checks | Step 4.8, iteration 18: rules fixed first, then the stored live runs followed again with two checks in the tools | Each check stops one kind of damage. Together they stop 76% in the risky pairs, and every double booking if the search shows all meetings |
+| Test all three checks with live agents | Step 4.9, iteration 20: rules fixed first, then Inkling went on from the stored runs with the checks switched on | Every refused agent looked again, and most of the damage is gone, unless the search hides the change |
+| Check the 20 servers while that runs | Step 4.10, iteration 19: the public code of all 20 servers, with every finding read twice | 7 of 20 servers can refuse an outdated change, but only in few of their tools |
+| Push, then build the program for the whole study | Step 4.15, iteration 21: the program, tests with known answers, and a full rehearsal with stand-in models | It works. No real model was asked. The team’s six decisions come next |
+| Push, then go on alone with the plan, test every step, and learn good habits from two other repositories | Iterations 22 to 26: testing methods, proofs, public recorded runs, new README and maps, literature, a draft of the paper, cheaper live runs and a draft of new rules | A main result that needs no model requests. The team now has to look at the direction, the rules and the proofs |
+| Build the missing parts of the study’s program, write a detailed README, and try Kaggle’s free GPUs | Iteration 27: the missing parts are built, their last checks are open. Iteration 28: two open models on Kaggle, and tags on the frozen rules | The main study could run at no cost, and as far as we can tell we may publish those replies. The team decides |
+| Push, finish the last checks, and repair the test that fails | Step 2.11: one command downloads the missing files of two other projects. Step 4.16: both long checks were started again, but stopped halfway | No test fails any more. The longer check now goes on after a stop instead of starting again. Both still have to be finished |
+| Start both checks again, bring all status pages up to date, and keep this summary as a file, too | Both checks run again. The first pages of the older plans now say that they are old | This page, and a test that fails if it gets older than the research log |
+
+**What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program now has all its parts, but its last checks are still open. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.
