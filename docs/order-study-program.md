@@ -191,7 +191,7 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 | Predicted from the runs alone | 10.3 / 1.0 / 67.0 (finds 10) | 11.0 / 1.0 / 56.0 (finds 4) |
 | **Predict first, then ask** | 10.3 / 1.0 / 67.0 | 11.0 / 1.0 / 56.0 |
 
-- **Predicting needs one further request per error in the median,** natural runs 33 and 20. For the risky pairs it needs none at all. For double bookings it needs one or two, because the agent whose new meeting got another number replies once more.
+- **Predicting needs 10 to 11 requests per error in the median, and natural runs 33 and 20.** Once the runs alone exist, it needs one further request. But then the comparison is no longer fair, because natural runs start from nothing. For the risky pairs it needs none at all. For double bookings it needs one or two, because the agent whose new meeting got another number replies once more.
 - **Predicting alone misses one pair of each model.** There an agent goes wrong only after it was told something new. "Predict first, then ask" finds these too.
 - **DPOR saves no requests at all,** as the [theory](order-theory.md#t1-dpor-saves-no-model-requests) says. With stored replies it saves tool calls, and only 12 to 17% here, because for two agents it already helps a lot to follow equal states once.
 - **DPOR should matter for groups of agents,** where the number of orders grows much faster. Step 4.35 measures this.

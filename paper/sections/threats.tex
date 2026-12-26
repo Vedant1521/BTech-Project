@@ -2,22 +2,22 @@
 \label{sec:threats}
 
 \paragraph{The benchmarks were not made for this.}
-How often two tasks touch the same record depends on how small the databases are. WorkBench has one calendar and one fixed date, and AgentDojo's banking tasks share one account. Our rates hold for these benchmarks. They do not say how often it happens in a company.
+How often two tasks touch the same record depends on how small the databases are. WorkBench has one calendar and one fixed date, and AgentDojo's banking tasks share one account. Our rates hold for these benchmarks. They do not say how often it happens in a company. We also count all pairs of tasks as equally likely, start both agents together, and give both the same model. WorkBench carries the main result alone, because the other two have no judge that knows the right records after either turn.
 
 \paragraph{The recordings.}
 Published recordings can hold mistakes~\cite{instrument}. We take the calls from the agents' own messages and repeat every one of them. In $\tau^2$-bench, some reference answers were corrected after the runs. We follow the current ones and count a run as right only if the published verdict agrees.
 
 \paragraph{One run per task.}
-WorkBench and AgentDojo publish one run per task and model. By \autoref{thm:chances} the average over many pairs is still right, but the number for a single pair of tasks is not reliable. The chance in a pair at risk is no such average. These pairs were picked by the same runs that the chance is measured on, so new runs of the same model may show a lower one.
+WorkBench and AgentDojo publish one run per task and model. By \autoref{thm:chances} the average over many pairs is still right, but the number for a single pair of tasks is not reliable. The chance in a pair at risk is no such average, because the same runs picked these pairs. The other models confirm it (\autoref{sec:results}), except for double bookings. New runs of the same model would be the better test.
 
 \paragraph{Few templates.}
-The errors in WorkBench come from few of its templates, so our intervals are somewhat too short. We tested how much and give wider ones for the main rates (\autoref{sec:method}). No interval can tell what templates that WorkBench does not have would show.
+The errors in WorkBench come from few of its templates, so our intervals are somewhat too short. We tested how much and give wider ones next to them (\autoref{sec:method}). No interval can tell what templates that WorkBench does not have would show.
 
 \paragraph{Lower bounds.}
 We count only orders in which nobody is told anything new. An agent that is told something new may adapt or may go wrong, and only a live run can tell. By \autoref{thm:goon} that run can start at the news. The upper bound of \eqref{eq:bounds} assumes that it always goes wrong.
 
 \paragraph{The judge.}
-WorkBench's program knows one right answer for each turn. If a task leaves something open, a sensible result can count as wrong. We require that both agents were right alone, which removes agents that read the task in another way. We also read one example of each kind of pair by hand, and sort the errors by what is wrong with the records. The first two kinds, two meetings at one time and a change that is gone, are clear harm. The others are wrong by the benchmark, but a person might accept some of them. \todo{A second person has to repeat this reading.}
+WorkBench's program knows one right answer for each turn. If a task leaves something open, a sensible result can count as wrong. We require that both agents were right alone, which removes agents that read the task in another way. We also read one example of each pair of templates at risk by hand, and sort the errors by what is wrong with the records. The first two kinds, two meetings at one time and a change that is gone, are clear harm. The others are wrong by the benchmark, but a person might accept some of them. \todo{An AI assistant did this reading. A person has to repeat it.}
 
 \paragraph{Errors that a turn can cause, too.}
 In an error, the agents overlooked each other and the records are wrong. This does not mean that taking turns would have prevented it. In a turn the later agent is told about the change, and recorded runs cannot say what it does then. In the risky pairs of our pilots, one of the two turns left the same wrong records in \TurnLeavesInkling{} of \UnseenErrorsInkling{} such errors of Inkling, and in \TurnLeavesLightning{} of \UnseenErrorsLightning{} of Lightning.
@@ -26,7 +26,7 @@ In an error, the agents overlooked each other and the records are wrong. This do
 The times are not those of the \WBModels{} models. We therefore repeat the count with four other timings.
 
 \paragraph{Mistakes in our own program.}
-A first full count mixed up the numbers of different kinds of new records, and 18 of its 1,194 combinations of a model and a pair were false for that reason. A second program that shares no code for the search had the same misunderstanding, so comparing the two could not show it. Reading errors by hand did. We corrected it and counted again.
+A first full count mixed up the numbers of different kinds of new records, and 18 of its 1,194 combinations of a model and a pair were false for that reason. A second program that shares no code for the search had the same misunderstanding, so comparing the two could not show it. Reading errors by hand did. We corrected it and counted again. After that, a second program gave the same numbers on a part of the runs.
 
 \paragraph{Live pilots.}
-They cover two models and pairs that we picked because they are risky. Their shares are not rates, and 100\% recovery comes from 81 different conversations of one good model.
+They cover two models and pairs that we picked because they are risky, so their shares are not rates. The agents answered from stored replies, and no two of them ever acted at the same moment. That every refused agent recovered comes from 81 different conversations of one good model.

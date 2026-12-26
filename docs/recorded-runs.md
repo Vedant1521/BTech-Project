@@ -96,6 +96,7 @@ All on 25 December 2026. **A first full count was made and read before the offic
    The first two are clear harm. The other two are wrong by the benchmark, but a person might accept some of them.
 7. **Added later: a third check.** The [check of all looks](order-theory.md#t9-a-check-that-is-enough-for-two-agents) repeats everything that the agent has been told. By T9 it lets no error of two agents through, so the question is how often it refuses something without need.
 8. **Added later: do the intervals keep their promise?** They come from theory that needs many groups of about equal weight. We tested them: draw the 69 templates of WorkBench anew many times, from the ones that we have, and count how often the 95% interval holds the true value. This was done after the result was known, so the intervals of our rules stay in every table, and the [test](#are-the-intervals-wide-enough) stands next to them.
+9. **Added on 27 December: three checks that our [strict review](../paper/reviews/round-1.md) asked for** (step 5.13). Do the logs miss anything in pairs that share no written record? Is the chance in a pair at risk as high for models that did not pick the pair? How sure is "no relation" between better models and safer ones? The rule for the first one was fixed before it ran: if order changes anything in such a pair, everything has to be counted again. The answers are [below](#three-more-checks). No number above or in the tables has changed.
 
 ## Result
 
@@ -106,7 +107,7 @@ Counted on 25 December 2026 from commit `9e3be70`, in 34 minutes on a laptop. No
 - **The result can carry the paper,** by the [rule fixed beforehand](#what-the-result-would-mean): 98.7% of WorkBench's runs are usable, and all 24 models have pairs at risk.
 - **Question 1: silent errors are rare, but no model is free of them.** In 0.03% of the pairs of WorkBench tasks, some order ends wrong although both agents did their task right alone and neither is told anything new. In such a pair, 29% of the overlapping runs end wrong. 258 pairs of tasks are at risk with at least one model.
 - **They do not weigh the same.** About a third of the cases are clear harm: a change is lost or two meetings clash. 23 of the 24 models have such pairs. Nearly half are mild: one agent clears a morning while the other one books the first free hour, and each misses what the other did.
-- **Question 2: better models are not safer.** They even have a larger share of pairs at risk, because they do more of the difficult tasks right. On the same pairs there is no difference.
+- **Question 2: we see no sign that better models are safer.** They even have a larger share of pairs at risk, probably because they do more of the difficult tasks right. On the same pairs we find no relation, but 24 models are too few to rule out a weak one.
 - **Question 3: the two write checks would stop 82% of the errors,** and refuse 0.2% of the runs without need. The check of all looks stops every error and refuses about as many.
 - **Question 4: looking at two agents at a time is nearly enough here.** We searched 4,493 groups of three to five agents completely. In 1,064 of them, no turn explains some order, and in all but 2 of these, two of the agents show it by themselves.
 
@@ -206,7 +207,7 @@ All of these agents search the calendar before they book. But WorkBench's search
 
 ### 2. Are better models safer?
 
-No. A negative correlation would mean that better models are safer.
+We see no sign of it. A negative correlation would mean that better models are safer.
 
 <!-- table: better models -->
 | Pairs | Compared with | Rank correlation | p |
@@ -219,7 +220,7 @@ No. A negative correlation would mean that better models are safer.
 | Only pairs that at least 18 of 24 models did right | Chance, within pairs at risk | 0.30 | 0.15 |
 <!-- end -->
 
-Over all pairs, better models have *more* pairs at risk. A likely reason is that only pairs that were right alone count, and better models do more of the difficult tasks right. On the 66,476 pairs that at least 18 of the 24 models did right, there is no relation.
+Over all pairs, better models have *more* pairs at risk. A likely reason is that only pairs that were right alone count, and better models do more of the difficult tasks right. On the 66,476 pairs that at least 18 of the 24 models did right, we find no relation. The 95% interval of this correlation goes from −0.44 to 0.36, so a weak one in either direction is still possible.
 
 ### 3. Would the write checks stop these errors?
 
@@ -299,13 +300,29 @@ By Claude Code. **A second person has to repeat this.**
 
 Harmless pairs do two independent things. No turn explains them only because the second agent would have seen the first one's change in a list, for example another payment among all payments. The numbers are those of the tasks in each benchmark.
 
+### Three more checks
+
+Added on 27 December, after the [strict review](../paper/reviews/round-1.md) of our draft ([program](../scripts/check_draft_claims.py), [numbers](../runs/recorded-runs/draft-checks.json)).
+
+- **The logs miss nothing that we can find.** In 76% of WorkBench's pairs the two logs share no written record. The study never ran these pairs, because by the logs order cannot matter there. Now we drew 22,000 such pairs from all databases, 10,000 of them from WorkBench, and made their calls in every order without using the logs. **Order never changed a reply or a record.** So with 95% confidence, it matters in at most 0.03% of such WorkBench pairs. To see that the check can raise an alarm, it also got 2,100 pairs that do share a record. It found every pair in which order matters by the study. It raised three alarms more, because an agent there goes on to use the number of its new record, and this check does not translate such numbers.
+- **The 29% holds for other models, but not for double bookings.** A pair counts as at risk because of the same runs that its chance is measured on. So we looked at the other models that did the pair right:
+
+  | Errors | Models that picked the pair | The other models in the same pairs |
+  | --- | --- | --- |
+  | All | 29% | 28% |
+  | Double bookings | 20% | 1.2% |
+  | All others | 29% | 29% |
+
+  In the 99 pairs where every model is at risk, 8 models did both tasks right in the median, and only 5 of these pairs rest on one or two models.
+- **"No relation" is not proof that there is none.** With 24 models, the interval of the correlation on common pairs goes from −0.44 to 0.36.
+
 ### What this does not show
 
 - **How agents react to news.** That is why there are two bounds, and why the live runs are needed.
 - **That taking turns would have helped** (added after step 4.16). In an error, the agents overlooked each other and the records are wrong. But in a turn the later agent is told about the change, and public runs cannot say what it does then. It may leave the same wrong records. In the risky pairs of our live pilot, one of the two turns did so in 425 of 1,130 such errors of [Inkling](../runs/live-pilot/inkling/after-news.json) and in none of 430 of [Lightning](../runs/live-pilot/lightning/after-news.json).
 - **How often tasks overlap in practice.** We count pairs of benchmark tasks as if they started together.
 - **The chance for one pair.** Each task was recorded once per model, so only averages over many pairs mean something.
-- **What new runs would give in the pairs at risk.** The 29% is measured on the same runs that picked these pairs. Other runs of the same model may do better there. The shares of all pairs, such as the 0.03%, do not have this problem.
+- **What new runs would give in the pairs at risk.** The 29% is measured on the same runs that picked these pairs. Other runs of the same model may do better there. [Other models](#three-more-checks) do not, except in double bookings. The shares of all pairs, such as the 0.03%, do not have this problem.
 - **Real harm.** WorkBench's answer program says what is wrong, and it knows one right answer per turn.
 
 ### How we checked it

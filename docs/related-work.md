@@ -1,6 +1,6 @@
 # What others have done, and what is ours (step 4.20)
 
-**Last search: 25 December 2026.** Search again before every go/no-go point and before submission. This page replaces the novelty tables in [updated_plan.md](updated_plan.md#6-novelty-analysis) and [order-study-plan.md](order-study-plan.md#3-what-others-have-shown-and-what-is-left), which stay as a record of what we knew on 23 and 24 December.
+**Last search: 27 December 2026.** Search again before every go/no-go point and before submission. This page replaces the novelty tables in [updated_plan.md](updated_plan.md#6-novelty-analysis) and [order-study-plan.md](order-study-plan.md#3-what-others-have-shown-and-what-is-left), which stay as a record of what we knew on 23 and 24 December.
 
 ## In short
 
@@ -45,6 +45,7 @@
 | [Khan](https://arxiv.org/abs/2606.17182) | Detectors for five kinds of errors in logs of agents that worked together, with proofs. Its test with one agent alone finds nothing, as it must. Runs of agents alone show errors only when they are put together, as we do | Text |
 | [S-Bus](https://arxiv.org/abs/2605.17076), [Atomix](https://arxiv.org/abs/2602.14849), [Cordon](https://arxiv.org/abs/2606.17573), [MasuGate](https://arxiv.org/abs/2608.02764), [Mnemosyne](https://arxiv.org/abs/2607.00269), [ATCC](https://arxiv.org/abs/2603.13906), [Cognitive serializability](https://arxiv.org/abs/2609.20261) | Systems that keep agents from disturbing each other | Text of S-Bus, MasuGate and the last. Else abstract or title |
 | [Position paper](https://arxiv.org/abs/2608.18092), [State footprints](https://arxiv.org/abs/2610.03140) | Ask for concurrency control and for tests of it. Good motivation for us | Text, abstract |
+| [TomasuLLM](https://arxiv.org/abs/2609.38201) (September 2026) | Runs the tool calls of **one** agent out of order to save time and checks them before they count. We compare whole agents that share records | Abstract |
 
 ### Benchmarks and measurements
 
@@ -90,10 +91,10 @@
 ## Risks, and what we do about them
 
 1. **TMerge's authors add a study.** They have the tasks, the runs and the principle. Our lead is the exact statement, all pairs, 24 models and the free forecast. An early preprint would protect it.
-2. **"This is predictive analysis for agents."** Correct, and the paper should open with it. What a reader learns is where the line lies for agents, how much is on the safe side of it, and that better models do not make the problem go away.
+2. **"This is predictive analysis for agents."** Correct, and the paper should open with it. What a reader learns is where the line lies for agents, how much is on the safe side of it, and that we see no sign of better models making the problem go away.
 3. **"The benchmarks were not made for this."** True. That is why we report pairs, kinds of errors and harm separately, and claim nothing about companies.
 4. **Our numbers differ from TMerge's:** 10.7% or 2.3% instead of 62%. Their evaluation uses ten groups of WorkBench tasks that the paper does not name, so we cannot say where the difference comes from. The paper prints both. Asking the authors for the groups would settle it.
 
 ## How we searched
 
-Search engines and arXiv, on 24 December (twice) and 25 December 2026 (five times). The largest round used 14 queries, among them: foretelling conflicts from runs alone; lost updates, write skew and double bookings by agents; serialisability, isolation levels and tool servers; replay and partial-order reduction for agents; schedule exploration of agent systems; interference between tasks of WorkBench, AgentDojo and τ-bench; reuse of published runs; conflict rates in practice. The last round asked again for overlap errors foretold from runs of single agents, for studies of December, for clashes between pairs of benchmark tasks, and for our working title. It found nothing that changes this page. A separate round looked for runs that go on from a stored point and for rates of rare failures (claim 6). Titles, authors and dates of all papers above were checked at arXiv or Crossref.
+Search engines and arXiv, on 24 December (twice), 25 December (five times) and 27 December 2026 (three queries, for the [review of our draft](../paper/reviews/round-1.md)). The largest round used 14 queries, among them: foretelling conflicts from runs alone; lost updates, write skew and double bookings by agents; serialisability, isolation levels and tool servers; replay and partial-order reduction for agents; schedule exploration of agent systems; interference between tasks of WorkBench, AgentDojo and τ-bench; reuse of published runs; conflict rates in practice. The last round asked again for overlap errors foretold from runs of single agents, for studies of December, for clashes between pairs of benchmark tasks, and for our working title. It found nothing that changes this page. A separate round looked for runs that go on from a stored point and for rates of rare failures (claim 6). Titles, authors and dates of all papers above were checked at arXiv or Crossref.

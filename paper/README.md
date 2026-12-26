@@ -7,7 +7,8 @@
 | File | What is in it |
 | --- | --- |
 | [main.tex](main.tex) | The frame. The text is in [sections](sections) |
-| [references.bib](references.bib) | 57 sources. The data come from arXiv and Crossref, not from memory |
+| [references.bib](references.bib) | 58 sources. The data come from arXiv and Crossref, not from memory |
+| [reviews](reviews) | Our own strict reviews of this draft. [Round 1](reviews/round-1.md) says what was wrong, what is fixed and what still has to wait |
 | [generated](generated) | Numbers, tables and the figure, written by a script. **Do not edit** |
 | [generated/numbers.md](generated/numbers.md) | Where each number comes from |
 
@@ -43,7 +44,7 @@ The tests fail if a report has changed and this was forgotten. These numbers are
 
 - [ ] The team decides on the paper, the title, the authors and their order (4.11, 5.10).
 - [ ] A person checks the proofs (5.3) and repeats what was read by hand (4.6, 4.35).
-- [ ] Two strict reviews of this draft, with everything fixed that they say must be fixed (5.13).
+- [ ] Two strict reviews of this draft, with everything fixed that they say must be fixed (5.13). [Round 1](reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission.
 - [ ] The main live study, or a reason why the pilots are enough (4.18 to 4.29).
 - [ ] A person reads the closest papers in full (5.1). Search for new ones again (4.20).
 - [ ] The official template, page limit and rules on AI use (5.8).

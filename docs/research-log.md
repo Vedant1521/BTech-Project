@@ -1445,3 +1445,38 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - Full test suite on a clean copy without downloads: 494 passed, 161 skipped, and this one failed. With the new version of the file, all of its 15 tests pass.
 
 **AI use.** Claude Code (Claude Opus 5.6) found the cause, changed the tests and wrote this entry.
+
+## 2026-12-27 — Iteration 29: a strict review of our own draft (step 5.13)
+
+**Why.** Before a real reviewer reads the [draft](../paper), we wanted to know what they would say. Claude Code read it twice with the criteria of the ICSE 2027 call: once for methods and claims, once for framing, related work and presentation. The full list is in [round-1.md](../paper/reviews/round-1.md).
+
+**Verdict.** The draft as it was: reject. The draft as it is now: major revision at best, because no two live agents have ever acted at the same time, and no person has checked the proofs or the readings. 23 of 32 points are fixed.
+
+**What was too strong**
+
+- **"Better models are not safer."** We only see no sign that they are. On the same pairs the rank correlation is −0.05, but with 24 models its 95% interval goes from −0.44 to 0.36.
+- **"One further request instead of 33 or 20."** This left out the requests of the runs alone. Counted from nothing it is 10 and 11 against 33 and 20, and the forecast finds the error in 14 of 16 pairs.
+- **"Silent"** had two meanings. An overlap error and a silent one are now two definitions.
+- **"Recovered."** The tools had told the agents to look again, and 74% of the refused runs in the risky pairs are right by the benchmark, not all.
+- **The abstract hid the main number.** It now says that 0.03% of the pairs are at risk, not only that every model has some.
+
+**Three new checks** ([program](../scripts/check_draft_claims.py), [numbers](../runs/recorded-runs/draft-checks.json), [answers](recorded-runs.md#three-more-checks))
+
+- **76% of WorkBench's pairs were never run,** because their logs share no written record. We drew 22,000 such pairs from all databases and followed every order without using the logs. Order never changed anything. The rule was fixed before: one change, and everything is counted again.
+- **The 29% was measured on the runs that had picked the pairs.** The other models in the same pairs go wrong in 28%. Only for double bookings does it fall, from 20% to 1.2%.
+- **The interval of the correlation,** as above.
+
+**Mistakes on the way**
+
+- The first control of the first check compared records to the letter. It raised an alarm in 143 of 150 travel pairs, only because new records had other numbers or stood in another place. Those have a name of their own now.
+- On 2,100 pairs that do share a record, the check finds every pair that the study finds, and raises three alarms more. We looked at all three: two agents each make a new record, both get the same number, and one goes on to use it. The study translates that number, this check does not. So it can say too much there, but not too little.
+
+**Literature.** Three more searches found no paper that works out errors from runs recorded alone. TomasuLLM (September 2026) was new to us. It runs the tool calls of one agent out of order and checks them. All 58 references were compared with arXiv and Crossref again.
+
+**Checks**
+
+- [13 tests](../tests/test_draft_claims.py) with answers worked out by hand. One of them hides the shared record from both logs, and the check still sounds the alarm. All 18 mistakes that we planted in the program are noticed, three of them only after a new test.
+- Every number that the review page and the paper quote comes from a committed report.
+- **Full test suite** on fresh copies: 512 passed and 162 skipped without the downloads, 673 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote both reviews, the program, the tests, the changes to the draft and this entry. It also wrote the draft, so this review is not independent.

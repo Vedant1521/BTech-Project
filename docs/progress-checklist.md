@@ -8,8 +8,8 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Claude Code is working on it |
-| 2 | **4.39 Live trial: two agents that really act at the same time** ([Part 4](#part-4-the-study), last step) | Agreed. Starts after 5.13 |
+| 1 | **4.39 Live trial: two agents that really act at the same time** ([Part 4](#part-4-the-study), last step) | Claude Code is working on it |
+| 2 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 | Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team. The main study waits for them |
 
 **How to read it**
@@ -30,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the old live numbers (2.10).
 
 ## Part 1: First version
@@ -174,7 +174,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 **4e. Steps added since 25 December**
 
 - [ ] **4.35 Work out from public recorded runs what overlapping agents would have done wrong.** The three benchmarks publish runs of about 50 models, and most overlap errors can be foretold from runs of single agents (step 4.28). No model is asked, and it costs nothing.
-  - [x] Count them (iteration 24, [result](recorded-runs.md#result)). It can carry the paper. In WorkBench, all 24 models have pairs that are right alone and go wrong together, although neither agent could notice. These pairs are rare (0.03%), and better models are not safer. Two simple checks in the tools would stop 82% of these errors, and a third one provably stops all of them.
+  - [x] Count them (iteration 24, [result](recorded-runs.md#result)). It can carry the paper. In WorkBench, all 24 models have pairs that are right alone and go wrong together, although neither agent could notice. These pairs are rare (0.03%), and we see no sign that better models are safer. Two simple checks in the tools would stop 82% of these errors, and a third one provably stops all of them.
   - [ ] Team: a second person repeats the [reading by hand](recorded-runs.md#read-by-hand) and confirms which errors do real harm.
 - [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
 - [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 to 1,400 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.** For one of the 24 there may be a free way: Qwen3.5-Flash is the hosted version of Qwen3.5-35B-A3B, which runs on Kaggle. Ours is a 4-bit version, so this would only be an approximation.
@@ -202,7 +202,9 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **5.10 Team: approval** by the supervisor and all authors.
 - [ ] **5.11 Submit.** Abstract 24 June, paper 2 July 2027. These dates come from a [community list](https://se-deadlines.github.io/) and are not official yet.
 - [ ] **5.12 Answer the reviews.** If ICSE says no, the journal EMSE accepts papers at any time.
-- [ ] **5.13 Strict review of our paper draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. The first round starts when the last test of step 4.16 is done, the second one before submission. This does not replace a human reader.
+- [ ] **5.13 Strict review of our paper draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. This does not replace a human reader.
+  - [x] Round 1 (iteration 29, [result](../paper/reviews/round-1.md)). Before: reject. Now: major revision at best. 23 of 32 points are fixed. The other nine wait for the live study, for a person or for a decision of the team.
+  - [ ] Round 2, before the submission.
 
 ## Set aside
 
@@ -251,6 +253,7 @@ Not planned at the moment, so these have no box.
 | 25 December | New step 2.16 for the rules that are already frozen, and a git tag in step 4.16 | Anyone can then check that the rules are older than the results | Yes, by the user |
 | 26 December | Step 4.38 tried two models instead of one | Qwen3.5-35B-A3B comes from another family, and WorkBench publishes runs of its hosted version. Everything together took 1.8 free GPU hours | The user allowed the trial. This is the report on the second model |
 | 27 December | The steps of this list now stand in the order of their numbers, with a table "Now" at the top. Steps 4.35 to 4.39 moved to 4e | The user could not find 5.13 and 4.39, because new steps stood between old ones | Asked for by the user |
+| 27 December | Three claims are weaker, in the draft and on all pages: better models, recovery after a refusal, and what "silent" means. The comparison of requests now counts everything from nothing | The strict review (5.13) found that we said more than we know. No measured number of the study changed | The user allowed changes on 25 December, if they are reported. This is the report |
 | 27 December | Step 4.39, the live trial, is no longer a proposal | The forecast has never been tested on agents that really overlap | Yes, by the user |
 | 27 December | The draft of new rules: no margin of error for other tasks if one template is part of all errors, or if there is no error. It also says now how every margin is computed | In made-up studies, even the widest margin held the truth in only 64% of such cases. And a second person could not have recomputed our numbers from the text ([log](research-log.md)) | **Not yet,** like the draft itself |
 | 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |

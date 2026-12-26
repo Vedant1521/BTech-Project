@@ -17,8 +17,8 @@ What an order asks depends only on the histories with which the agents end. By L
 
 DPOR saves tool calls and time. In our setting, where recorded runs answer everything, these are the whole cost.
 
-\paragraph{A gap.}
-The usual completeness proof needs conflicts that last: if two neighbouring steps conflict, they still do after an unrelated step comes in between~\cite[property 7]{optimaldpor}. This holds if a step touches one place. A tool call runs as a whole and can touch several records, and what it finds in the first can decide which others it touches.
+\paragraph{An assumption that fails.}
+The usual completeness proof assumes conflicts that last: if two neighbouring steps conflict, they still do after an unrelated step comes in between~\cite[property 7]{optimaldpor}. This holds if a step touches one place. A tool call runs as a whole and can touch several records, and what it finds in the first can decide which others it touches.
 
 \begin{example}
 \label{ex:flag}
@@ -34,7 +34,7 @@ The search keeps a list $D$ of pairs of steps, where a step is an agent with its
   \item Steps on the list count as conflicting everywhere, whatever they touch this time.
   \item If a pair is added that this search has already treated as unrelated, the search starts again and keeps the list.
 \end{enumerate}
-This ends, because the list only grows and there are finitely many pairs.
+This ends, because the list only grows and there are finitely many pairs. When it ends, every pair of steps that touched the same record in a visited order, at least one of them writing it, is on the list. So the last search always meets the condition of the following theorem.
 
 \begin{theorem}[The search checks itself]
 \label{thm:selfcheck}
@@ -44,4 +44,4 @@ Let every agent make one call at a time, and let no agent be able to block anoth
 In other words: if the list explains everything that the search has seen, it explains everything. The proof (Appendix~\ref{app:dpor}) compares the tools with a second world in which each step sees only the past that the list allows. The two agree on all visited orders, and the shortest order on which they could differ would lie next to a visited one.
 
 \paragraph{How often it matters.}
-We searched \GroupsWithDpor{} groups of three to five recorded agents in this way. In \GroupsSearchedAgain{} of them, the search had to start again. We then ran the textbook search on the same groups. In \TextbookDepends{} of them, two calls conflict only in some orders, so it could miss an end. The number of groups in which it does is \TextbookMisses{} with wakeup sequences and \TextbookMissesSets{} with source sets. So for these agents the remedy is a guarantee and not a gain. It costs \ProvedCosts{} more tool calls, which is little here, because no model is asked.
+We searched \GroupsWithDpor{} groups of three to five recorded agents in this way. In \GroupsSearchedAgain{} of them, the search had to start again. We then ran the textbook search on the same groups. In \TextbookDepends{} of them, two calls conflict only in some orders, so it could miss an end. The number of groups in which it does is \TextbookMisses{} with wakeup sequences and \TextbookMissesSets{} with source sets. So for these agents the remedy is a guarantee and has found nothing more. It costs \ProvedCosts{} more tool calls, which is little here, because no model is asked.

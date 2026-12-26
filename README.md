@@ -44,9 +44,9 @@ We want to publish the answers at a top conference. The proposed target is ICSE 
 | Question | Answer | How we know |
 | --- | --- | --- |
 | Does it matter which agent goes first? | **Seldom.** In 1.6% of the pairs of WorkBench tasks, on average over 24 models. In a small database it is far more, for example 26% in AgentDojo's Slack | [Public recorded runs](docs/recorded-runs.md#result) |
-| Do agents that are right alone go wrong together? | **Rarely, but every model has such pairs.** In 0.03% of the pairs of WorkBench tasks, some order ends wrong although both agents were right alone and neither was told anything new. In such a pair, 29% of the overlapping runs end wrong. Better models are not safer | [Public recorded runs](docs/recorded-runs.md#result) |
+| Do agents that are right alone go wrong together? | **Rarely, but every model has such pairs.** In 0.03% of the pairs of WorkBench tasks, some order ends wrong although both agents were right alone and neither was told anything new. In such a pair, 29% of the overlapping runs end wrong. We see no sign that better models are safer | [Public recorded runs](docs/recorded-runs.md#result) |
 | Does it happen with live agents? | **Yes.** In 6 of the 7 risky pairs that finished, one agent could undo the other's work. With a weaker model it was 4 of 5. We picked these pairs because they are risky, so this is not a rate | [Live pilots](docs/live-pilot-protocol.md#result) with two models |
-| Can we foretell it without running the agents together? | **Mostly.** Runs of single agents foretell 88% to 89% of what went wrong in the risky pairs of the pilots. Finding an error then takes one more model request in the median, instead of 33 or 20 if both agents simply run together. We can prove what runs alone can say and what they cannot | [Proofs](docs/order-theory.md), [comparison with the pilots](docs/order-study-program.md#testing-methods-rq4) |
+| Can we foretell it without running the agents together? | **Mostly.** Runs of single agents foretell 88% to 89% of what went wrong in the risky pairs of the pilots. Finding an error that way takes 10 or 11 model requests in the median, runs alone included, instead of 33 or 20 if both agents simply run together. But it finds errors in only 14 of the 16 pairs that have one. We can prove what runs alone can say and what they cannot | [Proofs](docs/order-theory.md), [comparison with the pilots](docs/order-study-program.md#testing-methods-rq4) |
 | Is it enough to look at two agents at a time? | **Nearly.** In 1,064 of the 4,493 groups of three to five agents that we searched, some order ends as taking turns never would. In all but 2 of them, two of the agents already show it | [Public recorded runs](docs/recorded-runs.md#result) |
 | Do simple checks in the tools stop it? | **Mostly.** One check refuses a change to a record that has changed since the agent saw it. The other refuses a booking if the calendar has changed. Live, they removed 76% of the damage in the risky pairs, and every refused agent looked again. They fail if a search hides records from the agent | [Live test](docs/live-checks-protocol.md#result) with one model |
 | Do real tool servers have such checks? | **Rarely.** 7 of 20 servers do, for 38 of their 571 tools that write | [Their source code](docs/server-checks.md#result) |
@@ -160,8 +160,8 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 **Until 17 January: get ready**
 
-- [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). **In progress**
-- [ ] Live trial: two agents really act at the same time, on Kaggle's free GPUs. So far we have only replayed orders of stored replies (4.39). **Comes next**
+- [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). [Round 1](paper/reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission
+- [ ] Live trial: two agents really act at the same time, on Kaggle's free GPUs. So far we have only replayed orders of stored replies (4.39). **In progress**
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 

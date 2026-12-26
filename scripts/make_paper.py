@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from collections.abc import Callable
 from datetime import date
@@ -21,7 +22,7 @@ from typing import Any, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper/generated"
-DRAFT = date(2026, 12, 25)
+DRAFT = date(2026, 12, 27)
 
 RECORDED = "runs/recorded-runs/report.json"
 AT_RISK = "runs/recorded-runs/pairs-at-risk.json"
@@ -29,6 +30,7 @@ TWICE_FILE = "runs/recorded-runs/double-bookings.json"
 LATER = "runs/recorded-runs/later-task.json"
 INTERVALS = "runs/recorded-runs/intervals.json"
 TEXTBOOK = "runs/recorded-runs/plain-dpor.json"
+REVIEW = "runs/recorded-runs/draft-checks.json"  # what the strict review of the draft asked for
 CHECKS_LIVE = "runs/live-checks/inkling/report.json"
 SURVEY = "docs/server-checks.md"
 LIVE = {"Inkling": "runs/live-pilot/inkling/predictions.json", "Lightning": "runs/live-pilot/lightning/predictions.json"}
@@ -43,6 +45,7 @@ CLEAR_HARM = KINDS[:2]
 CLEAN_UP = {"cancel_events_on_day", "cancel_all_future_meetings_with_person"}  # templates
 WEIGHTS = ("Two meetings at one time", "A change is gone", "A booking and a clean-up miss each other", "Another mixture of both tasks")
 CHECKS = {"record": "Changed record", "calendar": "Changed calendar", "both": "Both", "all looks": "All looks"}
+METHODS = {"Foretell": "predicted from the runs alone", "EveryOrder": "every order with DPOR", "Natural": "natural runs"}  # to find an error with live agents
 TIMINGS = ("equal reply times", "one agent three times slower", "random start times", "random choice at every step")
 
 
@@ -87,6 +90,10 @@ def whole(value: float) -> str:
 
 def decimal(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace("-", "$-$")
+
+
+def correlation_interval(ends: list[float]) -> str:
+    return f"{decimal(ends[0], 2)} to {decimal(ends[1], 2)}"
 
 
 def p_value(value: float) -> str:
@@ -148,8 +155,8 @@ def numbers() -> list[Number]:
     counts = {(database, model): row for database, models in at(RECORDED, "runs").items() for model, row in models.items()}
     used = {key: row for key, row in counts.items() if not row["left_out"]}
     add("UsableRuns", whole(sum(row["what_became_of_them"].get("usable", 0) for row in used.values())), "usable recorded runs", where="runs, sum of `usable` without those that are left out")
-    benchmarks = {(database.split("_")[0] if "_" in database else "tau2" if database in ("retail", "airline") else database, model) for database, model in used}
-    add("Setups", str(len(benchmarks)), "models, counted once per benchmark", where="runs, without those that are left out")
+    for macro, start in (("ADModels", ("agentdojo",)), ("TauModels", ("retail", "airline"))):
+        add(macro, str(len({model for database, model in used if database.startswith(start)})), f"models in {start[0]}", where="runs, without those that are left out")
     add("TimedRuns", whole(at(RECORDED, "settings", "timed_runs")), "timed runs per pair", where="settings/timed_runs")
     of_models = {name: at(RECORDED, "databases", name, "by_model") for name in at(RECORDED, "databases")}
     add("AllPairs", whole(sum(row["number_of_pairs"] for models in of_models.values() for row in models.values())), "pairs of tasks, summed over models", where="databases/*/by_model/*/number_of_pairs")
@@ -159,6 +166,7 @@ def numbers() -> list[Number]:
     average("WBMeet", work, "order_can_matter", "pairs in which order can matter")
     average("WBNoTurn", work, "no_turn_explains_it", "pairs in which no turn explains some order")
     average("WBAtRisk", work, "at_risk", "pairs at risk")
+    average("WBChance", work, "chance", "runs of two tasks that end in an error")
     average("WBNews", work, "news", "runs with news")
     average("WBUpper", work, "upper_bound", "runs with an error or news")
     average("WBChanceAtRisk", work, "chance_at_risk, measured", "runs that end in an error, in pairs at risk")
@@ -173,6 +181,8 @@ def numbers() -> list[Number]:
     rows = [row for row in load(AT_RISK) if row["database"] == work]
     add("WBPairsAtRiskSomeModel", whole(len(rows)), "pairs of tasks at risk with some model", AT_RISK, "rows of WorkBench")
     add("WBKindsAtRisk", str(len({tuple(sorted(row["templates"])) for row in rows})), "pairs of templates among them", AT_RISK, "templates")
+    add("WBTemplates", str(at(INTERVALS, "templates")), "templates in WorkBench", INTERVALS, "templates")
+    add("WBTemplatesAtRisk", str(len({template for row in rows for template in row["templates"]})), "of them in a pair at risk", AT_RISK, "templates")
     every_case = sum(sum(some["of"].values()) for some in cases().values())
     harm = [cases()[name] for name in WEIGHTS[:2]]
     add("WBCases", whole(every_case), "pairs at risk, summed over the models", AT_RISK, "chance")
@@ -182,10 +192,29 @@ def numbers() -> list[Number]:
     add("WBMildCases", percent(sum(cases()[WEIGHTS[2]]["of"].values()) / every_case), "share of the cases in which a booking and a clean-up miss each other", AT_RISK, "what_is_wrong, templates, chance")
     same = [row for row in rows if len(row["chance"]) == row["right_alone"]]
     add("WBPairsEveryModel", str(len(same)), "pairs of tasks at risk with every model that did both right", AT_RISK, "chance, right_alone")
+    every = at(REVIEW, "pairs_in_which_every_model_is_at_risk")
+    assert every["pairs"] == len(same)
+    add("EveryModelMedian", whole(every["median_of_the_models_that_did_both_right"]), "models that did both tasks of such a pair right, median", REVIEW, "pairs_in_which_every_model_is_at_risk/median_of_the_models_that_did_both_right")
+    for macro, what in (("All", "all"), ("Twice", "double bookings")):
+        checked = at(REVIEW, "chance_in_a_pair_at_risk", what)
+        if macro == "Twice":
+            add("OwnChanceTwice", percent(checked["chance"]), "chance of the models that picked the pair, double bookings", REVIEW, f"chance_in_a_pair_at_risk/{what}/chance")
+        add(f"OthersChance{macro}", percent(checked["chance_of_the_other_models"]), f"chance of the other models in the same pairs, {what}", REVIEW, f"chance_in_a_pair_at_risk/{what}/chance_of_the_other_models")
+    apart, shared = at(REVIEW, "pairs_that_share_nothing"), at(REVIEW, "pairs_that_share_something")
+    assert all(row["order_changes"]["nothing"] == row["pairs"] for row in apart.values())  # the paper says so
+    assert not any(row["only_the_study_says_so"] for row in shared.values())  # this, too
+    add("ApartPairs", whole(sum(row["pairs"] for row in apart.values())), "random pairs of runs that share no written record, followed in every order", REVIEW, "pairs_that_share_nothing/*/pairs")
+    add("ApartWB", whole(apart[work]["pairs"]), "of them in WorkBench", REVIEW, f"pairs_that_share_nothing/{work}/pairs")
+    add("ApartShare", percent(apart[work]["share_of_random_pairs_that_share_nothing"]), "share of WorkBench's pairs that share no written record", REVIEW, f"pairs_that_share_nothing/{work}/share_of_random_pairs_that_share_nothing")
+    add("ApartMissed", percent(apart[work]["at_most_with_95_percent"]), "the largest share of them in which order could matter, with 95% confidence", REVIEW, f"pairs_that_share_nothing/{work}/at_most_with_95_percent")
+    add("SharedAlarms", str(sum(row["only_this_test_says_so"] for row in shared.values())), "of the pairs that share a record, those in which only this check raises an alarm", REVIEW, "pairs_that_share_something/*/only_this_test_says_so")
+    add("SharedPairs", whole(sum(row["pairs"] for row in shared.values())), "pairs that share a written record, for the same check", REVIEW, "pairs_that_share_something/*/pairs")
     twice = at(TWICE_FILE, "all_models")
     together = sum(twice.values())
     add("TwicePairs", str(at(TWICE_FILE, "pairs_of_tasks")), "pairs of tasks at risk of a double booking", TWICE_FILE, "pairs_of_tasks")
     add("TwiceOnlyOverlap", percent(twice["only_when_they_overlap"] / together), "models that book twice in such a pair only when they overlap", TWICE_FILE, "all_models")
+    few = sorted((row.get("only_when_they_overlap", 0) for row in at(TWICE_FILE, "by_model").values()), reverse=True)
+    add("TwiceTwoModels", percent(sum(few[:2]) / sum(few)), "share of these cases that come from two models", TWICE_FILE, "by_model/*/only_when_they_overlap")
     add("TwiceEvenInTurn", percent(twice["even_in_turn"] / together), "models that do so even in turn", TWICE_FILE, "all_models")
     for macro, name in (("BankMeet", "agentdojo_banking"), ("SlackMeet", "agentdojo_slack"), ("RetailMeet", "retail"), ("AirlineMeet", "airline")):
         average(macro, name, "order_can_matter", f"pairs in which order can matter, {name}")
@@ -194,12 +223,14 @@ def numbers() -> list[Number]:
     for macro, what in (("All", "all_pairs"), ("Common", "common_pairs")):
         add(f"Cor{macro}", decimal(better[what]["at_risk"]["correlation"], 2), f"rank correlation of tasks done right alone and pairs at risk, {what}", where=f"better_models/{what}/at_risk/correlation")
         add(f"P{macro}", p_value(better[what]["at_risk"]["p"]), "its p-value (permutations, two-sided)", where=f"better_models/{what}/at_risk/p")
+    add("CorCommonEnds", correlation_interval(at(REVIEW, "rank_correlation", "common_pairs", "interval_95")), "95% interval of this correlation, common_pairs", REVIEW, "rank_correlation/common_pairs/interval_95")
     add("CommonPairs", whole(better["number_of_common_pairs"]), "pairs that at least three quarters of the models did right", where="better_models/number_of_common_pairs")
 
     groups = at(RECORDED, "groups").values()
     add("GroupsPerSize", str(at(RECORDED, "settings", "groups_per_size")), "groups drawn per size and database", where="settings/groups_per_size")
     add("GroupsAll", whole(sum(row["groups"] for row in groups)), "groups drawn", where="groups/*/groups")
     add("GroupsSearched", whole(sum(row["groups"] - row["searched_in_neither_way"] for row in groups)), "groups searched completely", where="groups/*/searched_in_neither_way")
+    add("GroupsNotSearched", whole(sum(row["searched_in_neither_way"] for row in groups)), "groups that were too large", where="groups/*/searched_in_neither_way")
     add("GroupsWithDpor", whole(sum(row["searched_with_dpor"] for row in groups)), "groups searched with DPOR", where="groups/*/searched_with_dpor")
     add("GroupsSearchedAgain", whole(sum(row["searched_again_for_a_late_conflict"] for row in groups)), "groups in which DPOR had to start again", where="groups/*/searched_again_for_a_late_conflict")
     add("GroupsUnexplained", whole(sum(row["no_turn_explains_some_order"] for row in groups)), "groups in which no turn explains some order", where="groups/*/no_turn_explains_some_order")
@@ -219,7 +250,14 @@ def numbers() -> list[Number]:
 
     for model, file in LIVE.items():
         add(f"LiveForetold{model}", percent(at(file, "by_group", "risky", "of_the_runs_never_in_turn_foretold")), f"damaged runs in the risky pairs that runs alone foretell, {model}", file, "by_group/risky/of_the_runs_never_in_turn_foretold")
-        add(f"Natural{model}", str(round(at(file, "requests_until_the_first_error", "natural runs", "new_requests", "median"))), f"further requests until the first error with natural runs, median, {model}", file, "requests_until_the_first_error/natural runs/new_requests/median")
+        add(f"NotForetold{model}", percent(1 - at(file, "by_group", "risky", "of_the_runs_never_in_turn_foretold")), f"the rest of them, {model}", file, "by_group/risky/of_the_runs_never_in_turn_foretold")
+        for macro, method in METHODS.items():
+            median_ = at(file, "requests_until_the_first_error", method, "requests", "median")
+            add(f"{macro}{model}", str(math.floor(median_ + 0.5)), f"requests from nothing until the first error, median, {method}, {model}", file, f"requests_until_the_first_error/{method}/requests/median")
+    tried = [at(file, "requests_until_the_first_error") for file in LIVE.values()]
+    assert all(some[METHODS[macro]]["pairs"] == some[METHODS[macro]]["pairs_where_it_finds_the_error"] for some in tried for macro in ("Natural", "EveryOrder"))  # the paper says so
+    add("ErrorPairs", str(sum(some[METHODS["Foretell"]]["pairs"] for some in tried)), "pairs of both pilots with an error", " and ".join(LIVE.values()), "requests_until_the_first_error/*/pairs")
+    add("ErrorPairsForetold", str(sum(some[METHODS["Foretell"]]["pairs_where_it_finds_the_error"] for some in tried)), "of them, pairs in which the forecast finds one", " and ".join(LIVE.values()), "requests_until_the_first_error/predicted from the runs alone/pairs_where_it_finds_the_error")
     for model, file in zip(LIVE, GO_ON):
         left, errors = at(file, "by_group", "risky", "errors_that_a_turn_leaves_too", "errors_without_news").split(" of ")
         where = "by_group/risky/errors_that_a_turn_leaves_too/errors_without_news"
@@ -231,10 +269,10 @@ def numbers() -> list[Number]:
     for macro, measure in (("AtRisk", "at_risk"), ("Chance", "chance"), ("News", "news")):
         add(f"Holds{macro}", percent(held[f"average/{measure}/usual"]), f"of our 95% intervals for this average hold the truth: {measure}", INTERVALS, f"share_of_intervals_that_hold_the_truth/average/{measure}/usual")
         add(f"HoldsLog{macro}", percent(held[f"average/{measure}/log"]), f"the same with intervals on a logarithmic scale: {measure}", INTERVALS, f"share_of_intervals_that_hold_the_truth/average/{measure}/log")
-    for macro, measure in (("AtRisk", "at_risk"), ("Upper", "upper_bound")):
-        add(f"LogInterval{macro}", log_interval(at(INTERVALS, "mean_of_the_models", measure, log)), f"95% interval on a logarithmic scale, in percent: {measure}", INTERVALS, f"mean_of_the_models/{measure}/{log}")
+    add("LogIntervalChance", log_interval(at(INTERVALS, "mean_of_the_models", "chance", log)), "95% interval on a logarithmic scale, in percent: chance", INTERVALS, f"mean_of_the_models/chance/{log}")
     pairs = [row["together"]["two checks"] for row in at(CHECKS_LIVE, "pairs") if row["group"] == "risky" and "unfinished" not in row["together"]["two checks"]]
     add("LiveRemoved", percent(fmean(row["percent_of_the_damage_removed"] for row in pairs if row["percent_of_the_damage_removed"] is not None) / 100), "damage in the risky pairs that is gone with two checks", CHECKS_LIVE, "pairs/*/together/two checks/percent_of_the_damage_removed")
+    add("LiveRefusedRight", percent(at(CHECKS_LIVE, "summary", "two checks", "risky", "percent_of_refused_runs_right") / 100), "refused runs in the risky pairs that are right by the benchmark", CHECKS_LIVE, "summary/two checks/risky/percent_of_refused_runs_right")
     more = [row["more_replies_per_refused_run"] for row in pairs if row["more_replies_per_refused_run"]]
     add("LiveMoreRepliesLowest", decimal(min(more)), "more replies per refused run, lowest pair", CHECKS_LIVE, "pairs/*/together/two checks/more_replies_per_refused_run")
     add("LiveMoreRepliesHighest", decimal(max(more)).removesuffix(".0"), "the same, highest pair", CHECKS_LIVE, "pairs/*/together/two checks/more_replies_per_refused_run")
@@ -277,16 +315,21 @@ def table_databases() -> str:
         found, some = at(RECORDED, "databases", name), means(name)
         cell = lambda measure, some=some: with_interval(some.get(measure))  # noqa: E731
         rows.append([shown, f"{found['models_with_pairs_at_risk']} of {found['models']}", cell("order_can_matter"), cell("no_turn_explains_it"), cell("at_risk") if name == "workbench" else "no judge", cell("news"), cell("upper_bound") if name == "workbench" else "no judge"])
+        if name == "workbench":
+            rows.append([r"\quad on a log scale", "", *[
+                bare(some[measure]["value"]) + " " + log_interval(at(INTERVALS, "mean_of_the_models", measure, "interval_95_on_a_log_scale"))
+                for measure in ("order_can_matter", "no_turn_explains_it", "at_risk", "news", "upper_bound")
+            ]])
     return table(
         "databases",
-        "Pairs of tasks done by the same model, in percent, averaged over the models, with 95\\% intervals. \\emph{Order can matter}: of all pairs. The other columns: of the pairs that were right alone. \\emph{News} and \\emph{upper bound}: share of runs in which both agents start together. \\emph{Models}: with at least one pair that no turn explains, and in WorkBench with at least one pair at risk. Intervals of the small databases rest on a few pairs and say little.",
+        "Pairs of tasks done by the same model, in percent, averaged over the models, with 95\\% intervals. \\emph{Order can matter}: of all pairs. The other columns: of the pairs that were right alone. \\emph{News} and \\emph{upper bound}: share of runs in which both agents start together. \\emph{Models}: with at least one pair that no turn explains, and in WorkBench with at least one pair at risk. Intervals of the small databases rest on a few pairs and say little. The usual intervals of WorkBench are too short, so its second line repeats the values with intervals on a logarithmic scale (\\autoref{sec:method}). In $\\tau^2$-bench, a pair counts under \\emph{no turn explains it} if any combination of its runs does.",
         "llrrrrr", ["Database", "Models", "Order can matter", "No turn explains it", "At risk", "News", "Upper bound"], rows, wide=True,
     )
 
 
 def table_kinds() -> str:
     example = {
-        "two meetings at one time": "both book 13:00", "a change is gone": "of two moves of a meeting, only one counts",
+        "two meetings at one time": "both book 13:00 (phantom)", "a change is gone": "one of two moves of a meeting (lost update)",
         "a record as after neither turn": "a booking and a clean-up miss each other", "part of each turn": "leads split between two owners",
     }
     rows = [[kind[0].upper() + kind[1:], example[kind], bare(means("workbench")[f"share_of_errors, {kind}"]["value"])] for kind in KINDS]
@@ -306,7 +349,7 @@ def table_checks() -> str:
 
 def table_live() -> str:
     rows = []
-    for group, shown in (("risky", "Risky pairs"), ("book, all meetings shown", "Two bookings, all meetings shown"), ("share no table", "Controls")):
+    for group, shown in (("risky", "Risky pairs"), ("book, all meetings shown", "Two bookings, all meetings shown"), ("share no table", "Controls that share no table")):
         row = [shown]
         for file in LIVE.values():
             found = at(file, "by_group", group)
@@ -325,7 +368,7 @@ def table_groups() -> str:
             row += [whole(found["median_calls_with_dpor"]), whole(found["median_calls_if_equal_states_are_joined"])] if found and found["searched_in_both_ways"] else ["--", "--"]
         if any(cell != "--" for cell in row[1:]):
             rows.append(row)
-    return table("groups", "Tool calls to follow every order without news of a group of agents: with DPOR, and with a search that joins equal states. Median over the groups that both searches finished.", "lrrrrrr", ["Database", "3: DPOR", "joined", "4: DPOR", "joined", "5: DPOR", "joined"], rows, wide=True)
+    return table("groups", "Tool calls to follow every order without news of a group of agents: with DPOR, and with a search that joins equal states. Median over the groups that both searches finished. Dashes: none did, or none was drawn.", "lrrrrrr", ["Database", "3: DPOR", "joined", "4: DPOR", "joined", "5: DPOR", "joined"], rows, wide=True)
 
 
 def figure_models() -> str:

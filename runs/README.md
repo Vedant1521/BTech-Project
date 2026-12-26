@@ -25,6 +25,7 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | `recorded-runs/plain-dpor.json` | Would a textbook DPOR search have missed something in the same groups? ([why it could](../docs/dpor-for-tool-calls.md)) | `study_plain_dpor` | Recorded runs |
 | `recorded-runs/later-task.json` | How often the later of two tasks hears something new, to compare with [TMerge](../docs/related-work.md) | `study_later_task` | Recorded runs |
 | `recorded-runs/intervals.json` | How often our 95% intervals hold the truth | `check_recorded_intervals` | Recorded runs |
+| `recorded-runs/draft-checks.json` | Three checks that the [review of our draft](../paper/reviews/round-1.md) asked for ([answers](../docs/recorded-runs.md#three-more-checks)) | `check_draft_claims` | Recorded runs |
 | [after-news-check](after-news-check) | The study's rate (`report.json`) and its intervals (`intervals.json`) on made-up agents whose every step is known, **not a result about real agents** | `check_after_news` | Recorded runs |
 | [original-tasks](original-tasks) | In which pairs of benchmark tasks order can matter, with scripted agents | `measure_original_tasks` | Benchmarks |
 | [live-pilot](live-pilot) | Two live agents at once on WorkBench, three models ([rules and result](../docs/live-pilot-protocol.md)) | `run_live_pilot` | Live |
