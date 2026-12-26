@@ -1213,10 +1213,71 @@ We moved no file, because records, hashes and older documents point to them. Rep
 - **The new rate** was compared with the truth for made-up agents that ignore everything they are told ([numbers](order-study-program.md#is-the-rate-right)). In 1,000 studies for each of three models and four sizes, the average is never further away than 1.1 standard errors. Its intervals hold the truth in only 82% to 83% of samples with other templates. The draft of the rules now asks for a better interval before the freeze.
 - **The same numbers twice.** The recount of all 24 models had to give the published averages before it tested any interval, and it did.
 - **A check that never started.** I had put it into a queue behind the recount, but its waiting loop found its own name in the list of programs and waited for itself. It then ran by itself.
-- **54 planted mistakes.** The tests noticed all but one at first. That test is stronger now, and all are caught.
+- **54 planted mistakes.** The tests noticed all but one at first. That test is stronger now, and all are caught. *(Wrong for nine of them, see the correction in iteration 27.)*
 - **Full test suite** on a fresh copy: 537 passed, 6 skipped and 1 failed with the benchmarks, and 409 passed, 134 skipped and 1 failed without them. The failure is the missing `PASC/` folder again.
 
 **AI use.** Claude Code (Claude Opus 5.6) had the idea, wrote the proof, the programs, the tests, the draft of the rules and this entry. No teammate has checked it yet.
+
+## 2026-12-25 — Iteration 27: the program for the new rules (step 4.16)
+
+**The task.** The user said yes to building the five parts that the [draft of new rules](order-study-rules-draft.md) still lacked. It stays a draft: nothing is frozen, and no model was asked.
+
+*Finished on 27 December. The last two runs were stopped on 25 December, because the Mac was on battery, and again on 26 December. The interval check lost all its work both times. It now keeps every finished piece and goes on after a stop (`--keep`). As a test, it was stopped twice on two models, and its numbers were the same as those of the old version. 14 planted mistakes in the new part were all noticed.*
+
+**What is built** ([description](order-study-program.md#the-new-rules-as-a-program))
+
+- **Agents that really run at the same time** (L2). So far we only replayed orders of stored replies. Now each agent has its own thread, and the tools act as the calls arrive.
+- **The two write checks on drawn runs** (L3).
+- **The choice of the pairs** for L2.
+- **A test of the service:** does it give new replies, and does it hide thoughts that our next request would leave out?
+- **A better interval for L1,** on a log scale.
+- **Four rules that my list of five had missed:** control pairs, both main tests judged together, the average over *kinds* of pairs, and double bookings apart.
+
+**What building it changed in the draft** ([full list](order-study-rules-draft.md#what-changed-since-the-first-version)). All of this is a proposal, like the rest.
+
+- **L3 could hardly have found anything.** Its interval left out one template at a time, and a few templates hold most of the errors. For 22 of the 24 recorded models it would have begun at 0, even if every refused agent had recovered. Now L3 is a statement about WorkBench's own pairs only, with three kinds of drawn runs and exact limits.
+- **L2 gets 600 runs instead of 400,** because most models would give fewer than 20 pairs that go wrong often enough (4 of 24 would give 20). It also says "we cannot tell" if the forecast itself is below 5%, because then being close proves nothing.
+- **Each drawn run gets its own replies.** Two drawn runs that begin with the same runs alone could have got the same stored reply and still counted as two.
+- **1,000 runs after news instead of 200** on WorkBench, because L3 needs them.
+- **The price:** about 37,000 requests for the main model instead of 30,000. That is about 31 hours at the speed we last got for free.
+
+**Findings**
+
+- **Some overlap errors would also happen in turn.** The agents overlooked each other and the records are wrong, but one of the two turns leaves the same wrong records. In the risky pairs of the pilot that is so in 425 of 1,130 errors without news of Inkling, and in none of 430 of Lightning. So "error" does not mean that taking turns would have prevented it. The program now reports a stricter number next to the rate. The [result page](recorded-runs.md#what-this-does-not-show) and the paper say so, too.
+- **The better interval works, but not always** ([numbers](order-study-program.md#is-the-rate-right)). I repeated the study 2,000 times with other templates, for 96 kinds of made-up agents. With 1,000 runs after news, the new interval holds the truth in 94% of studies for the median kind and in 85% for the worst one. For the plain interval it is 88% and 53%.
+- **Sometimes there must be no interval.** If one template is part of all errors, or there is no error, even the widest interval would hold the truth in only 64% of studies with 1,000 runs. Rule 11 now gives none then.
+- **Inkling repeats itself.** It gave the same first reply again in 28 of 105 cases, letter for letter. The service did not store them: the calls had new ids, and the replies took 19 seconds in the median. Lightning did so in 0 of 96.
+
+**Correction to iteration 26: nine of its 54 planted mistakes were not caught.** That entry says that all are. The copies of the project that I had planted them in lacked the git history. Every test that writes a record failed for that reason alone, and I took this for a catch. I repeated the doubtful ones on the old version, now with the history and with an unchanged copy that has to pass. No result was wrong, only the tests were weaker than I said. New tests catch all nine. In iteration 21 I had already fallen into this trap. The lists of iterations 21 to 25 all had an unchanged copy that passed.
+
+**Mistakes I caught in my own work**
+
+- **The first official run of the interval check stopped.** It compares its forecast with the report of step 4.35, and the share of needless refusals did not fit. The check had left out the pairs in which nothing goes wrong but a write check still refuses a call. The study's own program had them, and no reported number was wrong. I had added this comparison without trying it on the real runs. Now both use the same filter. One test covers this with six real tasks, and another one changes each of the compared numbers and expects the check to stop.
+- **The new interval could be narrower than the plain log interval,** where it was meant to be at least as wide. It now takes the larger end.
+- **Rule 11 had a gap, and a second program found it.** To check the numbers of the interval, I wrote a second simulation. It handled only what the text of rule 11 names, and in some cases the two were up to 19 standard errors apart. If one template is part of all errors, the log scale gives no interval, and the study's program then took the widest one that the draw allows. The text did not say so. Looking closer, I saw that even this one is too short, so the rule is now the simpler one above.
+- **The rules did not say how to recompute the intervals.** Rule 12 named no method at all. Now [a table](order-study-rules-draft.md#how-to-recompute-the-intervals) gives every formula. I computed 60 random cases from its words alone, with other software, and got the same intervals as the program.
+- **An explanation that was wrong.** I had first written that the interval is too short where a few templates hold most of the errors. The numbers hardly show that (rank correlations of −0.27 and 0.05), so the sentence is gone.
+- **The size of L2 was too optimistic at first.** The calculation treated the uncertainty of the pairs as known. With 8 pairs that matters.
+- **Double bookings got a rate in databases without a calendar.** It meant nothing and is gone.
+- **Runs that go on from published conversations would have cost five times too much.** WorkBench's new number of 1,000 also applied to them, although 200 are enough for the rate. The full test run found it, not my own check of the new parts.
+- **One of my new "catches" proved nothing,** for the same reason: that test failed anyway, and my unchanged copy did not run it. The unchanged copy now has to pass every test file that the list uses.
+- **A superfluous line** in the exact limits. A planted mistake there changed nothing, and that showed it.
+- **A broken link in the list of the paper's numbers,** from iteration 26. Two files stood in one link, and the test of the links did not see links with a blank in them. Now it does.
+
+**Checks**
+
+- **Known answers.** Every new stage gives the hand-made numbers on the made-up store.
+- **Rehearsal on WorkBench's real tools,** through all eight stages, with a stand-in that repeats the reference answers. The 20 control pairs stayed silent. In the five pairs that can go wrong, really concurrent agents did so in 30.0% of 160 runs, and the forecast says 30.0%.
+- **The command for all eight stages** in the [description](order-study-program.md#stages) was run exactly as it stands there.
+- **The errors that a turn leaves, too, counted a second way.** A separately written simulation on the older code of the pilot gives the same numbers for all nine groups of pairs of the two models, errors after news and runs with news included.
+- **Against the old program.** On the stored live replies of step 4.9, the new code for write checks and the old one end the same in all 13,800 runs.
+- **The interval a second time.** The second program and the official one agree in all 384 cases (96 kinds of agents, four sizes), as far as chance allows. For the plain interval, the official shares are about 0.4 points higher on average. The official program uses the same 2,000 draws of templates for every kind and size, and that alone typically moves such an average by 0.33 points.
+- **The two slow parts of the interval check** did not run again after the change of rule 11, because they never use the interval. 240 of their 9,919 pieces, drawn at random, came out the same with the final program.
+- **104 planted mistakes, and 15 more in the lines that rule 11 changed.** The tests notice all of them, and an unchanged copy passes.
+- **16 wrong numbers in the description and the draft,** planted one at a time: the tests notice every one.
+- **Full test suite** on fresh copies: 499 passed and 162 skipped without the downloads, 660 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests, the changes to the draft and this entry. No teammate has checked it yet.
 
 ## 2026-12-25 — A detailed README (step 2.15)
 

@@ -20,7 +20,7 @@ Each study fixed its rules before its first request or result. We never edit a r
 
 | Step | Question | Rules and result | Records |
 | --- | --- | --- | --- |
-| 4.1 | How much does order matter when agents work at the same time? | [Study plan](order-study-plan.md), [its program](order-study-program.md), [draft of new rules](order-study-rules-draft.md) | [order-study](../runs/order-study), [order-study-sizing](../runs/order-study-sizing) |
+| 4.1, 4.16 | How much does order matter when agents work at the same time? **Not run yet** | [Study plan](order-study-plan.md), [draft of new rules](order-study-rules-draft.md), [the program for both](order-study-program.md) | [order-study](../runs/order-study), [order-study-sizing](../runs/order-study-sizing) |
 | 4.2, 4.3, 4.7 | In which pairs of ordinary tasks can order matter? | [What we already know](order-study-plan.md#4-what-we-already-know) | [original-tasks](../runs/original-tasks) |
 | 4.4, 4.5 | Do live agents undo each other's work? **Yes,** in most of the risky pairs | [Live pilot](live-pilot-protocol.md) | [live-pilot](../runs/live-pilot) |
 | 4.8 | Would a check in the tools have stopped it? **Mostly,** and each check stops something else | [Write checks](write-checks.md) | [live-pilot](../runs/live-pilot) |

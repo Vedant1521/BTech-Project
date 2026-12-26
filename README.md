@@ -123,7 +123,7 @@ The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com
 | 25 December | **Checks in the tools:** [replayed](docs/write-checks.md), [tested live](docs/live-checks-protocol.md), and [looked for in 20 real servers](docs/server-checks.md) | They help a lot, but few real tools have them |
 | 25 December | **Theory:** [what runs alone can foretell](docs/order-theory.md), and [when DPOR misses nothing](docs/dpor-for-tool-calls.md) if agents call tools | Statements with proofs, each one also tested on random small examples |
 | 25 December | **Study of public recorded runs** | The [main result](docs/recorded-runs.md#result) so far |
-| 25 December | **Program for the live study** ([description](docs/order-study-program.md)) | Built, and tested with stand-in models whose answers we know. It asks a model only once an agent is told something new, which takes about a third of the requests |
+| 25–27 December | **Program for the live study** ([description](docs/order-study-program.md)) | Built for the study plan and for the [draft of new rules](docs/order-study-rules-draft.md), and tested with stand-in models whose answers we know. It asks a model only once an agent is told something new, which takes about a third of the requests |
 | 25 December | **First draft of the paper** and a page on [related work](docs/related-work.md) | A [proposal](paper/README.md). Nobody has built the PDF yet |
 | 26 December | **Trial on Kaggle's free GPUs** with two open models that we run ourselves | [Both are good enough and fast enough](docs/kaggle-trial-protocol.md#result). So the main study could run there at no cost |
 
@@ -136,7 +136,7 @@ The results so far carry a first draft. A careful reviewer would still ask:
 | Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves | The main live study, with three models (4.13, 4.18 to 4.24) |
 | Can I see what the models replied? | No. The free service may not let us publish the replies | The team decides where the final runs happen (4.11). On Kaggle's free GPUs we can run open models ourselves, and then we may publish the replies as far as we can tell ([trial](docs/kaggle-trial-protocol.md#result)) |
 | Who has checked this? | Claude Code wrote nearly everything since 23 December, and checked it itself | People check the proofs, the DPOR code and the readings by hand, and someone recounts the main numbers (2.9, 3.9, 4.6, 4.31, 4.35, 5.3) |
-| How exact are the numbers? | Less exact than planned. Our 95% intervals for the share of pairs at risk hold the true value in [only 88% of samples](docs/recorded-runs.md#are-the-intervals-wide-enough), so wider ones stand next to them | The live study uses better intervals. Their last test is still open (4.16) |
+| How exact are the numbers? | Less exact than planned. Our 95% intervals for the share of pairs at risk hold the true value in [only 88% of samples](docs/recorded-runs.md#are-the-intervals-wide-enough), so wider ones stand next to them | The live study will use better intervals. In made-up studies they typically hold the true value in 94% of cases, and the plain ones in 88% ([numbers](docs/order-study-program.md#is-the-rate-right)) |
 | How bad and how common are these errors? | About a third is clear harm, as Claude Code reads them. They are rare here, but these benchmarks were not made for agents that share records | A second person reads them (4.35). The live study adds the errors that come after an agent was told something new |
 | Is it new? | Four rounds of searches found no paper that works out such errors from runs of single agents. That is no proof, and every single idea has an older relative | Read the closest papers in full (5.1), and search again before every go/no-go decision (4.20) |
 
@@ -160,7 +160,6 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 **Until 17 January: get ready**
 
-- [ ] Finish the last test of the program: do its new intervals hold what they promise? Its code is already here, although the checklist and the draft of the rules still list parts of it as missing (4.16)
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13)
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
@@ -187,7 +186,8 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 
 - Test the checks in the tools with more models (4.33).
 - Let the agent pass the version of a record itself, as almost all real tools with such a check do (4.34).
-- Go on from WorkBench's public runs with the same 24 models. About 800 requests per model, on a paid host (4.37).
+- Go on from WorkBench's public runs with the same 24 models. About 800 to 1,400 requests per model, on a paid host (4.37).
+- Let two live agents really act at the same time, in a small trial. So far we have only replayed orders of stored replies. It could run on Kaggle's free GPUs (4.39).
 - Post a preprint once the main runs are checked, because other groups work on similar questions (5.9).
 
 **Open, but this paper does not need it**

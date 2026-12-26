@@ -1,16 +1,19 @@
 # The study's program (step 4.15)
 
-**Status, 25 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
+**Status, 27 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
 
-The main program is [run_order_study.py](../scripts/run_order_study.py). Three parts matter most to a reader in a hurry:
+The main program is [run_order_study.py](../scripts/run_order_study.py). Four parts matter most to a reader in a hurry:
 
 - [What the tests showed](#what-the-tests-showed) questions four points of the study plan. Please read it before step 4.16.
 - [Testing methods](#testing-methods-rq4) has a result on real replies: most overlap errors of our live pilot could have been foretold from runs in which each agent worked alone.
 - [Asking only after the first news](#asking-only-after-the-first-news) gives the rate of errors over *all* pairs with a few hundred requests.
+- [The new rules as a program](#the-new-rules-as-a-program) describes the stages for the [draft of new rules](order-study-rules-draft.md), and what testing them changed in that draft.
 
 ## Stages
 
 Each stage reads the stored replies and the output of the stage before. A stopped run continues with the same command, and no stored reply is asked for twice.
+
+These six follow the study plan:
 
 | Stage | What it does | Needs a model |
 | --- | --- | --- |
@@ -20,10 +23,21 @@ Each stage reads the stored replies and the output of the stage before. A stoppe
 | `run` | Every order of each drawn pair, in 10 reply sets | Yes |
 | `confirm` | 20 fresh reply sets for each pair with excess error | Yes |
 | `report` | All measures, from the stored replies alone | No |
-| `forecast` | How often each pair ends in an error, and how often an agent is told something new. Needs only `alone` | No |
-| `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)) | Yes, few requests |
+
+The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these, and seven more:
+
+| Stage | What it does | Needs a model |
+| --- | --- | --- |
+| `service` | Sends 20 first requests twice. Does the service give new replies, and does it keep its thoughts to itself? | Yes |
+| `forecast` | How often each pair ends in an error, and how often an agent is told something new. Before that, control pairs show whether our code works | No |
+| `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)). Gives L1 | Yes, few requests |
+| `checks` | Drawn runs with and without the two write checks. Gives L3 | Yes, few requests |
+| `choose` | The pairs with the highest forecast | No |
+| `together` | The agents of these pairs really run at the same time. Gives L2 | Yes |
+| `answers` | L1 to L3 on one page, with both main tests judged together | No |
 
 - **No live request before the rules are frozen.** The program reads `docs/order-study-protocol.md`, which step 4.16 will write. Without that file only a rehearsal with a stand-in model works.
+- **No other live stage before the service has passed its test.**
 - **The second and third model** use the sample drawn for the main model.
 - **Controls come first.** If order changes something in a control pair, the program stops before it asks for anything else.
 - **A missing reply stops the stage.** With `--allow-missing` it goes on and reports how many are missing.
@@ -34,7 +48,16 @@ This rehearses a stage on the made-up store. It sends nothing and needs no bench
 PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py alone --out runs/order-study/practice --rehearse --databases practice --study '{"by_group": true, "booking_apart": true, "most_requests": 300}'
 ```
 
-Without `--databases` it uses all seven databases of the three benchmarks, and the stand-in repeats their reference answers.
+And this rehearses all eight stages of the new rules, in about two minutes:
+
+```bash
+for stage in service alone forecast continue checks choose together answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "fewest_live_pairs": 4}' || break; done
+```
+
+- **Two settings differ from the rules.** `service_minutes` 0 skips the five minutes between the two rounds of the service test. `fewest_live_pairs` 4 lets L2 run, because the made-up store has only four pairs at risk without a common task.
+- **Two answers look like failures and are right.** The stand-in always gives the same first reply, so the test of the service does not pass. It also replies at once, so its agents nearly always see each other's change. L2 then says "cannot tell".
+
+Without `--databases` the program uses all seven databases of the three benchmarks, and the stand-in repeats their reference answers.
 
 ## Settings that wait for the team
 
@@ -185,11 +208,12 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 *Steps 4.36 and 4.37, added on 25 December.* The stages `run` and `confirm` follow a few drawn pairs in every order. The stages `forecast` and `continue` answer another question: how often do overlapping agents go wrong, over all pairs of tasks?
 
 1. **`forecast`** replays the runs alone of every pair with 200 timings. A run without news ends as the replay says ([T5](order-theory.md#t5-an-order-without-news-ends-as-the-replay-says)), so its errors are known. A run with news is only counted.
-2. **`continue`** draws 200 runs with news per database. In these the agents go on from the first news. Up to there the stored replies are enough, and [T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on) says that this changes no chance.
+2. **`continue`** draws 200 runs with news per database, and 1,000 for WorkBench. In these the agents go on from the first news. Up to there the stored replies are enough, and [T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on) says that this changes no chance.
 3. **The rate** is the errors without news, plus the share of runs with news times the share of errors among the drawn ones.
 
 - **An error** is a run that the benchmark's own judge calls wrong and that no turn explains, although both agents did their task right alone. The turns are only asked for if the judge calls the run wrong. τ²-bench and AgentDojo have no judge for two tasks at once, so there every run counts that no turn explains.
 - **The draw is spread evenly.** All runs with news stand in one list, and every n-th one is taken after a random start. So each run has the same chance.
+- **Each drawn run has its own replies** for everything after its runs alone. Two drawn runs can begin with the same runs alone. If they then made the same request, they would otherwise get the same stored reply and still count as two.
 - **If nothing goes wrong after news,** the report gives an upper limit for the rate instead of a zero.
 
 ### On the replies of the live pilot
@@ -213,21 +237,76 @@ WorkBench publishes every message of its runs with 24 models. Its own agent send
 
 - **All 16,507 runs with a published conversation can be rebuilt,** request by request. The program stops if a single one differs from what WorkBench noted down.
 - **Our agent does what WorkBench's program does.** A test runs the original program next to ours on 150 made-up conversations, with faulty calls and unknown tools among them. All requests and endings are the same.
-- **What a live run would cost.** About 800 requests per model, roughly 10 million prompt tokens. None of the 24 models is on NVIDIA's free service, so it needs a paid host. This is a proposal ([step 4.37](progress-checklist.md)), and nothing has been asked.
+- **What a live run would cost.** About 800 requests per model for 200 runs with news, roughly 10 million prompt tokens. The [stricter number](order-study-rules-draft.md#terms) needs about 600 more, because each of 100 errors is followed in both turns (6 requests per error on the pilots' replies). None of the 24 models is on NVIDIA's free service, so it needs a paid host. This is a proposal ([step 4.37](progress-checklist.md)), and nothing has been asked.
 
 ### Is the rate right?
 
-Here the truth is known. We take the public runs of three models and let every agent *ignore* what it is told, so that it repeats its recorded calls. Then each run can be worked out to the end, and the true rate is known without asking a model. We repeat the study 1,000 times and compare ([program](../scripts/check_after_news.py), [numbers](../runs/after-news-check/report.json)). **These agents are made up. The rates say nothing about real ones.**
+Here the truth is known. We take the public runs of WorkBench's 24 models and let every agent *ignore* what it is told, so that it repeats its recorded calls. Then each run can be worked out to the end, and the true rate is known without asking a model ([program](../scripts/check_after_news.py)). **These agents are made up. The rates say nothing about real ones.**
 
-| WorkBench runs of | True rate | Average of 1,000 studies with 200 runs after news each | Intervals that hold the truth, same tasks | With other templates |
-| --- | --- | --- | --- | --- |
-| GPT-5.5 | 0.0298% | 0.0297% | 100% | 83% |
-| Kimi K2.6 | 0.0134% | 0.0133% | 100% | 83% |
-| Claude Haiku 4.5 | 0.0072% | 0.0072% | 100% | 82% |
+**On the same tasks,** we repeat the study 2,000 times for each model with 50, 100, 200 and 1,000 runs after news ([numbers](../runs/after-news-check/report.json)).
 
-- **The rate is right on average.** With 50, 100, 200 and 500 runs after news, the average is never further from the truth than 1.1 of its standard errors.
-- **The formula for the error of the live part fits** within 18%. It is mostly a little too large, because the draw is spread evenly.
-- **The intervals are too narrow for other templates,** for the same reason as in [step 4.35](recorded-runs.md#are-the-intervals-wide-enough). An interval of 95% should hold the truth in 95% of samples. For the errors after news alone it is only 46% to 53%, because they are so few. So the study must not give that part an interval of its own, and needs a better one for the whole rate.
+- **The rate is right on average.** In all 96 cases the average lies within 2.5 of its standard errors of the truth. That is what chance alone does in so many cases.
+- **The formula for the error of the live part fits.** The real spread is 0.69 to 1.08 times what it says. Mostly it is a little smaller, because the draw is spread evenly.
+
+**With other templates,** the interval is what matters. WorkBench made its tasks from 69 templates. We draw as many of them anew, 2,000 times, and ask how often the interval holds the true rate ([numbers](../runs/after-news-check/intervals.json)). After news, the agents go wrong in one of four ways: like the recorded calls, in 1 of 20 runs, in 3 of 10, or often for a few templates and rarely for the others. With 24 models this makes 96 kinds of agents. An interval of 95% should hold the truth in 95% of studies.
+
+| Runs after news | Plain interval, worst kind | Median kind | The one we give, worst kind | Median kind | Studies without one |
+| --- | --- | --- | --- | --- | --- |
+| 50 | 45.2% | 88.6% | 91.8% | 98.9% | 3.9% |
+| 100 | 52.8% | 89.8% | 89.1% | 98.2% | 2.9% |
+| 200 | 52.8% | 89.2% | 86.3% | 96.7% | 2.5% |
+| 1,000 | 52.8% | 87.6% | 85.0% | 94.2% | 2.3% |
+
+- **The plain interval is too short.** With 1,000 runs it holds the truth in less than 90% of studies for 72 of the 96 kinds of agents. The one that we give does so for 6.
+- **Sometimes we give none.** If one template is part of all errors, or there is no error at all, the study cannot say anything about other tasks. With 1,000 runs, even the widest interval that the draw allows would hold the truth in only 64% of such studies. This happens mostly with models that do few tasks right: in 21% of the studies with GPT-3.5's runs and in 12% with Mistral Small's, but in at most 2.3% for each of the 20 models that are least affected.
+- **A weak spot stays.** In five of the six kinds below 90%, the agents go wrong in 3 of 10 runs after news. The worst is GPT-4 Turbo's with 85.0%. When this interval misses the truth, the truth lies above it in 78% of cases. So if a rate that we report is off, it is more likely too low.
+- **The errors after news get no interval of their own.** With 200 runs it held the truth in only 46% to 53% of samples, because there are so few such errors ([first version of this check](https://github.com/Vedant1521/BTech-Project/blob/b8c1bc5/runs/after-news-check/report.json), three models).
+- **More runs do not make it safer.** They only narrow the live part. With 50 runs the interval is mostly too wide, because it allows for harm that nobody has seen.
+- **A second program,** written separately, gives the same numbers for all 96 kinds and all four sizes, as far as chance allows.
+
+## The new rules as a program
+
+*Step 4.16, added on 25 December.* The [draft of new rules](order-study-rules-draft.md) asks three questions: how often overlapping agents go wrong (L1), whether the forecast is right (L2), and what two write checks change (L3). Everything it needs from the program is built and tested with stand-in models. **No live request has been made.**
+
+### How the new parts work
+
+- **Test of the service** ([study_service.py](../scripts/study_service.py)). The rules need a new reply each time that depends only on the request. So the stage compares two rounds of the same 20 requests. It also looks for thoughts that the service counts but does not show, and for fields that our next request would leave out. After a restart the five minutes between the rounds are not waited for twice.
+- **Control pairs.** Both agents change something, but nothing that the other one touches. Here the program follows every timing, although it could skip such pairs. If anybody is told something new, or a run goes wrong, our log of the records has a gap, and the study stops.
+- **Agents that really run together** ([study_together.py](../scripts/study_together.py)). Each agent has its own thread, and both start at once. The tools handle one call at a time, in the order in which the calls arrive, and the program writes down who acted when. Later it follows each run once more from the stored replies and these times. It has to come out the same, and a run without news has to end as the runs alone say. Otherwise the program stops.
+- **The forecast that L2 tests** comes from ten fresh sets of runs alone, with the reply times of the very runs that it is compared with.
+- **Write checks on drawn runs** ([study_checks.py](../scripts/study_checks.py)). A run can only end differently with the checks if somebody is told something new or a call is refused. The runs alone tell how common the three kinds of such runs are, so only some of each kind have to be drawn. Each one is followed with and without checks, with the same replies until the first refusal. Next to the difference stand both rates. They also hold errors that no check touches, and nobody looks whether a turn leaves those, too. So the checks may prevent a larger part of the errors in the stricter sense than these two rates suggest.
+- **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
+
+### What testing them showed
+
+- **The first version of L3 could hardly have found anything.** It took its interval from leaving out one template at a time. A few templates hold most of the errors, so that interval is very wide. For 22 of the 24 recorded models the interval would have begun at 0, even if every refused agent had recovered. The new version makes a statement about WorkBench's own pairs only, and there it works ([numbers](../runs/order-study-sizing/check-test.json), [program](../scripts/size_check_test.py)).
+
+| Made-up agents, on the shares of the 24 recorded models | Studies that say "the checks help", median model | Least favourable model | Models for which at least 80% of studies say so |
+| --- | --- | --- | --- |
+| Every refused agent recovers | 100% | 0% | 23 |
+| Nine of ten recover, and the checks also do a little harm | 96% | 46% | 14 |
+| Two of three recover, and the checks also do a little harm | 82% | 22% | 13 |
+| The checks do as much harm as good (three ways) | at most 1% | at most 3% | 0 |
+
+Two of three is the realistic case: an error that a turn leaves, too, does not count as repaired.
+
+- **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it is now 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
+
+| Pairs | A right forecast is recognised, 400 runs | 600 runs | 600 runs, if the other main test shows nothing |
+| --- | --- | --- | --- |
+| 8 | 83% | 94% | 85% |
+| 10 | 89% | 97% | 92% |
+| 20 | 96% | over 99% | 98% |
+
+- **Some errors are not the fault of the overlap alone.** On the pilot's stored replies, one of the two turns leaves the same wrong records in 425 of 1,130 errors of Inkling's risky pairs. The agents did overlook each other there, but the damage is one that taking turns can cause as well. The program now reports the number without these errors next to L1, and L3 uses only that sense.
+- **Equal replies are not always old ones.** In the pilot, Inkling gave the same first reply again in 28 of 105 cases. The calls had new ids and the replies took 19 seconds in the median, so they were not stored ones. The model simply says little. So the test of the service only fails if *all* replies are equal, and shows how many came with their old ids.
+
+### Rehearsals
+
+- **On the made-up store,** all numbers are known and come out right.
+- **On WorkBench's real tools,** a stand-in repeated the reference answers through all eight stages. The 20 control pairs stayed silent. Of 198,765 pairs, 12 can go wrong without news. In five of them, really concurrent agents went wrong in 30.0% of 160 runs, and the forecast from the same reply times says 30.0%.
+- **On retail and AgentDojo's workspace,** the stages for WorkBench alone stay empty, as they should.
+- **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs.
 
 ## Details to settle in step 4.16
 

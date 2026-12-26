@@ -479,13 +479,12 @@ def lowest_chance(wrong: int, runs: int, doubt: float = 0.05) -> float:
 def to_report(log: Sequence[float] | None, limit: Sequence[float] | None, some_after_news: bool) -> list[float] | None:
     """The interval on a log scale (rule 11).
 
-    It says too little if no run went wrong after news, and there is none if all errors come from one template.
-    Then it goes at least up to the end of `limit`, in which the runs after news go wrong as often as the draw allows.
+    There is none if one template is part of all errors, or if there is no error. In a check with known rates it would then often miss the truth.
+    It says too little if no run went wrong after news. Then it goes at least up to the end of `limit`, in which these runs go wrong as often as the draw allows.
     """
-    if log and some_after_news:
-        return list(log)
-    low, high = log or (0.0, 0.0)
-    return [low, max(high, limit[1])] if limit else None
+    if log is None:
+        return None
+    return [log[0], log[1] if some_after_news or limit is None else max(log[1], limit[1])]
 
 
 def with_intervals(estimate: Callable[[str], float | None], groups: list[str]) -> dict[str, Any]:

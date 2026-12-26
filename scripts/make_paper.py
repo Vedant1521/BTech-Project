@@ -220,6 +220,11 @@ def numbers() -> list[Number]:
     for model, file in LIVE.items():
         add(f"LiveForetold{model}", percent(at(file, "by_group", "risky", "of_the_runs_never_in_turn_foretold")), f"damaged runs in the risky pairs that runs alone foretell, {model}", file, "by_group/risky/of_the_runs_never_in_turn_foretold")
         add(f"Natural{model}", str(round(at(file, "requests_until_the_first_error", "natural runs", "new_requests", "median"))), f"further requests until the first error with natural runs, median, {model}", file, "requests_until_the_first_error/natural runs/new_requests/median")
+    for model, file in zip(LIVE, GO_ON):
+        left, errors = at(file, "by_group", "risky", "errors_that_a_turn_leaves_too", "errors_without_news").split(" of ")
+        where = "by_group/risky/errors_that_a_turn_leaves_too/errors_without_news"
+        add(f"TurnLeaves{model}", whole(int(left)), f"errors without news in the risky pairs whose records a turn leaves too, {model}", file, where)
+        add(f"UnseenErrors{model}", whole(int(errors)), f"all errors without news in the risky pairs, {model}", file, where)
     add("GoOnSets", str(sum(at(file, "all", "reply_sets") for file in GO_ON)), "reply sets of both pilots on which agents that go on were compared", " and ".join(GO_ON), "all/reply_sets")
     held, log = at(INTERVALS, "share_of_intervals_that_hold_the_truth"), "interval_95_on_a_log_scale"
     add("IntervalSamples", whole(at(INTERVALS, "samples")), "samples of templates in the test of the intervals", INTERVALS, "samples")
@@ -493,6 +498,11 @@ FILES: dict[str, Callable[[], str]] = {
 }
 
 
+def files(named: str) -> str:
+    """A link to each of these files."""
+    return " and ".join(f"[{Path(file).name}](../../{file})" for file in named.split(" and "))
+
+
 def generated() -> dict[str, str]:
     """Every file of paper/generated with its text."""
     found = numbers()
@@ -502,7 +512,7 @@ def generated() -> dict[str, str]:
     ledger = [
         "# Where the numbers of the paper come from", "", "Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables and the figure read the same files.", "",
         "| Macro | Value | Meaning | File | Where |", "| --- | --- | --- | --- | --- |",
-        *[f"| `\\{n.macro}` | {plain(n.shown)} | {n.meaning} | [{Path(n.file).name}](../../{n.file}) | {n.where.replace('*', chr(92) + '*')} |" for n in found], "",
+        *[f"| `\\{n.macro}` | {plain(n.shown)} | {n.meaning} | {files(n.file)} | {n.where.replace('*', chr(92) + '*')} |" for n in found], "",
     ]
     return {
         "numbers.tex": note + "".join(f"\\newcommand{{\\{n.macro}}}{{{n.shown}}}\n" for n in found),

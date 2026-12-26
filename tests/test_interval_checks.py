@@ -131,10 +131,13 @@ class RateTests(unittest.TestCase):
         before, wrong = fmean(n / 1000 for n in range(15)), sum(sum(row["wrong"]) for row in rows) / after.TIMED_RUNS / 15
         self.assertAlmostEqual(found["true_rate"], before + wrong)
         self.assertLess(abs(found["average"] - before - wrong), 4 * found["standard_error_of_the_average"])
-        self.assertEqual(found["intervals_that_hold_the_truth"], 1)  # six templates give wide intervals
+        self.assertEqual((found["intervals_that_hold_the_truth"], found["without_an_interval"]), (1, 0))  # six templates give wide intervals
         with mock.patch.object(after, "with_live_part", lambda *_all: {"all_errors": {"value": 0.0, "interval_95_to_report": [0.0, 0.0]}}):
             self.assertEqual(after.draws(after.DrawingJob("workbench", {"tasks": {"workbench": tasks}, "pairs": rows}, 31, 10))["intervals_that_hold_the_truth"], 0)
         self.assertLess(found["standard_deviation"], 1.1 * found["standard_deviation_by_formula"])  # the draws are spread evenly, so it can be smaller
+        with_the_first = [{**row, "error": 0.0, "wrong": row["wrong"] if tasks[0] in row["tasks"] else [False] * len(row["wrong"])} for row in rows]
+        found = after.draws(after.DrawingJob("workbench", {"tasks": {"workbench": tasks}, "pairs": with_the_first}, 31, 40))
+        self.assertEqual((found["intervals_that_hold_the_truth"], found["without_an_interval"]), (0, 1))  # one template is part of all errors
 
     def test_a_forecast_that_does_not_fit_step_4_35_stops_the_check(self) -> None:
         tasks, news = [f"calendar-{n}" for n in range(0, 40, 10)], {"with_news": [[0, 0, 60]], "with_in_error": [[0, 0, 40]]}  # six pairs
@@ -293,7 +296,8 @@ class RateIntervalTests(unittest.TestCase):
         held: Counter[str] = Counter()
         with mock.patch.object(after, "ends", wraps=after.ends) as seen, mock.patch.object(after, "to_report", wraps=after.to_report) as reported:
             reports: list[Any] = []
-            reported.side_effect = lambda *some: (reports.append(to_report(*some)), reports[-1])[1]
+            limits: list[Any] = []
+            reported.side_effect = lambda *some: (limits.append(some[1]), reports.append(to_report(*some)), reports[-1])[2]
             found = after.worlds(after.WorldJob(cells, NAMES, 0, 60, 12))
         self.assertEqual((len(reports), seen.call_count), (120, 480))
         for n, report in enumerate(reports):  # the two take turns
@@ -302,8 +306,14 @@ class RateIntervalTests(unittest.TestCase):
             held[f"{name}/all_errors/to report"] += report is not None and report[0] <= true <= report[1]
             held[f"{name}/all_errors/truth above"] += report is not None and true > report[1]
             held[f"{name}/all_errors/no interval"] += report is None
+            held[f"{name}/all_errors/no interval, but the widest one holds"] += report is None and limits[n] is not None and true <= limits[n][1]
         self.assertEqual({what: found[what] for what in held}, dict(held))
         self.assertTrue(0 < held["one/all_errors/to report"] < 60)
+        self.assertTrue(0 < held["one/all_errors/no interval, but the widest one holds"] < held["one/all_errors/no interval"], held)
+
+    def test_how_many_of_the_reported_intervals_hold(self) -> None:
+        counts = Counter({"a/all_errors/to report": 45, "a/all_errors/no interval": 50, "b/all_errors/no interval": 100, "c/all_errors/to report": 80, "a/news/log": 7})
+        self.assertEqual(after.of_those_reported(counts, ["a", "b", "c"], 100), {"a": 0.9, "c": 0.8})  # b never gives one
 
     def test_other_agents(self) -> None:
         cells = {("a", "b"): {"pairs": 2.0, "news": 0.5, "wrong": 0.1}, ("b", "b"): {"pairs": 1.0}}

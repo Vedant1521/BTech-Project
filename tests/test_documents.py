@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\]\((?!https?:|mailto:)([^)\s]+)\)")
+WITH_BLANK = re.compile(r"\]\(([^()\s]+\s[^)\"]*)\)")  # GitHub shows such a link as plain text
+CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 KEYS = re.compile(r"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|KGAT_\w{20}|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
@@ -58,6 +60,8 @@ class DocumentTests(unittest.TestCase):
         pages = [path for path in tracked() if path.suffix == ".md"]
         self.assertGreater(len(pages), 30)
         self.assertEqual({str(page.relative_to(ROOT)): links for page in pages if (links := broken_links(page))}, {})
+        self.assertEqual({str(page.relative_to(ROOT)): links for page in pages if (links := WITH_BLANK.findall(CODE.sub("", page.read_text(encoding="utf-8"))))}, {})
+        self.assertEqual(WITH_BLANK.findall('[a](b.md) [a](b.md "title") (c d) [a](b.md and c.md)'), ["b.md and c.md"])
 
     def test_every_document_is_on_the_map(self) -> None:
         text = (ROOT / "docs/README.md").read_text(encoding="utf-8")

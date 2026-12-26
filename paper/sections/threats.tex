@@ -19,6 +19,9 @@ We count only orders in which nobody is told anything new. An agent that is told
 \paragraph{The judge.}
 WorkBench's program knows one right answer for each turn. If a task leaves something open, a sensible result can count as wrong. We require that both agents were right alone, which removes agents that read the task in another way. We also read one example of each kind of pair by hand, and sort the errors by what is wrong with the records. The first two kinds, two meetings at one time and a change that is gone, are clear harm. The others are wrong by the benchmark, but a person might accept some of them. \todo{A second person has to repeat this reading.}
 
+\paragraph{Errors that a turn can cause, too.}
+In an error, the agents overlooked each other and the records are wrong. This does not mean that taking turns would have prevented it. In a turn the later agent is told about the change, and recorded runs cannot say what it does then. In the risky pairs of our pilots, one of the two turns left the same wrong records in \TurnLeavesInkling{} of \UnseenErrorsInkling{} such errors of Inkling, and in \TurnLeavesLightning{} of \UnseenErrorsLightning{} of Lightning.
+
 \paragraph{Reply times.}
 The times are not those of the \WBModels{} models. We therefore repeat the count with four other timings.
 

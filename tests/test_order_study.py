@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
-from statistics import fmean
+from statistics import fmean, median
 from typing import Any
 from unittest import mock
 
@@ -766,6 +766,84 @@ class DocumentTests(unittest.TestCase):
         self.assertIn(f"{whole[1]:,} to {whole[0]:,} requests per model", plan)
         below = sum(max(one["requests"] for one in row["sets"]) < 100 for row in many["pairs"])
         self.assertIn(f"{below} pairs stay below 100 either way", plan)
+
+
+class NewRulesTests(unittest.TestCase):
+    """The same for the draft of new rules and the tests of its program (step 4.16)."""
+
+    def setUp(self) -> None:
+        self.program, self.rules = ((REPO_ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("order-study-program.md", "order-study-rules-draft.md"))
+
+    @staticmethod
+    def record(name: str) -> Any:
+        return json.loads((REPO_ROOT / "runs" / name).read_text())
+
+    def test_the_rate(self) -> None:
+        cases = [case for some in self.record("after-news-check/report.json")["same_tasks"].values() for case in some]
+        self.assertEqual(len(cases), 96)
+        furthest = max(abs(case["average"] - case["true_rate"]) / case["standard_error_of_the_average"] for case in cases if case["standard_error_of_the_average"])
+        self.assertIn(f"In all 96 cases the average lies within {furthest:.1f} of its standard errors of the truth", self.program)
+        fits = [case["standard_deviation"] / case["standard_deviation_by_formula"] for case in cases if case["standard_deviation_by_formula"]]
+        self.assertIn(f"The real spread is {min(fits):.2f} to {max(fits):.2f} times what it says", self.program)
+
+    def test_the_intervals(self) -> None:
+        found = self.record("after-news-check/intervals.json")
+        self.assertIn(f"WorkBench made its tasks from {found['templates']} templates", self.program)
+        kinds, reported = found["share_of_worlds_by_runs_that_go_on"], found["share_of_the_reported_intervals_that_hold_the_truth"]
+        for size in sorted(kinds, key=int):
+            plain, none, widest = (sorted(value for name, value in kinds[size].items() if name.endswith(f"/all_errors/{what}")) for what in ("usual", "no interval", "no interval, but the widest one holds"))
+            ours = sorted(reported[size].values())
+            self.assertEqual([len(some) for some in (plain, ours, none, widest)], [96] * 4)
+            cells = [f"{100 * value:.1f}%" for value in (plain[0], median(plain), ours[0], median(ours), fmean(none))]
+            self.assertIn(f"| {int(size):,} | {' | '.join(cells)} |", self.program)
+        # what the text says about 1,000 runs, the last of these sizes
+        self.assertIn(f"in less than 90% of studies for {sum(value < 0.9 for value in plain)} of the 96 kinds of agents. The one that we give does so for {sum(value < 0.9 for value in ours)}", self.program)
+        self.assertIn(f"would hold the truth in only {percent(sum(widest) / sum(none))} of such studies", self.program)
+        rarely = {model: fmean(value for name, value in kinds[size].items() if name.startswith(f"{model}/") and name.endswith("/no interval")) for model in {name.split("/")[0] for name in kinds[size]}}
+        weakest, second, *_two_more, fifth = sorted(rarely.values(), reverse=True)[:5]
+        self.assertEqual((rarely["gpt-3.5"], rarely["mistral-small-2603"]), (weakest, second))
+        self.assertIn(f"in {percent(weakest)} of the studies with GPT-3.5's runs and in {percent(second)} with Mistral Small's, but in at most {100 * fifth:.1f}% for each of the 20 models", self.program)
+        low = [name for name, value in reported[size].items() if value < 0.9]
+        self.assertEqual((len(low), sum("3 in 10" in name for name in low), min(reported[size], key=lambda name: reported[size][name]).split("/")[0]), (6, 5, "gpt-4-turbo"))
+        self.assertIn(f"In five of the six kinds below 90%, the agents go wrong in 3 of 10 runs after news. The worst is GPT-4 Turbo's with {100 * ours[0]:.1f}%", self.program)
+        above, held = (sum(value for name, value in kinds[size].items() if name.endswith(f"/all_errors/{what}")) for what in ("truth above", "to report"))
+        self.assertIn(f"the truth lies above it in {percent(above / (96 - sum(none) - held))} of cases", self.program)
+        self.assertIn(f"held the truth in only {percent(sum(widest) / sum(none))} of such cases", self.rules)
+        self.assertIn(
+            f"with 1,000 runs after news, the interval holds the truth in {percent(median(ours))} of cases for the median kind of agents and in {percent(ours[0])} for the worst one. "
+            f"For the plain interval it is {percent(median(plain))} and {percent(plain[0])}", self.rules,
+        )
+
+    def test_what_the_checks_change(self) -> None:
+        models = self.record("after-news-check/report.json")
+        best = [one["interval_95"][0] for one in models["errors_gone_if_every_refused_agent_recovered"].values()]
+        self.assertEqual(len(best), 24)
+        self.assertIn(f"For {sum(low == 0 for low in best)} of the 24 recorded models the interval would have begun at 0", self.program)
+        found = self.record("order-study-sizing/check-test.json")["share_of_studies_over_models"]["1000 + 100 + 500"]
+        for text, agents in (("Every refused agent recovers", "every refused agent recovers"), ("Nine of ten recover", "most recover"), ("Two of three recover", "two of three recover")):
+            helps, rest = found[agents]["says_they_help"], "" if agents.startswith("every") else ", and the checks also do a little harm"
+            self.assertIn(f"| {text}{rest} | {100 * helps['median']:.0f}% | {100 * helps['lowest']:.0f}% | {found[agents]['models_whose_study_says_so_in_80_percent']} |", self.program)
+        harm = [row["says_they_help"] for agents, row in found.items() if agents.startswith("as much harm as good")]
+        self.assertEqual(len(harm), 3)
+        self.assertLessEqual(max(row["median"] for row in harm), 0.01)
+        self.assertLessEqual(max(row["highest"] for row in harm), 0.03)
+        self.assertIn(f"for {found['every refused agent recovers']['models_whose_study_says_so_in_80_percent']} of 24 models", self.rules)
+        self.assertIn(f"in {100 * found['two of three recover']['says_they_help']['median']:.0f}% of studies for the median model", self.rules)
+
+    def test_the_forecast(self) -> None:
+        pairs = self.record("after-news-check/report.json")["pairs_for_the_test_of_the_forecast"].values()
+        many, enough = sum(number >= 20 for number in pairs), sum(number >= 8 for number in pairs)
+        self.assertIn(f"Of the 24 recorded models, only {many} would give 20 pairs that go wrong often enough, and {enough} would give at least 8", self.program)
+        self.assertIn(f"Only {many} of the 24 recorded models would give 20 such pairs", self.rules)
+        sizes = {(row["pairs"], row["pairs"] * row["fresh_runs_per_pair"]): row for row in self.record("order-study-sizing/forecast-test.json")["fewer_pairs"]}
+        for number in (8, 10, 20):
+            few, more = sizes[number, 400]["says_right_if_it_is_right"], sizes[number, 600]
+            right, alone = more["says_right_if_it_is_right"], more["says_so_if_the_other_test_shows_nothing"]
+            self.assertIn(f"| {number} | {percent(few)} | {percent(right)} | {percent(alone)} |", self.program)
+
+
+def percent(share: float) -> str:
+    return "over 99%" if share > 0.99 else f"{100 * share:.0f}%"
 
 
 class ProgramTests(unittest.TestCase):

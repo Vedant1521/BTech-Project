@@ -302,6 +302,7 @@ Harmless pairs do two independent things. No turn explains them only because the
 ### What this does not show
 
 - **How agents react to news.** That is why there are two bounds, and why the live runs are needed.
+- **That taking turns would have helped** (added after step 4.16). In an error, the agents overlooked each other and the records are wrong. But in a turn the later agent is told about the change, and public runs cannot say what it does then. It may leave the same wrong records. In the risky pairs of our live pilot, one of the two turns did so in 425 of 1,130 such errors of [Inkling](../runs/live-pilot/inkling/after-news.json) and in none of 430 of [Lightning](../runs/live-pilot/lightning/after-news.json).
 - **How often tasks overlap in practice.** We count pairs of benchmark tasks as if they started together.
 - **The chance for one pair.** Each task was recorded once per model, so only averages over many pairs mean something.
 - **What new runs would give in the pairs at risk.** The 29% is measured on the same runs that picked these pairs. Other runs of the same model may do better there. The shares of all pairs, such as the 0.03%, do not have this problem.

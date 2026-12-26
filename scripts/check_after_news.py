@@ -6,7 +6,8 @@ the true rate of errors over all pairs. So the study can be repeated many times 
 
 1. The tasks stay, and only the runs that go on are drawn anew. Is the rate right on average?
 2. The templates are drawn anew, too, with replacement. How often does a 95% interval hold the truth? Real agents
-   may react to news in other ways, so this is repeated with made-up chances of an error after the news.
+   may react to news in other ways, so this is repeated with made-up chances of an error after the news. Where the
+   rules give no interval, it counts how often the widest one would hold the truth.
 
 It also counts how many pairs each model would give for question L2, the live test of the forecast. And it shows why
 question L3 has no interval that leaves out templates.
@@ -29,7 +30,7 @@ import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from statistics import fmean, pstdev
@@ -224,16 +225,19 @@ def draws(job: DrawingJob) -> dict[str, Any]:
     pairs = sums.all["pairs"]
     before, news = sums.all["error"] / pairs, sums.all["news"] / pairs
     after = sum(sum(wrong) for wrong in of.values()) / TIMED_RUNS / pairs
-    estimates, held = [], 0
+    estimates, held, without = [], 0, 0
     for sample in range(job.samples):
         drawn = draw_runs(job.found["pairs"], job.size, random.Random(f"{SEED}/check/{job.size}/{sample}"), lambda _name, tasks, _sets: range(len(of[tasks])))  # type: ignore[arg-type, return-value]
         shares = with_live_part(source, sums, [{"kind": "news", "tasks": draw.tasks, "error": of[draw.tasks][draw.timing], "double_booking": False, "only_by_overlap": False} for draw in drawn], ["all_errors"])
         estimates.append(shares["all_errors"]["value"])
-        held += holds(shares["all_errors"]["interval_95_to_report"], before + after)
+        interval = shares["all_errors"]["interval_95_to_report"]
+        held += holds(interval, before + after)
+        without += interval is None
     chance = after / news
     return {
         "runs_that_go_on": job.size, "true_rate": before + after, "without_news": before, "news": news, "errors_among_runs_with_news": chance, **spread(estimates),
         "standard_deviation_by_formula": news * math.sqrt(chance * (1 - chance) / job.size), "intervals_that_hold_the_truth": held / job.samples,
+        "without_an_interval": without / job.samples,
     }
 
 
@@ -330,15 +334,23 @@ def worlds(job: WorldJob) -> Counter[str]:
         for name, grid, right in zip(job.cells, tables.grid(places), true):
             went_on, wrong = draw_live_runs(grid, job.size, draws_of_runs)
             found = {measure: ends(*both) for measure, both in shares(grid, went_on, wrong).items()}
-            found["all_errors"]["to report"] = to_report(found["all_errors"]["log"], found.pop("at_most")["log"], bool(wrong.any()))  # type: ignore[assignment]
+            most = found.pop("at_most")["log"]
+            found["all_errors"]["to report"] = to_report(found["all_errors"]["log"], most, bool(wrong.any()))  # type: ignore[assignment]
             for measure, kinds in found.items():
                 for kind, interval in kinds.items():
                     held[f"{name}/{measure}/{kind}"] += holds(interval, right[measure])
             last = found["all_errors"]["to report"]
             held[f"{name}/no error after news"] += not wrong.any()
             held[f"{name}/all_errors/no interval"] += last is None
+            held[f"{name}/all_errors/no interval, but the widest one holds"] += last is None and most is not None and right["all_errors"] <= most[1]  # is rule 11 right to give none?
             held[f"{name}/all_errors/truth above"] += last is not None and right["all_errors"] > last[1]
     return held
+
+
+def of_those_reported(counts: Counter[str], cases: Iterable[str], samples: int) -> dict[str, float]:
+    """How many of the intervals that a study would report hold the truth. Without an interval it says nothing about other tasks."""
+    given = {name: samples - counts[f"{name}/all_errors/no interval"] for name in cases}
+    return {name: counts[f"{name}/all_errors/to report"] / some for name, some in given.items() if some}
 
 
 def main() -> None:
@@ -372,16 +384,17 @@ def both_parts(out: Path, models: list[str], samples: int, kept: Kept) -> None:
     cells = {model: cells_of(PUBLISHED + model, one) for model, one in found.items()}
     templates = sorted({template for some in cells.values() for pair in some for template in pair})
     cases = {f"{model}/{behavior}": as_if(some, behavior) for model, some in cells.items() for behavior in BEHAVIORS}
-    step, held = max(1, samples // (4 * kept.workers)), {}
+    step, held, reported = max(1, samples // (4 * kept.workers)), {}, {}
     for size in SIZES:
         counts: Counter[str] = Counter()
         for part in kept.each(worlds, [WorldJob(cases, templates, first, min(first + step, samples), size) for first in range(0, samples, step)]):
             counts.update(part)
         held[size] = {what: number / samples for what, number in sorted(counts.items())}
+        reported[size] = of_those_reported(counts, cases, samples)
     save(out / "intervals.json", Path(__file__), {
         "settings": {"seed": SEED, "samples": samples}, "templates": len(templates),
         "true_rates": {name: (truth(some, templates, "error") + truth(some, templates, "wrong")) / truth(some, templates, "pairs") for name, some in cases.items()},
-        "share_of_worlds_by_runs_that_go_on": held,
+        "share_of_worlds_by_runs_that_go_on": held, "share_of_the_reported_intervals_that_hold_the_truth": reported,
     })
     kept.say("other templates are done")
 

@@ -13,6 +13,10 @@
   ],
   "errors": 0.156375,
   "errors_after_news": 0.021375,
+  "errors_that_a_turn_leaves_too": {
+   "errors_after_news": "110 of 171",
+   "errors_without_news": "58 of 1080"
+  },
   "errors_without_news": 0.135,
   "left_out": 5,
   "pairs": 11,
@@ -27,6 +31,10 @@
    "chance_of_an_error_after_news_by_pair": [],
    "errors": 0.0,
    "errors_after_news": 0.0,
+   "errors_that_a_turn_leaves_too": {
+    "errors_after_news": "0 of 0",
+    "errors_without_news": "0 of 0"
+   },
    "errors_without_news": 0.0,
    "left_out": 2,
    "pairs": 4,
@@ -45,6 +53,10 @@
    ],
    "errors": 0.325,
    "errors_after_news": 0.0,
+   "errors_that_a_turn_leaves_too": {
+    "errors_after_news": "0 of 0",
+    "errors_without_news": "58 of 650"
+   },
    "errors_without_news": 0.325,
    "left_out": 2,
    "pairs": 4,
@@ -64,6 +76,10 @@
    ],
    "errors": 0.21464285714285714,
    "errors_after_news": 0.06107142857142857,
+   "errors_that_a_turn_leaves_too": {
+    "errors_after_news": "110 of 171",
+    "errors_without_news": "0 of 430"
+   },
    "errors_without_news": 0.15357142857142858,
    "left_out": 1,
    "pairs": 5,
@@ -77,6 +93,10 @@
    "chance_of_an_error_after_news_by_pair": [],
    "errors": 0.0,
    "errors_after_news": 0.0,
+   "errors_that_a_turn_leaves_too": {
+    "errors_after_news": "0 of 0",
+    "errors_without_news": "0 of 0"
+   },
    "errors_without_news": 0.0,
    "left_out": 0,
    "pairs": 2,
@@ -104,7 +124,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -120,7 +142,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -136,7 +160,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -152,7 +178,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -168,7 +196,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -184,7 +214,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -200,7 +232,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -216,7 +250,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -241,7 +277,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -257,7 +295,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -273,7 +313,9 @@
   {
    "errors": 58,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 58,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 379,
    "requests_for_the_turns": 0,
@@ -289,7 +331,9 @@
   {
    "errors": 58,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 58,
+   "errors_without_news_that_a_turn_leaves_too": 58,
    "group": "book, all meetings shown",
    "requests_after_news": 379,
    "requests_for_the_turns": 190,
@@ -305,7 +349,9 @@
   {
    "errors": 59,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 59,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 377,
    "requests_for_the_turns": 0,
@@ -321,7 +367,9 @@
   {
    "errors": 52,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 52,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 296,
    "requests_for_the_turns": 84,
@@ -337,7 +385,9 @@
   {
    "errors": 52,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 52,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 296,
    "requests_for_the_turns": 84,
@@ -362,7 +412,9 @@
   {
    "errors": 67,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 67,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 266,
    "requests_for_the_turns": 0,
@@ -378,7 +430,9 @@
   {
    "errors": 87,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 87,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 269,
    "requests_for_the_turns": 0,
@@ -403,7 +457,9 @@
   {
    "errors": 64,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 64,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 340,
    "requests_for_the_turns": 204,
@@ -419,7 +475,9 @@
   {
    "errors": 91,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 91,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 327,
    "requests_for_the_turns": 0,
@@ -435,7 +493,9 @@
   {
    "errors": 62,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 62,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "book, all meetings shown",
    "requests_after_news": 346,
    "requests_for_the_turns": 0,
@@ -460,7 +520,9 @@
   {
    "errors": 103,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 103,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 194,
    "requests_for_the_turns": 0,
@@ -476,7 +538,9 @@
   {
    "errors": 115,
    "errors_after_news": 28,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 87,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 318,
    "requests_for_the_turns": 88,
@@ -492,7 +556,9 @@
   {
    "errors": 49,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 49,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 362,
    "requests_for_the_turns": 0,
@@ -508,7 +574,9 @@
   {
    "errors": 19,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 19,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 415,
    "requests_for_the_turns": 0,
@@ -524,7 +592,9 @@
   {
    "errors": 28,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 28,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 749,
    "requests_for_the_turns": 0,
@@ -540,7 +610,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 456,
    "requests_for_the_turns": 100,
@@ -556,7 +628,9 @@
   {
    "errors": 53,
    "errors_after_news": 53,
+   "errors_after_news_that_a_turn_leaves_too": 53,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 733,
    "requests_for_the_turns": 278,
@@ -572,7 +646,9 @@
   {
    "errors": 57,
    "errors_after_news": 57,
+   "errors_after_news_that_a_turn_leaves_too": 57,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 458,
    "requests_for_the_turns": 328,
@@ -588,7 +664,9 @@
   {
    "errors": 1,
    "errors_after_news": 1,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 78,
    "requests_for_the_turns": 2,
@@ -604,7 +682,9 @@
   {
    "errors": 16,
    "errors_after_news": 16,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 92,
    "requests_for_the_turns": 32,
@@ -620,7 +700,9 @@
   {
    "errors": 16,
    "errors_after_news": 16,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 99,
    "requests_for_the_turns": 32,
@@ -636,7 +718,9 @@
   {
    "errors": 46,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 46,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 308,
    "requests_for_the_turns": 0,
@@ -652,7 +736,9 @@
   {
    "errors": 46,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 46,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 308,
    "requests_for_the_turns": 0,
@@ -668,7 +754,9 @@
   {
    "errors": 52,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 52,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "risky",
    "requests_after_news": 296,
    "requests_for_the_turns": 0,
@@ -684,7 +772,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -700,7 +790,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -716,7 +808,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -732,7 +826,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -748,7 +844,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -764,7 +862,9 @@
   {
    "errors": 0,
    "errors_after_news": 0,
+   "errors_after_news_that_a_turn_leaves_too": 0,
    "errors_without_news": 0,
+   "errors_without_news_that_a_turn_leaves_too": 0,
    "group": "share no table",
    "requests_after_news": 0,
    "requests_for_the_turns": 0,
@@ -778,10 +878,10 @@
    ]
   }
  ],
- "revision": "9d1360fa8a7117fddb01269f702308ee77ba63e7",
+ "revision": "7aa986a59a2890c96b6032e3b280590426197b55",
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/report_after_news.py": "3dca1ee56fd25cc8fbc841d01c4805ae0c201d43780a27d24c4a2c6a0870f2eb",
+  "scripts/report_after_news.py": "514bb8ddb38a9e5b55ca47834d5a36d39b326bbf1044931fcfb428d04d78457b",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -814,7 +914,7 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
+  "src/live_agents/k1.py": "ccc6baa3350776b58ba608fa1949fffbcc27469ede85de500db70ffeb66e49d7",
   "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
@@ -825,8 +925,8 @@
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
   "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
-  "src/order_study/measures.py": "3ac3938894fef58214ff4dfa9f9dc1d751caa931ad4df5eff08ed843d1248fcb",
-  "src/order_study/practice.py": "3a7ca1d08908f0cac502442629095198fb58f9d36a4e5c0c6dbcd74b9b21561c",
+  "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
+  "src/order_study/practice.py": "67a95b927c93a1a6d8f6a38dd59bb7b319032c512a77c6f992d2452bbb628161",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
   "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",

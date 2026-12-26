@@ -2,6 +2,8 @@
 
 Every number in our documents comes from a file here. A record is never edited afterwards. If something turns out to be wrong, the correction gets its own record. Most files say which version of the code made them (`revision`).
 
+A report that is only worked out, from stored replies or public runs, can be made again by a newer program. Then the log says what changed, and the old report stays in the git history.
+
 **What is not here:** the raw replies of the live models, because the terms of the free NVIDIA service may not allow us to publish them (step 4.11 of the [checklist](../docs/progress-checklist.md)). Each live report holds a hash of its replies, so the owner can show later that they are the same ones. The replies of our own trial on Kaggle are not here either. As far as we can tell we may publish them, but nobody has decided it yet.
 
 `Again` says what you need to repeat a record:
@@ -23,7 +25,7 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | `recorded-runs/plain-dpor.json` | Would a textbook DPOR search have missed something in the same groups? ([why it could](../docs/dpor-for-tool-calls.md)) | `study_plain_dpor` | Recorded runs |
 | `recorded-runs/later-task.json` | How often the later of two tasks hears something new, to compare with [TMerge](../docs/related-work.md) | `study_later_task` | Recorded runs |
 | `recorded-runs/intervals.json` | How often our 95% intervals hold the truth | `check_recorded_intervals` | Recorded runs |
-| [after-news-check](after-news-check) | The study's rate and intervals on agents whose every step is known, **not a result about real agents** | `check_after_news` | Recorded runs |
+| [after-news-check](after-news-check) | The study's rate (`report.json`) and its intervals (`intervals.json`) on made-up agents whose every step is known, **not a result about real agents** | `check_after_news` | Recorded runs |
 | [original-tasks](original-tasks) | In which pairs of benchmark tasks order can matter, with scripted agents | `measure_original_tasks` | Benchmarks |
 | [live-pilot](live-pilot) | Two live agents at once on WorkBench, three models ([rules and result](../docs/live-pilot-protocol.md)) | `run_live_pilot` | Live |
 | `live-pilot/*/predictions.json` | How much of it the runs alone foretell, and what each testing method costs | `report_predictions` | Replies |
@@ -33,7 +35,7 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | [live-checks](live-checks) | The same agents when the tools can refuse a change ([rules and result](../docs/live-checks-protocol.md)) | `run_live_checks` | Live |
 | [kaggle-trial](kaggle-trial) | Two open models that we ran ourselves on Kaggle, on the pilot's tasks. **Not part of the study's data** ([rules and result](../docs/kaggle-trial-protocol.md)) | `run_own_model`, started by `send_to_kaggle` | Live |
 | [order-study](order-study) | Tests of the study's program with stand-in models, **not results**, and a check of the intervals | `run_order_study --rehearse`, `check_intervals` | Nothing |
-| [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | First estimates for the size of the study | `size_order_study`, `size_forecast_test`, `measure_task_overlap` | Nothing, except the live half |
+| [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | How large the study has to be, for its first design and for the [draft of new rules](../docs/order-study-rules-draft.md) (`forecast-test.json`, `check-test.json`) | `size_order_study`, `size_forecast_test`, `size_check_test`, `measure_task_overlap` | Nothing, except the live half |
 
 ## The first idea, set aside
 

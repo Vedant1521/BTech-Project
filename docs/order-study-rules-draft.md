@@ -1,6 +1,8 @@
 # Draft of the rules for the live study (step 4.16)
 
-**Status, 25 December 2026: a proposal by Claude Code. Nothing is frozen, and nothing has been asked of a model.** The team has to change or accept it. Only then does it become `docs/order-study-protocol.md`, and the [program](order-study-program.md) refuses live requests until that file exists.
+**Status, 27 December 2026: a proposal by Claude Code. Nothing is frozen, and nothing has been asked of a model.** The team has to change or accept it. Only then does it become `docs/order-study-protocol.md`, and the [program](order-study-program.md) refuses live requests until that file exists.
+
+**The program for these rules is built** and tested with stand-in models ([how](order-study-program.md#the-new-rules-as-a-program)). Building it showed where the first version of this draft would have failed, so [some rules changed](#what-changed-since-the-first-version).
 
 "**Team**" marks what only the team can decide.
 
@@ -19,16 +21,16 @@ So the live study no longer has to find out how often agents overlook each other
 | Pairs in the main number | 48 drawn pairs that meet | All pairs of tasks that the model does alone |
 | Reply sets per pair | 10, and 20 more to confirm | 1 run alone per set, and new replies only after news |
 | Main questions | How large is the effect of order? How much excess error? | How often do overlapping agents go wrong? Is the forecast right? |
-| Requests for the main model | about 33,000 to 64,000 | about 30,000, or 800 in the smallest version |
+| Requests for the main model | about 33,000 to 64,000 | about 37,000, or 800 in the smallest version |
 | Lost | – | The split between order and the model's own luck (RQ2) is no longer a main result |
 
 ## Questions
 
 | | Question | Measure | Requests |
 | --- | --- | --- | --- |
-| **L1** | How often does a pair of overlapping agents end in an error that no turn explains, *including* after news? | Errors without news + share of runs with news × share of errors among those that went on, over all pairs that the model does alone | Runs alone, then 200 runs per database |
-| **L2** | Is the forecast right for agents that really run at the same time? | Errors without news in fresh overlapping runs, minus the forecast, averaged over 20 pairs | 20 pairs × 20 runs |
-| **L3** | What do the two simple write checks change? | The rate of L1 with both checks, minus the same without them | 200 runs, only WorkBench |
+| **L1** | How often does a pair of overlapping agents end in an error that no turn explains, *including* after news? | Errors without news + share of runs with news × share of errors among those that went on, over all pairs that the model does alone. For WorkBench a stricter number stands next to it (see Terms) | Runs alone, then 200 runs per database, and 1,000 for WorkBench |
+| **L2** | Is the forecast right for agents that really run at the same time? | Errors without news in fresh overlapping runs, minus the forecast, averaged over up to 20 pairs | 600 runs, shared among these pairs |
+| **L3** | What do the two simple write checks change? | The rate of errors with both checks, minus the rate without them, for WorkBench's own pairs | The 1,000 runs with news once more, and 600 in which a check refuses a call |
 
 L1 is an estimate with an interval, not a test. L2 and L3 are the two main tests.
 
@@ -38,6 +40,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 
 - **News:** a tool tells an agent something else than when it was alone. The number of a new record is not news.
 - **Error:** the benchmark's judge calls the final records wrong, no turn with the same replies explains the run, and both agents did their task right alone. Without a judge for two tasks (τ²-bench, AgentDojo), a run counts if no turn explains it. These numbers stand apart from WorkBench's.
+- **The stricter number:** only errors whose final records neither turn leaves. Sometimes the agents overlook each other, and the records still end up as after a turn that also goes wrong. In our pilot that happened in 425 of 1,130 errors of Inkling's risky pairs, and in none of Lightning's 430. L3 uses this stricter sense, because an agent is never refused anything when it takes turns.
 - **Main database: WorkBench,** because it alone can judge two tasks at once. The other two show whether the result depends on the tools.
 
 ## Rules
@@ -45,38 +48,54 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 ### Before the first request
 
 1. **Freeze** this text, the program, the seed, the list of tasks and the settings in one commit. Put a git tag on it, and push both before the first request, so that anyone can check the order.
-2. **Test the service.** Send 20 requests twice, some minutes apart. If the second replies are all letter for letter the first ones, the service may return stored replies, and then T10 does not apply. Also check that it returns no hidden thoughts that our requests leave out.
-3. **Controls.** 20 pairs that share no table. Any news or error there is a fault in our code and stops the study.
+2. **Test the service,** before everything else. Send 20 first requests of the study twice, five minutes apart. If the second replies are all letter for letter the first ones, the service may return stored replies, and then T10 does not apply. It does not apply either if the model thinks first and the service does not say what, or says it in a field that our next request leaves out. In all three cases the study stops.
+3. **Controls.** 20 pairs per database in which both agents change something, but no record that the other one touches. They are worked out from the runs alone, so they cost nothing. Any news, error or refusal there is a fault in our code and stops the study.
 
 ### Running
 
 4. **Alone:** every task in three reply sets. Unreadable replies end the run and count as "not done". Nothing is repeated.
 5. **Forecast:** 200 timings for every pair, with the measured reply times.
-6. **Continue:** 200 runs with news per database, drawn once with the frozen seed.
-7. **Pairs for L2:** the 20 pairs with the highest forecast in the three reply sets, no task twice, at most two pairs of the same kind. Their 40 tasks then run alone in **ten fresh sets, and only these give the forecast that is tested.** Otherwise pairs that were unlucky in the first sets would look worse than they are.
-8. **L2 runs:** both agents start together and run at the same time, each request is new, and the tools act in the order in which the calls arrive. The forecast uses the reply times of these same runs. In a run without news both agents did what they do alone, so we can see whether they did it right. Runs in which one did not count as "no error", here and in the forecast.
-9. **L3:** the same 200 draws as in rule 6, with tools that refuse. A refusal is news, so T10 covers it. For runs without news the replay already says what the checks do.
+6. **Continue:** 200 runs with news per database, and 1,000 for WorkBench, drawn once with the frozen seed. Each drawn run gets its own replies for everything after its runs alone. For the stricter number, 100 WorkBench errors without news are drawn as well, and their agents also take turns.
+7. **Pairs for L2:** only WorkBench. The pairs with the highest forecast in the three reply sets, no task twice, at most two pairs of the same kind, and none with a forecast below 5%. Chance decides between equal ones. Up to 20 pairs are taken, and with fewer than 8 the forecast is not tested. Their tasks then run alone in **ten fresh sets, and only these give the forecast that is tested.** Otherwise pairs that were unlucky in the first sets would look worse than they are.
+8. **L2 runs:** 600, shared evenly among the pairs, which take turns. Both agents start together and run at the same time, each request is new, and the tools act in the order in which the calls arrive. The forecast uses the reply times of these same runs. In a run without news both agents did what they do alone, so we can see whether they did it right. Runs in which one did not count as "no error", here and in the forecast. A run that was cut off starts again with new requests, and we report how many there were.
+9. **L3:** only three kinds of runs can end differently with the checks, and the runs alone tell how common each kind is. From each we draw some: the 1,000 runs with news of rule 6, 100 runs without news that go wrong and in which a check refuses a call, and 500 in which it refuses a call needlessly. Each drawn run is followed once with and once without checks, with the same replies until the first refusal. A refusal is news, so T10 covers it.
 10. **No peeking.** No number of runs changes after the first look at a result. A stopped stage continues from its stored replies.
 
 ### Analysis
 
-11. **Intervals for L1 and L3:** leave out one template at a time (WorkBench) or one task (elsewhere). For L1 on a log scale, because the plain intervals turned out [somewhat too short](recorded-runs.md#are-the-intervals-wide-enough). If a rate is 0, we give an upper limit instead. The log scale is tested only for the runs alone. For the new rate of L1 that test is still missing, and has to come before the freeze.
-12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" if it does not contain 0 and its middle is beyond 10 points. Otherwise we say that we cannot tell. The pilots suggest a margin of about 5 points, and that a forecast that is right is recognised as right in 96% of studies. With only two fresh sets it would be 85%.
-13. **L3 counts as "the checks help"** if the interval of the difference lies below 0.
-14. **Two main tests, one error rate:** Holm for L2 and L3 at 5% together.
+11. **The interval for L1** leaves out one template at a time (WorkBench) or one task (elsewhere), on a log scale, because the plain intervals turned out [too short](recorded-runs.md#are-the-intervals-wide-enough). If no run after news goes wrong, its upper end is at least the one we get when these runs go wrong as often as the draw still allows. **No interval** is given if one template (or task) is part of all errors or of all drawn runs, or if there is no error at all. Then the study says nothing about other tasks. In [made-up studies](order-study-program.md#is-the-rate-right) with 1,000 runs after news, the interval holds the truth in 94% of cases for the median kind of agents and in 85% for the worst one. For the plain interval it is 88% and 53%.
+12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" if it does not contain 0 and its middle is beyond 10 points. Otherwise we say that we cannot tell. We also say so if the forecast is below 5% on average, because then being close proves nothing. By what the pilots showed, a right forecast is [recognised as right](../runs/order-study-sizing/forecast-test.json) in 94% of studies with 8 pairs, and in more than 99% with 20.
+13. **L3 counts as "the checks help"** if the 95% interval of the difference lies below 0. It takes the exact limits of every share ([Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404)) and puts them together as [Zou and Donner](https://doi.org/10.1002/sim.3095) propose. This interval covers only the draw of the runs, so the statement is about WorkBench's own pairs. An interval for other templates would say hardly anything, because a few templates hold most of the errors. So we also give the lowest and the highest result if any one template is left out. With the shares of the [24 recorded models](../runs/order-study-sizing/check-test.json):
+    - If every refused agent recovers, the study notices the help for 23 of 24 models.
+    - If two of three do and the checks also do a little harm, it does in 82% of studies for the median model.
+    - If the checks do as much harm as good, it wrongly says that they help in at most 3%.
+14. **Two main tests, one error rate:** Holm for L2 and L3 at 5% together. A test that could not be carried out counts as one that shows nothing, so the other one does not get easier.
 15. **Every pair counts the same.** The average over *kinds* of pairs stands next to it, because WorkBench makes many tasks from one template.
-16. **Double bookings stand apart** as well, because WorkBench's search hides new meetings ([why](order-study-plan.md#4-what-we-already-know)).
-17. **If no run after news goes wrong,** report the upper limit of 1.5% among the runs with news, not zero.
+16. **Double bookings stand apart** as well, because WorkBench's search hides new meetings ([why](order-study-plan.md#4-what-we-already-know)). A run counts as one if it goes wrong and leaves more meetings at one time than the benchmark's own answers do.
+17. **If no run after news goes wrong,** report the upper limit among the runs with news, not zero. It is 1.5% with 200 runs and 0.3% with 1,000.
 18. **Reading by hand.** Two people judge up to 60 errors without seeing each other's answers: clear harm, mild, or none. We report how often they agree.
 19. **A second person** repeats the main numbers from the stored replies with their own code.
 
+### How to recompute the intervals
+
+A second person (rule 19) needs more than the names of the methods. All of these are 95% intervals.
+
+| | What goes in | How |
+| --- | --- | --- |
+| L1, plain | The rate without each of the n templates (or tasks). Its pairs and its drawn runs leave together | Jackknife: `s² = (n−1)/n · Σ(xᵢ − x̄)²`. The ends are the rate ± t·s, with t from the t distribution with n−1 degrees of freedom |
+| L1, the one that counts | The logarithms of these n rates | The same s. The ends are the rate times `e^(±t·s)` |
+| L1, if none of the k drawn runs goes wrong | The same, but as if a share of `1 − 0.05^(1/k)` of the runs with news went wrong | The higher one of the two upper ends counts |
+| L2 | For each of the n pairs: the share of errors in its fresh runs minus its forecast | The average ± t times the standard error, with n−1 degrees of freedom |
+| L3 | For each kind of run: its share of all runs, and how many of its drawn runs went wrong only with the checks, and only without | Exact limits for each of these numbers, 2.5% on either side. Each distance from estimate to limit is multiplied by the share of its kind. For either end, the root of the sum of their squares counts |
+| Rule 14 | For both statements, the highest level at which the interval still supports them | The stronger one has to hold at 97.5%. Then 95% is enough for the other one |
+
 ## How exact it gets
 
-Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on, if one in ten of them goes wrong. The margin only covers the live part, not the choice of tasks.
+Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on (1,000 for WorkBench), if one in ten of them goes wrong. The margin only covers the live part, not the choice of tasks.
 
 | Database | Errors without news | News | Rate would be | 95% margin of the live part | Whole runs of random pairs for the same |
 | --- | --- | --- | --- | --- | --- |
-| WorkBench | 0.01% | 0.55% | 0.06% | ±0.02 points | 47,000 |
+| WorkBench | 0.01% | 0.55% | 0.06% | ±0.01 points | 235,000 |
 | Retail | 0.05% | 1.26% | 0.17% | ±0.05 | 24,000 |
 | Airline | 0% | 0.17% | 0.02% | ±0.01 | 128,000 |
 | Banking | 0.99% | 5.94% | 1.58% | ±0.25 | 9,800 |
@@ -88,14 +107,18 @@ Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on,
 
 | Step | Requests, main model |
 | --- | --- |
+| Test of the service | 40 |
 | Every task alone, three sets | about 18,000 |
-| 200 runs with news go on, six databases | about 5,000 |
-| 40 tasks alone in ten fresh sets | about 1,900 |
-| 20 pairs × 20 fresh overlapping runs | about 3,800 |
-| The same 200 WorkBench runs with checks | at most about 1,000 |
-| **Total** | **about 30,000** |
+| 200 runs with news go on, five databases without WorkBench | about 4,000 |
+| 1,000 runs with news on WorkBench, with and without checks | about 4,500 |
+| 100 + 500 runs in which a check refuses a call, and 100 errors compared with the turns | about 3,000 |
+| Up to 40 tasks alone in ten fresh sets | about 1,900 |
+| 600 fresh overlapping runs | about 5,700 |
+| **Total** | **about 37,000** |
 
-**The smallest version that still answers L1 for WorkBench costs about 800 requests per model.** WorkBench publishes the runs alone of 24 models, and we can [go on from them exactly](order-study-program.md#going-on-from-published-runs). They are single runs, so this gives no L2. None of these models is on NVIDIA's free service.
+At the 20 replies a minute that we last got from the free service, that is about 31 hours. Half of it is the first stage, so two sets instead of three would save about 5 hours.
+
+**The smallest version that still answers L1 for WorkBench costs about 800 requests per model,** and 600 more with the stricter number. WorkBench publishes the runs alone of 24 models, and we can [go on from them exactly](order-study-program.md#going-on-from-published-runs). It draws only 200 runs with news, so L3 has too few. And these are single runs, so there is no L2. None of these models is on NVIDIA's free service.
 
 **On Kaggle's free GPUs** we can run open models ourselves. There a request took 7.0 seconds with Nemotron 3.5 Lightning and 4.4 seconds with Qwen3.5-35B-A3B ([trial](kaggle-trial-protocol.md#result)). So the whole study for one model fits into two to three weeks of free hours.
 
@@ -125,13 +148,24 @@ Of the nine [open details](order-study-program.md#details-to-settle-in-step-416)
 
 ## What is not built yet
 
-- **Agents that really run at the same time** (rule 8). The stages `alone`, `forecast` and `continue` exist and are tested.
-- **`continue` with write checks** (rule 9). The live pilot had such tools, the study's program does not.
-- **The choice of pairs** for L2 (rule 7) and the test of the service (rule 2).
+- **A print-out for the two readers** of rule 18. It needs no model, and it can wait until there are errors to read.
+- **The two details that are still open** (see above): the customer in τ²-bench and when an agent is stopped. The program already follows my proposals for them.
 
-- **Intervals on a log scale for L1** (rule 11), with a test of how often they hold the truth.
+## What changed since the first version
 
-These parts are small, need no model to test, and can be built before the team decides.
+The first version was written in the morning of 25 December. While building it, I found these problems. All changes are proposals like the rest.
+
+| Rule | Before | Now | Why |
+| --- | --- | --- | --- |
+| 9 and 13, L3 | The 200 runs with news once more, and an interval that leaves out templates | Three kinds of runs, more of them, and an interval for the draw only | The checks also refuse calls in runs without news, which the old rule left out. And for 22 of the 24 recorded models the old interval would have begun at 0, even if every refused agent had recovered |
+| 6 | 200 runs with news | 1,000 for WorkBench | L3 needs them. Harm after news is rare, but it could hide in many runs |
+| 6 | Agents that go on use the replies of their set | Each drawn run has its own replies | Two drawn runs that begin alike could have got the same reply and still counted as two |
+| 7 and 8, L2 | 20 pairs, 400 runs | Up to 20 pairs, 600 runs | Only 4 of the 24 recorded models would give 20 such pairs. With 8 pairs and 400 runs, a right forecast would be recognised in only 83% of studies |
+| 11, L1 | Always an interval | None if one template is part of all errors, or if there is no error | In made-up studies with 1,000 runs after news, even the widest interval that the draw allows held the truth in only 64% of such cases |
+| 12 | "Right" was possible with any forecast | Not with a forecast below 5% | If the agents hardly overlap, both numbers are near 0. That proves nothing |
+| L1 | One number | A stricter one next to it for WorkBench | In the pilot, some "errors" left the same records as a turn |
+| 2 | Equal replies and hidden thoughts | Also counts replies that come with their old ids | In our pilot, Inkling gave the same first reply again in 28 of 105 cases. The calls had new ids, so these were new replies. A model that says little often says the same twice |
+| 3 | Without a cost | Free, from the runs alone | They need no request |
 
 ## Weak points
 
@@ -139,3 +173,6 @@ These parts are small, need no model to test, and can be built before the team d
 - **One run alone per task and set.** A model that sometimes does another thing alone is covered by three sets, but only roughly.
 - **"No turn explains it" depends on the same replies.** An agent that takes turns could have answered differently. The judge covers that for WorkBench only.
 - **200 runs can miss rare errors after news.** Rule 17 says how rare they must then be.
+- **The interval for L1 can still be too short.** For the worst of 96 kinds of made-up agents it holds the truth in only 85% of studies instead of 95%. The truth is then mostly above it.
+- **L2 only tests pairs that often go wrong,** and only on WorkBench. For rare errors it says nothing.
+- **L3 is about WorkBench's own pairs.** A few templates hold most of the errors, so other tasks can give another result.

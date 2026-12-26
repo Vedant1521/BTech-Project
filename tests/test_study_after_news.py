@@ -556,8 +556,8 @@ class AddedUpTests(unittest.TestCase):
         self.assertEqual(to_report([0.1, 0.3], [0.2, 0.5], True), [0.1, 0.3])
         self.assertEqual(to_report([0.1, 0.3], [0.2, 0.5], False), [0.1, 0.5])  # nothing went wrong after news, but it might
         self.assertEqual(to_report([0.1, 0.6], [0.2, 0.5], False), [0.1, 0.6])  # never narrower than the plain one
-        self.assertEqual(to_report(None, [0.2, 0.5], True), [0.0, 0.5])  # all errors come from one template
-        self.assertIsNone(to_report(None, None, False))
+        self.assertIsNone(to_report(None, [0.2, 0.5], True))  # one template is part of all errors
+        self.assertIsNone(to_report(None, [0.2, 0.5], False))  # there is no error, or only before the news and with one template
 
 
 class StageTests(unittest.TestCase):
