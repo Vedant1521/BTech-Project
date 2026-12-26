@@ -90,7 +90,7 @@ class DocumentTests(unittest.TestCase):
                 if git("tag", "--list", tag):  # a copy of the repository does not always bring its tags
                     self.assertEqual(git("rev-parse", f"{tag}^{{commit}}")[:7], commit)
 
-    def test_the_checklist_has_every_number_once(self) -> None:
+    def test_the_checklist_has_every_number_once_and_in_order(self) -> None:
         text = (ROOT / "docs/progress-checklist.md").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"^- \[[x ]\] \*\*(M\d\d) ", text, re.M), [f"M{n:02}" for n in range(1, 22)])
         steps: dict[int, list[int]] = {}
@@ -98,7 +98,7 @@ class DocumentTests(unittest.TestCase):
             steps.setdefault(int(part), []).append(int(number))
         self.assertEqual(set(steps), {2, 3, 4, 5})
         for part, numbers in steps.items():
-            self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)), f"part {part}")
+            self.assertEqual(numbers, list(range(1, len(numbers) + 1)), f"part {part} is not in order, so nobody finds a step")
 
     def test_the_status_pages_are_as_new_as_the_log(self) -> None:
         """They say which day they describe. With an old date they look as if nothing had happened since."""

@@ -1,5 +1,7 @@
 # Research paper checklist for the DPOR study
 
+> **Looking for the progress of the project?** That is the [progress checklist](progress-checklist.md). This page is only for editing the manuscript.
+
 Use this at design reviews and when editing the manuscript. Tick a box when a coauthor can find the supporting trace, table, commit or paper passage. The boxes track evidence ready to use in the paper. Milestone approvals live in the [research log](research-log.md).
 
 ## Start with the pilot evidence · M06–M11

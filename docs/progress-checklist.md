@@ -2,13 +2,23 @@
 
 **As of 27 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
+**This is the only progress list that we follow.** Older plans, such as [milestones.md](milestones.md), are kept for reference. The [research paper checklist](research-paper-checklist.md) is something else: points to check while editing the paper.
+
+## Now
+
+| Order | Step | State |
+| --- | --- | --- |
+| 1 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Claude Code is working on it |
+| 2 | **4.39 Live trial: two agents that really act at the same time** ([Part 4](#part-4-the-study), last step) | Agreed. Starts after 5.13 |
+| Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team. The main study waits for them |
+
 **How to read it**
 
 - `[x]` is a cross: the step is done. `[ ]` is still open. A step that is only partly done stays open, and the text says what is missing.
 - **Team** marks a step that needs a person. Claude Code does the others.
 - **Proposal** marks a step that nobody has agreed to yet. It starts only after a yes.
 - Claude Code updates this list and the [team summary](team-summary.md) at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
-- Step numbers never change. A new step gets the next free number, but it stands where it is due. So the numbers are not always in order: 5.13 comes right after 5.4.
+- The steps stand in the order of their numbers. Numbers never change, and a new step goes to the end of its part. So the order of the work is not the order of the numbers. The table "Now" says what comes first.
 
 ## Where we are
 
@@ -21,7 +31,6 @@
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
 - **Finished last:** the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
-- **Next for Claude Code:** the review of our draft (5.13, in [Part 5](#part-5-paper-and-submission) right after 5.4). If somebody says yes, also a small live trial of agents that really run at the same time (4.39). Everything else in the study waits for the team.
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the old live numbers (2.10).
 
 ## Part 1: First version
@@ -67,8 +76,6 @@ The [December roadmap](updated_plan_vedant.md) (steps 1–9) and the [teaching r
 
 Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 
-**Done, 23–24 December**
-
 - [x] **2.1 Check the code, the draft and the BTech report against the plan.** [Eleven problems](updated_plan.md#3-corrections-needed-before-anything-else) found.
 - [x] **2.2 Compare with the closest papers.** Parts of our first claim were already taken ([analysis](updated_plan.md#6-novelty-analysis)).
 - [x] **2.3 Repair the U3 test and the wrong statements.** Three of four are corrected. The fourth is step 2.10.
@@ -77,16 +84,13 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.6 Pass on violations that a tool adapter finds itself** (iteration 3).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
-- [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
-- [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository. Since 27 December the [team summary](team-summary.md) is a page here, too, and a test fails if a status page is older than the log.
-
-**Open**
-
 - [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes.
 - [ ] **2.10 Team: settle the live numbers in the BTech report.** Find the raw Groq and Gemini logs, or remove the numbers. Also look for the old claim about 10,000 random workflows, which was wrong.
 - [x] **2.11 Download the parts of `PASC/` and `sieve/` that our tests read** (26 December, after the user's yes). 49 files at their pinned versions, 5.5 MB instead of the 286 MB of both projects. One command fetches them: `scripts/get_benchmarks.sh --outside-cases`. The test that had failed since 23 December passes now, and so do the five that were skipped. On these cases, December's code and the repaired explorer give the same results. Without the two folders, these six tests are skipped and none fails.
 - [ ] **2.12 Repeat the December test run with the repaired explorer** and store it as version 2.2. Possible since 26 December (2.11).
+- [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
+- [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository. Since 27 December the [team summary](team-summary.md) is a page here, too, and a test fails if a status page is older than the log.
 - [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. Nine sets have one now: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, the recorded runs and the trial on Kaggle. A test checks that all of them still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
@@ -132,11 +136,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
 - [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11. If that is Kaggle, Nemotron 3.5 Lightning and Qwen3.5-35B-A3B are ready (step 4.38).
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38). The program does this in its stage `service` (step 4.16), before any other request.
-- [x] **4.38 Small trial on Kaggle's free GPUs** (iteration 28, [rules and result](kaggle-trial-protocol.md#result)). **It works, at no cost.** Nemotron 3.5 Lightning does 17 of the pilot's 28 tasks at 7.0 seconds per request, and Qwen3.5-35B-A3B does 18 at 4.4 seconds. Both pass the limits that we had fixed. The whole study would take two to three weeks of free hours per model, and as far as we can tell we may publish the replies. Our own seeds give separate replies, but the same seed does not bring a reply back.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
-- [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
-- [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 to 1,400 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.** For one of the 24 there may be a free way: Qwen3.5-Flash is the hosted version of Qwen3.5-35B-A3B, which runs on Kaggle. Ours is a 4-bit version, so this would only be an approximation.
-- [ ] **4.39 Proposal: a small live trial of agents that really run at the same time.** Our main idea, that runs alone foretell the errors of overlapping agents, has only been tested on replayed orders so far. Two live agents have never acted at once. The trial would take the risky pairs of the live pilot and the same free model: about 2,600 requests, two to three hours, no cost. It would show the team before the freeze whether the forecast holds on these pairs. Since step 4.38 it could also run on Kaggle with one of our own models, in three to five free GPU hours. Then we could publish its replies. With these models only 5 of the pilot's 8 risky pairs are left, because they do fewer tasks. The [public runs](recorded-runs.md) of Qwen3.5-Flash foretell errors in 19 other pairs. We could add those whose tasks our own version can do.
 - [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
   - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48 for about 37,000 requests, and no longer needs two of the six decisions in 4.11.
   - [x] The program for it (iteration 27, [description](order-study-program.md#the-new-rules-as-a-program)), tested with stand-in models. Building it showed [where the first version of the draft would have failed](order-study-rules-draft.md#what-changed-since-the-first-version).
@@ -171,11 +171,15 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.33 Proposal: test the checks live with more models.** So far only one good model has shown that it recovers. Best inside the main study, on the pairs with confirmed errors.
 - [ ] **4.34 Proposal: let the agent pass the version itself,** as almost all real tools do. Does it pass the right one, and how often does it leave out a check that is optional?
 
-**4e. Public recorded runs, done early**
+**4e. Steps added since 25 December**
 
 - [ ] **4.35 Work out from public recorded runs what overlapping agents would have done wrong.** The three benchmarks publish runs of about 50 models, and most overlap errors can be foretold from runs of single agents (step 4.28). No model is asked, and it costs nothing.
   - [x] Count them (iteration 24, [result](recorded-runs.md#result)). It can carry the paper. In WorkBench, all 24 models have pairs that are right alone and go wrong together, although neither agent could notice. These pairs are rare (0.03%), and better models are not safer. Two simple checks in the tools would stop 82% of these errors, and a third one provably stops all of them.
   - [ ] Team: a second person repeats the [reading by hand](recorded-runs.md#read-by-hand) and confirms which errors do real harm.
+- [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
+- [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 to 1,400 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.** For one of the 24 there may be a free way: Qwen3.5-Flash is the hosted version of Qwen3.5-35B-A3B, which runs on Kaggle. Ours is a 4-bit version, so this would only be an approximation.
+- [x] **4.38 Small trial on Kaggle's free GPUs** (iteration 28, [rules and result](kaggle-trial-protocol.md#result)). **It works, at no cost.** Nemotron 3.5 Lightning does 17 of the pilot's 28 tasks at 7.0 seconds per request, and Qwen3.5-35B-A3B does 18 at 4.4 seconds. Both pass the limits that we had fixed. The whole study would take two to three weeks of free hours per model, and as far as we can tell we may publish the replies. Our own seeds give separate replies, but the same seed does not bring a reply back.
+- [ ] **4.39 Live trial: two agents that really act at the same time.** Agreed by the user on 27 December, starts after 5.13. Our main idea, that runs alone foretell the errors of overlapping agents, has only been tested on replayed orders so far. Two live agents have never acted at once. The trial would take the risky pairs of the live pilot and the same free model: about 2,600 requests, two to three hours, no cost. It would show the team before the freeze whether the forecast holds on these pairs. Since step 4.38 it could also run on Kaggle with one of our own models, in three to five free GPU hours. Then we could publish its replies. With these models only 5 of the pilot's 8 risky pairs are left, because they do fewer tasks. The [public runs](recorded-runs.md) of Qwen3.5-Flash foretell errors in 19 other pairs. We could add those whose tasks our own version can do.
 
 ## Part 5: Paper and submission
 
@@ -190,7 +194,6 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
   - [x] First draft, as a proposal (iteration 25, [paper/](../paper)). It is built around the public recorded runs and the theory. Title, structure and research questions are suggestions.
   - [ ] Team: decide whether this is the main paper (step 4.11), read the draft, and build the PDF. LaTeX is not installed on this Mac.
   - [ ] Add the main live study.
-- [ ] **5.13 Harsh review of our own draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. The first round starts when the last test of step 4.16 is done, the second one before submission. This does not replace a human reader.
 - [ ] **5.5 Trace every number to a committed file.** Done for the draft: a script writes every measured number, and a test notices if a report has changed since. Repeat for the final version.
 - [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
 - [ ] **5.7 Team: someone who did not write the code repeats the main results** on a clean computer.
@@ -199,6 +202,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **5.10 Team: approval** by the supervisor and all authors.
 - [ ] **5.11 Submit.** Abstract 24 June, paper 2 July 2027. These dates come from a [community list](https://se-deadlines.github.io/) and are not official yet.
 - [ ] **5.12 Answer the reviews.** If ICSE says no, the journal EMSE accepts papers at any time.
+- [ ] **5.13 Strict review of our paper draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. The first round starts when the last test of step 4.16 is done, the second one before submission. This does not replace a human reader.
 
 ## Set aside
 
@@ -246,5 +250,7 @@ Not planned at the moment, so these have no box.
 | 25 December | New step 5.13: Claude Code reviews the draft as a strict reviewer | It is free and finds weak points before a real reviewer does. The other reference repository did this | Yes, by the user |
 | 25 December | New step 2.16 for the rules that are already frozen, and a git tag in step 4.16 | Anyone can then check that the rules are older than the results | Yes, by the user |
 | 26 December | Step 4.38 tried two models instead of one | Qwen3.5-35B-A3B comes from another family, and WorkBench publishes runs of its hosted version. Everything together took 1.8 free GPU hours | The user allowed the trial. This is the report on the second model |
+| 27 December | The steps of this list now stand in the order of their numbers, with a table "Now" at the top. Steps 4.35 to 4.39 moved to 4e | The user could not find 5.13 and 4.39, because new steps stood between old ones | Asked for by the user |
+| 27 December | Step 4.39, the live trial, is no longer a proposal | The forecast has never been tested on agents that really overlap | Yes, by the user |
 | 27 December | The draft of new rules: no margin of error for other tasks if one template is part of all errors, or if there is no error. It also says now how every margin is computed | In made-up studies, even the widest margin held the truth in only 64% of such cases. And a second person could not have recomputed our numbers from the text ([log](research-log.md)) | **Not yet,** like the draft itself |
 | 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |

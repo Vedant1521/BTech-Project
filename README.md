@@ -160,7 +160,8 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 **Until 17 January: get ready**
 
-- [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13)
+- [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). **In progress**
+- [ ] Live trial: two agents really act at the same time, on Kaggle's free GPUs. So far we have only replayed orders of stored replies (4.39). **Comes next**
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
@@ -187,7 +188,6 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 - Test the checks in the tools with more models (4.33).
 - Let the agent pass the version of a record itself, as almost all real tools with such a check do (4.34).
 - Go on from WorkBench's public runs with the same 24 models. About 800 to 1,400 requests per model, on a paid host (4.37).
-- Let two live agents really act at the same time, in a small trial. So far we have only replayed orders of stored replies. It could run on Kaggle's free GPUs (4.39).
 - Post a preprint once the main runs are checked, because other groups work on similar questions (5.9).
 
 **Open, but this paper does not need it**
