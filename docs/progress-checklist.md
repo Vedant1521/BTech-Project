@@ -30,8 +30,8 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
-- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the old live numbers (2.10).
+- **Finished last:** the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
 
@@ -85,7 +85,10 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
 - [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes.
-- [ ] **2.10 Team: settle the live numbers in the BTech report.** Find the raw Groq and Gemini logs, or remove the numbers. Also look for the old claim about 10,000 random workflows, which was wrong, and update the summary table of the 20 DPOR cases, which shows the code of 9 December ([old and new numbers](protocol-v2.2.md#beyond-the-rules-the-table-in-the-btech-report)).
+- [ ] **2.10 Team: correct the results in the BTech report.** The report mixes two versions of our code, and two of its main results no longer hold.
+  - [x] Compare every count in its tables with our code, at several versions ([result](btech-report-check.md), 27 December). Four rows on schedule reuse should go. Today, DPOR saves orders on only one of the 12 real backends. The summary table needs new numbers.
+  - [ ] Team: find the raw Groq and Gemini logs, or remove the live numbers.
+  - [ ] Team: decide on the other changes. The page names one for every table that needs it.
 - [x] **2.11 Download the parts of `PASC/` and `sieve/` that our tests read** (26 December, after the user's yes). 49 files at their pinned versions, 5.5 MB instead of the 286 MB of both projects. One command fetches them: `scripts/get_benchmarks.sh --outside-cases`. The test that had failed since 23 December passes now, and so do the five that were skipped. On these cases, December's code and the repaired explorer give the same results. Without the two folders, these six tests are skipped and none fails.
 - [x] **2.12 Repeat the December test run with the repaired explorer** and store it as [version 2.2](protocol-v2.2.md) (27 December). Every result that we quote holds. Three internal counts broke our rules, because of a repair, and changed no result. Times depend so much on the computer that they carry no claim.
 - [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
@@ -261,3 +264,4 @@ Not planned at the moment, so these have no box.
 | 27 December | Step 4.39, the live trial, is no longer a proposal | The forecast has never been tested on agents that really overlap | Yes, by the user |
 | 27 December | The draft of new rules: no margin of error for other tasks if one template is part of all errors, or if there is no error. It also says now how every margin is computed | In made-up studies, even the widest margin held the truth in only 64% of such cases. And a second person could not have recomputed our numbers from the text ([log](research-log.md)) | **Not yet,** like the draft itself |
 | 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |
+| 27 December | Step 2.10 now covers all result tables of the BTech report, not only the live numbers | One table turned out to show older code (2.12), and the check found two more | Yes, by the user |

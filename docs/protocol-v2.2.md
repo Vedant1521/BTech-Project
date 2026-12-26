@@ -96,4 +96,4 @@ Most of the report's numbers about DPOR do not come from this run, but from `run
 | `inferred_certified_dpor` | 130 | 130 | 462 | **709** |
 | Cases in which the lossy mode misses a violation | 7 | **5** | | |
 
-The main statement, 95.4% fewer orders with inferred footprints, holds. "94.4% fewer calls" is 94.3% now for `inferred_field_rw_dpor`, and 91.4% for `inferred_certified_dpor`. For `field_rw_dpor`, 94.4% fewer orders become 93.5%. The times and speedups in that table belong to the old version, too. We did not check the report's other tables. What to change in the report is for the team to decide (step 2.10).
+The main statement, 95.4% fewer orders with inferred footprints, holds. "94.4% fewer calls" is 94.3% now for `inferred_field_rw_dpor`, and 91.4% for `inferred_certified_dpor`. For `field_rw_dpor`, 94.4% fewer orders become 93.5%. The times and speedups in that table belong to the old version, too. Later the same day we [checked the report's other tables](btech-report-check.md), too. What to change in the report is for the team to decide (step 2.10).

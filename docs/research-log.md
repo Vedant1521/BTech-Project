@@ -1506,3 +1506,39 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on fresh copies: 530 passed and 164 skipped without the downloads, 693 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the rules, both programs, the tests and this entry, and searched for the causes.
+
+## 2026-12-27 — The tables of the BTech report (our part of step 2.10)
+
+**Why.** The repeat of the December run (2.12) showed that one table in the BTech report is older than our code. The user asked us to check the others while the live trial still waits for a GPU.
+
+**How.** We copied 307 counts from the report's results tables by hand. A [program](../scripts/check_report_tables.py) runs the scripts behind them and compares every count. We ran it with the code of 9 December (`a137c1b`), of 11 December (`a3bf31a`) and of today. No models, no cost, and the report itself is unchanged.
+
+**Result.** The report mixes two versions of our code. The [page for the team](btech-report-check.md) names one change for every table that needs it.
+
+| Table | 9 December | Today |
+| --- | --- | --- |
+| Summary of 20 cases | 21 of 21 counts agree | 14 of 21 |
+| Single cases | 75 agree, 9 differ, 14 did not exist yet | 98 of 98 |
+| Real backends | 85 of 85 | 26 of 85 |
+| Schedule reuse | 35 agree, 10 did not exist yet | 25 of 45 |
+| Writers and cache | Did not exist yet | 31 of 33 |
+
+- **Four rows on schedule reuse should go.** In H1, H2, H3a and H3b the new version got a new reply field and also a different agent. With the new field and the old way of deciding, no family has a bug ([check](../scripts/check_old_reuse_rows.py)). The claim itself survives in three other pairs, where both versions run the same agents by the same rules.
+- **The real backends save orders in one of 12 cases today.** Since 11 December the code runs every order unless a backend declares its agents independent. So 285 to 109 orders became 317 to 228, and the 2.192× speedup belongs to old code. This also explains why the old paper draft and the report contradict each other: the draft shows the newer code.
+- **One case carries the 95.4%.** It has 2,520 of the 2,815 orders. Without it, 56% fewer orders remain.
+- **"≈264× faster" compares the cache with its own first run.** Against no cache it is 2.2× in the report's own table.
+- **One row of the stress table has the wrong name.** We counted: the 3,000 random workflows "with Optimal-DPOR" never built a wakeup tree. They ran sleep sets.
+
+**What this means for the new paper.** Nothing changes there. It uses none of these results.
+
+**Mistakes on the way**
+
+- We first wrote that the three good pairs differ from the four bad rows because "only the reply changes". That was too simple: in the pilot pair the agent also skips a lookup once the reply has the field. The difference is that there one rule covers both versions and the lookup is a step of its own, which other agents can come before or after. The page says this now.
+
+**Checks**
+
+- A second program read 226 of the 307 numbers from the report's LaTeX source by their place in the table. There was no difference to our copy by hand.
+- [11 tests](../tests/test_report_tables.py). One runs all quick scripts again and compares every count with the stored ones. All 22 mistakes that we planted in the programs and the stored numbers are noticed, three of them only after a stricter test.
+- **Full test suite** on fresh copies: 541 passed and 164 skipped without the downloads, 704 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) copied the numbers, wrote the programs, the tests, the page and this entry, and searched for the causes. A person on the team should confirm the four rows on schedule reuse before they are removed.

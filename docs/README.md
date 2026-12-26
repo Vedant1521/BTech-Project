@@ -69,6 +69,7 @@ It asked whether two replies can count as equal if they lead to the same decisio
 | [soundness-theorem.md](soundness-theorem.md) | Proofs for the DPOR explorer, with a correction of 24 December |
 | [protocol-v2.1.md](protocol-v2.1.md) | The frozen rules of the December run. [Version 1](protocol-v1.md) and [version 2](protocol.md) came before it |
 | [protocol-v2.2.md](protocol-v2.2.md) | The December run, repeated with the repaired explorer: rules and result (step 2.12) |
+| [btech-report-check.md](btech-report-check.md) | Which tables of the BTech report still hold, and what to change (step 2.10) |
 | [m19-claim-decision.md](m19-claim-decision.md) | Why we withdrew the claim that DPOR is faster |
 | [m02-challenge-matrix.md](m02-challenge-matrix.md), [m11-pasc-qualification.md](m11-pasc-qualification.md) | The first novelty check, and an outside case that only partly worked |
 | [research-ideation.md](research-ideation.md), [first-paper-roadmap.md](first-paper-roadmap.md) | Ideas and a teaching example |

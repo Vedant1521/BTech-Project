@@ -1,0 +1,36 @@
+{
+ "commit": "a137c1b",
+ "bugs found in all orders": {
+  "H1": {
+   "old version": [],
+   "new version": [
+    "published_drained_pool"
+   ],
+   "new field, old way of deciding": [],
+   "no new field, new way of deciding": [
+    "published_drained_pool"
+   ]
+  },
+  "H2": {
+   "old version": [],
+   "new version": [
+    "released != approved"
+   ],
+   "new field, old way of deciding": []
+  },
+  "H3a": {
+   "old version": [],
+   "new version": [
+    "published_stale_generation"
+   ],
+   "new field, old way of deciding": []
+  },
+  "H3b": {
+   "old version": [],
+   "new version": [
+    "approved != tested"
+   ],
+   "new field, old way of deciding": []
+  }
+ }
+}

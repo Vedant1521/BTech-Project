@@ -192,7 +192,7 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 
 **Open, but this paper does not need it**
 
-- For the BTech report: settle its old live numbers and update one table (2.10), and build the PDF of the old draft again (2.14).
+- For the BTech report: settle its old live numbers and correct [several tables](docs/btech-report-check.md) (2.10), and build the PDF of the old draft again (2.14).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test

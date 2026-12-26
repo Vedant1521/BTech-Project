@@ -64,7 +64,7 @@ Nine errors in the code or in our claims are fixed. The two that matter most are
 
 The explorer fixes are tested. For agents that make one call at a time there is also a [proof](dpor-for-tool-calls.md), which no person has checked yet. The frozen v2.1 records are unchanged and still verify on the original commit. On 27 December we repeated that run with the repaired code. [Every result that we quote holds](protocol-v2.2.md#result).
 
-**Still open:** the BTech report gives live Groq and Gemini results and a 2.192× speedup, and the repository has no logs for them. The paper draft calls those runs mocks. Its summary table of 20 DPOR cases is older than our code and needs [new numbers](protocol-v2.2.md#beyond-the-rules-the-table-in-the-btech-report). The report has not been edited.
+**Still open: the BTech report.** It mixes two versions of our code. We [compared every count](btech-report-check.md) in its tables with what the code gives today. Most tables hold, but two main results do not. Four rows on schedule reuse compare different agents, not only different replies, and should go. The real backends save orders in only one of 12 cases today, so the 2.192× speedup belongs to old code. The summary table needs new numbers, and the live Groq and Gemini results have no logs in the repository. The report has not been edited.
 
 ## What was built
 
@@ -264,7 +264,7 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 First, confirm the backup paper as the direction. Its plan lists six decisions, such as how the task pairs are drawn. The open jobs below cannot be done by Claude alone either. The ones that block the most come first.
 
 - [ ] **Decide where the final runs happen, so that we may publish the replies.** Reviewers will expect them. Claude recommends Kaggle’s free GPUs: two open models passed a trial there on 26 December, with 17 and 18 of the 28 tasks. The best model so far, Inkling 2 Small, did all 28, but it does not fit there. It would need NVIDIA’s permission, or a paid host for about $60 to $240.
-- [ ] **Settle the live numbers in the BTech report.** Add the raw Groq and Gemini logs, or take the numbers out. Also check whether the report repeats the “10,000 random workflows” result.
+- [ ] **Correct the BTech report.** The page [btech-report-check.md](btech-report-check.md) names one change for every table that needs it. Also add the raw Groq and Gemini logs, or take those numbers out.
 - [ ] **Review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on the five fixes, and no teammate has checked them or the proof.
 - [ ] **Check the [survey table](reply-survey.md) as a second reader.** It no longer decides the direction, but the paper will still use it. The same goes for the new table of servers that can refuse an outdated change.
 - [ ] **Repeat the reading of the live tests.** Claude judged by hand why the runs went wrong and what the refused agents did. A second person should do the same with [read_live_pair.py](../scripts/read_live_pair.py), on the Mac that holds the replies.
@@ -285,7 +285,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 530 tests pass and 164 are skipped. With all downloads, 693 pass and 1 is skipped.
+Without downloads, 541 tests pass and 164 are skipped. With all downloads, 704 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -348,5 +348,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Start both checks again, bring all status pages up to date, and keep this summary as a file, too | Both checks are finished, and with them iteration 27. The first pages of the older plans now say that they are old | The better margins of error mostly work. A second program found a gap in the draft of our rules, which is closed now. Our tests noticed all 119 planted mistakes. This summary is now a page in the repository, and a test fails if it gets older than the research log |
 | Make every step easy to find in the checklist, then review the draft (5.13), then run the live trial (4.39) | The steps stand in the order of their numbers, with a table “Now” at the top. Iteration 29: round 1 of the strict review | Three claims are weaker now. The live trial is in progress |
 | Do another task while the live trial waits for a GPU | Step 2.12: the December run, repeated with the repaired code by rules that we fixed first | Every result that we quote holds. One table in the BTech report shows older code and needs new numbers |
+| Check the other tables of the BTech report | Our part of step 2.10: every count in the report next to what our code gives at three versions | The report mixes two versions of our code. Two main results no longer hold, and the team has to decide what to change |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.
