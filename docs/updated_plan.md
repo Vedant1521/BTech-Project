@@ -30,9 +30,9 @@ This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated
 | M10 pilot | Done | Routing pilot and response arms | — |
 | M11 external case | Partial | PASC trace qualification, Sieve-derived adapters | No independently written concurrent workflow is explored end to end |
 | M12 frozen protocol | Done, weak | Protocol v2.1 | The corpus was written by the same team, and parity tests on it were in the freeze commit itself |
-| M13 coverage and cost | Done, small | 15 configurations, 0 missed violations | Cases have 3 to 120 schedules, and exhaustive search is the fastest option |
+| M13 coverage and cost | Done, small | 15 configurations, 0 missed violations | Cases have 3 to 120 schedules. Among the correct searches, plain exhaustive search is the fastest in 10 of the 15, and in 12 if the time for the certificates counts |
 | M14 field effects | Partial | Six response arms, five-stage funnel | Scripted policies. U3 and the utility counters are now fixed |
-| M15 caching | Done | Persistent certificate cache | Breaks even after 34–35 runs, never on `product` |
+| M15 caching | Done | Persistent certificate cache | Breaks even after 34–35 runs on the computer of December and after 6 in the [repeat](protocol-v2.2.md), never on `product` |
 | M16 shared Git transfer | Partial | Git backend | 0% reduction in the committed runs |
 | M17 live agents | **Not established** | Working harness and statistics code | Committed run is a mock. The report's live numbers have no committed artifact |
 | M18 ranking | Done, null | Average precision 0.50 | Drop it |

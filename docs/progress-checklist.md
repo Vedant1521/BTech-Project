@@ -59,7 +59,7 @@ These are the milestones of the [first plan](milestones.md). They gave us the ch
 - [x] **M12 Freeze the protocol.** [Version 2.1](protocol-v2.1.md). Its weak point: we wrote the test cases ourselves.
 - [x] **M13 Coverage and cost.** No bug missed in 15 cases. They are too small to show that DPOR saves time.
 - [ ] **M14 Reply fields and decisions.** Shown for scripted agents only. The live test in step 3.7 could not tell. Set aside.
-- [x] **M15 Caching.** It pays off only after 34 to 35 runs, if at all.
+- [x] **M15 Caching.** When it pays off depends on the computer: after 34 to 35 runs in December, after 6 in the [repeat](protocol-v2.2.md), and in one of three test suites never.
 - [ ] **M16 Shared Git.** The tools work, but DPOR saved nothing in the recorded runs. Set aside.
 - [ ] **M17 Live agents.** The code works, but the old runs have no logs in the repository (step 2.10). Part 4 replaces them.
 - [x] **M18 Ranking.** It brought no gain, so we dropped it.
@@ -84,7 +84,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.6 Pass on violations that a tool adapter finds itself** (iteration 3).
 - [x] **2.7 Repeat the results in the pinned environment** (iteration 4).
 - [x] **2.8 Fix five faults in the DPOR explorer** (iteration 6). It could miss bugs. Since the fix, it missed none in 40,000 random test runs.
-- [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes.
+- [ ] **2.9 Team: review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on it, and no teammate has checked the fixes. The new paper uses two of its search modes, `FIELD_RW_DPOR` and `SOURCE_DPOR`. In two small runs they used 333 of its 681 lines of code, so start with those, and with [lasting.py](../src/dpor_explorer/lasting.py).
 - [ ] **2.10 Team: correct the results in the BTech report.** The report mixes two versions of our code, and two of its main results no longer hold.
   - [x] Compare every count in its tables with our code, at several versions ([result](btech-report-check.md), 27 December). Four rows on schedule reuse should go. Today, DPOR saves orders on only one of the 12 real backends. The summary table needs new numbers.
   - [ ] Team: find the raw Groq and Gemini logs, or remove the live numbers.
@@ -94,7 +94,12 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.13 Extend the soundness proof.** Proved for agents that make one call at a time and cannot block each other, which is all that the order study needs. The textbook proof has a gap for tool calls: one unrelated call can make a conflict disappear. We have a small example, a remedy and a proof ([dpor-for-tool-calls.md](dpor-for-tool-calls.md)). In 4,226 groups of recorded agents the textbook search [missed nothing](dpor-for-tool-calls.md#how-often-it-matters), so the remedy is a guarantee and not a gain. Several open calls at once and locks stay tested, not proved. A person has to check the proofs (step 5.3).
 - [ ] **2.14 Rebuild `main.pdf`** from the corrected draft, after 2.10. Needs a computer with LaTeX.
 - [x] **2.15 Update the README and tidy the documents** (iteration 25). The README opens with the question and the results, failures included. Two maps lead to every [document](README.md) and every [record](../runs/README.md). Tests check the links, the maps and the step numbers, and that no key or raw reply gets into the repository. Since 27 December the [team summary](team-summary.md) is a page here, too, and a test fails if a status page is older than the log.
-- [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. Nine sets have one now: K1, K2, the survey, the live pilot, both tests of the write checks, the second look at the servers, the recorded runs and the trial on Kaggle. A test checks that all of them still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
+- [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. All eleven sets have one now. A test checks that they still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
+- [ ] **2.17 Audit the finished steps** (asked for by the user, 27 December, [log](research-log.md)). Do their numbers still match today's code and records, and does the new paper still need them?
+  - [x] Compare the numbers in this list with their records. Four sentences were out of date and are corrected (M15, 2.16, 4.28 and one in the updated plan). A [test](../tests/test_finished_steps.py) now compares them every time.
+  - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 27 reports.
+  - [x] See which of December's code the new paper runs: the repaired DPOR explorer, and a small function that writes requests in one fixed form. Swap checks, caching, ranking, live agents and the old backends (M08, M14 to M18) belong only to the first version.
+  - [ ] Repeat the long results, too. This takes about two hours of computer time.
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
 
@@ -165,7 +170,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.26 RQ2: order or luck?** How much of the difference between runs comes from order, and how much from the model's own randomness?
 - [ ] **4.27 RQ3: how often is the result wrong?** Did a tool or an agent notice? Was the agent shown the other one's change? Would a write check have helped?
 - [ ] **4.28 RQ4: which testing method finds the errors with the fewest requests?** With and without DPOR. This is where our explorer enters the paper.
-  - [x] Build the methods and try them on the stored replies of the pilot (iteration 22, [result](order-study-program.md#testing-methods-rq4)). DPOR saves no requests, only tool calls. Predicting errors from runs of single agents finds them with a median of one further request, against 33 and 20 for natural runs.
+  - [x] Build the methods and try them on the stored replies of the pilot (iteration 22, [result](order-study-program.md#testing-methods-rq4)). DPOR saves no requests, only tool calls. Counted from nothing, predicting an error from runs of single agents takes 10 and 11 requests in the median, against 33 and 20 for natural runs. It finds the error in 14 of 16 pairs.
   - [ ] Answer the question with the main runs.
 - [ ] **4.29 Repeat the analysis with four other timings,** to see whether the result depends on ours.
 - [ ] **4.30 Team: two people read up to 100 final messages** independently and note whether an agent saw the problem.
@@ -265,3 +270,4 @@ Not planned at the moment, so these have no box.
 | 27 December | The draft of new rules: no margin of error for other tasks if one template is part of all errors, or if there is no error. It also says now how every margin is computed | In made-up studies, even the widest margin held the truth in only 64% of such cases. And a second person could not have recomputed our numbers from the text ([log](research-log.md)) | **Not yet,** like the draft itself |
 | 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |
 | 27 December | Step 2.10 now covers all result tables of the BTech report, not only the live numbers | One table turned out to show older code (2.12), and the check found two more | Yes, by the user |
+| 27 December | New step 2.17: an audit of the finished steps | The code has changed since most results were made, and the direction of the paper, too | Yes, by the user |

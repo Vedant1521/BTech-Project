@@ -1542,3 +1542,37 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on fresh copies: 541 passed and 164 skipped without the downloads, 704 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) copied the numbers, wrote the programs, the tests, the page and this entry, and searched for the causes. A person on the team should confirm the four rows on schedule reuse before they are removed.
+
+## 2026-12-27 — An audit of the finished steps (step 2.17)
+
+**Why.** The user asked us to check old steps against the changes in the code and the new direction. Most stored reports hold a fingerprint of the code that made them. For 40 of 50, this code has changed since.
+
+**How.** We compared the numbers in the finished steps of the checklist with their records. A new [program](../scripts/repeat_results.py) works stored results out again in a copy of the last commit and compares every value. Times, notes about the computer, and the counts of searches that ran out of time may differ. No model was asked, and no record was changed.
+
+**Four sentences were out of date**
+
+| Where | It said | Right is |
+| --- | --- | --- |
+| M15 | Caching pays off only after 34 to 35 runs | That was the computer of December. In the repeat it was 6. In one of three test suites it never pays off |
+| 2.16 | Nine sets of rules have a tag | Eleven |
+| 4.28 | "One further request, against 33 and 20 for natural runs" | Counted from nothing it is 10 and 11 against 33 and 20. The review (5.13) had corrected this unfair comparison in the paper, but not here |
+| Updated plan, M13 | Exhaustive search is the fastest option | Among the correct searches it is the fastest in 10 of 15 cases, and in 12 if the time for the certificates counts |
+
+**Repeated results.** 20 reports, about 36,000 values. One differs: for the pilot's unfinished e-mail pair, the note names reply set 2 as the one with a missing reply, and no longer set 0. We ran six versions of the code to find the cause. Since step 4.36 (`9d1360f`) the search asks the model only after the first news, so it needs fewer replies and gets through sets 0 and 1. The pair stays unfinished, because set 2 still lacks a reply.
+
+**The long results.** Three of seven are repeated so far. The search costs and the ported workflows are the same. In `p1-reply-metadata`, one search that ran out of its 50 seconds now finishes, with the same ratio of 3.0. The median without added fields moves from 1.71 to 1.79, because it includes a search that does not finish and so depends on the computer. No page quotes this median. It belongs to the first idea, which we set aside. The other four are still running.
+
+**What the new paper still uses from December.** We recorded which functions its programs call, on small parts of the data. It is the repaired DPOR explorer and `canonical_request_bytes`. In two small runs, the two search modes that it uses ran 333 of the explorer's 681 lines of code. A full run may use a few more. So the team's review (2.9) can start with half of the file.
+
+**Mistakes on the way**
+
+- The program first compared a result with itself if a script wrote nothing. A test of ours showed it. It now removes the old file from the copy first.
+- It also counted searches that ran out of time as different. In the search costs these were all ten differences.
+- We started too many repeats at once, and the computer was overloaded. Now they run two at a time, and those with time limits come first.
+
+**Checks**
+
+- [Every number](../tests/test_finished_steps.py) that we could tie to a record has a test now, and so has the [program](../tests/test_repeat_results.py). They notice all 23 mistakes that we planted, one of them only after another test. A new report has to be repeatable, or the test needs a reason why not.
+- **Full test suite** on fresh copies: 561 passed and 164 skipped without the downloads, 724 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) did the audit and wrote the program, the tests and this entry.

@@ -285,7 +285,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 541 tests pass and 164 are skipped. With all downloads, 704 pass and 1 is skipped.
+Without downloads, 561 tests pass and 164 are skipped. With all downloads, 724 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -349,5 +349,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Make every step easy to find in the checklist, then review the draft (5.13), then run the live trial (4.39) | The steps stand in the order of their numbers, with a table “Now” at the top. Iteration 29: round 1 of the strict review | Three claims are weaker now. The live trial is in progress |
 | Do another task while the live trial waits for a GPU | Step 2.12: the December run, repeated with the repaired code by rules that we fixed first | Every result that we quote holds. One table in the BTech report shows older code and needs new numbers |
 | Check the other tables of the BTech report | Our part of step 2.10: every count in the report next to what our code gives at three versions | The report mixes two versions of our code. Two main results no longer hold, and the team has to decide what to change |
+| Do more work from the checklist, and audit old steps against today’s code and the new direction | Step 2.17: every number of the finished steps next to its record, and 20 stored results repeated with today’s code | No result changed. Four sentences were out of date and are corrected. The long results are still to be repeated |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.

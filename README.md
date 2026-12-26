@@ -193,6 +193,7 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 **Open, but this paper does not need it**
 
 - For the BTech report: settle its old live numbers and correct [several tables](docs/btech-report-check.md) (2.10), and build the PDF of the old draft again (2.14).
+- Finish the audit of the finished steps by repeating the long results (2.17).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test
@@ -240,7 +241,15 @@ Nothing here asks a model, so it is free and gives the same numbers every time.
 | The program of the main study, with stand-in models | `scripts/run_order_study.py`, one stage after the other ([commands](docs/order-study-program.md#stages)) | Nothing for the practice store | Minutes |
 | Tables and numbers of the paper | `scripts/make_paper.py` | Nothing | Seconds |
 
-Run each one like this:
+One program repeats 27 stored results and compares them with the files in [runs](runs), value by value. It changes no stored file, and says what it leaves out because a download is missing:
+
+```bash
+.venv/bin/python scripts/repeat_results.py run --quick
+```
+
+With `--all` it takes about two hours. `list` shows which results were made by older code.
+
+Run a single script like this:
 
 ```bash
 PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/make_paper.py --check

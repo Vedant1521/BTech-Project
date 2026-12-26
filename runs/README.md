@@ -16,6 +16,8 @@ A report that is only worked out, from stored replies or public runs, can be mad
 
 Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<name>.py`. The start of every script says which arguments it takes.
 
+`scripts/repeat_results.py` repeats 27 of these results and compares them with the stored files. With `list` it shows which ones were made by code that has changed since.
+
 ## The paper that we are writing
 
 | Folder | What it holds | Made by | Again |
