@@ -11,7 +11,7 @@ import time
 import unittest
 from collections import Counter
 from dataclasses import replace
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 from statistics import fmean, stdev
 from typing import Any
@@ -55,6 +55,41 @@ class Slow(httpx.BaseTransport):
             return self.inner.handle_request(request)
 
 
+class InTurn(Slow):
+    """Some requests wait until another one has come, however slow the computer is. A short pause is not enough when it is busy.
+
+    `after` names them by the beginning of the task and the number of tool replies so far. "end" is the request that an agent answers without a call.
+    """
+
+    def __init__(self, after: dict[tuple[str, Any], tuple[str, Any]], pause: float = 0) -> None:
+        super().__init__(self.wait)
+        self.after, self.pause, self.came, self.news = after, pause, Counter(), threading.Condition()  # type: ignore[var-annotated]
+
+    def comes(self, request: tuple[str, Any]) -> None:
+        with self.news:
+            self.came[request] += 1
+            self.news.notify_all()
+
+    def wait(self, task: str, told: int) -> float:
+        me = (task[:5], told)
+        self.comes(me)
+        if other := self.after.get(me):
+            with self.news:
+                if not self.news.wait_for(lambda: self.came[other] >= self.came[me], timeout=60):
+                    raise AssertionError(f"{me} waited for {other} in vain")
+        return self.pause
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        reply = super().handle_request(request)
+        if not json.loads(reply.content)["choices"][0]["message"].get("tool_calls"):
+            self.comes((json.loads(request.content)["messages"][1]["content"][:5], "end"))
+        return reply
+
+
+# Both look, then one of them does all the rest, and then the other one. So nobody is told anything new.
+BOTH_LOOK_FIRST = {("Add 5", 1): ("Add 7", 1), ("Add 7", 1): ("Add 5", "end")}
+
+
 def model(folder: str, transport: httpx.BaseTransport) -> OneReplyPerSet:
     client = httpx.Client(base_url="https://rehearsal.invalid/v1", transport=transport)
     return OneReplyPerSet(ReplyLog(Path(folder) / "replies.jsonl"), "stand-in", {"max_tokens": 10}, client=client, limits=Limits(float("inf"), 10**7, 0.0, 0.0))
@@ -77,14 +112,14 @@ class TogetherTests(unittest.TestCase):
         self.folder = folder.name
 
     def test_the_calls_act_in_the_order_in_which_they_arrive(self) -> None:
-        """The first agent looks at 0.02 s and changes at 0.12 s, and the second one does both in between."""
-        slow = model(self.folder, Slow(lambda task, told: {"Add 5": (0.02, 0.10, 0), "Add 7": (0.05, 0.02, 0)}[task[:5]][min(told, 2)]))
+        """The first agent looks, the second one does everything, and only then the first one goes on."""
+        slow = model(self.folder, InTurn({("Add 7", 0): ("Add 5", 1), ("Add 5", 1): ("Add 7", "end")}, pause=0.02))
         started = time.monotonic()
         acts = run_together(STORE, slow, BOTH_ADD, 0)
-        self.assertLess(time.monotonic() - started, 0.4)  # one after the other they would need longer than both together
-        self.assertEqual([agent for agent, *_more in acts][:4], [0, 1, 1, 1])
-        for (_agent, moment, _thinks), due in zip(acts, (0.02, 0.05, 0.07)):
-            self.assertAlmostEqual(moment, due, delta=0.03)
+        needed = time.monotonic() - started
+        self.assertEqual([agent for agent, *_more in acts], [0, 1, 1, 1, 0, 0])
+        for before, after in pairwise([0, *(moment for _agent, moment, _thinks in acts), needed]):
+            self.assertGreater(after - before, 0.019)  # every reply takes 0.02 s, or longer if the computer is busy
         orders = StudyOrders(STORE, tuple(STORE.agent(slow, task, 0) for task in BOTH_ADD), 0, every_order=False)  # type: ignore[arg-type]
         steps = timed_steps(orders, Recorded(acts, [0.0], ""))
         self.assertEqual([agent for _state, agent in steps], [agent for agent, *_more in acts])
@@ -110,21 +145,23 @@ class TogetherTests(unittest.TestCase):
 
     def test_an_agent_that_fails_is_no_overlap_error(self) -> None:
         """This stand-in sometimes adds one too many. Then the end is wrong, but not because the agents overlapped."""
-        both_look_first = {"Add 5": (0, 0.01, 0), "Add 7": (0, 0.03, 0)}  # then one of them does all the rest, so nobody is told anything new
-        slow, failed = Slow(lambda task, told: both_look_first[task[:5]][min(told, 2)]), 0
+        slow, failed = InTurn(BOTH_LOOK_FIRST), 0
         slow.inner = stand_in(faults=0.4)
         noisy = model(self.folder, slow)
         for reply_set in range(40):
             found = look_at(STORE, noisy, BOTH_ADD, {"run": "one", "reply_set": reply_set, "acts": run_together(STORE, noisy, BOTH_ADD, reply_set)}, judge_of(STORE, BOTH_ADD))
-            if found["right"] is False:
+            self.assertFalse(found["news"])
+            if not found["right"]:
                 self.assertFalse(found["error"])
                 failed += 1
         self.assertGreater(failed, 5)
 
     def test_runs_alone_that_fail_foretell_no_error(self) -> None:
         """Both agents always look first, so every run goes wrong. But if one of them fails alone, its overlapping runs are no overlap errors."""
-        slow = model(self.folder, Slow(lambda task, told: {"Add 5": (0, 0.01, 0), "Add 7": (0, 0.03, 0)}[task[:5]][min(told, 2)]))
+        in_turn = InTurn(BOTH_LOOK_FIRST)
+        slow = model(self.folder, in_turn)
         runs = [{"run": str(n), "reply_set": n, "acts": run_together(STORE, slow, BOTH_ADD, n)} for n in range(3)]
+        in_turn.after = {}  # an agent that works alone waits for nobody
         for task in BOTH_ADD:
             for reply_set in (FRESH, FRESH + 1):
                 run_alone(STORE, STORE.agent(slow, task, reply_set))

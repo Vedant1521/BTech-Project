@@ -1370,3 +1370,17 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Two new tests.** One compares the dates on the checklist, the README and the team summary with the newest entry of this log. The other one checks that the summary lists every iteration of this log. Eight mistakes planted on purpose were all noticed.
 
 **AI use.** Claude Code (Claude Opus 5.6) made the changes and wrote the tests and this entry.
+
+## 2026-12-27 — Three tests that could fail on a busy computer (step 4.16)
+
+**What happened.** The full test run for the entry above had one failure, in a test of the program for the new rules, although no code had changed. Two long checks were running at the same time. In this test, two stand-in agents pause for 10 and 30 milliseconds, and that decides who comes first. The Mac was late by more than that.
+
+**The program was right, the tests were too impatient.** Two more tests in [the same file](../tests/test_study_together.py) relied on short pauses. Now an agent waits until the other one has got to the agreed point, however long that takes.
+
+**Checks**
+
+- With random delays of up to 60 milliseconds around every request, the three old tests fail in all three rounds, and the new ones pass in all three.
+- The 19 mistakes that we planted in this part of the program are all noticed, two of them new.
+- Full test suite on a clean copy without downloads: 494 passed, 161 skipped, and this one failed. With the new version of the file, all of its 15 tests pass.
+
+**AI use.** Claude Code (Claude Opus 5.6) found the cause, changed the tests and wrote this entry.
