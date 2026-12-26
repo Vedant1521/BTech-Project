@@ -45,8 +45,9 @@ Every set of rules has a git tag on the commit that changed it last before the f
 | `rules-server-checks` | [Second look at the servers](server-checks.md) | `ee14275` |
 | `rules-recorded-runs` | [Recorded runs](recorded-runs.md) | `eb877f3` |
 | `rules-kaggle-trial` | [Kaggle trial](kaggle-trial-protocol.md) | `747dcad` |
+| `rules-live-trial` | [Live trial](live-trial-protocol.md) | `d9d5e4a` |
 
-**What this shows, and what it does not.** In our history, each of these commits comes before the first result of its study. But the dates are those of our own computer, and the tags were set on 26 December, after most of the results. Only the rules of K2 were on GitHub before their first result, the others came with it. So an outsider has to trust our dates. For the main study, the tag goes to GitHub before the first request (step 4.16).
+**What this shows, and what it does not.** In our history, each of these commits comes before the first result of its study. But the dates are those of our own computer, and the first nine tags were set on 26 December, after most of the results. Only the rules of K2 were on GitHub before their first result, the others came with it. So an outsider has to trust our dates. For the main study, the tag goes to GitHub before the first request (step 4.16).
 
 ## The first idea, set aside on 24 December
 

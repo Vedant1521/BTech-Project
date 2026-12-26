@@ -192,7 +192,7 @@ class RuleTests(unittest.TestCase):
             if one["gpu"]:
                 url = next(file["url"] for file in one["files"] if file["name"] == "model.gguf")
                 commit, file = url.split("/")[-2:]
-                rules = sender.PROTOCOL.read_text(encoding="utf-8")
+                rules = (ROOT / sender.PROTOCOL).read_text(encoding="utf-8")
                 self.assertIn(f"`{file}`", rules, name)
                 self.assertIn(f"commit `{commit[:7]}`", rules, name)
 
@@ -208,7 +208,7 @@ class RuleTests(unittest.TestCase):
                 kaggle.assert_not_called()
 
     def test_the_limits_are_those_of_the_rules(self) -> None:
-        rules = sender.PROTOCOL.read_text(encoding="utf-8")
+        rules = (ROOT / sender.PROTOCOL).read_text(encoding="utf-8")
         self.assertIn("at least half of the 28 tasks", rules)
         self.assertIn(f"**Fast enough for the whole study** if a request takes at most {trial.WHOLE_STUDY:.0f} seconds", rules)
         self.assertIn(f"**Fast enough for a small version** if it takes at most {trial.SMALL_VERSION:.0f} seconds", rules)

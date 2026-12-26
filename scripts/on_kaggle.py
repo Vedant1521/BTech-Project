@@ -2,7 +2,7 @@
 
 scripts/send_to_kaggle.py fills in SETTINGS and uploads this file as a private script. It unpacks our
 code, sets up our locked environment, fetches the model and the program that serves it, and lets
-scripts/run_own_model.py ask that server. What is worth keeping goes into OUT, also after a failure.
+one of our programs ask that server, scripts/run_own_model.py unless SETTINGS names another one. What is worth keeping goes into OUT, also after a failure.
 
 It needs only Python's own library, because nothing of ours is there when it starts.
 """
@@ -142,9 +142,9 @@ def watch_gpus(stop: threading.Event) -> None:
 
 
 def ask(places: dict[str, str]) -> None:
-    until = STARTED + 3600 * SETTINGS["most_hours"]
+    until, program_name = STARTED + 3600 * SETTINGS["most_hours"], SETTINGS.get("program", "scripts/run_own_model.py")
     command = [
-        places["python"], "scripts/run_own_model.py", "--base-url", f"http://127.0.0.1:{places['port']}/v1", "--out", str(OUT / "trial"),
+        places["python"], program_name, "--base-url", f"http://127.0.0.1:{places['port']}/v1", "--out", str(OUT / "trial"),
         "--model", SETTINGS["model"], "--options", json.dumps(SETTINGS["options"]), "--parallel", str(SETTINGS["parallel"]), *SETTINGS.get("more", []),
     ]
     for _attempt in range(SERVERS):
@@ -157,7 +157,7 @@ def ask(places: dict[str, str]) -> None:
             if program.poll() == 0:
                 return
             if program.poll() is not None:
-                raise RuntimeError(f"run_own_model.py ended with {program.poll()}")
+                raise RuntimeError(f"{Path(program_name).name} ended with {program.poll()}")
             if server.poll() is None:
                 raise TimeoutError(f"stopped after {SETTINGS['most_hours']} hours, as the rules say")
             FACTS["servers_that_broke_down"] = FACTS.get("servers_that_broke_down", 0) + 1

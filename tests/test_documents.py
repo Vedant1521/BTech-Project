@@ -80,7 +80,7 @@ class DocumentTests(unittest.TestCase):
             return {part.partition("\n")[0]: part.strip() for part in re.split(r"^(?=## )", text, flags=re.M)[1:]}
 
         table = re.findall(r"^\| `(rules-[\w-]+)` \| \[[^\]]+\]\(([\w.-]+)\) \| `(\w{7})` \|$", (ROOT / "docs/README.md").read_text(encoding="utf-8"), re.M)
-        self.assertEqual(len(table), 9)
+        self.assertEqual(len(table), 10)
         for tag, page, commit in table:
             with self.subTest(tag=tag):
                 then, now = sections(git("show", f"{commit}:docs/{page}")), sections((ROOT / "docs" / page).read_text(encoding="utf-8"))

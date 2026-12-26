@@ -1,4 +1,4 @@
-"""Send the trial to Kaggle and bring its results back (docs/kaggle-trial-protocol.md).
+"""Send a trial to Kaggle and bring its results back (docs/kaggle-trial-protocol.md, docs/live-trial-protocol.md).
 
     PYTHONPATH=src python scripts/send_to_kaggle.py pack rehearsal --to /some/folder    show what would go out, and send nothing
     PYTHONPATH=src python scripts/send_to_kaggle.py send rehearsal                      upload it to private pages and start it
@@ -6,9 +6,11 @@
     PYTHONPATH=src python scripts/send_to_kaggle.py fetch rehearsal                     results go to runs/kaggle-trial/rehearsal
 
 `rehearsal` has a stand-in for the model and needs no GPU. `lightning` and `qwen` use Kaggle's free GPU
-hours. With --session 2, a trial goes on from the replies that its first session has stored. Our code is
-taken from the last commit, so nothing else can get out. The token is KAGGLE_API_TOKEN in .env. Kaggle's
-own tool has a folder of its own, so our locked environment stays as it is:
+hours. `live` lets two agents of Qwen act at the same time (step 4.39), and `live-rehearsal` does it with
+a stand-in. Their results go to runs/live-trial. With --session 2, a trial goes on from the replies that
+its first session has stored. Our code is taken from the last commit, so nothing else can get out. The
+token is KAGGLE_API_TOKEN in .env. Kaggle's own tool has a folder of its own, so our locked environment
+stays as it is:
 
     .venv/bin/python -m venv .venv-kaggle && .venv-kaggle/bin/pip install kaggle==2.2.6
 """
@@ -37,13 +39,12 @@ from live_agents.providers import load_dotenv_quietly
 from workflow_specs.original_tools import BENCHMARKS
 from workflow_specs.original_workbench import _workbench_files
 
-PROTOCOL = ROOT / "docs" / "kaggle-trial-protocol.md"
-RESULTS = ROOT / "runs" / "kaggle-trial"
+PROTOCOL, RESULTS = "docs/kaggle-trial-protocol.md", "runs/kaggle-trial"  # unless a trial names others
 TOOL = ROOT / ".venv-kaggle" / "bin" / "kaggle"
 CODE_PAGE, CODE_FILE = "btech-trial-code", "code.pack"  # Kaggle unpacks files that end in .tar.gz
 OURS = (
     "src", "scripts", "pyproject.toml", "uv.lock", "THIRD_PARTY_NOTICES.md",
-    "docs/kaggle-trial-protocol.md", "docs/live-pilot-protocol.md", "runs/original-tasks/workbench.json",
+    "docs/kaggle-trial-protocol.md", "docs/live-pilot-protocol.md", "docs/live-trial-protocol.md", "runs/original-tasks/workbench.json", "runs/live-trial/candidates.json",
 )
 KEYS = re.compile(rb"nvapi-[\w-]{20}|AIza[\w-]{30}|\bAQ\.[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|gh[pousr]_\w{30}|KGAT_\w{20}|-----BEGIN [A-Z ]*PRIVATE KEY")
 
@@ -97,14 +98,18 @@ TRIALS: dict[str, dict[str, Any]] = {
         }],
     },
 }
+LIVE = {"program": "scripts/run_live_trial.py", "rules": "docs/live-trial-protocol.md", "results": "runs/live-trial"}
+TRIALS["live"] = {**TRIALS["qwen"], **LIVE}
+TRIALS["live-rehearsal"] = {**TRIALS["rehearsal"], **LIVE, "server": [["{python}", LIVE["program"], "--stand-in", "{port}", "--model", "{model}"]]}
 
 
 def check_rules(trial: dict[str, Any]) -> None:
     """Nothing runs that the rules do not name."""
-    rules = PROTOCOL.read_text(encoding="utf-8")
+    page = trial.get("rules", PROTOCOL)
+    rules = (ROOT / page).read_text(encoding="utf-8")
     needed = [f"`{json.dumps(trial['options'], sort_keys=True)}`", *(file["sha256"] for file in trial["files"] if file["name"] == "model.gguf"), BUILD]
     if trial["gpu"] and (missing := [text for text in needed if text not in rules]):
-        raise SystemExit(f"{PROTOCOL.relative_to(ROOT)} does not name {missing}")
+        raise SystemExit(f"{page} does not name {missing}")
 
 
 # --- What goes out
@@ -232,7 +237,7 @@ def send(name: str, session: int) -> None:
 
 def fetch(name: str, session: int) -> None:
     """The replies stay on this machine until we decide to publish them. Git ignores new files under runs/."""
-    out = RESULTS / name
+    out = ROOT / TRIALS[name].get("results", RESULTS) / name.removeprefix("live-")
     with tempfile.TemporaryDirectory() as folder:
         kaggle("kernels", "output", f"{user_name()}/{page(name, session)}", "-p", folder, "-q")
         out.mkdir(parents=True, exist_ok=True)
