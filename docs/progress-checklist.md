@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 1 | **4.40 Proposal: a second, larger live trial** ([Part 4](#part-4-the-study), last step) | Waits for a yes. Not needed if the main study uses the same model |
 | 2 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
-| Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team. The main study waits for them |
+| Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team, best before 17 January. The main study waits for them. **[One-page overview](team-decisions.md)** |
 
 **How to read it**
 
@@ -31,7 +31,7 @@
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
 - **Finished last:** the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
-- **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
+- **Waiting for the team:** most urgent are the decisions in step 4.11 ([overview](team-decisions.md)), with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
 
@@ -134,7 +134,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
 - [x] **4.9 Test these checks with live agents** (iteration 20, [result](live-checks-protocol.md#result)). The two checks remove 76% of the damage in the risky pairs and every double booking, if the search shows all meetings. A broader calendar check also stops an outdated "cancel all meetings". Every refused agent looked again and ended as if the agents had taken turns, and nearly all told their user. This is one good model.
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
-- [ ] **4.11 Team: make six decisions** ([background](order-study-plan.md#11-decisions-for-the-team)).
+- [ ] **4.11 Team: make six decisions** ([one-page overview](team-decisions.md), [background](order-study-plan.md#11-decisions-for-the-team)). Two of them fall away if the team takes the draft of new rules (4.16).
   - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
   - [ ] Where do the final runs happen, so that we may publish the replies? **Claude Code recommends Kaggle's free GPUs,** because the trial in step 4.38 worked. But the pilot's best model does not fit there. The other ways are to ask NVIDIA, to ask the institute for a GPU, or to pay a host about $60 to $240.
   - [ ] Do we draw the pairs by group?

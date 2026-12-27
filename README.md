@@ -145,7 +145,7 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 ### The steps, in order
 
-**Now: decisions of the team**
+**Now: decisions of the team** ([one-page overview](docs/team-decisions.md) with options, costs and recommendations)
 
 - [ ] Is a paper about these errors now our main paper, instead of one about DPOR? (4.11)
 - [ ] Where do the final live runs happen, so that we may publish the replies? Claude Code recommends Kaggle's free GPUs, where two open models passed a [trial](docs/kaggle-trial-protocol.md#result). We could also ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240 (4.11)

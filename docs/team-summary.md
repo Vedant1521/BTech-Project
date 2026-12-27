@@ -262,7 +262,7 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 
 ## What needs a person on the team
 
-First, confirm the backup paper as the direction. Its plan lists six decisions, such as how the task pairs are drawn. The open jobs below cannot be done by Claude alone either. The ones that block the most come first.
+First, confirm the backup paper as the direction. Its plan lists six decisions, such as how the task pairs are drawn. A [one-page overview](team-decisions.md) gives the options, the costs and Claude’s recommendations. The open jobs below cannot be done by Claude alone either. The ones that block the most come first.
 
 - [ ] **Decide where the final runs happen, so that we may publish the replies.** Reviewers will expect them. Claude recommends Kaggle’s free GPUs: two open models passed a trial there on 26 December, with 17 and 18 of the 28 tasks. The best model so far, Inkling 2 Small, did all 28, but it does not fit there. It would need NVIDIA’s permission, or a paid host for about $60 to $240.
 - [ ] **Correct the BTech report.** The page [btech-report-check.md](btech-report-check.md) names one change for every table that needs it. Also add the raw Groq and Gemini logs, or take those numbers out.
@@ -286,7 +286,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 575 tests pass and 164 are skipped. With all downloads, 738 pass and 1 is skipped.
+Without downloads, 578 tests pass and 164 are skipped. With all downloads, 741 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -353,5 +353,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Do more work from the checklist, and audit old steps against today’s code and the new direction | Step 2.17: the main numbers of the finished steps next to their records, and 25 stored results repeated with today’s code | No result changed. Four sentences were out of date and are corrected. Two long results are still to be repeated |
 | Has the live run finished? | Iteration 30: the results fetched, checked with a second program and written up | Agents that really act at once do go wrong. How exact the forecast is stays open |
 | Push, then check the size of the forecast test in the draft of new rules | Part of step 4.16: the chance in the live trial split into its sources, and the size worked out in two ways | The gap of 6 points may well be chance. 71% of that chance comes from having only five runs alone of each agent. The draft now plans 600 runs alone instead of ten per task, for about 1,000 requests more |
+| Write a one-page overview of the open decisions | Step 4.11: [team-decisions.md](team-decisions.md), with options, costs, recommendations and what waiting would cost | Ready for a meeting of the team. Two of the six decisions fall away if the team takes the draft of new rules |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.

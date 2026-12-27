@@ -209,6 +209,8 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 
 ## 11. Decisions for the team
 
+**A short [overview for the meeting](team-decisions.md)** has the recommendations of 27 December. Two of these decisions fall away if the team takes the [new rules](order-study-rules-draft.md).
+
 1. **Is this the main paper?** K2 did not pass, so the rule we agreed on says yes. I recommend confirming it.
 2. **Where do the final runs happen?** Reviewers will expect the replies.
    - **Ask NVIDIA** whether the replies may be published with a paper. It costs one e-mail and keeps the current setup.

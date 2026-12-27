@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 import unittest
+from datetime import date, timedelta
 from functools import cache
 from math import floor
 from pathlib import Path
@@ -153,6 +154,41 @@ class FinishedStepTests(unittest.TestCase):
             "4.38", f"does {lightning['tasks_the_model_can_do']} of the pilot's {lightning['tasks']} tasks at {lightning['speed']['seconds_per_request']:.1f} seconds",
             f"does {qwen['tasks_the_model_can_do']} at {qwen['speed']['seconds_per_request']:.1f} seconds",
         )
+
+
+class TeamDecisionTests(unittest.TestCase):
+    """The overview for the team (step 4.11) says what the records and the other pages say."""
+    TEXT = page("docs/team-decisions.md")
+
+    def says(self, *sentences: str) -> None:
+        for sentence in sentences:
+            with self.subTest(sentence):
+                self.assertIn(sentence, self.TEXT)
+
+    def test_every_decision_is_there(self) -> None:
+        self.assertEqual(len(re.findall(r"^  - \[[ x]\] ", step("4.11"), re.M)), 6)
+        named = [number for cell in re.findall(r"^\| \*\*([\d, ]+)\*\* \|", self.TEXT, re.M) for number in cell.split(", ")]
+        self.assertEqual(sorted(named), list("123456"))
+
+    def test_the_models(self) -> None:
+        qwen, best = record("kaggle-trial/qwen/report"), record("live-pilot/inkling/report")
+        self.assertEqual((qwen["tasks"], sum(sum(run["done"] for run in runs) >= 2 for runs in best["alone"].values())), (28, 28))
+        self.says(f"There it does {qwen['tasks_the_model_can_do']} of the pilot's 28 tasks. The best model did all 28")
+        ends = [one["ends"][name] for pair in best["pairs"] if pair["group"] == "book" for one in pair["sets"] for name in one["in_turn"]]
+        self.says(f"in {sum(end['double_bookings'] > 0 for end in ends)} of {len(ends)} such runs")
+        at_risk = record("recorded-runs/report")["databases"]["workbench"]["mean_of_the_models"]["at_risk"]["value"]
+        self.says(f"{100 * at_risk:.2f}% of WorkBench's pairs of tasks are at risk")
+
+    def test_the_time(self) -> None:
+        (total,) = re.findall(r"\| \*\*Total\*\* \| \*\*about ([\d,]+)\*\* \|", page("docs/order-study-rules-draft.md"))
+        requests = int(total.replace(",", ""))
+        hours = {name: requests * record(f"kaggle-trial/{name}/report")["speed"]["seconds_per_request"] / 3600 for name in ("qwen", "lightning")}
+        weeks = (hours["qwen"] + 2 * hours["lightning"]) / 30
+        self.says(f"({total} requests)", f"{hours['qwen']:.0f} hours with Qwen, {hours['lightning']:.0f} with", f"About {requests / 20 / 60:.0f} hours at the speed", f"about {weeks:.1f} weeks")
+        self.assertEqual((date(2027, 3, 14) - date(2027, 1, 18) - timedelta(weeks=weeks)).days, 9)  # "about ten days"
+        plan = page("docs/order-study-plan.md")
+        for line in ("| 4–17 January | Frozen rules", "| 9 February – 14 March | Sample runs on three models |", "| **Total** | **about 56,000**"):
+            self.assertIn(line, plan)
 
 
 if __name__ == "__main__":

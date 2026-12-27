@@ -12,6 +12,7 @@
 | What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Ten statements with proofs, one of them about how to ask the model only from there on |
 | What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. No sign that better models are safer |
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
+| What does the team have to decide, and what does Claude Code recommend? | [team-decisions.md](team-decisions.md) | Six decisions, or four with the new rules. The main study waits for them |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents

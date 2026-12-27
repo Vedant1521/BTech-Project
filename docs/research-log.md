@@ -1643,3 +1643,17 @@ So the last entry was right that ten pairs were too few, but its reason was inco
 - **Full test suite** on fresh copies: 575 passed and 164 skipped without the downloads, 738 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests, the change to the draft and this entry.
+
+## 2026-12-27 — An overview of the open decisions for the team (step 4.11)
+
+**Why.** The main live study waits for six decisions of the team. Their options, costs and reasons were spread over the [study plan](order-study-plan.md#11-decisions-for-the-team), the [draft of new rules](order-study-rules-draft.md) and the [Kaggle trial](kaggle-trial-protocol.md#result). The user asked for one page.
+
+**Result:** [team-decisions.md](team-decisions.md). It decides nothing. It is not a new source either: every number comes from an existing page or record.
+
+- **The new rules come first.** If the team takes them, decisions 3 and 6 fall away.
+- **What waiting costs.** Three models need about 6.5 weeks of Kaggle's free hours, and the plan has 8 weeks for them from 18 January. So there are about ten days of slack. This assumes that every model does the whole study and that the third one, not chosen yet, is as slow as Nemotron 3.5 Lightning.
+- **New in the recommendation:** Qwen3.5-35B-A3B as the main model if the runs happen on Kaggle. It is faster than Lightning and did one task more. The team has not decided this.
+
+**Checks.** A [test](../tests/test_finished_steps.py) compares the numbers on the page with the records and the other pages. All 13 mistakes that we planted are noticed. The full test suite ran on fresh copies: 578 passed and 164 skipped without the downloads, 741 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the page, the recommendations, the test and this entry.
