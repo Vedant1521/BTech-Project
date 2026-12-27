@@ -835,11 +835,10 @@ class NewRulesTests(unittest.TestCase):
         many, enough = sum(number >= 20 for number in pairs), sum(number >= 8 for number in pairs)
         self.assertIn(f"Of the 24 recorded models, only {many} would give 20 pairs that go wrong often enough, and {enough} would give at least 8", self.program)
         self.assertIn(f"Only {many} of the 24 recorded models would give 20 such pairs", self.rules)
-        sizes = {(row["pairs"], row["pairs"] * row["fresh_runs_per_pair"]): row for row in self.record("order-study-sizing/forecast-test.json")["fewer_pairs"]}
-        for number in (8, 10, 20):
-            few, more = sizes[number, 400]["says_right_if_it_is_right"], sizes[number, 600]
-            right, alone = more["says_right_if_it_is_right"], more["says_so_if_the_other_test_shows_nothing"]
-            self.assertIn(f"| {number} | {percent(few)} | {percent(right)} | {percent(alone)} |", self.program)
+        sizes, right, alone = self.record("order-study-sizing/forecast-again.json")["sizes"], "says_right_if_it_is_right", "says_so_if_the_other_test_shows_nothing"
+        for before, now in zip(sizes["as in the draft"], sizes["600 runs, 600 alone, both shared"], strict=True):
+            lowest = [min(row[way][what] for way in ("trial", "drawn")) for row, what in ((before, right), (now, right), (now, alone))]
+            self.assertIn(f"| {now['pairs']} | {percent(before['pilots'][right])} | {' | '.join(map(percent, lowest))} |", self.program)
 
 
 def percent(share: float) -> str:

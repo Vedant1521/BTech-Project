@@ -268,14 +268,14 @@ class VerdictTests(unittest.TestCase):
 class StageTests(unittest.TestCase):
     def test_the_forecast_is_right_for_agents_that_really_overlap(self) -> None:
         with tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=Slow(by_chance(3))) as client:
-            study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, live_runs=160, fewest_live_pairs=4, fresh_sets_alone=2)
+            study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, live_runs=160, fewest_live_pairs=4, fresh_runs_alone=16)
             at = Context(Path(folder), study, [NAME, "practice"], "stand-in", {"max_tokens": 10}, label="test", parallel=8, workers=2)
             at.names = [NAME]
             at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
             for stage in ("alone", "forecast"):
                 follow_stage(at, stage)
             chosen = follow_stage(at, "choose")
-            self.assertEqual((chosen["gate"], [row["runs"] for row in chosen["pairs"]]), ({NAME: "passed"}, [40] * 4))  # one pair for each item
+            self.assertEqual((chosen["gate"], [(row["runs"], row["fresh_sets"]) for row in chosen["pairs"]]), ({NAME: "passed"}, [(40, 2)] * 4))  # one pair for each item
             asked = at.model.log.attempts
             found = follow_stage(at, "together")
             again = follow_stage(at, "together")

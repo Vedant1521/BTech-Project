@@ -256,7 +256,7 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 - **The two write checks would stop 82% of these errors.** A third check stops all errors of two agents of this kind, with a proof.
 - **The margins of error are a little too narrow.** 95% intervals should hold the true value in 95% of samples. For the main rate, ours do so in only 88%. We give wider ones next to them. The live study will use better ones: in made-up studies they typically hold the true value in 94% of cases, and the plain ones in 88%. If all errors come from one kind of task, it will give none.
 
-**A cheaper live study.** What an agent does after it was told something new, only the model knows. But a live run can start at that point. The [draft of new rules](order-study-rules-draft.md) builds on this. It covers all pairs of tasks instead of 48, needs about 37,000 requests for the main model, and makes two of the six open decisions unnecessary.
+**A cheaper live study.** What an agent does after it was told something new, only the model knows. But a live run can start at that point. The [draft of new rules](order-study-rules-draft.md) builds on this. It covers all pairs of tasks instead of 48, needs about 38,000 requests for the main model, and makes two of the six open decisions unnecessary.
 
 **Target for either paper:** ICSE 2028, with the paper due around 2 July 2027. That date comes from a community tracker and has to be confirmed.
 
@@ -286,7 +286,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 564 tests pass and 164 are skipped. With all downloads, 727 pass and 1 is skipped.
+Without downloads, 575 tests pass and 164 are skipped. With all downloads, 738 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -352,5 +352,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Check the other tables of the BTech report | Our part of step 2.10: every count in the report next to what our code gives at three versions | The report mixes two versions of our code. Two main results no longer hold, and the team has to decide what to change |
 | Do more work from the checklist, and audit old steps against today’s code and the new direction | Step 2.17: the main numbers of the finished steps next to their records, and 25 stored results repeated with today’s code | No result changed. Four sentences were out of date and are corrected. Two long results are still to be repeated |
 | Has the live run finished? | Iteration 30: the results fetched, checked with a second program and written up | Agents that really act at once do go wrong. How exact the forecast is stays open |
+| Push, then check the size of the forecast test in the draft of new rules | Part of step 4.16: the chance in the live trial split into its sources, and the size worked out in two ways | The gap of 6 points may well be chance. 71% of that chance comes from having only five runs alone of each agent. The draft now plans 600 runs alone instead of ten per task, for about 1,000 requests more |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.

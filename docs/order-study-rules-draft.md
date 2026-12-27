@@ -21,7 +21,7 @@ So the live study no longer has to find out how often agents overlook each other
 | Pairs in the main number | 48 drawn pairs that meet | All pairs of tasks that the model does alone |
 | Reply sets per pair | 10, and 20 more to confirm | 1 run alone per set, and new replies only after news |
 | Main questions | How large is the effect of order? How much excess error? | How often do overlapping agents go wrong? Is the forecast right? |
-| Requests for the main model | about 33,000 to 64,000 | about 37,000, or 800 in the smallest version |
+| Requests for the main model | about 33,000 to 64,000 | about 38,000, or 800 in the smallest version |
 | Lost | – | The split between order and the model's own luck (RQ2) is no longer a main result |
 
 ## Questions
@@ -56,7 +56,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 4. **Alone:** every task in three reply sets. Unreadable replies end the run and count as "not done". Nothing is repeated.
 5. **Forecast:** 200 timings for every pair, with the measured reply times.
 6. **Continue:** 200 runs with news per database, and 1,000 for WorkBench, drawn once with the frozen seed. Each drawn run gets its own replies for everything after its runs alone. For the stricter number, 100 WorkBench errors without news are drawn as well, and their agents also take turns.
-7. **Pairs for L2:** only WorkBench. The pairs with the highest forecast in the three reply sets, no task twice, at most two pairs of the same kind, and none with a forecast below 5%. Chance decides between equal ones. Up to 20 pairs are taken, and with fewer than 8 the forecast is not tested. Their tasks then run alone in **ten fresh sets, and only these give the forecast that is tested.** Otherwise pairs that were unlucky in the first sets would look worse than they are.
+7. **Pairs for L2:** only WorkBench. The pairs with the highest forecast in the three reply sets, no task twice, at most two pairs of the same kind, and none with a forecast below 5%. Chance decides between equal ones. Up to 20 pairs are taken, and with fewer than 8 the forecast is not tested. Their tasks then run alone again, **600 times over all pairs, shared evenly, and only these fresh runs give the forecast that is tested.** That is 15 runs of each task with 20 pairs and 38 with 8. Otherwise pairs that were unlucky in the first sets would look worse than they are.
 8. **L2 runs:** 600, shared evenly among the pairs, which take turns. Both agents start together and run at the same time, each request is new, and the tools act in the order in which the calls arrive. The forecast uses the reply times of these same runs. In a run without news both agents did what they do alone, so we can see whether they did it right. Runs in which one did not count as "no error", here and in the forecast. A run that was cut off starts again with new requests, and we report how many there were.
 9. **L3:** only three kinds of runs can end differently with the checks, and the runs alone tell how common each kind is. From each we draw some: the 1,000 runs with news of rule 6, 100 runs without news that go wrong and in which a check refuses a call, and 500 in which it refuses a call needlessly. Each drawn run is followed once with and once without checks, with the same replies until the first refusal. A refusal is news, so T10 covers it.
 10. **No peeking.** No number of runs changes after the first look at a result. A stopped stage continues from its stored replies.
@@ -64,7 +64,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 ### Analysis
 
 11. **The interval for L1** leaves out one template at a time (WorkBench) or one task (elsewhere), on a log scale, because the plain intervals turned out [too short](recorded-runs.md#are-the-intervals-wide-enough). If no run after news goes wrong, its upper end is at least the one we get when these runs go wrong as often as the draw still allows. **No interval** is given if one template (or task) is part of all errors or of all drawn runs, or if there is no error at all. Then the study says nothing about other tasks. In [made-up studies](order-study-program.md#is-the-rate-right) with 1,000 runs after news, the interval holds the truth in 94% of cases for the median kind of agents and in 85% for the worst one. For the plain interval it is 88% and 53%.
-12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" if it does not contain 0 and its middle is beyond 10 points. Otherwise we say that we cannot tell. We also say so if the forecast is below 5% on average, because then being close proves nothing. By what the pilots showed, a right forecast is [recognised as right](../runs/order-study-sizing/forecast-test.json) in 94% of studies with 8 pairs, and in more than 99% with 20. **To be checked before the freeze:** these shares come from the pilots. In the [live trial](live-trial-protocol.md#result) the gap differed more from pair to pair, by 12 points instead of about 8, with five runs alone and 24 real runs per pair. So L2 may need more runs or more pairs than planned here.
+12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" if it does not contain 0 and its middle is beyond 10 points. Otherwise we say that we cannot tell. We also say so if the forecast is below 5% on average, because then being close proves nothing. A right forecast is [recognised as right](../runs/order-study-sizing/forecast-again.json) in about 97% of studies with 8 pairs, and in about 99% with 20. This uses the chance that we saw in the [live trial](live-trial-protocol.md#result). **If the forecast is really off by some points, the answer is often "cannot tell":** with 10 pairs, we would say "right" in 88% of studies if it is off by 3 points, and in 43% if it is off by 6.
 13. **L3 counts as "the checks help"** if the 95% interval of the difference lies below 0. It takes the exact limits of every share ([Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404)) and puts them together as [Zou and Donner](https://doi.org/10.1002/sim.3095) propose. This interval covers only the draw of the runs, so the statement is about WorkBench's own pairs. An interval for other templates would say hardly anything, because a few templates hold most of the errors. So we also give the lowest and the highest result if any one template is left out. With the shares of the [24 recorded models](../runs/order-study-sizing/check-test.json):
     - If every refused agent recovers, the study notices the help for 23 of 24 models.
     - If two of three do and the checks also do a little harm, it does in 82% of studies for the median model.
@@ -112,11 +112,11 @@ Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on 
 | 200 runs with news go on, five databases without WorkBench | about 4,000 |
 | 1,000 runs with news on WorkBench, with and without checks | about 4,500 |
 | 100 + 500 runs in which a check refuses a call, and 100 errors compared with the turns | about 3,000 |
-| Up to 40 tasks alone in ten fresh sets | about 1,900 |
+| 600 fresh runs alone for the forecast | about 2,900 |
 | 600 fresh overlapping runs | about 5,700 |
-| **Total** | **about 37,000** |
+| **Total** | **about 38,000** |
 
-At the 20 replies a minute that we last got from the free service, that is about 31 hours. Half of it is the first stage, so two sets instead of three would save about 5 hours.
+At the 20 replies a minute that we last got from the free service, that is about 32 hours. Half of it is the first stage, so two sets instead of three would save about 5 hours.
 
 **The smallest version that still answers L1 for WorkBench costs about 800 requests per model,** and 600 more with the stricter number. WorkBench publishes the runs alone of 24 models, and we can [go on from them exactly](order-study-program.md#going-on-from-published-runs). It draws only 200 runs with news, so L3 has too few. And these are single runs, so there is no L2. None of these models is on NVIDIA's free service.
 
@@ -161,6 +161,7 @@ The first version was written in the morning of 25 December. While building it, 
 | 6 | 200 runs with news | 1,000 for WorkBench | L3 needs them. Harm after news is rare, but it could hide in many runs |
 | 6 | Agents that go on use the replies of their set | Each drawn run has its own replies | Two drawn runs that begin alike could have got the same reply and still counted as two |
 | 7 and 8, L2 | 20 pairs, 400 runs | Up to 20 pairs, 600 runs | Only 4 of the 24 recorded models would give 20 such pairs. With 8 pairs and 400 runs, a right forecast would be recognised in only 83% of studies |
+| 7, L2 | Each task alone in ten fresh sets | 600 runs alone, shared among the pairs | The live trial showed five times as much chance between single runs alone as the pilots. With 8 pairs and ten sets, a right forecast would be recognised in only 61% to 66% of studies, and not in 94% |
 | 11, L1 | Always an interval | None if one template is part of all errors, or if there is no error | In made-up studies with 1,000 runs after news, even the widest interval that the draw allows held the truth in only 64% of such cases |
 | 12 | "Right" was possible with any forecast | Not with a forecast below 5% | If the agents hardly overlap, both numbers are near 0. That proves nothing |
 | L1 | One number | A stricter one next to it for WorkBench | In the pilot, some "errors" left the same records as a turn |

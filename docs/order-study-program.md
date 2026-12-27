@@ -273,7 +273,7 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 - **Test of the service** ([study_service.py](../scripts/study_service.py)). The rules need a new reply each time that depends only on the request. So the stage compares two rounds of the same 20 requests. It also looks for thoughts that the service counts but does not show, and for fields that our next request would leave out. After a restart the five minutes between the rounds are not waited for twice.
 - **Control pairs.** Both agents change something, but nothing that the other one touches. Here the program follows every timing, although it could skip such pairs. If anybody is told something new, or a run goes wrong, our log of the records has a gap, and the study stops.
 - **Agents that really run together** ([study_together.py](../scripts/study_together.py)). Each agent has its own thread, and both start at once. The tools handle one call at a time, in the order in which the calls arrive, and the program writes down who acted when. Later it follows each run once more from the stored replies and these times. It has to come out the same, and a run without news has to end as the runs alone say. Otherwise the program stops.
-- **The forecast that L2 tests** comes from ten fresh sets of runs alone, with the reply times of the very runs that it is compared with.
+- **The forecast that L2 tests** comes from 600 fresh runs alone, shared among the pairs, with the reply times of the very runs that it is compared with.
 - **Write checks on drawn runs** ([study_checks.py](../scripts/study_checks.py)). A run can only end differently with the checks if somebody is told something new or a call is refused. The runs alone tell how common the three kinds of such runs are, so only some of each kind have to be drawn. Each one is followed with and without checks, with the same replies until the first refusal. Next to the difference stand both rates. They also hold errors that no check touches, and nobody looks whether a turn leaves those, too. So the checks may prevent a larger part of the errors in the stricter sense than these two rates suggest.
 - **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
 
@@ -291,12 +291,17 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 Two of three is the realistic case: an error that a turn leaves, too, does not count as repaired.
 
 - **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it is now 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
+- **It needs more runs alone, too** (27 December, after the [live trial](live-trial-protocol.md#result)). A forecast from a few runs alone is itself a matter of luck. The pilots had shown little of that, but in the trial it was five times as much. With ten runs alone of each agent and few pairs, that would be too much. So there are now 600 runs alone over all pairs, and with fewer pairs each agent gets more of them ([numbers](../runs/order-study-sizing/forecast-again.json), [program](../scripts/size_forecast_again.py)). We worked it out with a formula and with made-up studies that draw from the trial's runs. The table shows the lower of the two shares.
 
-| Pairs | A right forecast is recognised, 400 runs | 600 runs | 600 runs, if the other main test shows nothing |
-| --- | --- | --- | --- |
-| 8 | 83% | 94% | 85% |
-| 10 | 89% | 97% | 92% |
-| 20 | 96% | over 99% | 98% |
+How often a right forecast is recognised, with 600 overlapping runs:
+
+| Pairs | Ten runs alone per agent, as the pilots suggested | The same, with the chance of the trial | 600 runs alone, shared | The same, if the other main test shows nothing |
+| --- | --- | --- | --- | --- |
+| 8 | 94% | 61% | 97% | 91% |
+| 10 | 97% | 77% | 98% | 95% |
+| 12 | 98% | 86% | 98% | 96% |
+| 15 | 99% | 93% | 99% | 97% |
+| 20 | over 99% | 97% | over 99% | 98% |
 
 - **Some errors are not the fault of the overlap alone.** On the pilot's stored replies, one of the two turns leaves the same wrong records in 425 of 1,130 errors of Inkling's risky pairs. The agents did overlook each other there, but the damage is one that taking turns can cause as well. The program now reports the number without these errors next to L1, and L3 uses only that sense.
 - **Equal replies are not always old ones.** In the pilot, Inkling gave the same first reply again in 28 of 105 cases. The calls had new ids and the replies took 19 seconds in the median, so they were not stored ones. The model simply says little. So the test of the service only fails if *all* replies are equal, and shows how many came with their old ids.

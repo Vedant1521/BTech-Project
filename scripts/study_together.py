@@ -75,7 +75,7 @@ def stage_choose(at: Context) -> dict[str, Any]:
     for name in (name for name in at.names if database(name).benchmark in HAVE_A_JUDGE):
         rows = [row for row in forecast["pairs"] if row["database"] == name]
         chosen = choose(rows, database(name).kind, study.live_pairs, study.same_kind, study.least_forecast, random.Random(f"{study.seed}/choose/{name}"))
-        pairs += [{**row, "runs": math.ceil(study.live_runs / len(chosen))} for row in chosen]
+        pairs += [{**row, "runs": math.ceil(study.live_runs / len(chosen)), "fresh_sets": math.ceil(study.fresh_runs_alone / (2 * len(chosen)))} for row in chosen]
         gates[name] = "passed" if len(chosen) >= study.fewest_live_pairs else f"not passed: only {len(chosen)} pairs, and {study.fewest_live_pairs} are needed"
     return {"gate": gates, "pairs": pairs}
 
@@ -286,9 +286,14 @@ def compare_pair(job: TogetherJob) -> dict[str, Any]:
 def stage_together(at: Context) -> dict[str, Any]:
     study, chosen = at.study, at.read("choose")
     pairs = [row for row in chosen["pairs"] if chosen["gate"][row["database"]] == "passed"]
-    names, fresh, log = {row["database"] for row in pairs}, tuple(range(FRESH, FRESH + study.fresh_sets_alone)), RunLog(at.out / "together.jsonl")
-    alone = [(row["database"], task, reply_set) for reply_set in fresh for row in pairs for task in row["tasks"]]
-    at.ask(lambda job: run_alone(database(job[0]), database(job[0]).agent(at.model, job[1], job[2])), alone, names)
+    names, log = {row["database"] for row in pairs}, RunLog(at.out / "together.jsonl")
+    fresh = [tuple(range(FRESH, FRESH + row["fresh_sets"])) for row in pairs]
+
+    def at_home(n: int) -> Database:
+        return database(pairs[n]["database"])
+
+    alone = sorted((reply_set, n, task) for n, row in enumerate(pairs) for reply_set in fresh[n] for task in row["tasks"])
+    at.ask(lambda job: run_alone(at_home(job[1]), at_home(job[1]).agent(at.model, job[2], job[0])), alone, names)
     # The pairs take turns, so a change of the service over time reaches all of them.
     runs = sorted((number, n) for n, row in enumerate(pairs) for number in range(row["runs"]))
     at.ask(lambda job: log.follow(database(pairs[job[1]]["database"]), at.model, tuple(pairs[job[1]]["tasks"]), job[0]), runs, names, parallel=max(1, at.parallel // 2))
@@ -299,7 +304,7 @@ def stage_together(at: Context) -> dict[str, Any]:
         missing += run is None
         done[n] += [run] if run else []
     at.missing("overlapping runs", missing)
-    jobs = [TogetherJob(at.stored(), row["database"], tuple(row["tasks"]), done[n], fresh, study.seed) for n, row in enumerate(pairs)]
+    jobs = [TogetherJob(at.stored(), row["database"], tuple(row["tasks"]), done[n], fresh[n], study.seed) for n, row in enumerate(pairs)]
     with at.pool() as pool:
         found = list(pool.map(compare_pair, jobs))
     at.missing("pairs", sum("unfinished" in one for one in found))

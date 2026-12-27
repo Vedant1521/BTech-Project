@@ -8,7 +8,7 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **4.40 Proposal: a second, larger live trial** ([Part 4](#part-4-the-study), last step) | Waits for a yes. The first one (4.39) is done |
+| 1 | **4.40 Proposal: a second, larger live trial** ([Part 4](#part-4-the-study), last step) | Waits for a yes. Not needed if the main study uses the same model |
 | 2 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 | Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team. The main study waits for them |
 
@@ -30,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -97,7 +97,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. All eleven sets have one now. A test checks that they still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
 - [ ] **2.17 Audit the finished steps** (asked for by the user, 27 December, [log](research-log.md)). Do their numbers still match today's code and records, and does the new paper still need them?
   - [x] Compare the numbers in this list with their records. Four sentences were out of date and are corrected (M15, 2.16, 4.28 and one in the updated plan). A [test](../tests/test_finished_steps.py) now compares them every time.
-  - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 27 reports.
+  - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 28 reports.
   - [x] See which of December's code the new paper runs: the repaired DPOR explorer, and a small function that writes requests in one fixed form. Swap checks, caching, ranking, live agents and the old backends (M08, M14 to M18) belong only to the first version.
   - [ ] Repeat the long results, too. Five of seven are done and no result changed, among them the main count of the recorded runs with 9,164 values. The textbook DPOR search and the random workflows were stopped halfway.
 
@@ -146,8 +146,9 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38). The program does this in its stage `service` (step 4.16), before any other request.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
 - [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
-  - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48 for about 37,000 requests, and no longer needs two of the six decisions in 4.11.
+  - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48 for about 38,000 requests, and no longer needs two of the six decisions in 4.11.
   - [x] The program for it (iteration 27, [description](order-study-program.md#the-new-rules-as-a-program)), tested with stand-in models. Building it showed [where the first version of the draft would have failed](order-study-rules-draft.md#what-changed-since-the-first-version).
+  - [x] Check the size of the forecast test (question L2) again after the live trial (27 December, [numbers](order-study-program.md#what-testing-them-showed)). With few pairs it would often have ended without an answer. More runs alone repair that for about 1,000 requests. The program does it already.
   - [ ] Team: change the draft or accept it. Then the freeze.
 - [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies. If the runs happen on Kaggle, the study's program must first learn to work there in sessions of at most 12 hours, as the trial's scripts already do (step 4.38).
 
@@ -192,7 +193,7 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
   - [x] Write the program and test it with a stand-in model, whose forecast has to be exactly right.
   - [x] Rehearse it on a Kaggle machine without a GPU, then run it.
   - [x] Check the result a second way and write it up. A second program finds the same errors in all ten pairs.
-- [ ] **4.40 Proposal: a second, larger live trial.** Same question, with new rules, fresh replies, and more pairs or more runs alone. The free GPU hours are enough. Before that, the first trial's spread between pairs should go into the size of question L2 in the [draft of new rules](order-study-rules-draft.md).
+- [ ] **4.40 Proposal: a second, larger live trial.** Same question, with new rules, fresh replies, and more pairs or more runs alone. To give a clear answer it has to be as large as question L2 of the [draft of new rules](order-study-rules-draft.md): with ten pairs, 600 runs together and 30 runs alone of each agent. That is about 8,000 requests or 6.5 free GPU hours. **Recommendation:** if the team takes the new rules and this model, L2 of the main study answers the same question, and this step is not needed.
 
 ## Part 5: Paper and submission
 
@@ -273,3 +274,4 @@ Not planned at the moment, so these have no box.
 | 27 December | Step 2.10 now covers all result tables of the BTech report, not only the live numbers | One table turned out to show older code (2.12), and the check found two more | Yes, by the user |
 | 27 December | New step 2.17: an audit of the finished steps | The code has changed since most results were made, and the direction of the paper, too | Yes, by the user |
 | 27 December | New proposal 4.40: a second, larger live trial | The first one could not tell how exact the forecast is. Its runs may not be extended, because we know the result now | **Not yet** |
+| 27 December | The draft of new rules: 600 fresh runs alone, shared among the pairs, instead of ten per task. That is about 1,000 requests more | In the live trial, single runs alone differed five times as much as in the pilots. With few pairs, a right forecast would often not have been recognised | Asked for by the user. The team decides about the draft |

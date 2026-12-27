@@ -1605,3 +1605,41 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on fresh copies: 564 passed and 164 skipped without the downloads, 727 passed and 1 skipped with all of them. Only text on four pages changed after that, and the tests of the pages passed again. The new tests notice all 14 mistakes that we planted in the result page.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the rules, both programs, the reading by hand, the text for the paper and this entry. The user agreed to the trial. The model's replies stay on one Mac until the team decides whether to publish them.
+
+## 2026-12-27 — How large the test of the forecast has to be (step 4.16)
+
+**Why.** The [live trial](live-trial-protocol.md#result) could not tell whether the forecast is exact. The main study asks the same as question L2 of the [draft of new rules](order-study-rules-draft.md), and its size came from the pilots. The user asked us to check it again.
+
+**Where the chance comes from.** Each pair of the trial has five runs alone of either agent, so 25 combinations, and we know for each one whether it goes wrong with the times of each real run. That splits the chance into parts ([program](../scripts/size_forecast_again.py), [numbers](../runs/order-study-sizing/forecast-again.json)).
+
+- **The trial saw no more variation than chance explains.** The gap should differ by 13.0 points from pair to pair if the forecast is exactly right, and it differed by 12.1. A gap of 6 points or more would turn up in 14% of such trials.
+- **71% of the chance comes from the five runs alone,** not from the 24 real runs. In the pilots, both agents of a run always used the same of only three reply sets, and there the runs alone varied five times less.
+
+So the last entry was right that ten pairs were too few, but its reason was incomplete. More pairs help, and more runs alone help much more cheaply.
+
+**What this means for L2.** With 600 overlapping runs, a right forecast would be recognised in:
+
+| Pairs | Ten runs alone per agent, as drafted | 600 runs alone, shared among the pairs |
+| --- | --- | --- |
+| 8 | 61% (we had thought 94%) | 97% |
+| 10 | 77% | 98% |
+| 20 | 97% | over 99% |
+
+**Decision, as a proposal like the rest of the draft:** rule 7 now takes 600 fresh runs alone and shares them, as rule 8 already does with the overlapping runs. This costs about 1,000 requests more, 38,000 in all. The study's program follows it.
+
+**What stays weak.** If the forecast is really off by 6 points, the study would still say "right" in 41% to 48% of cases and "cannot tell" in nearly all others. The limit of 10 points allows that. And all this rests on ten pairs of one model.
+
+**A second live trial (4.40)** would have to be about as large as L2 itself: ten pairs, about 8,000 requests, 6.5 free GPU hours. If the main study uses the same model, it answers the same question.
+
+**Mistakes on the way**
+
+- Two of the expected values that we had worked out by hand for a test were wrong, not the program. We had divided by the wrong number of free values.
+- The formula is a little too low for fewer than about 20 real runs per pair. A test with made-up studies showed it. No size that we propose has so few.
+
+**Checks**
+
+- The sizes are worked out in two ways: with a formula, and with 4,000 made-up studies per size that draw from the trial's own runs. For the sizes that we propose they differ by at most 3 points.
+- [Tests](../tests/test_forecast_size.py): cases worked out by hand, every possible draw from a small example, and every number on the pages against the record. All 18 mistakes that we planted are noticed, one of them only after another test.
+- **Full test suite** on fresh copies: 575 passed and 164 skipped without the downloads, 738 passed and 1 skipped with all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests, the change to the draft and this entry.

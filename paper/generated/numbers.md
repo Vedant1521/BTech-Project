@@ -90,6 +90,7 @@ Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables
 | `\TrialDifference` | 6.0 | the difference in points | [report.json](../../runs/live-trial/live/report.json) | summary/errors/difference |
 | `\TrialLowest` | −2.6 | its 95% interval, lower end | [report.json](../../runs/live-trial/live/report.json) | summary/errors/interval_95 |
 | `\TrialHighest` | 14.7 | its 95% interval, upper end | [report.json](../../runs/live-trial/live/report.json) | summary/errors/interval_95 |
+| `\TrialLuck` | 14% | trials with such a gap or a larger one if the forecast is exactly right | [forecast-again.json](../../runs/order-study-sizing/forecast-again.json) | the_trial/chance_of_such_a_gap_if_the_forecast_is_right |
 | `\TrialForetoldGeneral` | 23% | the forecast with general reply times | [report.json](../../runs/live-trial/live/report.json) | forecast_without_their_times |
 | `\TrialRight` | 44% | of these runs, right at the end | [report.json](../../runs/live-trial/live/report.json) | right_ends |
 | `\TrialRightApart` | 86% | the same if nobody had overlapped | [report.json](../../runs/live-trial/live/report.json) | right_ends_if_nobody_overlapped |

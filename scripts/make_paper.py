@@ -35,6 +35,7 @@ CHECKS_LIVE = "runs/live-checks/inkling/report.json"
 SURVEY = "docs/server-checks.md"
 LIVE = {"Inkling": "runs/live-pilot/inkling/predictions.json", "Lightning": "runs/live-pilot/lightning/predictions.json"}
 TRIAL = "runs/live-trial/live/report.json"  # two agents that really act at the same time
+TRIAL_CHANCE = "runs/order-study-sizing/forecast-again.json"  # how much of its gap may be chance
 GO_ON = ["runs/live-pilot/inkling/after-news.json", "runs/live-pilot/lightning/after-news.json"]  # their program stops if a single run ends differently
 
 DATABASES = {  # as in the report: as in the paper
@@ -264,6 +265,7 @@ def numbers() -> list[Number]:
     add("TrialDifference", decimal(100 * trial["difference"]), "the difference in points", TRIAL, "summary/errors/difference")
     add("TrialLowest", decimal(100 * trial["interval_95"][0]), "its 95% interval, lower end", TRIAL, "summary/errors/interval_95")
     add("TrialHighest", decimal(100 * trial["interval_95"][1]), "its 95% interval, upper end", TRIAL, "summary/errors/interval_95")
+    add("TrialLuck", percent(at(TRIAL_CHANCE, "the_trial", "chance_of_such_a_gap_if_the_forecast_is_right")), "trials with such a gap or a larger one if the forecast is exactly right", TRIAL_CHANCE, "the_trial/chance_of_such_a_gap_if_the_forecast_is_right")
     add("TrialForetoldGeneral", percent(at(TRIAL, "forecast_without_their_times")), "the forecast with general reply times", TRIAL, "forecast_without_their_times")
     add("TrialRight", percent(at(TRIAL, "right_ends")), "of these runs, right at the end", TRIAL, "right_ends")
     add("TrialRightApart", percent(at(TRIAL, "right_ends_if_nobody_overlapped")), "the same if nobody had overlapped", TRIAL, "right_ends_if_nobody_overlapped")

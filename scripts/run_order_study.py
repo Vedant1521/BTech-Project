@@ -105,8 +105,8 @@ class Study:
     service_minutes: float = 5  # between the two rounds
     live_pairs: int = 20  # pairs whose agents really run at the same time
     fewest_live_pairs: int = 8  # with fewer, the forecast is not tested
-    live_runs: int = 600  # over all these pairs (scripts/size_forecast_test.py)
-    fresh_sets_alone: int = 10
+    live_runs: int = 600  # over all these pairs (scripts/size_forecast_again.py)
+    fresh_runs_alone: int = 600  # over all tasks of these pairs. With fewer pairs, each task runs alone more often
     same_kind: int = 2  # at most so many of these pairs are of one kind
     least_forecast: float = 0.05  # pairs that hardly ever go wrong would only dilute the test
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
