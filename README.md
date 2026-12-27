@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The proposed target is ICSE 2028, with a deadline around 2 July 2027.
 
-**State on 27 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
+**State on 28 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |

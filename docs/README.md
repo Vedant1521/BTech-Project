@@ -14,6 +14,7 @@
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
 | What does the team have to decide, and what does Claude Code recommend? | [team-decisions.md](team-decisions.md) | Six decisions, or four with the new rules. The main study waits for them |
 | What should change before we freeze the live study? | [Independent study review](independent-study-review.md) | A second AI opinion on decisions A–G, a check using only solo timings, and questions for the supervisor. The team has not decided yet |
+| Is that second opinion right? | [Response to the review](response-to-independent-review.md) | Mostly. Its numbers hold, and several of our own points were wrong. But its new design needs two repairs, and fresh risky pairs are scarce. The team has not decided yet |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents

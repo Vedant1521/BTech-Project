@@ -1665,3 +1665,29 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Exploratory analysis after seeing the trial.** Using each fresh solo trace's own response times gave a 42.0% forecast across the ten selected pairs, versus 103 events in 240 existing live runs. The average absolute pair gap was 15.0 percentage points. The paired interval for mean bias crossed both ten-point limits. Sorting the calls by elapsed time reproduced the ten scheduler estimates using the same tools and judge. The review includes the derived event table, a design simulation with its assumptions and a way to rebuild the table locally. No new requests or raw replies were added.
 
 **AI assistance.** OpenAI Codex reviewed the repository and external sources, wrote the analysis and review, and ran the local checks. The team still needs to check the proofs, labels, release rights and design choices. The review is advisory.
+
+## 2026-12-28 — Checking the second opinion (step 4.11)
+
+**Why.** The user asked for a critical check of [Codex's review](independent-study-review.md) against our code, stored runs, proofs and the original sources, without defending our own work. **Result:** [response-to-independent-review.md](response-to-independent-review.md). It proposes, and the team decides. No code, rule, checklist step or paper text changed. No model was asked, and nothing was spent.
+
+**What we found**
+
+- **Codex's numbers are right.** Its two programs and our own scheduler give the same forecast of 42.0%, with 42.9% seen and an average gap of 15.0 points per pair.
+- **But 42.0% depends on the five runs alone that were used.** The three earlier ones give 33.3%, all eight 39.7%. And an exactly right forecast would still miss by about 11 points per pair in a trial of this size. So the review does not show that the forecast misleads about single pairs.
+- **Codex is right on most other points.** Our L2 takes the calls from one run and the times from another, which breaks an assumption of T7. "Overlap halves the good results" compares with a product, not with real runs in turn. T10 is wrong for repeats from the same stored run.
+- **All 425 of the 1,130 errors come from two of seven pairs.** One of these pairs counts as harmless on our pilot page.
+- **New, and missed by both:** the 28 tasks of the live trial are in 75% of the pairs that rule 7 would pick for the recorded models. Without them, only 4 of 24 models keep 8 pairs. So the main test of the forecast would mostly repeat the trial.
+- **ICSE 2028:** abstract 23 June, paper 30 June 2027, from the official call. Our documents still say 24 June and 2 July.
+
+**Mistakes on the way**
+
+- Our first count of changed record numbers read the wrong field and said 100%. The corrected one says that no agent asked the model again between such a change and the first news. A second count confirmed that the program does see changed numbers.
+- The first text of the response said that both reviews had missed two of ICSE's rules. Codex had one of them and our own strict review the other. Both sentences were corrected before the commit.
+
+- The link test read a line of example code on the new page as a broken link. The code was rewritten, with the same results.
+
+**Checks.** Full test suite on fresh copies: everything passed except the document tests, 577 passed and 164 skipped without the downloads, 740 passed and 1 skipped with all of them. The document tests noticed the false link and the old dates of three status pages. Both were corrected, for the checklist only the date after the user's yes, and the document tests were repeated.
+
+**Limits.** Both AIs used the same tools and the same judge, so their agreement is no independent check. The rough counts for T6 rest on samples, and their program is not in the repository. The other programs stand on the page.
+
+**AI use.** Claude Code (Claude Opus 5.6) did the checks and wrote the response and this entry. It also wrote most of the work under review. Codex wrote the review.

@@ -1,6 +1,6 @@
 # Project checklist: what is done and what comes next
 
-**As of 27 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 28 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **This is the only progress list that we follow.** Older plans, such as [milestones.md](milestones.md), are kept for reference. The [research paper checklist](research-paper-checklist.md) is something else: points to check while editing the paper.
 
