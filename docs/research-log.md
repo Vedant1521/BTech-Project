@@ -1691,3 +1691,17 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Limits.** Both AIs used the same tools and the same judge, so their agreement is no independent check. The rough counts for T6 rest on samples, and their program is not in the repository. The other programs stand on the page.
 
 **AI use.** Claude Code (Claude Opus 5.6) did the checks and wrote the response and this entry. It also wrote most of the work under review. Codex wrote the review.
+
+## 2026-12-28 — A skill for writing the paper
+
+**Why.** The user asked for the skills of [PaperOrchestra](https://github.com/google-research/paper-orchestra) (Google, Apache 2.0), for instructions to use them when we write the paper, and for both on all branches.
+
+**What we found.** The repository has no skills. It is a program that turns an idea and a log of experiments into a LaTeX paper by calling paid models of Google or OpenAI. We read its prompts, its writing, literature, figure and review steps and its scoring sheets at commit `93a0d18`. We found nothing harmful. Nothing of it was run or installed, and none of its code is in our repository.
+
+**What we did**
+
+- Its way of working is now a [skill](../.claude/skills/paper-orchestra/SKILL.md) for AI agents, rewritten for our files: outline, figures, related work, sections, review, layout.
+- [Eight rules are replaced](../.claude/skills/paper-orchestra/SKILL.md#rules-that-we-replaced), because they do not fit honest research or our budget. The worst: never state a limitation, ignore wishes for new experiments, cite a fixed share of the papers found, and write about papers from their abstracts.
+- [AGENTS.md](../AGENTS.md) tells every agent to follow it before any work on the paper.
+
+**Limits.** No part of the paper has been written with it yet, so we do not know how much it helps. The paper itself is unchanged and stays on hold until the team decides (step 4.11). Claude Code wrote the skill, and no person has read it yet.

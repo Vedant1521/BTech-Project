@@ -273,6 +273,7 @@ The numbers of the live pilots cannot be worked out again from this repository, 
 | [docs](docs) | Plans, rules, results and proofs |
 | [paper](paper) | The paper that we are writing |
 | [paper_prewrite](paper_prewrite) | The draft of December, about the first version |
+| [.claude/skills](.claude/skills) | How AI agents have to work on the paper: the [paper-orchestra skill](.claude/skills/paper-orchestra/SKILL.md) |
 | `BTech-Project-benchmarks`, next to this folder | The [downloaded benchmarks](#the-benchmarks-and-models-and-how-to-get-them). Not in this repository |
 
 The main folder also holds the rules for AI agents ([AGENTS.md](AGENTS.md)), the [third-party notices](THIRD_PARTY_NOTICES.md), and notes from the [first version](docs/README.md#the-first-version-november-and-december) that older documents still refer to.
@@ -282,6 +283,7 @@ The main folder also holds the rules for AI agents ([AGENTS.md](AGENTS.md)), the
 - **Take one step of the [checklist](docs/progress-checklist.md) at a time,** and write into the [research log](docs/research-log.md) what you did, also if it failed.
 - **Fix the rules before you see a result.** Finished rules and records stay as they are. A correction gets its own entry.
 - **Run the tests before you commit.** When a step is done, update the checklist, the [team summary](docs/team-summary.md) and this page. Tests notice when one of them falls behind.
+- **Working on the paper with an AI agent?** It has to follow the [paper-orchestra skill](.claude/skills/paper-orchestra/SKILL.md). [AGENTS.md](AGENTS.md) tells it so.
 - **Keep private things out:** no keys, no `.env`, no replies of the free service. A test looks for them.
 
 ## The first version, November and December
