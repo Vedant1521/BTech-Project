@@ -17,6 +17,14 @@ This repository houses the BTech research project investigating **Dynamic Partia
 
 The [README](README.md#repository-layout) lists the project files and their roles. Keep `docs/plan.md` and `docs/first-paper-roadmap.md` in the same directory so their relative links resolve.
 
+## Writing the Paper
+
+Before you plan, write, revise or review any part of a paper (outline, abstract, sections, related work, citations, tables, figures, captions), read and follow the [paper-orchestra skill](.claude/skills/paper-orchestra/SKILL.md). It opens the pages with details when a step needs them.
+
+- **Claude Code** finds it by itself, and `/paper-orchestra` starts it. **Every other agent** (Codex, ChatGPT and so on) opens the file above.
+- It is not needed for code, experiments, protocols or project documents.
+- If it disagrees with this file, a frozen protocol or the user, the skill loses. It gives no permission to change a paper that is on hold.
+
 ## Engineering & Research Guardrails
 
 When adding code, fixtures, experiments, or documentation to this repo, follow the design constraints established in `docs/plan.md`:
