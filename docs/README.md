@@ -13,6 +13,7 @@
 | What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. No sign that better models are safer |
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
 | What does the team have to decide, and what does Claude Code recommend? | [team-decisions.md](team-decisions.md) | Six decisions, or four with the new rules. The main study waits for them |
+| What should change before we freeze the live study? | [Independent study review](independent-study-review.md) | A second AI opinion on decisions A–G, a check using only solo timings, and questions for the supervisor. The team has not decided yet |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents

@@ -1657,3 +1657,11 @@ So the last entry was right that ten pairs were too few, but its reason was inco
 **Checks.** A [test](../tests/test_finished_steps.py) compares the numbers on the page with the records and the other pages. All 13 mistakes that we planted are noticed. The full test suite ran on fresh copies: 578 passed and 164 skipped without the downloads, 741 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the page, the recommendations, the test and this entry.
+
+## 2026-12-27 — Second opinion on the main study before the team decides (step 4.11)
+
+The team requested an independent AI assessment of the design, prior work, venue dates and output release conditions. The [review and reproducible calculations](independent-study-review.md) use revision `e6f6795`. They propose prospective forecasts and a stricter distinction between a changed observation history, a different final state and user harm. No protocol, team decision or pilot verdict changed.
+
+**Exploratory analysis after seeing the trial.** Using each fresh solo trace's own response times gave a 42.0% forecast across the ten selected pairs, versus 103 events in 240 existing live runs. The average absolute pair gap was 15.0 percentage points. The paired interval for mean bias crossed both ten-point limits. Sorting the calls by elapsed time reproduced the ten scheduler estimates using the same tools and judge. The review includes the derived event table, a design simulation with its assumptions and a way to rebuild the table locally. No new requests or raw replies were added.
+
+**AI assistance.** OpenAI Codex reviewed the repository and external sources, wrote the analysis and review, and ran the local checks. The team still needs to check the proofs, labels, release rights and design choices. The review is advisory.
