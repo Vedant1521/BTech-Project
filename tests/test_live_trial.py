@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -177,6 +178,40 @@ class StoreTests(unittest.TestCase):
         self.assertAlmostEqual(found["right_ends_if_nobody_overlapped"], sum(nobody) / 2)
         self.assertAlmostEqual(found["right_ends"], sum(pair["right_ends"] for pair in found["pairs"]) / 8)
         self.assertEqual(found["verdict"], found["summary"]["errors"]["verdict"])
+
+
+class ResultTests(unittest.TestCase):
+    """The result page says what the stored report says."""
+
+    REPORT = json.loads((ROOT / "runs/live-trial/live/report.json").read_text(encoding="utf-8"))
+    PAGE = RULES.partition("\n## Result\n")[2]
+
+    def test_the_main_numbers(self) -> None:
+        def points(value: float) -> str:
+            return f"{100 * value:+.1f}".replace("-", "−")
+
+        for name in ("errors", "news"):
+            found = self.REPORT["summary"][name]
+            low, high = map(points, found["interval_95"])
+            cells = [f"{100 * found['in_overlapping_runs']:.1f}%", f"{100 * found['foretold']:.1f}%", f"{points(found['difference'])} points", f"{low} to {high}"]
+            self.assertIn(" | ".join(cells), self.PAGE.replace("**", ""))
+        self.assertEqual(self.REPORT["verdict"], "cannot tell")
+        self.assertIn("27 December 2026: we cannot tell.", self.PAGE)
+        self.assertIn(f"In {100 * self.REPORT['right_ends']:.0f}% of the runs the final records were right", self.PAGE)
+        self.assertIn(f"it would have been {100 * self.REPORT['right_ends_if_nobody_overlapped']:.0f}%", self.PAGE)
+        self.assertIn(f"it says {100 * self.REPORT['forecast_without_their_times']:.0f}% and not {100 * self.REPORT['summary']['errors']['foretold']:.0f}%", self.PAGE)
+
+    def test_each_pair(self) -> None:
+        rows = re.findall(r"^\| [^|]+ \| (\d+) \| ([\d.]+) \| (\d+) \| (\d+) \|$", self.PAGE, re.M)
+        pairs = self.REPORT["pairs"]
+        self.assertEqual({pair["runs"] for pair in pairs}, {24})
+        self.assertEqual(rows, [(str(pair["errors"]), f"{24 * pair['forecast']:.1f}", str(pair["runs_with_news"]), str(pair["right_ends"])) for pair in pairs])
+        self.assertIn(f"In {sum(pair['errors'] for pair in pairs)} of 240 runs", self.PAGE)
+
+    def test_the_trial_followed_the_rules(self) -> None:
+        self.assertEqual((self.REPORT["runs_planned"], self.REPORT["summary"]["runs"], self.REPORT["runs_that_were_cut_off"]), (240, 240, 0))
+        self.assertEqual((self.REPORT["pairs_chosen"], len(self.REPORT["pairs_with_a_forecast"]), self.REPORT["tasks_done_in_two_of_three_sets"]), (10, 16, 24))
+        self.assertIn(f"{self.REPORT['attempts']:,} requests at {self.REPORT['speed']['seconds_per_request']} seconds each", self.PAGE)
 
 
 class SenderTests(unittest.TestCase):

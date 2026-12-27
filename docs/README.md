@@ -28,7 +28,7 @@ Each study fixed its rules before its first request or result. We never edit a r
 | 4.10 | Do real tool servers have such checks? 7 of 20, for a few of their tools | [Server checks](server-checks.md) | – |
 | 4.35 | What would recorded agents of about 50 models have done wrong together? **Little, but every model something** | [Recorded runs](recorded-runs.md) | [recorded-runs](../runs/recorded-runs) |
 | 4.38 | Can we run a model ourselves at no cost, so that we may publish its replies? **Yes,** two open models are good enough and fast enough on Kaggle's free GPUs | [Kaggle trial](kaggle-trial-protocol.md) | [kaggle-trial](../runs/kaggle-trial) |
-| 4.39 | Is the forecast right for two agents that really act at the same time? Not run yet | [Live trial](live-trial-protocol.md) | [live-trial](../runs/live-trial) |
+| 4.39 | Is the forecast right for two agents that really act at the same time? **We cannot tell yet.** They do go wrong, in 43% of the runs with 37% foretold, but ten pairs are too few | [Live trial](live-trial-protocol.md) | [live-trial](../runs/live-trial) |
 
 ## The frozen rules
 

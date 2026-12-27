@@ -8,7 +8,7 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **4.39 Live trial: two agents that really act at the same time** ([Part 4](#part-4-the-study), last step) | Claude Code is working on it |
+| 1 | **4.40 Proposal: a second, larger live trial** ([Part 4](#part-4-the-study), last step) | Waits for a yes. The first one (4.39) is done |
 | 2 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 | Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team. The main study waits for them |
 
@@ -30,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the decisions in step 4.11, now with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -99,7 +99,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
   - [x] Compare the numbers in this list with their records. Four sentences were out of date and are corrected (M15, 2.16, 4.28 and one in the updated plan). A [test](../tests/test_finished_steps.py) now compares them every time.
   - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 27 reports.
   - [x] See which of December's code the new paper runs: the repaired DPOR explorer, and a small function that writes requests in one fixed form. Swap checks, caching, ranking, live agents and the old backends (M08, M14 to M18) belong only to the first version.
-  - [ ] Repeat the long results, too. This takes about two hours of computer time.
+  - [ ] Repeat the long results, too. Five of seven are done and no result changed, among them the main count of the recorded runs with 9,164 values. The textbook DPOR search and the random workflows were stopped halfway.
 
 Steps 2.10, 2.12 and 2.14 concern the BTech report and the old draft. The new paper does not use those results.
 
@@ -187,11 +187,12 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.36 Ask the model only from the first news on** (iteration 26, [description](order-study-program.md#asking-only-after-the-first-news), [proof](order-theory.md#t10-ask-the-model-only-from-the-first-news-on)). Until an agent is told something new, its stored replies say what it does. So a live run can start there. A few hundred such runs then give the rate of errors over all pairs. On the pilots' 108 usable reply sets, both ways end the same every time.
 - [ ] **4.37 Proposal: go on from the runs that WorkBench publishes.** This would show what 24 known models do after news, for about 800 to 1,400 requests per model. The program is ready and tested without a model. It needs a paid host, so **the team decides.** For one of the 24 there may be a free way: Qwen3.5-Flash is the hosted version of Qwen3.5-35B-A3B, which runs on Kaggle. Ours is a 4-bit version, so this would only be an approximation.
 - [x] **4.38 Small trial on Kaggle's free GPUs** (iteration 28, [rules and result](kaggle-trial-protocol.md#result)). **It works, at no cost.** Nemotron 3.5 Lightning does 17 of the pilot's 28 tasks at 7.0 seconds per request, and Qwen3.5-35B-A3B does 18 at 4.4 seconds. Both pass the limits that we had fixed. The whole study would take two to three weeks of free hours per model, and as far as we can tell we may publish the replies. Our own seeds give separate replies, but the same seed does not bring a reply back.
-- [ ] **4.39 Live trial: two agents that really act at the same time.** Agreed by the user on 27 December. Our main idea, that runs alone foretell the errors of overlapping agents, has only been tested on replayed orders so far. Two live agents have never acted at once. The trial runs on Kaggle's free GPUs with one of our own models, Qwen3.5-35B-A3B, for five hours at most.
+- [x] **4.39 Live trial: two agents that really act at the same time** (iteration 30, [rules and result](live-trial-protocol.md#result)). **They do go wrong, but we cannot tell how exact the forecast is.** In 240 runs of ten risky pairs, 43% ended wrong without anybody being told anything new, and 37% were foretold. The difference of 6 points has a 95% interval from −2.6 to 14.7, and the rules asked for ±10. The model was Qwen3.5-35B-A3B on Kaggle's free GPUs, for two and a half hours.
   - [x] Fix the [rules](live-trial-protocol.md) before the first request. The live pilot has only three pairs with a forecast for this model, too few for a test. So the pairs come from 28 other tasks, for which the [public runs](recorded-runs.md) of the same model's hosted version foretell errors.
   - [x] Write the program and test it with a stand-in model, whose forecast has to be exactly right.
-  - [ ] Rehearse it on a Kaggle machine without a GPU, then run it.
-  - [ ] Check the result a second way and write it up.
+  - [x] Rehearse it on a Kaggle machine without a GPU, then run it.
+  - [x] Check the result a second way and write it up. A second program finds the same errors in all ten pairs.
+- [ ] **4.40 Proposal: a second, larger live trial.** Same question, with new rules, fresh replies, and more pairs or more runs alone. The free GPU hours are enough. Before that, the first trial's spread between pairs should go into the size of question L2 in the [draft of new rules](order-study-rules-draft.md).
 
 ## Part 5: Paper and submission
 
@@ -271,3 +272,4 @@ Not planned at the moment, so these have no box.
 | 27 December | The team summary, until now only an online document, is also a [page here](team-summary.md) | Teammates see it next to the code, and every change to it is in the history | Asked for by the user |
 | 27 December | Step 2.10 now covers all result tables of the BTech report, not only the live numbers | One table turned out to show older code (2.12), and the check found two more | Yes, by the user |
 | 27 December | New step 2.17: an audit of the finished steps | The code has changed since most results were made, and the direction of the paper, too | Yes, by the user |
+| 27 December | New proposal 4.40: a second, larger live trial | The first one could not tell how exact the forecast is. Its runs may not be extended, because we know the result now | **Not yet** |

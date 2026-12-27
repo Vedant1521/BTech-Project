@@ -82,6 +82,17 @@ Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables
 | `\ForetellLightning` | 11 | requests from nothing until the first error, median, predicted from the runs alone, Lightning | [predictions.json](../../runs/live-pilot/lightning/predictions.json) | requests_until_the_first_error/predicted from the runs alone/requests/median |
 | `\EveryOrderLightning` | 12 | requests from nothing until the first error, median, every order with DPOR, Lightning | [predictions.json](../../runs/live-pilot/lightning/predictions.json) | requests_until_the_first_error/every order with DPOR/requests/median |
 | `\NaturalLightning` | 20 | requests from nothing until the first error, median, natural runs, Lightning | [predictions.json](../../runs/live-pilot/lightning/predictions.json) | requests_until_the_first_error/natural runs/requests/median |
+| `\TrialPairsForecast` | 16 | pairs of the live trial with a forecast | [report.json](../../runs/live-trial/live/report.json) | pairs_with_a_forecast |
+| `\TrialPairs` | 10 | pairs of the live trial | [report.json](../../runs/live-trial/live/report.json) | pairs_chosen |
+| `\TrialRuns` | 240 | runs of two agents that really act at the same time | [report.json](../../runs/live-trial/live/report.json) | summary/runs |
+| `\TrialErrors` | 43% | of these runs, silent errors | [report.json](../../runs/live-trial/live/report.json) | summary/errors/in_overlapping_runs |
+| `\TrialForetold` | 37% | the forecast for them | [report.json](../../runs/live-trial/live/report.json) | summary/errors/foretold |
+| `\TrialDifference` | 6.0 | the difference in points | [report.json](../../runs/live-trial/live/report.json) | summary/errors/difference |
+| `\TrialLowest` | −2.6 | its 95% interval, lower end | [report.json](../../runs/live-trial/live/report.json) | summary/errors/interval_95 |
+| `\TrialHighest` | 14.7 | its 95% interval, upper end | [report.json](../../runs/live-trial/live/report.json) | summary/errors/interval_95 |
+| `\TrialForetoldGeneral` | 23% | the forecast with general reply times | [report.json](../../runs/live-trial/live/report.json) | forecast_without_their_times |
+| `\TrialRight` | 44% | of these runs, right at the end | [report.json](../../runs/live-trial/live/report.json) | right_ends |
+| `\TrialRightApart` | 86% | the same if nobody had overlapped | [report.json](../../runs/live-trial/live/report.json) | right_ends_if_nobody_overlapped |
 | `\ErrorPairs` | 16 | pairs of both pilots with an error | [predictions.json](../../runs/live-pilot/inkling/predictions.json) and [predictions.json](../../runs/live-pilot/lightning/predictions.json) | requests_until_the_first_error/\*/pairs |
 | `\ErrorPairsForetold` | 14 | of them, pairs in which the forecast finds one | [predictions.json](../../runs/live-pilot/inkling/predictions.json) and [predictions.json](../../runs/live-pilot/lightning/predictions.json) | requests_until_the_first_error/predicted from the runs alone/pairs_where_it_finds_the_error |
 | `\TurnLeavesInkling` | 425 | errors without news in the risky pairs whose records a turn leaves too, Inkling | [after-news.json](../../runs/live-pilot/inkling/after-news.json) | by_group/risky/errors_that_a_turn_leaves_too/errors_without_news |

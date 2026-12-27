@@ -34,6 +34,7 @@ REVIEW = "runs/recorded-runs/draft-checks.json"  # what the strict review of the
 CHECKS_LIVE = "runs/live-checks/inkling/report.json"
 SURVEY = "docs/server-checks.md"
 LIVE = {"Inkling": "runs/live-pilot/inkling/predictions.json", "Lightning": "runs/live-pilot/lightning/predictions.json"}
+TRIAL = "runs/live-trial/live/report.json"  # two agents that really act at the same time
 GO_ON = ["runs/live-pilot/inkling/after-news.json", "runs/live-pilot/lightning/after-news.json"]  # their program stops if a single run ends differently
 
 DATABASES = {  # as in the report: as in the paper
@@ -254,6 +255,18 @@ def numbers() -> list[Number]:
         for macro, method in METHODS.items():
             median_ = at(file, "requests_until_the_first_error", method, "requests", "median")
             add(f"{macro}{model}", str(math.floor(median_ + 0.5)), f"requests from nothing until the first error, median, {method}, {model}", file, f"requests_until_the_first_error/{method}/requests/median")
+    trial = at(TRIAL, "summary", "errors")
+    add("TrialPairsForecast", str(len(at(TRIAL, "pairs_with_a_forecast"))), "pairs of the live trial with a forecast", TRIAL, "pairs_with_a_forecast")
+    add("TrialPairs", str(at(TRIAL, "pairs_chosen")), "pairs of the live trial", TRIAL, "pairs_chosen")
+    add("TrialRuns", str(at(TRIAL, "summary", "runs")), "runs of two agents that really act at the same time", TRIAL, "summary/runs")
+    add("TrialErrors", percent(trial["in_overlapping_runs"]), "of these runs, silent errors", TRIAL, "summary/errors/in_overlapping_runs")
+    add("TrialForetold", percent(trial["foretold"]), "the forecast for them", TRIAL, "summary/errors/foretold")
+    add("TrialDifference", decimal(100 * trial["difference"]), "the difference in points", TRIAL, "summary/errors/difference")
+    add("TrialLowest", decimal(100 * trial["interval_95"][0]), "its 95% interval, lower end", TRIAL, "summary/errors/interval_95")
+    add("TrialHighest", decimal(100 * trial["interval_95"][1]), "its 95% interval, upper end", TRIAL, "summary/errors/interval_95")
+    add("TrialForetoldGeneral", percent(at(TRIAL, "forecast_without_their_times")), "the forecast with general reply times", TRIAL, "forecast_without_their_times")
+    add("TrialRight", percent(at(TRIAL, "right_ends")), "of these runs, right at the end", TRIAL, "right_ends")
+    add("TrialRightApart", percent(at(TRIAL, "right_ends_if_nobody_overlapped")), "the same if nobody had overlapped", TRIAL, "right_ends_if_nobody_overlapped")
     tried = [at(file, "requests_until_the_first_error") for file in LIVE.values()]
     assert all(some[METHODS[macro]]["pairs"] == some[METHODS[macro]]["pairs_where_it_finds_the_error"] for some in tried for macro in ("Natural", "EveryOrder"))  # the paper says so
     add("ErrorPairs", str(sum(some[METHODS["Foretell"]]["pairs"] for some in tried)), "pairs of both pilots with an error", " and ".join(LIVE.values()), "requests_until_the_first_error/*/pairs")

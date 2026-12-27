@@ -20,7 +20,7 @@ NOT_REPEATED = {
     r"confirmatory-v2\.[12]/manifest\.json": "a frozen run, repeated in step 2.12 and checked by reproduce_from_manifests.py",
     r"(k1|k2)-\w+/report\.json|live-(pilot|checks)/[\w-]+/report\.json": "a live run, worked out from replies that may not be published",
     r"kaggle-trial/\w+/report\.json": "a live run on Kaggle",
-    r"live-trial/.+": "belongs to a trial that is still going on (step 4.39)",
+    r"live-trial/.+": "a live run on Kaggle, and the list of pairs that its own test makes again",
     r"after-news-check/.+|corrections-2026-12-23/.+|recorded-runs/draft-checks\.json": "has a script or test of its own that repeats it",
     r"order-study/rehearsal.*": "a rehearsal with stand-in models, repeated by the tests of the study",
     r"p1-reply-metadata/records-200s\.json": "a longer version of reply-metadata",

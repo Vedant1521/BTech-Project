@@ -1560,7 +1560,7 @@ Every set of rules now has a git tag on the commit that changed it last before i
 
 **Repeated results.** 20 reports, about 36,000 values. One differs: for the pilot's unfinished e-mail pair, the note names reply set 2 as the one with a missing reply, and no longer set 0. We ran six versions of the code to find the cause. Since step 4.36 (`9d1360f`) the search asks the model only after the first news, so it needs fewer replies and gets through sets 0 and 1. The pair stays unfinished, because set 2 still lacks a reply.
 
-**The long results.** Three of seven are repeated so far. The search costs and the ported workflows are the same. In `p1-reply-metadata`, one search that ran out of its 50 seconds now finishes, with the same ratio of 3.0. The median without added fields moves from 1.71 to 1.79, because it includes a search that does not finish and so depends on the computer. No page quotes this median. It belongs to the first idea, which we set aside. The other four are still running.
+**The long results.** Five of seven are repeated. The main count of the recorded runs (9,164 values), its intervals, the search costs and the ported workflows are the same. In `p1-reply-metadata`, one search that ran out of its 50 seconds now finishes, with the same ratio of 3.0. The median without added fields moves from 1.71 to 1.79, because it includes a search that does not finish and so depends on the computer. No page quotes this median. It belongs to the first idea, which we set aside. The last two, the textbook DPOR search and the random workflows, were stopped halfway and are still open.
 
 **What the new paper still uses from December.** We recorded which functions its programs call, on small parts of the data. It is the repaired DPOR explorer and `canonical_request_bytes`. In two small runs, the two search modes that it uses ran 333 of the explorer's 681 lines of code. A full run may use a few more. So the team's review (2.9) can start with half of the file.
 
@@ -1576,3 +1576,32 @@ Every set of rules now has a git tag on the commit that changed it last before i
 - **Full test suite** on fresh copies: 561 passed and 164 skipped without the downloads, 724 passed and 1 skipped with all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) did the audit and wrote the program, the tests and this entry.
+
+## 2026-12-27 — Iteration 30: two live agents that really act at the same time (step 4.39)
+
+**Why.** Our main idea says that runs of single agents foretell the errors of agents that overlap. Until now we had only tested it on replayed orders of stored replies. The review of our draft (5.13) called this its biggest gap.
+
+**What we did.** The [rules](live-trial-protocol.md) were fixed first (tag `rules-live-trial`). One of our own models, Qwen3.5-35B-A3B on Kaggle's free GPUs, did 28 tasks alone and then 240 runs with two agents at once, on ten pairs that we picked as risky. The live pilot had only three pairs with a forecast for this model. So the candidates came from the public runs of its hosted version.
+
+**Result: we cannot tell whether the forecast is exact.** 42.9% of the runs went wrong without anybody being told anything new, and 36.9% were foretold. The 95% interval of the difference goes from −2.6 to 14.7 points. The rules asked for ±10.
+
+- **The errors are real and frequent in these pairs.** The final records were right in 44% of the runs, and it would have been 86% had the same agents not overlapped.
+- **The forecast names the right pairs.** The three with the lowest forecast have one error in 72 runs.
+- **It needs realistic reply times.** With our general times it says 23%. The forecast that we tested takes the times from the real runs, so it is not a pure prediction. The paper says so, too.
+
+**Decision.** This trial gets no more runs, because we know its result now. A second one would need new rules and new replies. It is proposal 4.40, and nobody has agreed to it yet.
+
+**Mistakes on the way**
+
+- The first version of the second program counted 20 errors instead of 0 in one pair and 13 instead of 8 in another. It did not know that a result also counts as right if it is one that the benchmark's own answers leave. We then wrote down by hand for nine pairs which final records are right, and both programs agree in all ten.
+- We had planned with a spread of about 8 points between pairs, taken from the pilots. It was 12. So ten pairs would have recognised a right forecast in only about 35% of trials, not in about 90%. Question L2 of the [draft of new rules](order-study-rules-draft.md) rests on the same pilots, and the draft says so now.
+- We expected errors in about a quarter of the runs, because the public runs and our general reply times said so. It was 43%.
+
+**Checks**
+
+- The report made on Kaggle and the one worked out here are the same. The second program finds the same errors, news and failed agents in every pair, and a difference of 6.3 instead of 6.0 points. The two differ slightly in how they fill in a missing reply time.
+- One error of each of the eight pairs that have any was read by hand. All eight are real.
+- The numbers on the result page and in the paper are compared with the [report](../runs/live-trial/live/report.json) by a [test](../tests/test_live_trial.py).
+- **Full test suite** on fresh copies: 564 passed and 164 skipped without the downloads, 727 passed and 1 skipped with all of them. Only text on four pages changed after that, and the tests of the pages passed again. The new tests notice all 14 mistakes that we planted in the result page.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the rules, both programs, the reading by hand, the text for the paper and this entry. The user agreed to the trial. The model's replies stay on one Mac until the team decides whether to publish them.

@@ -126,6 +126,7 @@ The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com
 | 25–27 December | **Program for the live study** ([description](docs/order-study-program.md)) | Built for the study plan and for the [draft of new rules](docs/order-study-rules-draft.md), and tested with stand-in models whose answers we know. It asks a model only once an agent is told something new, which takes about a third of the requests |
 | 25 December | **First draft of the paper** and a page on [related work](docs/related-work.md) | A [proposal](paper/README.md). Nobody has built the PDF yet |
 | 26 December | **Trial on Kaggle's free GPUs** with two open models that we run ourselves | [Both are good enough and fast enough](docs/kaggle-trial-protocol.md#result). So the main study could run there at no cost |
+| 27 December | **Live trial:** two agents of an open model that really act at the same time | They [go wrong](docs/live-trial-protocol.md#result) in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is |
 
 ## What is still missing for a strong paper
 
@@ -133,7 +134,7 @@ The results so far carry a first draft. A careful reviewer would still ask:
 
 | Question of a reviewer | Where we stand | What we plan |
 | --- | --- | --- |
-| Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves | The main live study, with three models (4.13, 4.18 to 4.24) |
+| Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves, and a third on ten pairs. Only with the third did two agents really act at once | The main live study, with three models (4.13, 4.18 to 4.24) |
 | Can I see what the models replied? | No. The free service may not let us publish the replies | The team decides where the final runs happen (4.11). On Kaggle's free GPUs we can run open models ourselves, and then we may publish the replies as far as we can tell ([trial](docs/kaggle-trial-protocol.md#result)) |
 | Who has checked this? | Claude Code wrote nearly everything since 23 December, and checked it itself | People check the proofs, the DPOR code and the readings by hand, and someone recounts the main numbers (2.9, 3.9, 4.6, 4.31, 4.35, 5.3) |
 | How exact are the numbers? | Less exact than planned. Our 95% intervals for the share of pairs at risk hold the true value in [only 88% of samples](docs/recorded-runs.md#are-the-intervals-wide-enough), so wider ones stand next to them | The live study will use better intervals. In made-up studies they typically hold the true value in 94% of cases, and the plain ones in 88% ([numbers](docs/order-study-program.md#is-the-rate-right)) |
@@ -161,7 +162,6 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 **Until 17 January: get ready**
 
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). [Round 1](paper/reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission
-- [ ] Live trial: two agents really act at the same time, on Kaggle's free GPUs. So far we have only replayed orders of stored replies (4.39). **In progress**
 - [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
@@ -188,12 +188,13 @@ These steps follow the current [study plan](docs/order-study-plan.md). With the 
 - Test the checks in the tools with more models (4.33).
 - Let the agent pass the version of a record itself, as almost all real tools with such a check do (4.34).
 - Go on from WorkBench's public runs with the same 24 models. About 800 to 1,400 requests per model, on a paid host (4.37).
+- A second, larger live trial with fresh replies, to see how exact the forecast is. It is free (4.40).
 - Post a preprint once the main runs are checked, because other groups work on similar questions (5.9).
 
 **Open, but this paper does not need it**
 
 - For the BTech report: settle its old live numbers and correct [several tables](docs/btech-report-check.md) (2.10), and build the PDF of the old draft again (2.14).
-- Finish the audit of the finished steps by repeating the long results (2.17).
+- Finish the audit of the finished steps: two of the long results are still to be repeated (2.17).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test

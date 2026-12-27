@@ -37,7 +37,7 @@ Run each script as `PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/<na
 | `live-pilot/*/shown-changes.json` | Had an agent been shown the other one's change? | `report_shown_changes` | Replies |
 | [live-checks](live-checks) | The same agents when the tools can refuse a change ([rules and result](../docs/live-checks-protocol.md)) | `run_live_checks` | Live |
 | [kaggle-trial](kaggle-trial) | Two open models that we ran ourselves on Kaggle, on the pilot's tasks. **Not part of the study's data** ([rules and result](../docs/kaggle-trial-protocol.md)) | `run_own_model`, started by `send_to_kaggle` | Live |
-| [live-trial](live-trial) | Two agents that act at the same time, on Kaggle. So far only the pairs of tasks that could be taken, with the public runs that name them ([rules](../docs/live-trial-protocol.md)) | `run_live_trial`, started by `send_to_kaggle` | Live |
+| [live-trial](live-trial) | Two agents that really act at the same time, on Kaggle: the report, and the list of pairs that could be taken. **Not part of the study's data** ([rules and result](../docs/live-trial-protocol.md)) | `run_live_trial`, started by `send_to_kaggle` | Live |
 | [order-study](order-study) | Tests of the study's program with stand-in models, **not results**, and a check of the intervals | `run_order_study --rehearse`, `check_intervals` | Nothing |
 | [order-study-sizing](order-study-sizing), [task-overlap](task-overlap) | How large the study has to be, for its first design and for the [draft of new rules](../docs/order-study-rules-draft.md) (`forecast-test.json`, `check-test.json`) | `size_order_study`, `size_forecast_test`, `size_check_test`, `measure_task_overlap` | Nothing, except the live half |
 

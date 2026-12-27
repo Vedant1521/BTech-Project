@@ -4,9 +4,9 @@
 
 ## In short
 
-The code and the claims built on it are repaired. The second live test did not pass, so the rule we agreed on points to the backup paper. The team still has to confirm that. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Newest result: most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models.
+The code and the claims built on it are repaired. The second live test did not pass, so the rule we agreed on points to the backup paper. The team still has to confirm that. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. Newest result: two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 29 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 30 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -68,7 +68,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Twenty-nine iterations were finished between 23 and 27 December. Each one was tested, written up in the research log and committed on its own.
+Thirty iterations were finished between 23 and 27 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -101,8 +101,9 @@ Twenty-nine iterations were finished between 23 and 27 December. Each one was te
 | 27 | The parts that the study’s program lacked for the draft of new rules: agents that really run at the same time, the two write checks on drawn runs, and better margins of error | In a rehearsal with stand-in models on WorkBench’s own tools, overlapping agents went wrong in 30.0% of the runs of five risky pairs, exactly as foretold. The first draft of the rules had several weak places, which are changed now | `7aa986a` |
 | 28 | Two open models that we ran ourselves on Kaggle’s free GPUs, and a git tag on every set of frozen rules | Both models are good enough and fast enough: 17 and 18 of the pilot’s 28 tasks, 7.0 and 4.4 seconds per request. The main study could run there at no cost | `9ce8771` |
 | 29 | A strict review of our own paper draft, and three checks that it asked for | No measured number of the study was wrong, but three claims were too strong. 23 of 32 points are fixed. The draft would still need a major revision, mostly because the live study is missing | `a647793` |
+| 30 | A live trial with two agents that really act at the same time, on Kaggle’s free GPUs | They go wrong in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is. The final records were right in 44% of the runs, against 86% without overlap | this commit |
 
-Only iterations 8, 11, 14, 16, 18, 20 and 28 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -285,7 +286,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 561 tests pass and 164 are skipped. With all downloads, 724 pass and 1 is skipped.
+Without downloads, 564 tests pass and 164 are skipped. With all downloads, 727 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -346,9 +347,10 @@ What the user asked Claude Code to do from the first audit on 23 December to 27 
 | Build the missing parts of the study’s program, write a detailed README, and try Kaggle’s free GPUs | Iteration 27: the missing parts are built. Iteration 28: two open models on Kaggle, and tags on the frozen rules | The main study could run at no cost, and as far as we can tell we may publish those replies. The team decides |
 | Push, finish the last checks, and repair the test that fails | Step 2.11: one command downloads the missing files of two other projects. Step 4.16: both long checks were started again, but stopped halfway | No test fails any more. The longer check now goes on after a stop instead of starting again. Both were finished on 27 December |
 | Start both checks again, bring all status pages up to date, and keep this summary as a file, too | Both checks are finished, and with them iteration 27. The first pages of the older plans now say that they are old | The better margins of error mostly work. A second program found a gap in the draft of our rules, which is closed now. Our tests noticed all 119 planted mistakes. This summary is now a page in the repository, and a test fails if it gets older than the research log |
-| Make every step easy to find in the checklist, then review the draft (5.13), then run the live trial (4.39) | The steps stand in the order of their numbers, with a table “Now” at the top. Iteration 29: round 1 of the strict review | Three claims are weaker now. The live trial is in progress |
+| Make every step easy to find in the checklist, then review the draft (5.13), then run the live trial (4.39) | The steps stand in the order of their numbers, with a table “Now” at the top. Iteration 29: round 1 of the strict review | Three claims are weaker now. The live trial went to Kaggle, see the last row |
 | Do another task while the live trial waits for a GPU | Step 2.12: the December run, repeated with the repaired code by rules that we fixed first | Every result that we quote holds. One table in the BTech report shows older code and needs new numbers |
 | Check the other tables of the BTech report | Our part of step 2.10: every count in the report next to what our code gives at three versions | The report mixes two versions of our code. Two main results no longer hold, and the team has to decide what to change |
-| Do more work from the checklist, and audit old steps against today’s code and the new direction | Step 2.17: every number of the finished steps next to its record, and 20 stored results repeated with today’s code | No result changed. Four sentences were out of date and are corrected. The long results are still to be repeated |
+| Do more work from the checklist, and audit old steps against today’s code and the new direction | Step 2.17: the main numbers of the finished steps next to their records, and 25 stored results repeated with today’s code | No result changed. Four sentences were out of date and are corrected. Two long results are still to be repeated |
+| Has the live run finished? | Iteration 30: the results fetched, checked with a second program and written up | Agents that really act at once do go wrong. How exact the forecast is stays open |
 
 **What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.
