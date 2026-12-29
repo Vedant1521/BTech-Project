@@ -1888,3 +1888,58 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-30 — Iteration 35: how often agents do damage, with their own times (step 4.41, rules 5, 6, 16 and 22)
+
+**Question.** L1 is the study's main number: how often do two overlapping agents do damage? The program still answered it with general reply times, put all errors first and had only one denominator. The team had agreed to change all three on 29 December.
+
+**Built** ([study_after_news.py](../scripts/study_after_news.py), [study_orders.py](../scripts/study_orders.py))
+
+- Every reply takes as long as it took when the agent was alone, and both agents start at once. So a pair has one timing for each combination of its runs alone. After news, each new reply brings its own time.
+- **Damage** is the main number, and all errors stand next to it.
+- Every total stands there with and without double bookings, also for L2 and L3.
+- The rate is given among the combinations in which both agents did their task alone, and among all combinations.
+- Next to it: 200 general timings, and the own times with random starts.
+
+**Our own choices,** which the rules leave open:
+
+- Only replies take time. A tool call takes none, because our tools answer within milliseconds.
+- With random starts, each agent begins at any moment of the first 20 seconds. In the live trial an agent alone needed 25 seconds (median) until its last call. So in the trial's ten pairs, 97% of the runs still overlap. This column therefore says little about agents that start minutes apart.
+- General times and random starts are only worked out for the part that the runs alone tell. After news they would need new requests.
+- Two of the rates give drawn runs different weights: the average over kinds of pairs, and the one among all combinations. These rates are right on average, but the upper limit "at most" counts every drawn run once.
+- L2's numbers without double bookings, and those for combinations in which both agents did their task, have no verdict. The two main tests stay as they were.
+- The pairs for L2 are now chosen by the forecast with own times. With three sets this comes in ninths, so more pairs are equal, and chance decides between them.
+
+**What the live trial's replies say.** We worked out its ten pairs once more with the new code. No model was asked.
+
+| Forecast from | Own times | General times | Random starts |
+| --- | --- | --- | --- |
+| The five fresh runs alone | 42.0% | 23.3% | 39.3% |
+| The three first ones | 33.3% | 24.3% | 31.0% |
+| All eight | 39.7% | 23.6% | 36.1% |
+
+- The first column is the same as in the [response page](response-to-independent-review.md#the-15-points), and the 23.3% the same as in the trial's own report. Both were worked out before this change.
+- In the real overlapping runs it was 42.9%. So the general times are far off here. They were measured with another model on another service. These pairs were picked because they are risky, so this says nothing about ordinary pairs.
+
+**Mistakes on the way**
+
+- **The rehearsal skipped a whole question without a word.** Its stand-in replies at once, and with own times this means that nobody overlaps. No pair was chosen, so nothing of L2 was rehearsed. The stand-in now takes 2 to 20 milliseconds. My first test for this failed in 4 of 12 runs, because with three sets chance often leaves too few pairs. With six sets and three pairs it passed 8 of 8.
+- **Three of 27 planted mistakes went unnoticed at first:** random starts that begin at once, runs with different calls that share a stored result, and double bookings that stay in the numbers without them if a check refuses them. Each has a test now.
+- **One old test failed in the full suite.** It compares everything that a step of an agent says, and a step now also holds the time. The program was right, so the test now expects the new field, too. I should have run this file before.
+
+**Checks**
+
+- Answers worked out by hand on the made-up store, with times that we set ourselves. After news, the program ends like two agents that really run side by side from the start.
+- If every run that can go wrong is drawn once, nothing is left to chance. Then each rate has to be the true one, and it is.
+- All eight stages on the made-up store: the forecasts said 14.3% on average, and 117 of 1,000 overlapping runs went wrong (11.7%). They ran once more with the settings on the [program's page](order-study-program.md#stages): 15.5% foretold and 156 of 1,000 runs wrong (15.6%), with 4 pairs.
+- Seven stages on WorkBench's own tools with a stand-in of about 60 ms per reply, two sets: 30% foretold, and 33 of 105 runs went wrong (31%). With three pairs the test says "cannot tell", as it should. 1,000 runs with news went on. With own times a pair has few different runs, here 273 in all, so the same one is drawn several times. Each time it gets replies of its own.
+- Separate code worked out errors without news, all errors and damage from the stored runs of all three rehearsals and got the same. But there, damage and all errors are equal, because the stand-in never goes wrong in turn. Only the tests show that the program tells the two apart.
+- The full test suite on two clean copies. Everything passed except the old test from above. After its correction, that file and all tests that read the changed pages ran once more and passed. That makes 638 passed and 164 skipped without downloads, and 801 passed and 1 skipped with them.
+
+**What this cannot say.** Own times come from runs alone. If two agents slow each other down, the real times differ. L2 tests that, and L1 does not.
+
+**Costs.** No more requests than before. On WorkBench the forecast takes longer, six minutes for 198,765 pairs with six processes, on a busy Mac. It runs once per model.
+
+**Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
