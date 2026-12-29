@@ -161,9 +161,8 @@ All six decisions of [step 4.11](progress-checklist.md#part-4-the-study) were ma
 
 ## What is not built yet
 
-The program follows the version of 27 December, apart from these points (step 4.41):
+The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23) was built on 29 December.
 
-- **L2 with a forecast that is made first,** in sessions (rules 7, 8, 12 and 23).
 - **Pairs without risk** (rule 20) and **real turns** (rule 21).
 - **L1 with each run's own times,** damage as the main number, both denominators, and totals with and without double bookings (rules 5, 6, 16 and 22).
 - **The size of L2** has to be worked out again with this program, also for pairs that are off and for sessions that differ.

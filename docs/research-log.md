@@ -1727,3 +1727,33 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not changed.** The rules are not frozen. The paper draft still has the old structure and the 86%, which step 5.4 will change. The program does not follow the new rules yet.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the changes. The team made the decisions.
+
+## 2026-12-29 — Iteration 31: the forecast is saved before the runs that test it (step 4.41, first point)
+
+**Question.** Until today, the forecast of L2 used the reply times of the very runs that it was compared with. The [second opinion](independent-study-review.md) found this, and it was our mistake. Can the program make a real forecast, and prove afterwards that it came first?
+
+**What was built** ([study_together.py](../scripts/study_together.py), [how it works](order-study-program.md#how-the-new-parts-work))
+
+- **Own times.** In the forecast, each run alone keeps its calls and its times together. Every run of one agent meets every run of the other.
+- **Five sessions,** each with its share of the 1,200 runs alone and the 1,000 overlapping ones. The hash of the forecast stands in the log before the first overlapping run, and the program cannot start one without it.
+- **"Wrong"** now needs the whole interval beyond 10 points. The [live trial](live-trial-protocol.md) keeps the rule that it was frozen with.
+- **For comparison:** general reply times, one number for all pairs, and the old calculation. Pairs with a task of the live trial are marked, and their results also stand apart.
+
+**Our own choices.** "One number for all pairs" is the average of the saved forecasts, so it knows how often errors happen but not where. The rules had left open what it is.
+
+**Checks**
+
+- Results worked out by hand, among them agents that sometimes hurry and change something and sometimes are slow and only look. With mixed-up times the forecast would be 0% there instead of 50%.
+- Over 700 made-up studies, the average forecast agrees with 3,000 runs followed by separate code. This is what [T7](order-theory.md) says.
+- 15 planted mistakes. The tests noticed 12 at once. For the other three we wrote better tests, and now all 15 are noticed.
+- A changed forecast, changed replies, a lost log and a stop in the middle of a session.
+- Are the times alone and together measured alike? Together, the clock also counts pauses between requests. In the 480 agents of the live trial they were 0.27% of the time, and 16 seconds in the worst case.
+- A rehearsal on WorkBench's own tools: 36% foretold, 35% of 750 runs went wrong.
+
+**A mistake of ours in the rehearsal.** The first one said 28% against 33%, and in one pair 46% against 75%. The program was right. We had copied a reply log that already held half of the overlapping runs, so their replies came back at once. The same could happen in the real study if the log of the runs got lost between two Kaggle sessions. Now the program stops in that case.
+
+**A second mistake, found by the full test suite.** The first version of this check also took the replies of another stage for overlapping runs. In the real study, it would have stopped the program without need. Each stage has its own range of reply numbers, and now the check and a test respect them. After that the full suite passes: 598 tests without downloads (164 skipped), 761 with them (1 skipped, it needs Windows).
+
+**Not done.** The size of L2 still has to be worked out for this forecast. The other points of step 4.41 are open. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.

@@ -209,7 +209,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Check the result a second way and write it up. A second program finds the same errors in all ten pairs.
 - [x] **4.40 A second, larger live trial.** Not needed any more. The main study uses the same model and asks the same question with better rules (L2).
 - [ ] **4.41 Change the study's program to the agreed rules** ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)), until about 13 January. Each point is tested with stand-in models before the next one. No model is asked.
-  - [ ] The forecast is made from fresh runs alone with their own times and saved before any overlapping run, in five sessions.
+  - [x] The forecast is made from fresh runs alone with their own times and saved before any overlapping run, in five sessions (29 December, iteration 31, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [ ] Pairs without risk.
   - [ ] Real turns.
   - [ ] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings.

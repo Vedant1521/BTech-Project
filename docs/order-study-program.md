@@ -33,7 +33,7 @@ The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these
 | `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)). Gives L1 | Yes, few requests |
 | `checks` | Drawn runs with and without the two write checks. Gives L3 | Yes, few requests |
 | `choose` | The pairs with the highest forecast | No |
-| `together` | The agents of these pairs really run at the same time. Gives L2 | Yes |
+| `together` | Five sessions: each saves a forecast from fresh runs alone, then the agents of these pairs really run at the same time. Gives L2 | Yes |
 | `answers` | L1 to L3 on one page, with both main tests judged together | No |
 
 - **No live request before the rules are frozen.** The program reads `docs/order-study-protocol.md`, which step 4.16 will write. Without that file only a rehearsal with a stand-in model works.
@@ -48,7 +48,7 @@ This rehearses a stage on the made-up store. It sends nothing and needs no bench
 PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py alone --out runs/order-study/practice --rehearse --databases practice --study '{"by_group": true, "booking_apart": true, "most_requests": 300}'
 ```
 
-And this rehearses all eight stages of the new rules, in about two minutes:
+And this rehearses all eight stages of the new rules, in three to six minutes:
 
 ```bash
 for stage in service alone forecast continue checks choose together answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "fewest_live_pairs": 4}' || break; done
@@ -266,14 +266,19 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 
 ## The new rules as a program
 
-*Step 4.16, added on 25 December.* The [draft of new rules](order-study-rules-draft.md) asks three questions: how often overlapping agents go wrong (L1), whether the forecast is right (L2), and what two write checks change (L3). Everything it needs from the program is built and tested with stand-in models. **No live request has been made.**
+*Step 4.16, added on 25 December.* The [draft of new rules](order-study-rules-draft.md) asks three questions: how often overlapping agents go wrong (L1), whether the forecast is right (L2), and what two write checks change (L3). The program is built and tested with stand-in models. On 29 December the team changed some of the rules, and the program now follows them one after the other ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)). **No live request has been made.**
 
 ### How the new parts work
 
 - **Test of the service** ([study_service.py](../scripts/study_service.py)). The rules need a new reply each time that depends only on the request. So the stage compares two rounds of the same 20 requests. It also looks for thoughts that the service counts but does not show, and for fields that our next request would leave out. After a restart the five minutes between the rounds are not waited for twice.
 - **Control pairs.** Both agents change something, but nothing that the other one touches. Here the program follows every timing, although it could skip such pairs. If anybody is told something new, or a run goes wrong, our log of the records has a gap, and the study stops.
 - **Agents that really run together** ([study_together.py](../scripts/study_together.py)). Each agent has its own thread, and both start at once. The tools handle one call at a time, in the order in which the calls arrive, and the program writes down who acted when. Later it follows each run once more from the stored replies and these times. It has to come out the same, and a run without news has to end as the runs alone say. Otherwise the program stops.
-- **The forecast that L2 tests** comes from 600 fresh runs alone, shared among the pairs, with the reply times of the very runs that it is compared with.
+- **The forecast that L2 tests is saved before the runs that test it** (29 December). A session first runs the tasks alone. Then the program lets every run alone of one agent meet every run alone of the other, each with the calls *and* the times that it had alone. The share of errors is the forecast.
+  - It goes into a file, and its hash into `together.jsonl`, the log of the overlapping runs. The program starts no overlapping run of a session without this line, and reading the log fails if a run stands before it.
+  - A saved forecast never changes. When the stage goes on after a stop, and at the end, it is worked out again from the stored replies and has to be the same, letter by letter.
+  - A run alone counts the durations of its requests. The clock of an overlapping run also counts pauses between them, for example when a request has to be repeated. In the live trial, on our own server, these pauses were 0.3% of the time. With a service that often refuses requests, the comparison would not be fair.
+  - If replies of overlapping runs are there but their log is not, the program stops. Otherwise it would follow these runs with replies that come back at once, so with wrong times.
+- **Next to the forecast stand three others,** each with its average squared error for single runs (Brier score) and an interval for the difference: with general reply times, with one number for all pairs, and with the times of the overlapping runs themselves. The last one was the test until 27 December. It is no real forecast, but it helps to find out why a forecast was wrong: if it is right, only the times were different.
 - **Write checks on drawn runs** ([study_checks.py](../scripts/study_checks.py)). A run can only end differently with the checks if somebody is told something new or a call is refused. The runs alone tell how common the three kinds of such runs are, so only some of each kind have to be drawn. Each one is followed with and without checks, with the same replies until the first refusal. Next to the difference stand both rates. They also hold errors that no check touches, and nobody looks whether a turn leaves those, too. So the checks may prevent a larger part of the errors in the stricter sense than these two rates suggest.
 - **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
 
@@ -290,10 +295,11 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 
 Two of three is the realistic case: an error that a turn leaves, too, does not count as repaired.
 
-- **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it is now 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
-- **It needs more runs alone, too** (27 December, after the [live trial](live-trial-protocol.md#result)). A forecast from a few runs alone is itself a matter of luck. The pilots had shown little of that, but in the trial it was five times as much. With ten runs alone of each agent and few pairs, that would be too much. So there are now 600 runs alone over all pairs, and with fewer pairs each agent gets more of them ([numbers](../runs/order-study-sizing/forecast-again.json), [program](../scripts/size_forecast_again.py)). We worked it out with a formula and with made-up studies that draw from the trial's runs. The table shows the lower of the two shares.
+- **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it became 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
+- **It needs more runs alone, too** (27 December, after the [live trial](live-trial-protocol.md#result)). A forecast from a few runs alone is itself a matter of luck. The pilots had shown little of that, but in the trial it was five times as much. With ten runs alone of each agent and few pairs, that would be too much. So it became 600 runs alone over all pairs, and with fewer pairs each agent gets more of them ([numbers](../runs/order-study-sizing/forecast-again.json), [program](../scripts/size_forecast_again.py)). We worked it out with a formula and with made-up studies that draw from the trial's runs. The table shows the lower of the two shares.
+- **Since 29 December it is 1,000 overlapping runs and 1,200 alone,** because the forecast no longer knows the times of the runs that test it. The table below is older and holds for the old forecast. We still have to work it out again (step 4.41).
 
-How often a right forecast is recognised, with 600 overlapping runs:
+How often a right forecast was recognised by the old test, with 600 overlapping runs:
 
 | Pairs | Ten runs alone per agent, as the pilots suggested | The same, with the chance of the trial | 600 runs alone, shared | The same, if the other main test shows nothing |
 | --- | --- | --- | --- | --- |
@@ -310,6 +316,7 @@ How often a right forecast is recognised, with 600 overlapping runs:
 
 - **On the made-up store,** all numbers are known and come out right.
 - **On WorkBench's real tools,** a stand-in repeated the reference answers through all eight stages. The 20 control pairs stayed silent. Of 198,765 pairs, 12 can go wrong without news. In five of them, really concurrent agents went wrong in 30.0% of 160 runs, and the forecast from the same reply times says 30.0%.
+- **The new forecast on WorkBench's real tools** (29 December). The same five pairs, with a stand-in whose replies take about 60 ms and differ by chance. Before the runs, the forecasts said 36% on average, and 35% of 750 runs went wrong. This only shows that the program works, because the stand-in always makes the same calls.
 - **On retail and AgentDojo's workspace,** the stages for WorkBench alone stay empty, as they should.
 - **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs.
 
