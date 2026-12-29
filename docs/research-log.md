@@ -1802,3 +1802,34 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** Real turns and the other points of step 4.41. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-30 — Iteration 33: 40 pairs without risk, and GPUs without the institute (steps 4.41, 4.13 and 4.17)
+
+**Asked for:** push everything, "follow what you recommend", so 40 pairs, and "explore whatever we can consider using" for GPUs, because the institute will not give us one. The user has sent the e-mail to NVIDIA and has no answer yet.
+
+**Built** (rule 20, [study_together.py](../scripts/study_together.py))
+
+- 40 pairs with 5 runs each, one in every session, instead of ten with 20. In 20 of them the runs alone foretell news, and the others come from the rest. If there are fewer than 20 with news, others fill up.
+- Both kinds are mixed and spread over the session. The old way of spreading would have run all 40 at the same moment, in the middle of the session.
+- Either kind has its own limit. There is no number for both together, because pairs with news are drawn far more often than they occur.
+
+**A correction.** On 29 December I told the user that the limit falls from 26% to "about 7%, or 14% for each half". The 7% only holds if chance draws all 40 from all pairs. With the halves that we agreed on, 14% for each half is the right number.
+
+**Checks**
+
+- 14 planted mistakes. **The first check of them was worthless:** the copies had no git repository, so two tests failed in every copy, also without a mistake. We repeated it with proper copies and with one that has no mistake, which has to pass. Then 13 of 14 were noticed. Nothing would have noticed the old way of drawing, so one more test was added.
+- All 24 recorded models have 20 pairs with foretold news and no task twice. For GPT-3.5 that took a look at 2,971 pairs, for the median model 561 ([numbers](../runs/order-study-sizing/without-risk.json)).
+- On WorkBench's real tools with a stand-in, an agent was told something new in 58 of 200 runs. With ten pairs drawn from all, it was none.
+
+- **The version pushed on 30 December (`1da3bc7`) has one failing test.** The numbers about pairs without risk were missing from the list of results that can be repeated. The full test run of iteration 32 did not show it, because its clean copies did not count new files as part of the repository. Now they do. The result is on the list since `4dba572`, and repeating it from there gives all 225 values again.
+- All tests: 609 without downloads (164 skipped), 772 with them (1 skipped, it needs Windows). The full run had only this one failure. After the repair, the five affected test files ran again on fresh copies, and all passed.
+
+**A limit that stays.** Rule 20 counts errors only in runs without news. In the half with foretold news, that was 42 of 100 runs in the rehearsal. So this half tells more about the right pairs, but with fewer runs that count.
+
+**GPUs** ([free-gpus.md](free-gpus.md)). The main study needs about 60 hours, and Kaggle gives about 30 a week. So the plan works without the institute. AMD's one-time credit of $100 is the best addition, for example for a stronger second model. That is a proposal, and nobody has signed up for anything.
+
+**NVIDIA.** I read the terms of 19 September 2025 again. They allow internal testing and evaluation (1.4) and forbid giving the replies to others (4.2). Nothing in them turns silence into a yes. The user expects a yes. Until it is there in writing, the replies stay private, and no main result depends on them.
+
+**Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests, the page about GPUs and this entry. Helper agents read some of the web pages. No person has checked them yet.

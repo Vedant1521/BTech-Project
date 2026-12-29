@@ -38,7 +38,7 @@ Numbered as in the [study plan](order-study-plan.md#11-decisions-for-the-team), 
 | --- | --- | --- | --- | --- |
 | **Kaggle** | None | 46 hours with Qwen, 74 with Nemotron 3.5 Lightning. About 30 hours a week are free | [As far as we can tell](kaggle-trial-protocol.md#result), yes | One of you should read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup) first |
 | Ask NVIDIA | None, one e-mail | About 32 hours at the speed we had last | Only if they agree | The free service became slower, and one model stopped answering |
-| A GPU of the institute | None for us | Not measured | As on Kaggle | Somebody has to ask. With 24 GB, the best model does not fit there either |
+| A GPU of the institute | None for us | Not measured | As on Kaggle | **We will not get one** (30 December). [What else is free](free-gpus.md) |
 | A paid host | About $60 to $240 | Not measured | Depends on the host | The price is for the old plan with 56,000 requests |
 
 **Kaggle and the e-mail to NVIDIA go well together.** If NVIDIA agrees, we could publish the replies of the pilots, too, and use the best model as a second one.

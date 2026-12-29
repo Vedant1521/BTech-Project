@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 29 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
+**State on 30 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -147,15 +147,16 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 **Now: change the program to the agreed rules** (4.41)
 
-- [ ] The forecast is made and saved before the agents overlap. Until now it used reply times of the very runs that it was compared with
-- [ ] Pairs for which no error is foretold, and real turns of the same agents, to see how much of the damage is the overlap's fault
+- [x] The forecast is made and saved before the agents overlap. Until then it used reply times of the very runs that it was compared with
+- [x] 40 pairs for which no error is foretold, to see what the forecast misses
+- [ ] Real turns of the same agents, to see how much of the damage is the overlap's fault
 - [ ] A stricter count of damage, and a rehearsal that is cut off by force
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 
 - [ ] The proofs of T5, T7 and T10 (5.3), about 20 cases of the pilots, and Kaggle's terms (4.17)
 - [ ] A recount of the live trial's ten pairs with other code
-- [ ] Two questions for the supervisor (4.16), and a request to the institute for a GPU (4.17)
+- [ ] Two questions for the supervisor (4.16)
 - [ ] The other proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
 - [ ] The errors in the recorded runs (4.35) and in the live runs (4.6, only on the Mac that holds the replies). So far only Claude Code has read them
 - [ ] The two tables about real tool servers (3.9)
