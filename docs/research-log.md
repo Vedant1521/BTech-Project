@@ -1943,3 +1943,41 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-30 — Iteration 36: what the write checks cost (step 4.41, rule 9)
+
+**Question.** Two simple checks in the tools refuse outdated changes. L3 asks whether they prevent errors. Rule 9 also asks for their price: how many runs go wrong only because of them, how often they refuse a call needlessly, and how many replies more the agents need. Until now the program counted the first two only per kind of run, and the third one not at all.
+
+**Built** ([study_checks.py](../scripts/study_checks.py))
+
+- **Extra replies.** Every drawn run now says how many replies both agents needed, with and without the checks. The difference is given per run and per refused run.
+- **New errors** and **needless refusals** are now shares of all runs, with a 95% interval made like that of L3.
+- The stage `answers` puts all three next to L3.
+
+**Our own choices,** which the rules leave open:
+
+- A refusal is needless if the run does not go wrong without the checks. A run with two refusals counts once.
+- Replies are counted, not tokens or seconds.
+- The extra replies have no interval, because no test depends on them. The results say instead how many runs need how many more.
+- New errors are also given without double bookings, but the other two are not. If a refusal prevents a double booking, it is not needless.
+
+**What to watch out for.** An agent that gives up after a refusal needs fewer replies. So a small average does not mean that the checks cost little. In the rehearsal a refused run needs only 0.15 replies more, because the stand-in gives up after every third refusal.
+
+**Checks**
+
+- **By hand.** On the made-up store, all ways in which a run can go on after a refusal are worked out separately, with their chances. Each of the runs in this test ends in one of these ways, with the same number of replies. The averages of all three costs fit too, also over all pairs in the whole stage.
+- **Against the old program,** on the stored live replies of [step 4.9](live-checks-protocol.md). Both programs count the same extra replies in all 23 pairs. Of 69,000 timed runs, a check refused something in 16,948, and these needed 36,958 more replies, 2.2 each.
+- **On the same live replies, through the function that the study calls.** For each of the 23 pairs and three reply sets we took 200 made-up timings. Replies and refusals are the same as in the old program in all 13,800 runs. A check refused something in 3,360 of them. 1,918 errors were prevented, none was new, and 1,442 refusals were needless. 915 of these belong to the six booking pairs with WorkBench's original search. There, 34 of 36 turns end in a double booking, too, and the runs that a check refused end like a turn anyway. So by our definition these refusals prevent nothing.
+- **18 planted mistakes,** one at a time. The tests noticed all of them, and the copy without a mistake passed.
+- **Rehearsals.** All eight stages on the made-up store: a refusal in 7.6% of all runs, needless in 5.0%, and new errors in 1.0%. Separate code got the same from the stored runs. On WorkBench's own tools we repeated only the two stages that this change touches. There the stand-in repeats fixed answers, and no check refused anything. So this rehearsal says nothing about costs.
+- **The full test suite** on two clean copies, after the correction below: 640 passed and 164 skipped without downloads, 803 passed and 1 skipped with them.
+
+**A test that depended on luck.** In the full suite one older test failed in one of the two copies. It runs two agents at once 40 times and demanded that every sort of run comes up. On the busy Mac one sort did not. All its runs were judged correctly, and the program was right. But we did not just repeat it: the agents now wait for each other, so that every sort comes up on purpose. It then passed 18 of 18 times on an overloaded Mac, and it notices four planted mistakes.
+
+**What this cannot say.** The costs hold for WorkBench's tools and for these two checks. Real numbers come only with the study's model.
+
+**Costs.** No more requests than before.
+
+**Not done.** The other points of step 4.41: the size of L2, Kaggle in sessions, the file for teammates and the made-up tables. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
