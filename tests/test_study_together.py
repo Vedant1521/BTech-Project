@@ -1,4 +1,4 @@
-"""Steps 4.16 and 4.41, rules 7, 8 and 20: agents that really run at the same time, with a stand-in model on a made-up store."""
+"""Steps 4.16 and 4.41, rules 7, 8, 20 and 21: agents that really run at the same time, with a stand-in model on a made-up store."""
 from __future__ import annotations
 
 import json
@@ -28,13 +28,14 @@ for folder in ("src", "scripts", "tests"):
 import study_together
 from live_agents.k1 import Limits, ProviderError, ReplyLog
 from live_agents.task_agent import OneReplyPerSet, Step
+from order_study.databases import database
 from order_study.measures import chance_by_luck, t_quantile
 from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
-from study_after_news import judge_of, timing_of
+from study_after_news import OWN, judge_of, timing_of
 from study_orders import Run, StudyOrders, run_alone, timed_steps
 from study_pairs import Stored
-from study_together import BEYOND, CLOSE, FRESH, TOGETHER, Gap, Recorded, RunLog, SessionJob, TogetherJob, choose, compare, compare_all, compare_pair, draw_apart, draw_without_risk, foretell_pair, gap, in_sessions, look_at, look_at_all, own_times, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, waits_alone, what_was_missed, with_the_saved_forecast, without_risk
+from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, own_times, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, waits_alone, what_was_missed, with_the_saved_forecast, without_risk
 from test_study_after_news import BOTH_ADD, NAME, STORE, changed, every_outcome, want_of
 from workflow_specs.original_tools import AdapterFault
 
@@ -68,6 +69,21 @@ class BreaksInTheSecondSession(Slow):
         with self._lock:
             if not self.broken and self.log.exists() and sum('"run"' in line and '"session": 1' in line for line in self.log.read_text().splitlines()) >= 5:
                 self.broken = True
+                return httpx.Response(400, json={"error": {"code": "made_up"}})
+        return super().handle_request(request)
+
+
+class FailsInTurn(Slow):
+    """Three times, as soon as the first session has ended all its overlapping runs. So it happens while the agents take turns."""
+
+    def __init__(self, log: Path, runs: int) -> None:
+        super().__init__(lambda _task, _told: 0.0005)
+        self.log, self.runs, self.failed = log, runs, 0
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        with self._lock:
+            if self.failed < 3 and self.log.exists() and sum('"acts"' in line for line in self.log.read_text().splitlines()) == self.runs:
+                self.failed += 1
                 return httpx.Response(400, json={"error": {"code": "made_up"}})
         return super().handle_request(request)
 
@@ -142,7 +158,7 @@ class TogetherTests(unittest.TestCase):
         self.assertEqual([agent for _state, agent in steps], [agent for agent, *_more in acts])
 
     def test_each_real_run_is_judged_as_worked_out_by_hand(self) -> None:
-        slow, seen = model(self.folder, Slow(by_chance(1))), Counter()  # type: ignore[var-annotated]
+        slow, seen, wrong_after_news = model(self.folder, Slow(by_chance(1))), Counter(), 0  # type: ignore[var-annotated]
         for n, tasks in enumerate((BOTH_ADD, ADD_AND_SET, ("add-5-apples", "look-apples"), ("add-5-apples", "add-5-beans"))):
             wants, judge = tuple(map(want_of, tasks)), judge_of(STORE, tasks)
             right = {changed(wants[1], changed(wants[0], 10)), changed(wants[0], changed(wants[1], 10))}
@@ -156,9 +172,12 @@ class TogetherTests(unittest.TestCase):
                 news = by_hand[0][1][1]
                 error = not news and by_hand[0][1][0] not in right
                 self.assertEqual((found["news"], found["error"], found["right"]), (news, error, None if news else True), (tasks, acts))
+                self.assertEqual(found["ends_right"], number_at_the_end(slow, reply_set, [agent for agent, *_more in acts], tasks) in right)
+                wrong_after_news += news and not found["ends_right"]
                 seen[tasks, news, error] += 1
         for tasks in (BOTH_ADD, ADD_AND_SET):
             self.assertTrue(seen[tasks, True, False] and seen[tasks, False, True], seen)
+        self.assertGreater(wrong_after_news, 0)  # no error of the forecast, but no right end either
 
     def test_an_agent_that_fails_is_no_overlap_error(self) -> None:
         """This stand-in sometimes adds one too many. Then the end is wrong, but not because the agents overlapped."""
@@ -377,7 +396,15 @@ class SessionTests(unittest.TestCase):
         for session, place in enumerate(places):
             sets = {int(json.loads(line)["key"].rsplit("/", 1)[1]) for line in whole[: lines[place]["replies_bytes"]].splitlines()}
             self.assertEqual({one for one in sets if FRESH <= one < TOGETHER}, set(range(FRESH, FRESH + 2 * (session + 1))))
-            self.assertEqual({(one - TOGETHER) // 100 for one in sets if one >= TOGETHER}, set(range(4 * session)))
+            self.assertEqual({(one - TOGETHER) // 100 for one in sets if TOGETHER <= one < BEYOND}, set(range(4 * session)))
+            self.assertEqual({(one - TURNS) // 2 for one in sets if one >= TURNS}, set(range(FRESH, FRESH + 2 * session)))  # the turns of the sessions before
+        tested_tasks = {task for row in found["pairs"] for task in row["tasks"]}  # the pairs without risk number their runs in another way
+        numbers = [int(entry["key"].rsplit("/", 1)[1]) for entry in map(json.loads, whole.splitlines()) if entry["agent"] in tested_tasks]
+        for session in range(2):  # the turns come after the last overlapping run of their session, so they cannot slow it down
+            overlapping, in_turn = ([place for place, one in enumerate(numbers) if low <= one < high] for low, high in (
+                (TOGETHER + 400 * session, TOGETHER + 400 * (session + 1)), (TURNS + 2 * (FRESH + 2 * session), TURNS + 2 * (FRESH + 2 * session + 2)),
+            ))
+            self.assertLess(max(overlapping), min(in_turn))
         for session, name in enumerate(("session-1", "session-2")):
             saved = json.loads((self.folder / "forecasts" / f"{name}.json").read_text())
             self.assertEqual((saved["session"], saved["sets"]), (session + 1, [[FRESH + 2 * session, FRESH + 2 * session + 1]] * 4))
@@ -488,6 +515,22 @@ class SessionTests(unittest.TestCase):
         self.assertEqual((found["summary"][NAME]["runs"], found["runs_that_were_cut_off"]), (32, 1))
         self.assertEqual(found["forecasts_sha256"], [line["forecast_sha256"] for line in forecasts])
 
+    def test_turns_that_were_cut_off_go_on(self) -> None:
+        """The service fails in the turns of the first session. The second session still runs, and afterwards only the missing replies are asked for."""
+        slow, steady = FailsInTurn(self.folder / "together.jsonl", 32 // 2 + 4), Slow(lambda _task, _told: 0.0005)
+        at = self.prepared(slow)
+        with self.assertRaisesRegex(SystemExit, "pairs in turn miss a reply"):
+            follow_stage(at, "together")
+        self.assertTrue(slow.failed)
+        before = {line["run"]: line for line in self.lines() if "acts" in line}
+        again, stored = self.study(steady), len(at.model.log.replies)
+        found = follow_stage(again, "together")
+        self.assertEqual((found["summary_of_turns"][NAME]["turns"], found["runs_that_were_cut_off"]), (32, 0))
+        self.assertEqual({line["run"]: line for line in self.lines() if "acts" in line}, before)
+        self.assertEqual(steady.requests, len(again.model.log.replies) - stored)
+        self.assertTrue(0 < steady.requests <= 2 * 3 * slow.failed, steady.requests)  # a failure stops both turns of a reply set, with three requests each
+        self.assertTrue(all(int(key.rsplit("/", 1)[1]) >= TURNS for key in list(again.model.log.replies)[stored:]))
+
     def test_no_forecast_from_half_of_the_runs(self) -> None:
         slow = Slow(lambda _task, _told: 0)
         at = self.prepared(slow)
@@ -504,6 +547,8 @@ class SessionTests(unittest.TestCase):
             self.assertEqual((runs % 5, sets % 5), (0, 0))
             self.assertTrue(1000 <= runs * pairs < 1000 + 6 * pairs and 1200 <= 2 * sets * pairs < 1200 + 12 * pairs, (pairs, runs, sets))
             self.assertTrue(FRESH + sets <= TOGETHER and TOGETHER + 100 * runs <= BEYOND)  # no stage takes the reply numbers of another one
+            self.assertTrue(1200 <= 2 * sets * pairs < 1200 + 12 * pairs)  # and each fresh set gives two turns
+        self.assertGreater(TURNS, max(OWN.values()) + max(study.continued_runs, study.continued_runs_with_checks, study.refused_needlessly))
         by_hand = {8: (125, 75), 10: (100, 60), 20: (50, 30)}  # these need no rounding
         self.assertEqual({pairs: tuple(in_sessions(math.ceil(number / pairs), 5) for number in (1000, 600)) for pairs in by_hand}, by_hand)
 
@@ -513,6 +558,7 @@ class SessionTests(unittest.TestCase):
         self.assertIn(f"That is {study.fresh_runs_alone // 40} runs of each task with 20 pairs and {study.fresh_runs_alone // 16} with 8.", rules)
         self.assertIn(f"8. **L2 runs:** {study.live_runs:,}, shared evenly among the pairs, in **five sessions.**", rules)
         self.assertEqual((study.sessions, study.live_pairs, study.fewest_live_pairs, study.least_forecast, CLOSE), (5, 20, 8, 0.05, 0.1))
+        self.assertIn(f"That makes {study.fresh_runs_alone:,} turns.", rules)
         self.assertIn(f"20. **Pairs without risk:** {study.pairs_without_risk} pairs", rules)
         with_news = study.pairs_without_risk_with_news
         self.assertIn(f"In {with_news} of them the runs alone foretell news", rules)
@@ -715,6 +761,152 @@ class WithoutRiskTests(unittest.TestCase):
         self.assertIsNone(look_at_all(job._replace(stored=job.stored._replace(attempts=-1))))
 
 
+def number_at_the_end(asked: OneReplyPerSet, reply_set: int, agents: list[int], tasks: tuple[str, str], start: int = 10) -> int:
+    """The last number that somebody put, read from the raw log. Nothing of the program that follows the runs is used."""
+    calls: dict[str, list[Any]] = {task: [] for task in tasks}
+    for entry in sorted((entry for key, entry in asked.log.replies.items() if key.endswith(f"/{reply_set}") and entry["agent"] in tasks), key=lambda entry: entry["position"]):
+        calls[entry["agent"]] += [call["function"] for call in entry["message"].get("tool_calls") or []]
+    number = start
+    for agent in agents:
+        call = calls[tasks[agent]].pop(0)
+        if call["name"] == "put":
+            number = json.loads(call["arguments"])["number"]
+    return number
+
+
+class TurnTests(unittest.TestCase):
+    """Rule 21: the same agents, one after the other."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+
+    def turns(self, tasks: tuple[str, str], asked: OneReplyPerSet | None = None, reply_set: int = FRESH, store: Any = STORE) -> list[dict[str, Any]]:
+        return both_turns(store, asked or model(self.folder, stand_in()), tasks, reply_set, judge_of(store, tasks))
+
+    def test_by_hand(self) -> None:
+        """An agent that changes a number asks four times: look, put, look, end. If its first look shows a new number, the last three are new."""
+        for tasks, news, requests in (
+            (BOTH_ADD, [True, True], [3, 3]), (ADD_AND_SET, [True, True], [3, 3]),
+            (("add-5-apples", "look-apples"), [True, False], [1, 0]),  # whoever only looks changes nothing
+            (("look-apples", "set-3-apples"), [False, True], [0, 1]), (("add-5-apples", "add-5-beans"), [False, False], [0, 0]),
+        ):
+            found = self.turns(tasks)
+            self.assertEqual([(turn["first"], turn["ends_right"]) for turn in found], [(0, True), (1, True)])
+            self.assertEqual(([turn["news"] for turn in found], [turn["requests"] for turn in found]), (news, requests), tasks)
+
+    def test_the_number_of_a_new_record_is_no_news(self) -> None:
+        """Both write a note. The second one gets number 2 instead of 1, and crosses out number 2, although nobody asks the model."""
+        store = database("practice")
+        found = both_turns(store, model(self.folder, stand_in()), ("note-0", "note-1"), 0, lambda result, *_more: json.loads(result) == {"notes": [["remark 0", True], ["remark 1", True]]})
+        self.assertEqual([(turn["ends_right"], turn["news"], turn["requests"]) for turn in found], [(True, False, 0)] * 2)
+
+    def test_an_agent_can_also_fail_in_turn(self) -> None:
+        """This stand-in sometimes adds one too many, alone and after news. The end of each turn is read from the raw replies."""
+        noisy, right, seen = model(self.folder, stand_in(faults=0.4)), {22}, Counter()  # type: ignore[var-annotated]
+        for reply_set in range(FRESH, FRESH + 60):
+            found = self.turns(BOTH_ADD, noisy, reply_set)
+            for turn, first in zip(found, (0, 1)):
+                alone = [task_calls(noisy, reply_set, task) for task in BOTH_ADD]
+                after_first = number_at_the_end(noisy, reply_set, [first] * alone[first], BOTH_ADD)
+                own = TURNS + 2 * reply_set + first
+                if after_first == 10:  # it took its own change back, so the second one hears nothing new
+                    self.assertFalse(turn["news"])
+                    after_both = number_at_the_end(noisy, reply_set, [1 - first] * alone[1 - first], BOTH_ADD)
+                else:
+                    self.assertTrue(turn["news"])
+                    after_both = number_at_the_end(noisy, own, [1 - first] * task_calls(noisy, own, BOTH_ADD[1 - first]), BOTH_ADD, after_first)
+                self.assertEqual(turn["ends_right"], after_both in right)
+                seen[first, turn["ends_right"]] += 1
+        self.assertGreater(min(seen[first, end] for first in (0, 1) for end in (True, False)), 5, seen)
+
+    def test_every_turn_has_replies_of_its_own(self) -> None:
+        asked = model(self.folder, stand_in())
+        for reply_set in (FRESH, FRESH + 1):
+            self.turns(BOTH_ADD, asked, reply_set)
+        numbers = Counter(int(key.rsplit("/", 1)[1]) for key in asked.log.replies)
+        self.assertEqual(numbers, {FRESH: 8, FRESH + 1: 8, **{TURNS + 2 * FRESH + n: 3 for n in range(4)}})
+        attempts = asked.log.attempts
+        self.turns(BOTH_ADD, asked, FRESH)
+        self.assertEqual(asked.log.attempts, attempts)  # nothing is asked twice
+
+    def test_the_first_agent_must_hear_what_it_heard_alone(self) -> None:
+        class Moody(type(STORE.tools)):  # type: ignore[misc]
+            looks_so_far = 0
+
+            def call(self, changed: Any, name: str, arguments: dict[str, Any]) -> Any:
+                reply = super().call(changed, name, arguments)
+                if name != "look":
+                    return reply
+                self.looks_so_far += 1
+                return reply._replace(text=json.dumps({**json.loads(reply.text), "number": 100 + self.looks_so_far}))
+
+        with self.assertRaisesRegex(AdapterFault, "the first agent of a turn is told something else"):
+            self.turns(("look-apples", "look-beans"), store=replace(STORE, tools=Moody(STORE.tools.tasks)))
+
+    def test_all_turns_of_a_pair(self) -> None:
+        asked = model(self.folder, stand_in(faults=0.4))
+        by_hand = [turn for reply_set in range(FRESH, FRESH + 8) for turn in self.turns(BOTH_ADD, asked, reply_set)]
+        job = TurnsJob(Stored(Path(self.folder) / "replies.jsonl", "stand-in", json.dumps({"max_tokens": 10}), asked.log.attempts), NAME, BOTH_ADD, tuple(range(FRESH, FRESH + 8)))
+        found = turns_of_pair(job)
+        assert found
+        wrong = [sum(not turn["ends_right"] for turn in by_hand[first::2]) for first in (0, 1)]
+        self.assertTrue(0 < sum(wrong) < 16 and wrong[0] != wrong[1], wrong)
+        self.assertEqual((found["runs"], found["wrong"], found["wrong_by_first_agent"], found["double_bookings"]), (16, sum(wrong), wrong, 0))
+        self.assertEqual((found["with_news"], found["requests"]), (sum(turn["news"] for turn in by_hand), sum(turn["requests"] for turn in by_hand)))
+        lines = (Path(self.folder) / "replies.jsonl").read_text().splitlines(keepends=True)
+        (Path(self.folder) / "replies.jsonl").write_text("".join(lines[:-1]))
+        self.assertIsNone(turns_of_pair(job._replace(stored=job.stored._replace(attempts=-1))))
+
+    def test_the_comparison(self) -> None:
+        def row(turns: int, wrong: int, runs: int, also: int, twice: tuple[int, int] = (0, 0)) -> dict[str, Any]:
+            return {"in_turn": {"runs": turns, "wrong": wrong, "double_bookings": twice[0], "with_news": 3, "requests": 7}, "overlapping": {"runs": runs, "wrong": also, "double_bookings": twice[1]}}
+
+        # Wrong in turn 0.1, 0.5 and 0, and when they overlap 0.6, 0.5 and 0.4. The second pair books twice whenever it goes wrong.
+        found = compare_with_turns([row(10, 1, 50, 30), row(20, 10, 50, 25, (10, 25)), row(10, 0, 50, 20)])
+        self.assertEqual((found["pairs"], found["turns"], found["turns_with_news"], found["requests"]), (3, 40, 9, 21))
+        for what, in_turn, overlapping, differences in (
+            ("wrong", 0.2, 0.5, [0.5, 0.0, 0.4]), ("wrong_without_double_bookings", 0.1 / 3, 1.0 / 3, [0.5, 0.0, 0.4]),
+        ):
+            self.assertAlmostEqual(found[what]["in_turn"], in_turn)  # every pair counts the same, also the one with more turns
+            self.assertAlmostEqual(found[what]["when_overlapping"], overlapping)
+            self.assertAlmostEqual(found[what]["more_by_the_overlap"], 0.3)
+            wide = 4.302653 * stdev(differences) / math.sqrt(3)  # the t quantile for 2
+            for ours, by_hand in zip(found[what]["interval_95"], (0.3 - wide, 0.3 + wide)):
+                self.assertAlmostEqual(ours, by_hand, places=5)
+        self.assertEqual(compare_with_turns([row(10, 1, 50, 20)]), {"pairs": 1})
+
+    def test_double_bookings_stand_apart(self) -> None:
+        """Let 15 apples count as two meetings at one time. In this stand-in, add 5 and set to 3 ends with 15 if the change to 3 is lost."""
+        twice = lambda records: records == {"stock": {"apples": 15}}  # noqa: E731
+        for number, seen in ((15, (False, True)), (16, (False, False)), (8, (True, False)), (3, (True, False))):
+            records = {"stock": {"apples": number}}
+            found = how_it_ends(STORE.tools.result(records), records, judge_of(STORE, ADD_AND_SET), twice)
+            self.assertEqual((found["ends_right"], found["double_booking"]), seen)
+        self.assertFalse(how_it_ends(STORE.tools.result({"stock": {"apples": 8}}), {"stock": {"apples": 8}}, judge_of(STORE, ADD_AND_SET), lambda _records: True)["double_booking"])  # a right end is none
+        seen = [{"ends_right": True, "double_booking": False}, {"ends_right": False, "double_booking": True}, {"ends_right": False, "double_booking": False}]
+        self.assertEqual(ends_of(seen), {"runs": 3, "wrong": 2, "double_bookings": 1})
+        # Whoever is told it: a turn after news, a turn without, and an overlapping run.
+        asked, always = model(self.folder, stand_in()), lambda _records: True
+        wrong = lambda *_all: False  # noqa: E731
+        for tasks in (BOTH_ADD, ("add-5-apples", "add-5-beans")):
+            for turn in both_turns(STORE, asked, tasks, FRESH, wrong, always):
+                self.assertTrue(turn["double_booking"])
+        run = {"run": "one", "reply_set": 7, "acts": run_together(STORE, asked, BOTH_ADD, 7)}
+        self.assertTrue(look_at(STORE, asked, BOTH_ADD, run, wrong, always)["double_booking"])
+        with mock.patch.object(study_together, "books_twice", lambda _source, tasks: lambda _records: tasks == BOTH_ADD), mock.patch.object(study_together, "judge_of", lambda *_all: wrong):
+            stored = Stored(Path(self.folder) / "replies.jsonl", "stand-in", json.dumps({"max_tokens": 10}), asked.log.attempts)
+            turns, runs = turns_of_pair(TurnsJob(stored, NAME, BOTH_ADD, (FRESH,))), look_at_all(TogetherJob(stored, NAME, BOTH_ADD, [run], (), "x"))
+        assert turns and runs
+        self.assertEqual((turns["double_bookings"], runs[0]["double_booking"]), (2, True))
+
+
+def task_calls(asked: OneReplyPerSet, reply_set: int, task: str) -> int:
+    """How many calls this agent made with the replies of this set, read from the raw log."""
+    return sum(len(entry["message"].get("tool_calls") or []) for key, entry in asked.log.replies.items() if key.endswith(f"/{reply_set}") and entry["agent"] == task)
+
+
 class VerdictTests(unittest.TestCase):
     def test_by_hand(self) -> None:
         differences = [0.02, -0.04, 0.05, 0.01]
@@ -788,7 +980,15 @@ class StageTests(unittest.TestCase):
         self.assertEqual((summary["pairs"], summary["runs"], found["runs_that_were_cut_off"]), (4, 160, 0))
         no_error = found["summary_without_risk"][NAME]
         self.assertEqual((no_error["pairs"], no_error["runs"], no_error["requests"]), (4, 40, 40 * 6))  # four replies for the change, two for the look
-        self.assertEqual(found["replies"] - asked, 8 * 2 * 4 + summary["requests"] + no_error["requests"])  # eight tasks alone, twice, with four requests each. Every overlapping run asks for all its replies
+        in_turn = found["summary_of_turns"][NAME]
+        self.assertEqual((in_turn["turns"], in_turn["turns_with_news"], in_turn["requests"], in_turn["wrong"]["in_turn"]), (16, 16, 16 * 3, 0))  # the second agent looks, and from then on it asks anew
+        self.assertEqual(found["replies"] - asked, 8 * 2 * 4 + summary["requests"] + no_error["requests"] + in_turn["requests"])  # eight tasks alone, twice, with four requests each. Every overlapping run asks for all its replies
+        for row, both in zip(found["pairs"], found["pairs_in_turn"], strict=True):
+            self.assertEqual((both["tasks"], both["overlapping"]["runs"]), (row["tasks"], row["runs"]))
+            self.assertGreaterEqual(both["overlapping"]["wrong"], row["errors"])
+        self.assertGreater(in_turn["wrong"]["interval_95"][0], 0)
+        self.assertEqual(in_turn["wrong"]["more_by_the_overlap"], in_turn["wrong"]["when_overlapping"])
+        self.assertEqual(in_turn["wrong"], in_turn["wrong_without_double_bookings"])  # this store has no meetings
         # These agents always do the same alone, so with the times of the runs themselves the forecast is not only close but exact.
         for row in found["pairs"]:
             self.assertAlmostEqual(row["forecast_with_the_times_of_these_runs"], row["errors"] / row["runs"])

@@ -505,7 +505,7 @@ def known_database(name: str) -> str:
 def stage_answers(at: Context) -> dict[str, Any]:
     """L1 to L3 from the stages before. L2 and L3 are the two tests, and both together may be wrong in 5% of cases (rule 14)."""
     rates, checks, together = (at.read(stage)["summary"] for stage in ("continue", "checks", "together"))
-    missed = at.read("together")["summary_without_risk"]
+    missed, in_turn = (at.read("together")[which] for which in ("summary_without_risk", "summary_of_turns"))
     found = {}
     for name in at.names:
         right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
@@ -514,7 +514,7 @@ def stage_answers(at: Context) -> dict[str, Any]:
         held = holm(chances)
         found[name] = {
             "L1": {measure: rates[name][measure] for measure in ("errors_without_news", *MEASURES, "over_kinds_of_pairs") if measure in rates[name]},
-            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
+            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
         }
     return {"answers": found}
 

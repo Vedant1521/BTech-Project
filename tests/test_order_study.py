@@ -250,12 +250,13 @@ class StoreTests(unittest.TestCase):
         for right, helps, holds in ((0.02, 0.04, (True, True)), (0.03, 0.04, (False, False)), (0.01, 0.06, (True, False)), (None, 0.03, (False, False)), (None, 0.02, (False, True))):
             stages = {
                 "continue": {"summary": {"practice": {"errors_without_news": 1, "news": 2}}}, "checks": {"summary": {"practice": {"difference": {"chance_by_luck": helps}}}},
-                "together": {"summary": {} if right is None else {"practice": {"errors": {"chance_by_luck": right}}}, "summary_without_risk": {} if right is None else {"practice": {"pairs": 10, "errors": 1}}},
+                "together": {"summary": {} if right is None else {"practice": {"errors": {"chance_by_luck": right}}}, "summary_without_risk": {} if right is None else {"practice": {"pairs": 10, "errors": 1}}, "summary_of_turns": {} if right is None else {"practice": {"turns": 7}}},
             }
             found = program.stage_answers(mock.Mock(names=["practice"], read=stages.__getitem__))["answers"]["practice"]
             self.assertEqual(tuple(found["what_holds"].values()), holds)
             self.assertEqual(found["L1"], {"errors_without_news": 1})
             self.assertEqual(found["pairs_without_risk"], "not tested" if right is None else {"pairs": 10, "errors": 1})  # they stand next to L2 and are no test
+            self.assertEqual(found["real_turns"], "not tested" if right is None else {"turns": 7})  # the same
 
     def test_another_model_gets_the_same_pairs(self) -> None:
         other = Program(self, ["practice"], practice.stand_in(faults=0.3), sets=3)

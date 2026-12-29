@@ -91,7 +91,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 The other rules keep their numbers, because the program refers to them.
 
 20. **Pairs without risk:** 40 pairs in which one agent changes a record that the other one touches, but for which the runs alone foretell no error. In 20 of them the runs alone foretell news, so these agents do affect each other. The other 20 come from the rest, and if there are fewer than 20 with news, others take their places. Chance draws them. No task twice, also not among the pairs of L2. 5 overlapping runs each, one in every session. We report how many go wrong. If none does, at most 1.5% of the runs *of these 40 pairs* go wrong. About all such pairs it says less: up to 14% of either kind could still show an error in 5 runs. We give no number for both kinds together, because we draw pairs with news far more often than they occur. Without these pairs, L2 would say nothing about errors that the forecast misses. If L2 is not tested, they do not run either.
-21. **Real turns:** each fresh run alone of L2 is used once for either order. The second agent goes on from its stored run and asks the model only after its first news. That makes 1,200 turns. We compare how often both tasks end right in turn and when the agents overlap. Only this shows how much of the damage is the overlap's fault.
+21. **Real turns:** each fresh run alone of L2 is used once for either order. The second agent goes on from its stored run and asks the model only after its first news. That makes 1,200 turns. We compare how often both tasks end right in turn and when the agents overlap. Only this shows how much of the damage is the overlap's fault. The turns come at the end of each session, so they do not slow down the overlapping runs. Both sides count all runs, with and without double bookings (rule 16), because WorkBench's search hides new meetings in turn as well.
 22. **Both denominators:** L1 counts only combinations in which both agents did their task alone, and L2 counts all runs. We give both rates in both ways.
 23. **A session that was cut off** goes on after the restart. A saved forecast never changes, and an overlapping run that was cut off starts again. We report how many there were. A rehearsal that is cut off by force has to end with the same numbers as one that was not.
 
@@ -161,9 +161,8 @@ All six decisions of [step 4.11](progress-checklist.md#part-4-the-study) were ma
 
 ## What is not built yet
 
-The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23) and the pairs without risk (rule 20) were built on 29 and 30 December.
+The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20) and the real turns (rule 21) were built on 29 and 30 December.
 
-- **Real turns** (rule 21).
 - **L1 with each run's own times,** damage as the main number, both denominators, and totals with and without double bookings (rules 5, 6, 16 and 22).
 - **The extra replies** that the write checks cost (rule 9). The program counts new errors and needless refusals already.
 - **The size of L2** has to be worked out again with this program, also for pairs that are off and for sessions that differ.

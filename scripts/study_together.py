@@ -1,4 +1,4 @@
-"""Is the forecast right for agents that really run at the same time? (L2, rules 7, 8, 12, 20 and 23 of docs/order-study-rules-draft.md)
+"""Is the forecast right for agents that really run at the same time? (L2, rules 7, 8, 12, 20, 21 and 23 of docs/order-study-rules-draft.md)
 
 Two more stages of scripts/run_order_study.py, after `forecast`:
 
@@ -20,6 +20,11 @@ forecast treats its runs alone in the same way.
 
 The pairs without risk (rule 20) take part in every session. They need no fresh runs alone, because their forecast is 0.
 Their runs show whether the forecast misses errors. They are no part of the test of L2.
+
+At the end of each session, the same agents take real turns (rule 21). Each fresh run alone is used once in either order.
+The first agent did its part alone already. The second one goes on from its own run alone, and the model is asked only if
+it is told something new. How often both tasks end right in turn, compared with the overlapping runs, says how much of the
+damage is the overlap's fault.
 """
 from __future__ import annotations
 
@@ -46,7 +51,7 @@ from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from measure_original_tasks import ONE_AT_A_TIME
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck, t_quantile
-from study_after_news import HAVE_A_JUDGE, OWN, foretell, highest_chance, judge_of, right_alone, timing_of
+from study_after_news import HAVE_A_JUDGE, OWN, agents_of, books_twice, foretell, highest_chance, judge_of, right_alone, timing_of
 from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, share_a_written_record, timed_steps
 from study_pairs import Stored, alone_job, replay
 from workflow_specs.original_tools import AdapterFault, Changed
@@ -57,6 +62,7 @@ if TYPE_CHECKING:
 FRESH = 1000  # the numbers of the fresh reply sets begin here
 TOGETHER = 10_000  # and those of the overlapping runs here
 BEYOND = min(OWN.values())  # from here on they belong to the drawn runs of other stages
+TURNS = max(OWN.values()) + 100_000  # and here begin those of the replies after news in a turn
 CLOSE = 0.10  # a forecast that is this close counts as right
 FEWEST = 0.05  # if it foretells fewer errors than this, being close proves nothing
 TRIAL = ROOT / "runs/live-trial/candidates.json"
@@ -416,7 +422,13 @@ def as_alone(source: Database, orders: StudyOrders, agent: int, acts: list[tuple
     return run._replace(replies=step.replies, note=step.note, said=orders.agents[agent].last_words[tuple(told)])
 
 
-def look_at(source: Database, model: OneReplyPerSet, tasks: tuple[str, str], run: dict[str, Any], judge: Any) -> dict[str, Any]:
+def how_it_ends(result: str, changed: Changed, judge: Any, twice: Any) -> dict[str, bool]:
+    """Are both tasks done in the final records? If not, are two meetings at one time the reason (rule 16)? WorkBench's search hides new meetings, so that happens in turn as well."""
+    right = bool(judge and judge(result, [], [], {}))
+    return {"ends_right": right, "double_booking": bool(twice and not right and twice(changed))}
+
+
+def look_at(source: Database, model: OneReplyPerSet, tasks: tuple[str, str], run: dict[str, Any], judge: Any, twice: Any = None) -> dict[str, Any]:
     """One finished run: was somebody told something new, did both do their task right, and is the end an overlap error?"""
     acts: list[Act] = [(agent, moment, thinks) for agent, moment, thinks in run["acts"]]
     orders = StudyOrders(source, tuple(source.agent(model, task, run["reply_set"]) for task in tasks), 0, every_order=False)  # type: ignore[arg-type]
@@ -425,11 +437,12 @@ def look_at(source: Database, model: OneReplyPerSet, tasks: tuple[str, str], run
     if [agent for _state, agent in steps] != [agent for agent, *_more in acts] or [orders.moves[state][agent].thinks for state, agent in steps] != [thinks for *_more, thinks in acts]:
         raise AdapterFault(f"{run['run']} does not come out the same when it is followed again")
     alone = [as_alone(source, orders, agent, steps) for agent in (0, 1)]
-    found = {"news": None in alone, "right": None, "error": False, "requests": orders.replies_used(orders.end(steps))}
+    end = orders.end(steps)
+    found = {"news": None in alone, "right": None, "error": False, "requests": orders.replies_used(end), **how_it_ends(orders.ends[end], orders.changed(end), judge, twice)}
     if alone[0] and alone[1]:
         found["right"] = all(source.done(task, one.said, one.calls, one.changed) for task, one in zip(tasks, alone) if one)
         said, again = foretell(source, alone[0], alone[1], [timing], lambda: judge), Unaware(source, alone[0], alone[1], every_order=False)
-        if said.news or again.ends[again.end(timed_steps(again, timing))] != orders.ends[orders.end(steps)]:
+        if said.news or again.ends[again.end(timed_steps(again, timing))] != orders.ends[end]:
             raise AdapterFault(f"{run['run']}: nobody is told anything new, but the runs alone do not end the same")
         found["error"] = bool(found["right"] and said.in_error)
     return found
@@ -447,9 +460,9 @@ class TogetherJob(NamedTuple):
 def look_at_all(job: TogetherJob) -> list[dict[str, Any]] | None:
     """All runs of one pair. Nothing if a reply is missing."""
     source, model = database(job.database), replay(job.stored)
-    judge = judge_of(source, job.tasks)
+    judge, twice = judge_of(source, job.tasks), books_twice(source, job.tasks)
     try:
-        return [look_at(source, model, job.tasks, run, judge) for run in job.runs]
+        return [look_at(source, model, job.tasks, run, judge, twice) for run in job.runs]
     except NotRecorded:
         return None
 
@@ -494,6 +507,76 @@ def follow_pair(job: TogetherJob) -> tuple[dict[str, Any], list[dict[str, Any]]]
     }, seen
 
 
+# --- The same agents in turn
+
+
+def both_turns(source: Database, model: OneReplyPerSet, tasks: tuple[str, str], reply_set: int, judge: Any = None, twice: Any = None) -> list[dict[str, Any]]:
+    """Rule 21: one fresh run alone of each task, first in the order of the tasks and then the other way round.
+
+    Nobody is asked anything if the second agent is told nothing new, because then it does what it did alone. Otherwise its
+    replies are those from its run alone, and after the news they belong to this turn only. Without a judge, this only asks
+    for the replies.
+    """
+    one, other = (run_alone(source, source.agent(model, task, reply_set)) for task in tasks)
+    unaware, found = Unaware(source, one, other, every_order=False), []
+    for first in (0, 1):
+        end, asked = unaware.run_in_turn((first, 1 - first)), 0
+        if json.loads(end)[1 + first][1] is None:
+            raise AdapterFault(f"{tasks}: the first agent of a turn is told something else than alone")
+        result, changed, news = unaware.ends[end], unaware.changed(end), not unaware.is_settled(end)
+        if news:
+            orders = agents_of(source, model, tasks, (reply_set, reply_set), TURNS + 2 * reply_set + first)
+            before = orders.requests()
+            end = orders.run_in_turn((first, 1 - first))
+            result, changed, asked = orders.ends[end], orders.changed(end), orders.requests() - before
+        found.append({"first": first, "news": news, "requests": asked, **how_it_ends(result, changed, judge, twice)})
+    return found
+
+
+class TurnsJob(NamedTuple):
+    stored: Stored
+    database: str
+    tasks: tuple[str, str]
+    sets: tuple[int, ...]  # all fresh ones
+
+
+def turns_of_pair(job: TurnsJob) -> dict[str, Any] | None:
+    """All turns of one pair, from what is stored. Nothing if a reply is missing."""
+    source, model = database(job.database), replay(job.stored)
+    judge, twice = judge_of(source, job.tasks), books_twice(source, job.tasks)
+    try:
+        seen = [turn for reply_set in job.sets for turn in both_turns(source, model, job.tasks, reply_set, judge, twice)]
+    except NotRecorded:
+        return None
+    return {
+        **ends_of(seen), "wrong_by_first_agent": [ends_of([turn for turn in seen if turn["first"] == first])["wrong"] for first in (0, 1)],
+        "with_news": sum(turn["news"] for turn in seen), "requests": sum(turn["requests"] for turn in seen),
+    }
+
+
+def ends_of(seen: list[dict[str, Any]]) -> dict[str, int]:
+    return {"runs": len(seen), "wrong": sum(not one["ends_right"] for one in seen), "double_bookings": sum(one["double_booking"] for one in seen)}
+
+
+def compare_with_turns(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """How often the final records are wrong in turn, and how often when the agents overlap. Both count every run, also those in which an agent fails by itself.
+
+    Every pair counts the same, and so do both orders of a pair. This is no test, so it has no verdict.
+    """
+    if len(rows) < 2:
+        return {"pairs": len(rows)}
+
+    def about(wrong: Callable[[dict[str, int]], int]) -> dict[str, Any]:
+        overlapping, in_turn = ([wrong(row[how]) / row[how]["runs"] for row in rows] for how in ("overlapping", "in_turn"))
+        more = gap(overlapping, in_turn)
+        return {"in_turn": fmean(in_turn), "when_overlapping": fmean(overlapping), "more_by_the_overlap": more.value, "interval_95": list(more.interval(0.95))}
+
+    return {
+        "pairs": len(rows), "turns": sum(row["in_turn"]["runs"] for row in rows), "turns_with_news": sum(row["in_turn"]["with_news"] for row in rows), "requests": sum(row["in_turn"]["requests"] for row in rows),
+        "wrong": about(lambda some: some["wrong"]), "wrong_without_double_bookings": about(lambda some: some["wrong"] - some["double_bookings"]),
+    }
+
+
 def stage_together(at: Context) -> dict[str, Any]:
     study, chosen = at.study, at.read("choose")
     pairs, calm = ([row for row in chosen[which] if chosen["gate"][row["database"]] == "passed"] for which in ("pairs", "pairs_without_risk"))
@@ -516,21 +599,31 @@ def stage_together(at: Context) -> dict[str, Any]:
         at.ask(lambda job: run_alone(at_home(job[1]), at_home(job[1]).agent(at.model, job[2], job[0])), alone, names)
         forecasts.append(foretell_session(at, log, session, [SessionJob(at.stored(), row["database"], tasks(n), sets[n], study.seed, study.forecast_timings) for n, row in enumerate(pairs)], calm))
         at.ask(lambda job: log.follow(at_home(job[0]), at.model, tasks(job[0]), job[1], session), spread(runs_each, session), names, parallel=max(1, at.parallel // 2))  # `ask` waits for all of them
+        # The turns come last, because their times do not matter. So the two halves above keep the service equally busy.
+        turns = sorted((reply_set, n) for n in range(len(pairs)) for reply_set in sets[n])
+        at.ask(lambda job: both_turns(at_home(job[1]), at.model, tasks(job[1]), job[0]), turns, names)
 
     done = [[log.done.get(f"{row['database']}/{'/'.join(row['tasks'])}/{number}") for number in range(row["runs"])] for row in every]
     at.missing("overlapping runs", sum(run is None for runs in done for run in runs))
     jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], tuple(range(FRESH, FRESH + row["fresh_sets"])), study.seed) for n, row in enumerate(pairs)]
     calm_jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], (), study.seed) for n, row in enumerate(calm, len(pairs))]
+    turn_jobs = [TurnsJob(at.stored(), row["database"], tasks(n), jobs[n].sets) for n, row in enumerate(pairs)]
     with at.pool() as pool:
-        found, looked = list(pool.map(follow_pair, jobs)), list(pool.map(look_at_all, calm_jobs))
+        found, looked, in_turn = list(pool.map(follow_pair, jobs)), list(pool.map(look_at_all, calm_jobs)), list(pool.map(turns_of_pair, turn_jobs))
+    at.missing("pairs in turn", in_turn.count(None))
     at.missing("pairs", sum("unfinished" in one for one, _seen in found) + looked.count(None))
     no_error = [{**row, **({"unfinished": "an overlapping run misses a reply"} if seen is None else count(seen))} for row, seen in zip(calm, looked)]
     rows = [{**row, **with_the_saved_forecast(one, seen, jobs[n].runs, [saved["pairs"][n] for saved in forecasts], runs_each[n])} for n, (row, (one, seen)) in enumerate(zip(pairs, found))]
     whole = [row for row in rows if "errors" in row]
+    both_ways = [
+        {"database": row["database"], "tasks": row["tasks"], "in_turn": turns, "overlapping": ends_of(seen)}
+        for row, (_one, seen), turns in zip(pairs, found, in_turn) if seen and turns
+    ]
     return {
         "gate": chosen["gate"], "summary": {name: compare_all([row for row in whole if row["database"] == name]) for name in sorted(names)},
         "runs_that_were_cut_off": sum(log.starts.values()) - len(log.done), "forecasts_sha256": [log.sessions[session]["forecast_sha256"] for session in sorted(log.sessions)], "pairs": rows,
         "summary_without_risk": {name: what_was_missed([row for row in no_error if row["database"] == name and "errors" in row]) for name in sorted(names)}, "pairs_without_risk": no_error,
+        "summary_of_turns": {name: compare_with_turns([row for row in both_ways if row["database"] == name]) for name in sorted(names)}, "pairs_in_turn": both_ways,
     }
 
 
