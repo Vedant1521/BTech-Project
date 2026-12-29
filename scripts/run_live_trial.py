@@ -246,7 +246,7 @@ def _report(out: Path) -> dict[str, Any]:
             **pair, **row, "forecast_without_their_times": said["error"], "forecast_of_news_without_their_times": said["news"],
             "right_ends": good, "right_ends_if_nobody_overlapped": right[0] * right[1],
         })
-    summary = compare(pairs)
+    summary = compare(pairs, by_the_middle=True)
     return {
         **found, "pairs": pairs, "summary": summary, "verdict": summary["errors"]["verdict"],
         "forecast_without_their_times": fmean(pair["forecast_without_their_times"] for pair in pairs),

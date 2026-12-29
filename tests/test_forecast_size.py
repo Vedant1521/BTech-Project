@@ -110,7 +110,8 @@ class RecordTests(unittest.TestCase):
 
     def test_the_program_uses_the_size_that_is_proposed(self) -> None:
         study = Study(by_group=True, booking_apart=True, most_requests=300)
-        rows = self.FOUND["sizes"][f"{study.live_runs} runs, {study.fresh_runs_alone} alone, both shared"]
+        rows = self.FOUND["sizes"]["600 runs, 600 alone, both shared"]  # the proposal of 27 December. Now there are more of both
+        self.assertTrue(study.live_runs > 600 and study.fresh_runs_alone > 600)
         self.assertEqual((rows[0]["pairs"], rows[-1]["pairs"]), (study.fewest_live_pairs, study.live_pairs))
         for row in rows:
             self.assertGreaterEqual(min(row[way]["says_right_if_it_is_right"] for way in ("trial", "drawn", "pilots")), 0.95)
