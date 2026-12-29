@@ -26,6 +26,7 @@ class Step(NamedTuple):
     thinks: bool = False  # the call comes with a new reply of the model, not with the one before
     replies: int = 0
     note: str = ""  # "unreadable" or "stopped", if the agent did not end by itself
+    seconds: float | None = None  # how long the replies took that came since the last tool reply, if that was measured
 
 
 class OneReplyPerSet(RepeatedModel):
@@ -65,8 +66,11 @@ class TaskAgent:
 
     def _work_out(self, told: list[str]) -> Step:
         heard, talk, news, later = tuple(told), list(self._opening), [], list(self._later)
+        seconds: float | None = 0.0
         for position in range(self._most_replies):
             entry = self._model.reply(talk, self._tools, {**self._label, "position": position}, self._reply_set)
+            if not told:  # so this reply follows the last tool reply
+                seconds = None if seconds is None or entry.get("ms") is None else seconds + entry["ms"] / 1000
             self.asked[entry["key"]], self.news[entry["key"]], news = entry, news, []
             message, finish = entry["message"], str(entry["finish_reason"] or "stop")
             calls = [self.read(call) for call in message.get("tool_calls") or []]
@@ -76,19 +80,19 @@ class TaskAgent:
                     talk += [as_said(message, [], position), {"role": "user", "content": later.pop(0)}]
                     continue
                 self.last_words[heard] = str(message.get("content") or "")
-                return Step(None, replies=position + 1, note="unreadable" if unreadable else "")
+                return Step(None, replies=position + 1, note="unreadable" if unreadable else "", seconds=seconds)
             talk.append(as_said(message, calls, position))
             thinks = True
             for number, call in enumerate(calls):  # one after the other, and the other agent can act in between
                 text = call["fault"]
                 if not text:
                     if not told:
-                        return Step((call["name"], call["arguments"]), thinks, position + 1)
+                        return Step((call["name"], call["arguments"]), thinks, position + 1, seconds=seconds)
                     text, thinks = told.pop(0), False
                 talk.append({"role": "tool", "tool_call_id": f"call_{position}_{number}", "content": text})
                 news.append(text)
         self.last_words[heard] = str(message.get("content") or "")
-        return Step(None, replies=self._most_replies, note="stopped")
+        return Step(None, replies=self._most_replies, note="stopped", seconds=seconds)
 
     def read(self, call: dict[str, Any]) -> dict[str, Any]:
         """A call as WorkBench reads it. A faulty one runs no tool and gets the fault as its reply."""

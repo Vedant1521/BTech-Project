@@ -29,7 +29,7 @@ The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these
 | Stage | What it does | Needs a model |
 | --- | --- | --- |
 | `service` | Sends 20 first requests twice. Does the service give new replies, and does it keep its thoughts to itself? | Yes |
-| `forecast` | How often each pair ends in an error, and how often an agent is told something new. Before that, control pairs show whether our code works | No |
+| `forecast` | How often each pair ends in an error, and how often an agent is told something new, with the times of the runs themselves. Before that, control pairs show whether our code works | No |
 | `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)). Gives L1 | Yes, few requests |
 | `checks` | Drawn runs with and without the two write checks. Gives L3 | Yes, few requests |
 | `choose` | The pairs with the highest forecast, and 40 for which no error is foretold | No |
@@ -51,11 +51,11 @@ PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py alon
 And this rehearses all eight stages of the new rules, in three to six minutes:
 
 ```bash
-for stage in service alone forecast continue checks choose together answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "fewest_live_pairs": 4}' || break; done
+for stage in service alone forecast continue checks choose together answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3}' || break; done
 ```
 
-- **Two settings differ from the rules.** `service_minutes` 0 skips the five minutes between the two rounds of the service test. `fewest_live_pairs` 4 lets L2 run, because the made-up store has only four pairs at risk without a common task.
-- **Two answers look like failures and are right.** The stand-in always gives the same first reply, so the test of the service does not pass. It also replies at once, so its agents nearly always see each other's change. L2 then says "cannot tell".
+- **Three settings differ from the rules.** `service_minutes` 0 skips the five minutes between the two rounds of the service test. The made-up store has only four pairs at risk without a common task, so `fewest_live_pairs` 3 lets L2 run. And with `sets_alone` 6 instead of 3, chance rarely leaves out one of them.
+- **Two answers can look like failures and are right.** The stand-in always gives the same first reply, so the test of the service does not pass. And with three or four pairs, L2 can also say "cannot tell".
 
 Without `--databases` the program uses all seven databases of the three benchmarks, and the stand-in repeats their reference answers.
 
@@ -207,7 +207,7 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 
 *Steps 4.36 and 4.37, added on 25 December.* The stages `run` and `confirm` follow a few drawn pairs in every order. The stages `forecast` and `continue` answer another question: how often do overlapping agents go wrong, over all pairs of tasks?
 
-1. **`forecast`** replays the runs alone of every pair with 200 timings. A run without news ends as the replay says ([T5](order-theory.md#t5-an-order-without-news-ends-as-the-replay-says)), so its errors are known. A run with news is only counted.
+1. **`forecast`** replays the runs alone of every pair, each with its own reply times. Published runs have none, so they get 200 general timings. A run without news ends as the replay says ([T5](order-theory.md#t5-an-order-without-news-ends-as-the-replay-says)), so its errors are known. A run with news is only counted.
 2. **`continue`** draws 200 runs with news per database, and 1,000 for WorkBench. In these the agents go on from the first news. Up to there the stored replies are enough, and [T10](order-theory.md#t10-ask-the-model-only-from-the-first-news-on) says that this changes no chance.
 3. **The rate** is the errors without news, plus the share of runs with news times the share of errors among the drawn ones.
 
@@ -215,6 +215,7 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 - **The draw is spread evenly.** All runs with news stand in one list, and every n-th one is taken after a random start. So each run has the same chance.
 - **Each drawn run has its own replies** for everything after its runs alone. Two drawn runs can begin with the same runs alone. If they then made the same request, they would otherwise get the same stored reply and still count as two.
 - **If nothing goes wrong after news,** the report gives an upper limit for the rate instead of a zero.
+- **The main number is damage,** which leaves out errors that a turn leaves, too ([terms](order-study-rules-draft.md#terms)). It stands next to all errors. How these rates are counted is [explained below](#how-the-new-parts-work).
 
 ### On the replies of the live pilot
 
@@ -278,6 +279,12 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
   - A saved forecast never changes. When the stage goes on after a stop, and at the end, it is worked out again from the stored replies and has to be the same, letter by letter.
   - A run alone counts the durations of its requests. The clock of an overlapping run also counts pauses between them, for example when a request has to be repeated. In the live trial, on our own server, these pauses were 0.3% of the time. With a service that often refuses requests, the comparison would not be fair.
   - If replies of overlapping runs are there but their log is not, the program stops. Otherwise it would follow these runs with replies that come back at once, so with wrong times.
+- **The rates of L1 with the times of the runs themselves** (30 December, rules 5, 6, 16 and 22, [study_after_news.py](../scripts/study_after_news.py)). A pair has one timing for each combination of its runs alone, so nine with three sets. Both agents start at once, and every reply takes as long as it took when the agent was alone. After news, each new reply brings its own measured time.
+  - *Example:* an agent looks after 2 seconds and writes after 4. If the other one looks after 1 second and writes after 3, one change is lost. If it looks after 5 seconds, it sees the change and gets it right. With general times, both combinations would count as the same.
+  - **Damage is the main number.** All errors stand next to it, and for both the part without news and the part after news stand on their own.
+  - **Every total stands there twice, with and without double bookings.** This holds for L1, the test of the forecast and the write checks. The two main tests still use all runs, as the rules say.
+  - **Both denominators.** The main rate counts combinations in which both agents did their task alone. `over_all_combinations` divides by all of them, also for tasks that never worked. For L2 it is the other way round, because its overlapping runs include those in which an agent fails.
+  - **Next to it stand two other kinds of times:** 200 general timings, and the own times with 200 random starts, in which each agent begins at any moment of the first 20 seconds. In the live trial's pairs, 97% of such runs still overlap, so this says little about agents that start minutes apart. Both only change the part that the runs alone tell, because anything more would need new requests.
 - **Next to the forecast stand three others,** each with its average squared error for single runs (Brier score) and an interval for the difference: with general reply times, with one number for all pairs, and with the times of the overlapping runs themselves. The last one was the test until 27 December. It is no real forecast, but it helps to find out why a forecast was wrong: if it is right, only the times were different.
 - **Pairs without risk** (30 December, rule 20). `choose` finds all pairs in which one agent changes a record that the other one touches, but for which no error is foretold. It draws 20 for which the runs alone foretell news, and 20 others. All 40 run once in every session, mixed and spread over its whole length. Each saved forecast names them, so nobody can swap them later. They do not count in the test of L2. The result has one limit for the runs of these pairs, and a wider one for all pairs like them, for either kind on its own.
 - **Real turns** (30 December, rule 21). At the end of a session, each fresh run alone is used once in either order. The first agent has done its part already, because it was alone then, too. The second one goes on from its own run alone. If it is told nothing new, it does the same as alone, and nobody asks the model. The number of a new record is not news. Otherwise the model is asked from there on, and these replies belong to this turn only.
@@ -319,6 +326,7 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
   - In the risky pairs, 35 of 42 turns end right (Inkling) and 23 of 30 (Lightning). The second agent is told something new in 66 of these 72 turns.
   - Where both agents book a meeting, 58 of 60 turns end wrong, all by double bookings. With the variant of the search that shows every meeting, it is 9 of 60. So this damage comes from the search, and taking turns does not help against it.
   - A turn needs 2.8 new replies in Inkling's risky pairs and 2.1 in Lightning's. The [cost table](order-study-rules-draft.md#what-it-costs) expects 2.25.
+- **Own times say something else than general ones** (30 December). We worked out the ten pairs of the live trial once more. With the times of its five fresh runs alone, the forecast is 42.0%, with general times 23.3%, and with random starts 39.3%. In the real overlapping runs, 42.9% went wrong. The general times come from another model on another service. We had worked out the 42.0% and the 23.3% before, with older code, and got the same. These pairs were picked because they are risky, so this says nothing about ordinary ones. And for published runs, general times are all we have.
 - **Some errors are not the fault of the overlap alone.** On the pilot's stored replies, one of the two turns leaves the same wrong records in 425 of 1,130 errors of Inkling's risky pairs. The agents did overlook each other there, but the damage is one that taking turns can cause as well. The program now reports the number without these errors next to L1, and L3 uses only that sense.
 - **Equal replies are not always old ones.** In the pilot, Inkling gave the same first reply again in 28 of 105 cases. The calls had new ids and the replies took 19 seconds in the median, so they were not stored ones. The model simply says little. So the test of the service only fails if *all* replies are equal, and shows how many came with their old ids.
 
@@ -330,6 +338,8 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 - **Pairs without risk on WorkBench's real tools** (30 December). The stand-in found 30,303 such pairs in 4 seconds, 126 of them with foretold news, and drew 20 of either kind. None of the 200 overlapping runs went wrong. In 58 of them an agent was told something new, all in the first kind. With ten pairs drawn from all, that had happened in no run at all.
 - **Real turns on the made-up store** (30 December). In full size, 1,200 turns needed three new requests each, as counted by hand. None ended wrong, against 364 of 1,000 overlapping runs.
 - **Real turns on WorkBench's real tools** (30 December). The stand-in ran the five pairs from above 100 times at once and 50 times in turn. At once, 38 runs ended wrong, and in turn none. No agent was told anything new in turn, so the turns needed no request. This, too, only shows that the program works.
+- **Own times on the made-up store** (30 December), all eight stages. With three sets, four pairs were chosen. Their forecasts said 14.3% on average, and 117 of 1,000 overlapping runs went wrong (11.7%).
+- **Own times on WorkBench's real tools** (30 December), with replies of about 60 ms and two sets. Seven pairs could go wrong with own times and 12 with general ones. In the three pairs that were chosen, the forecasts said 30% on average, and 33 of 105 overlapping runs went wrong (31%). The stage `forecast` took six minutes for 198,765 pairs, once per model.
 - **On retail and AgentDojo's workspace,** the stages for WorkBench alone stay empty, as they should.
 - **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs.
 

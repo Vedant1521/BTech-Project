@@ -228,7 +228,7 @@ def draws(job: DrawingJob) -> dict[str, Any]:
     estimates, held, without = [], 0, 0
     for sample in range(job.samples):
         drawn = draw_runs(job.found["pairs"], job.size, random.Random(f"{SEED}/check/{job.size}/{sample}"), lambda _name, tasks, _sets: range(len(of[tasks])))  # type: ignore[arg-type, return-value]
-        shares = with_live_part(source, sums, [{"kind": "news", "tasks": draw.tasks, "error": of[draw.tasks][draw.timing], "double_booking": False, "only_by_overlap": False} for draw in drawn], ["all_errors"])
+        shares = with_live_part(source, sums, [{"kind": "news", "tasks": draw.tasks, "error": of[draw.tasks][draw.timing], "damage": False, "double_booking": False} for draw in drawn], ["all_errors"])
         estimates.append(shares["all_errors"]["value"])
         interval = shares["all_errors"]["interval_95_to_report"]
         held += holds(interval, before + after)

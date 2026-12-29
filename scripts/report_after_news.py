@@ -66,7 +66,7 @@ def one_pair(job: tuple[Path, str, tuple[str, str]]) -> list[dict[str, Any]]:
             continue
         if any(whole[number][0] != run["error"] for number, run in went_on.items()) or sum(error for error, _also, _requests in whole) != len(said.in_error) + sum(run["error"] for run in went_on.values()):
             raise SystemExit(f"Our code or T10 is wrong: {' and '.join(tasks)}, set {reply_set}")
-        if any(whole[number][1] == run["only_by_overlap"] for number, run in went_on.items() if run["error"]):
+        if any(whole[number][1] == run["damage"] for number, run in went_on.items() if run["error"]):
             raise SystemExit(f"The two ways do not agree on what a turn leaves: {' and '.join(tasks)}, set {reply_set}")
         rows.append({
             **row, "runs": TIMINGS, "errors": sum(error for error, _also, _requests in whole), "errors_without_news": len(said.in_error), "runs_with_news": len(said.news),

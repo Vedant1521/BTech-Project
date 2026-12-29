@@ -33,7 +33,7 @@ from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from measure_original_tasks import _call
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck
-from study_after_news import BOTH_CHECKS, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, draw_from, free_part, groups_of, highest_chance, judge_of, lowest_chance, numbers_to_draw, right_alone
+from study_after_news import BOTH_CHECKS, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, books_twice, draw_from, free_part, groups_of, highest_chance, judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone
 from study_orders import StudyOrders, Timing, timed_steps
 from study_pairs import CHECKS, effect_of, replay
 from study_recorded_runs import Sums
@@ -83,9 +83,10 @@ def both_ways(source: Database, model: OneReplyPerSet, draw: Draw, timing: Timin
     if any(wrong):  # only then the turns have to be known. In a turn no check refuses anything, so both have the same
         in_turn = {plain.ends[end] for end in plain.turns}
         wrong = [bad and orders.ends[end] not in in_turn for bad, orders, end in zip(wrong, (plain, checked), ends)]
+    twice = [bad and books_twice(source, draw.tasks)(orders.changed(end)) for bad, orders, end in zip(wrong, (plain, checked), ends)]
     notes = (agent.step(told).note for agent, (_made, told) in zip(plain.agents, json.loads(ends[1])[1:]))
     return {
-        "wrong_without": wrong[0], "wrong_with": wrong[1], "refusals": refusals, "notes": sorted(filter(None, notes)),
+        "wrong_without": wrong[0], "wrong_with": wrong[1], "double_booking_without": twice[0], "double_booking_with": twice[1], "refusals": refusals, "notes": sorted(filter(None, notes)),
         "requests_without": cost[1] - cost[0], "requests_with": cost[2] - cost[1], "requests_for_the_turns": plain.requests() - cost[2],
     }
 
@@ -179,27 +180,38 @@ def with_drawn_runs(source: Database, sums: Sums, rows: list[dict[str, Any]]) ->
     return sums
 
 
+def rates(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], error: str = "error", refused: str = "refused_in_error") -> dict[str, Any]:
+    """`error` and `refused` are the errors without news, and those of them on whose way a check refuses a call, as the forecast calls them."""
+    sums = with_drawn_runs(database(name), free_part(name, forecast), rows)
+    found, before = difference(sums), (sums.all[error] - sums.all[refused]) / sums.all["pairs"]  # these go wrong either way
+    for kind in GO_ON:
+        some = [row["wrong_without"] for row in rows if row["kind"] == kind]
+        before += sums.all[kind] / sums.all["pairs"] * sum(some) / len(some) if some else 0.0
+    return {
+        "errors_without_checks": before, "errors_with_checks": before + found.value,
+        "difference": {"value": found.value, "interval_95": list(found.interval(0.95)), "chance_by_luck": chance_by_luck(found.helps), "without_any_one_group": without_one_group(sums)},
+    }
+
+
 def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """The summary of one database.
+    """The summary of one database. Where meetings can be double bookings, everything is also given without them (rule 16).
 
     Both rates also hold the errors that no check touches. Nobody asks for their turns here, so some of them may be
     errors that a turn leaves, too. Then the checks prevent a larger part of the real errors than these rates say.
     """
-    sums = with_drawn_runs(database(name), free_part(name, forecast), rows)
-    found, share = difference(sums), {what: sums.all[what] / sums.all["pairs"] for what in ("error", *GO_ON)}
-    by_kind, before = {}, share["error"] - share["refused_in_error"]  # these go wrong either way
+    sums, by_kind, without = with_drawn_runs(database(name), free_part(name, forecast), rows), {}, {}
     for kind in GO_ON:
         some = [row for row in rows if row["kind"] == kind]
         count: Callable[[str], int] = lambda what, some=some: sum(bool(row[what]) for row in some)  # type: ignore[misc]
         by_kind[kind] = {
-            "share_of_all_runs": share[kind], "runs": len(some), "with_a_refusal": count("refusals"), "wrong_without": count("wrong_without"), "wrong_with": count("wrong_with"),
+            "share_of_all_runs": sums.all[kind] / sums.all["pairs"], "runs": len(some), "with_a_refusal": count("refusals"), "wrong_without": count("wrong_without"), "wrong_with": count("wrong_with"),
             "worse": int(sums.all[f"{kind}, worse"]), "better": int(sums.all[f"{kind}, better"]),
         }
-        before += share[kind] * by_kind[kind]["wrong_without"] / len(some) if some else 0.0
-    low, high = found.interval(0.95)
+    if "double_bookings" in measures_of(database(name)):
+        others = [{**row, **{f"wrong_{how}": row[f"wrong_{how}"] and not row[f"double_booking_{how}"] for how in ("without", "with")}} for row in rows]
+        without = {"without_double_bookings": rates(name, forecast, others, "other_error", "refused_other_error")}
     return {
-        "by_kind": by_kind, "errors_without_checks": before, "errors_with_checks": before + found.value,
-        "difference": {"value": found.value, "interval_95": [low, high], "chance_by_luck": chance_by_luck(found.helps), "without_any_one_group": without_one_group(sums)},
+        "by_kind": by_kind, **rates(name, forecast, rows), **without,
         **{what: sum(row[what] for row in rows) for what in ("requests_without", "requests_with", "requests_for_the_turns")},
         "notes": dict(Counter(note for row in rows for note in row["notes"])),
     }

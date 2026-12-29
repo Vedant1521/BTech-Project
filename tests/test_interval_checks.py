@@ -253,7 +253,7 @@ class RateIntervalTests(unittest.TestCase):
     def by_the_study(self, cells: Any, drawn: list[str], went_on: Any, wrong: Any) -> dict[str, Any]:
         sums = check.sums_of(cells, drawn, ("pairs", "error", "news"))
         rows = [
-            {"kind": "news", "tasks": (str(one), str(other)), "error": n < wrong[one, other], "double_booking": False, "only_by_overlap": False}
+            {"kind": "news", "tasks": (str(one), str(other)), "error": n < wrong[one, other], "damage": False, "double_booking": False}
             for one, other in combinations_with_replacement(range(len(drawn)), 2) for n in range(went_on[one, other])
         ]
         return with_live_part(mock.Mock(kinds={}), sums, rows)

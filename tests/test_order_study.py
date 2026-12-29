@@ -243,6 +243,9 @@ class StoreTests(unittest.TestCase):
         (found,), stages = self.stages["answers"]["answers"].values(), self.stages
         self.assertEqual(found["L1"]["all_errors"], stages["continue"]["summary"]["practice"]["all_errors"])
         self.assertEqual(found["L3"], stages["checks"]["summary"]["practice"]["difference"])
+        self.assertEqual(list(found["L1"]), ["damage", "all_errors", "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times"])  # the main number comes first
+        self.assertEqual(set(found["L1"]["with_other_times"]), {"general_times", "random_starts"})
+        self.assertEqual(found.get("L2_counted_otherwise"), stages["together"]["summary"].get("practice", {}).get("counted_otherwise"))
         self.assertEqual(found["L2"], stages["together"]["summary"].get("practice", {}).get("errors", "not tested"))
 
     def test_two_tests_share_one_error_rate(self) -> None:
@@ -882,6 +885,13 @@ class ProgramTests(unittest.TestCase):
                 some = {key: value for key, value in SETTINGS.items() if key != left_out}
                 with self.assertRaisesRegex(SystemExit, left_out):
                     self.start("alone", "--out", folder, "--rehearse", "--databases", "practice", "--study", json.dumps(some))
+
+    def test_a_rehearsal_has_agents_that_overlap(self) -> None:
+        """The stand-in of a rehearsal takes some time. Otherwise the forecast finds no error, and nothing of L2 would be rehearsed."""
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            for stage in ("alone", "forecast", "choose"):
+                self.start(stage, "--out", folder, "--rehearse", "--databases", "practice_checks", "--study", json.dumps({**SETTINGS, "sets_alone": 6, "fewest_live_pairs": 3}))
+            self.assertEqual(json.loads((Path(folder) / "choose.json").read_text())["gate"], {"practice_checks": "passed"})
 
     def test_stages_need_the_ones_before(self) -> None:
         with self.assertRaisesRegex(SystemExit, "Run the stage `alone` first"):

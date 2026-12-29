@@ -35,7 +35,7 @@ import random
 import sys
 import threading
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Callable
 from functools import lru_cache, partial
 from itertools import combinations
@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from live_agents.k1 import NotRecorded
-from live_agents.task_agent import OneReplyPerSet, TaskAgent
+from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import ONE_AT_A_TIME
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck, t_quantile
@@ -144,17 +144,18 @@ def stage_choose(at: Context) -> dict[str, Any]:
     runs, calm, candidates = right_alone(at), [], {}
     for name in (name for name in at.names if database(name).benchmark in HAVE_A_JUDGE):
         rows = [row for row in forecast["pairs"] if row["database"] == name]
+        news = {tuple(row["tasks"]): row["news"] for row in rows}
+        general = {tuple(row["tasks"]): row["beside"].get("general_times", row)["error"] for row in rows}  # published runs have no other times
         chosen = choose(rows, database(name).kind, study.live_pairs, study.same_kind, study.least_forecast, random.Random(f"{study.seed}/choose/{name}"))
         pairs += [{
-            **row, "in_the_trial": any((name, task) in seen for task in row["tasks"]),
+            **row, "first_forecast_with_general_times": general[tuple(row["tasks"])], "in_the_trial": any((name, task) in seen for task in row["tasks"]),
             "runs": in_sessions(math.ceil(study.live_runs / len(chosen)), study.sessions), "fresh_sets": in_sessions(math.ceil(study.fresh_runs_alone / (2 * len(chosen))), study.sessions),
         } for row in chosen]
         gates[name] = "passed" if len(chosen) >= study.fewest_live_pairs else f"not passed: only {len(chosen)} pairs, and {study.fewest_live_pairs} are needed"
-        news = {tuple(row["tasks"]): row["news"] for row in rows}
         some = without_risk(database(name), {task: runs[name, task] for task in database(name).tasks}, {tuple(row["tasks"]) for row in rows if row["error"]})
         candidates[name] = {"pairs": len(some), "pairs_with_news": sum(news.get(pair, 0) > 0 for pair in some)}
         calm += [{
-            "database": name, "tasks": list(pair), "kind": list(database(name).kind(pair)), "first_forecast": 0.0, "first_forecast_of_news": news.get(pair, 0.0),
+            "database": name, "tasks": list(pair), "kind": list(database(name).kind(pair)), "first_forecast": 0.0, "first_forecast_of_news": news.get(pair, 0.0), "first_forecast_with_general_times": general.get(pair, 0.0),
             "in_the_trial": any((name, task) in seen for task in pair), "runs": in_sessions(study.runs_without_risk, study.sessions),
         } for pair in draw_without_risk(some, news, study, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
     return {"gate": gates, "pairs": pairs, "candidates_without_risk": candidates, "pairs_without_risk": calm}
@@ -256,64 +257,36 @@ class RunLog:
 # --- What the runs alone of one session foretell
 
 
-def waits_alone(worker: TaskAgent, run: Run) -> list[float]:
-    """How long the agent took before each of its calls. Several calls can come with one reply, and one call can take several replies."""
-    seconds = [entry["ms"] / 1000 for entry in worker.asked.values()]
-    waits, used = [], 0
-    for number in range(len(run.calls)):
-        so_far = worker.step(run.texts[:number]).replies
-        waits.append(sum(seconds[used:so_far]))
-        used = so_far
-    return waits
-
-
-def alone_with_times(stored: Stored, name: str, task: str, reply_set: int) -> tuple[Run, list[float]] | None:
-    source = database(name)
-    worker = source.agent(replay(stored), task, reply_set)
-    try:
-        run = run_alone(source, worker)
-    except NotRecorded:
-        return None
-    return run, waits_alone(worker, run)
-
-
-def own_times(*agents: tuple[Run, list[float]]) -> Recorded:
-    """Both start at the same moment, and each takes as long as it did alone."""
-    acts: list[Act] = []
-    for agent, (run, waits) in enumerate(agents):
-        acts += [(agent, sum(waits[: number + 1]), thinks) for number, thinks in enumerate(run.thinks)]
-    return Recorded(acts, [0.0], "")
-
-
 class SessionJob(NamedTuple):
     stored: Stored
     database: str
     tasks: tuple[str, str]
     sets: tuple[int, ...]  # the fresh ones of this session
     seed: str
-    general: int  # so many timings that do not come from these runs, to compare with
+    general: int  # so many general timings, to compare with
 
 
 def foretell_pair(job: SessionJob) -> dict[str, Any] | None:
     """What the runs alone of this session say about one pair. Nothing if a reply is missing."""
-    source, judge = database(job.database), lru_cache(partial(judge_of, database(job.database), job.tasks))
-    alone = [[alone_with_times(job.stored, job.database, task, reply_set) for reply_set in job.sets] for task in job.tasks]
+    source, judge, twice = database(job.database), *(lru_cache(partial(what, database(job.database), job.tasks)) for what in (judge_of, books_twice))
+    alone = [[alone_job((job.stored, job.database, task, reply_set)) for reply_set in job.sets] for task in job.tasks]
     if any(one is None for some in alone for one in some):
         return None
-    right = [[bool(one and source.done(task, one[0].said, one[0].calls, one[0].changed)) for one in some] for task, some in zip(job.tasks, alone)]
-    general: list[Timing] = [timing_of(job.seed, source, job.tasks, number) for number in range(job.general)]
+    right = [[bool(one and source.done(task, one.said, one.calls, one.changed)) for one in some] for task, some in zip(job.tasks, alone)]
+    timings = [timing_of(job.seed, source, job.tasks, number) for number in (None, *range(job.general))]  # first both as long as they really took
     found: Counter[str] = Counter()
     for one, one_right in zip(alone[0], right[0]):
         for other, other_right in zip(alone[1], right[1]):
             assert one and other
-            said = foretell(source, one[0], other[0], [own_times(one, other), *general], judge)  # number 0 has their own times
+            said = foretell(source, one, other, timings, judge, twice=twice)
             found["news"] += 0 in said.news
+            found["double booking"] += one_right and other_right and 0 in said.double_bookings
             for number in said.in_error if one_right and other_right else ():
                 found["general error" if number else "error"] += 1
     ways = len(job.sets) ** 2
     return {
-        "database": job.database, "tasks": list(job.tasks), "right_alone": [sum(some) for some in right],
-        "forecast": found["error"] / ways, "forecast_of_news": found["news"] / ways,
+        "database": job.database, "tasks": list(job.tasks), "right_alone": [sum(some) for some in right], "share_in_which_both_do_their_task": math.prod(map(sum, right)) / ways,
+        "forecast": found["error"] / ways, "forecast_of_double_bookings": found["double booking"] / ways, "forecast_of_news": found["news"] / ways,
         "with_general_times": found["general error"] / (ways * job.general) if job.general else None,
     }
 
@@ -469,7 +442,7 @@ def look_at_all(job: TogetherJob) -> list[dict[str, Any]] | None:
 
 def count(seen: list[dict[str, Any]]) -> dict[str, int]:
     return {
-        "runs": len(seen), "errors": sum(one["error"] for one in seen), "runs_with_news": sum(one["news"] for one in seen), "requests": sum(one["requests"] for one in seen),
+        "runs": len(seen), "errors": sum(one["error"] for one in seen), "errors_by_double_booking": sum(one["error"] and one["double_booking"] for one in seen), "runs_with_news": sum(one["news"] for one in seen), "requests": sum(one["requests"] for one in seen),
         "runs_without_news_in_which_an_agent_failed": sum(one["right"] is False for one in seen),
     }
 
@@ -644,11 +617,11 @@ def what_was_missed(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def add_up(rows: list[dict[str, Any]]) -> dict[str, Any]:
     runs = sum(row["runs"] for row in rows)
-    every = {what: sum(row[what] for row in rows) for what in ("runs", "errors", "runs_with_news", "runs_without_news_in_which_an_agent_failed", "requests")}
+    every = {what: sum(row[what] for row in rows) for what in ("runs", "errors", "errors_by_double_booking", "runs_with_news", "runs_without_news_in_which_an_agent_failed", "requests")}
     both_right = runs - every["runs_with_news"] - every["runs_without_news_in_which_an_agent_failed"]
     return {
         "pairs": len(rows), **every, "runs_without_news_in_which_both_did_their_task": both_right, "pairs_with_errors": sum(row["errors"] > 0 for row in rows),
-        "share_of_errors": every["errors"] / runs, "highest_chance_in_these_pairs": highest_chance(every["errors"], runs),
+        "share_of_errors": every["errors"] / runs, "share_of_errors_without_double_bookings": (every["errors"] - every["errors_by_double_booking"]) / runs, "highest_chance_in_these_pairs": highest_chance(every["errors"], runs),
     }
 
 
@@ -659,7 +632,7 @@ def with_the_saved_forecast(found: dict[str, Any], seen: list[dict[str, Any]], r
     in_session = [int(run["run"].rsplit("/", 1)[1]) // each for run in runs]
     return {
         **found, "forecast_with_the_times_of_these_runs": found["forecast"], "forecast_of_news_with_the_times_of_these_runs": found["forecast_of_news"],
-        **{what: fmean(one[what] for one in saved) for what in ("forecast", "forecast_of_news", "with_general_times")},
+        **{what: fmean(one[what] for one in saved) for what in ("forecast", "forecast_of_double_bookings", "forecast_of_news", "with_general_times", "share_in_which_both_do_their_task")},
         "sessions": [
             {"forecast": one["forecast"], "runs": in_session.count(session), "errors": sum(run["error"] for run, when in zip(seen, in_session) if when == session)}
             for session, one in enumerate(saved)
@@ -698,18 +671,32 @@ def gap(seen: list[float], foretold: list[float]) -> Gap:
     return Gap(fmean(differences), stdev(differences) / math.sqrt(len(differences)), len(differences), fmean(foretold))
 
 
+def rates(found: Gap) -> dict[str, Any]:
+    return {"in_overlapping_runs": found.value + found.foretold, "foretold": found.foretold, "difference": found.value, "interval_95": list(found.interval(0.95))}
+
+
 def compare(rows: list[dict[str, Any]], by_the_middle: bool = False) -> dict[str, Any]:
     if len(rows) < 2:
         return {"pairs": len(rows)}
 
     def about(seen: str, foretold: str) -> dict[str, Any]:
         found = gap([row[seen] / row["runs"] for row in rows], [row[foretold] for row in rows])
-        return {
-            "in_overlapping_runs": fmean(row[seen] / row["runs"] for row in rows), "foretold": found.foretold,
-            "difference": found.value, "interval_95": list(found.interval(0.95)), "verdict": found.verdict(0.95, by_the_middle), "chance_by_luck": chance_by_luck(found.is_close),
-        }
+        return {**rates(found), "verdict": found.verdict(0.95, by_the_middle), "chance_by_luck": chance_by_luck(found.is_close)}
 
     return {"pairs": len(rows), "runs": sum(row["runs"] for row in rows), "errors": about("errors", "forecast"), "news": about("runs_with_news", "forecast_of_news"), "requests": sum(row["requests"] for row in rows)}
+
+
+def counted_otherwise(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The rates of the test without double bookings (rule 16), and only for agents that both do their task alone (rule 22). These are no tests of their own.
+
+    After news, nobody sees whether an agent would have done its task alone. So the fresh runs alone say how often both do.
+    """
+    able = [row for row in rows if row["share_in_which_both_do_their_task"]]
+    found = {"without_double_bookings": rates(gap([(row["errors"] - row["errors_by_double_booking"]) / row["runs"] for row in rows], [row["forecast"] - row["forecast_of_double_bookings"] for row in rows]))}
+    if len(able) > 1:
+        among = [[value / row["share_in_which_both_do_their_task"] for value in (row["errors"] / row["runs"], row["forecast"])] for row in able]
+        found["where_both_do_their_task"] = {"pairs": len(able), **rates(gap(*map(list, zip(*among))))}  # type: ignore[arg-type]
+    return found
 
 
 def squared_error(row: dict[str, Any], forecast: float) -> float:
@@ -730,6 +717,7 @@ def compare_all(rows: list[dict[str, Any]]) -> dict[str, Any]:
     for name, forecasts in others.items():
         theirs = [squared_error(row, one) for row, one in zip(rows, forecasts)]
         found["brier_score"][name] = {"score": fmean(theirs), "forecast": fmean(forecasts), "ours_is_lower_by": -(better := gap(ours, theirs)).value, "interval_95": sorted(-end for end in better.interval(0.95))}
+    found["counted_otherwise"] = counted_otherwise(rows)
     found["average_distance_per_pair"] = fmean(abs(row["errors"] / row["runs"] - row["forecast"]) for row in rows)
     for name, some in (("pairs_of_the_trial", True), ("other_pairs", False)):
         found[name] = compare([row for row in rows if row["in_the_trial"] is some])

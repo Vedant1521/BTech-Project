@@ -13,6 +13,7 @@ from itertools import combinations
 from pathlib import Path
 from statistics import fmean
 from typing import Any
+from unittest import mock
 
 import httpx
 
@@ -21,15 +22,16 @@ for folder in ("src", "scripts", "tests"):
     if str(REPO_ROOT / folder) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT / folder))
 
+import run_order_study
 from live_agents.k1 import Limits
 from order_study.measures import chance_by_luck
 from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
-from study_after_news import GO_ON, Draw, foretell, judge_of, timing_of
+from study_after_news import GO_ON, Draw, agents_of, foretell, judge_of, timing_of
 from study_checks import CheckedOrders, Difference, Kind, both_ways, difference, what_checks_change, without_one_group
-from study_orders import run_alone, search
+from study_orders import StudyOrders, run_alone, search, timed_steps
 from study_recorded_runs import Sums
-from test_study_after_news import NAME, PAIRS, SEED, STORE, TIMINGS, by_kind, model
+from test_study_after_news import NAME, PAIRS, SEED, SETS, STORE, TIMINGS, SetTimes, by_kind, model
 from workflow_specs.write_checks import REFUSALS
 
 KINDS = ("add-5-apples", "add-7-apples"), ("add-5-apples", "set-3-apples")  # together they have all three kinds of runs
@@ -159,6 +161,44 @@ class DifferenceTests(unittest.TestCase):
         self.assertEqual([found["by_kind"][kind]["runs"] for kind in GO_ON], [4, 2, 2])
         self.assertEqual((found["requests_without"], found["requests_with"], found["requests_for_the_turns"]), (8, 16, 24))
 
+    def test_without_double_bookings(self) -> None:
+        """Rule 16. A third of the errors are double bookings, and a check refuses a call in half of those and in all others but 0.05."""
+        adds = (self.ONE, self.OTHER)
+        forecast = {"tasks": {NAME: [self.ONE, self.OTHER, self.LOOK]}, "pairs": [
+            {"database": NAME, "tasks": list(adds), "error": 0.3, "double_booking": 0.1, "other_error": 0.2, "news": 0.6, "refused_in_error": 0.2, "refused_other_error": 0.15, "refused_needlessly": 0.0},
+        ]}
+        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "refusals": 1, "notes": []}
+        runs = [  # wrong without and with checks, and in each case whether two meetings at one time are the reason
+            ("news", True, False, True, False), ("news", True, True, False, True), ("news", False, True, False, False), ("news", False, False, False, False),
+            ("refused_in_error", True, False, True, False), ("refused_in_error", True, False, False, False), ("refused_in_error", True, True, True, True), ("refused_in_error", True, False, False, False),
+        ]
+        rows = [{"kind": kind, "tasks": adds, "wrong_without": a, "wrong_with": b, "double_booking_without": c, "double_booking_with": d, **cost} for kind, a, b, c, d in runs]
+        self.assertNotIn("without_double_bookings", what_checks_change(NAME, forecast, rows))  # this store has no meetings
+        with mock.patch.object(STORE.tools, "double_bookings", None, create=True):
+            both = what_checks_change(NAME, forecast, rows)
+        found = both["without_double_bookings"]
+        self.assertAlmostEqual(both["errors_without_checks"], (0.1 + 0.6 * 2 / 4 + 0.2) / 3)
+        self.assertAlmostEqual(both["difference"]["value"], (0.6 * 0 - 0.2 * 3 / 4) / 3)
+        # Without them, one of the four runs with news was wrong, and with checks another one is. Two of the four refused errors are left, and both get better.
+        self.assertAlmostEqual(found["errors_without_checks"], (0.05 + 0.6 * 1 / 4 + 0.2 * 2 / 4) / 3)
+        self.assertAlmostEqual(found["difference"]["value"], (0.6 * (1 - 1) / 4 - 0.2 * 2 / 4) / 3)
+        self.assertAlmostEqual(found["errors_with_checks"], found["errors_without_checks"] + found["difference"]["value"])
+
+    def test_a_drawn_run_says_whether_it_is_a_double_booking(self) -> None:
+        """As if 15 apples were a second meeting at one time."""
+        tasks, seen = KINDS[0], set()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(STORE.tools, "double_bookings", lambda changed: int(changed.get("stock", {}).get("apples") == 15), create=True):
+            source, asked = replace(STORE, answers_in_turn=lambda _one, _other: [{}, {}]), model(folder)
+            for number in [*list(by_kind(tasks)["refused_in_error"])[:20], *list(by_kind(tasks)["news"])[:20]]:
+                timing, draw = timing_of(SEED, STORE, tasks, number), Draw(NAME, tasks, (0, 1), number)
+                row, ends = both_ways(source, asked, draw, timing), []
+                agents = agents_of(STORE, asked, tasks, (0, 1)).agents
+                for orders in (StudyOrders(STORE, agents, 0, every_order=False), CheckedOrders(STORE, agents)):
+                    ends.append(orders.changed(orders.end(timed_steps(orders, timing)))["stock"]["apples"])
+                self.assertEqual((row["double_booking_without"], row["double_booking_with"]), tuple(end == 15 for end in ends))
+                seen.add((row["double_booking_without"], row["double_booking_with"]))
+        self.assertGreater(len(seen), 1)
+
     def test_a_group_whose_runs_are_all_left_out(self) -> None:
         """If only one group was drawn, the others are taken to be like it."""
         sums = Sums("abc")
@@ -215,8 +255,11 @@ class SizeTests(unittest.TestCase):
 
 class StageTests(unittest.TestCase):
     def test_what_the_checks_change_over_all_pairs(self) -> None:
-        with tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client:
-            study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=2, continued_runs_with_checks=400, refused_in_error=140, refused_needlessly=160)
+        with (
+            tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client,
+            mock.patch.object(run_order_study, "ReplyLog", SetTimes),
+        ):
+            study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=SETS, continued_runs_with_checks=400, refused_in_error=140, refused_needlessly=160)
             at = Context(Path(folder), study, [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=4, workers=2)
             at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
             for stage in ("alone", "forecast"):
@@ -225,8 +268,9 @@ class StageTests(unittest.TestCase):
             found = follow_stage(at, "checks")
             went_on = follow_stage(at, "continue")
         summary, every = found["summary"][NAME], len(list(combinations(STORE.tasks, 2)))
-        share = {kind: float(sum(len(by_kind(pair)[kind]) for pair in PAIRS)) / TIMINGS / every for kind in GO_ON}
-        rate = [float(sum(both[part] for pair in PAIRS for some in by_kind(pair).values() for both in some.values())) / TIMINGS / every for part in (0, 1)]
+        share = {kind: float(sum(len(by_kind(pair, real=True)[kind]) for pair in PAIRS)) / SETS**2 / every for kind in GO_ON}
+        rate = [float(sum(both[part] for pair in PAIRS for some in by_kind(pair, real=True).values() for both in some.values())) / SETS**2 / every for part in (0, 1)]
+        self.assertGreater(min(share.values()), 0.005)
         for kind in GO_ON:
             self.assertAlmostEqual(summary["by_kind"][kind]["share_of_all_runs"], share[kind])
         self.assertAlmostEqual(summary["errors_without_checks"], rate[0], delta=0.012)
@@ -235,7 +279,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] >= found["replies"] - asked, True)
         # the runs with news are those of the stage `continue`, so nobody is asked twice
         news = [[row for row in some["runs"] if row["kind"] == "news"] for some in (went_on, found)]
-        self.assertEqual([(row["tasks"], row["timing"], row["only_by_overlap"]) for row in news[0]], [(row["tasks"], row["timing"], row["wrong_without"]) for row in news[1]])
+        self.assertEqual([(row["tasks"], row["timing"], row["damage"]) for row in news[0]], [(row["tasks"], row["timing"], row["wrong_without"]) for row in news[1]])
         self.assertLess(went_on["replies"] - found["replies"], went_on["summary"][NAME]["requests_to_check_them"] + 1)
         self.assertEqual(len({row["own"] for row in found["runs"]}), 700)
         self.assertEqual([found["summary"][NAME]["by_kind"][kind]["runs"] for kind in GO_ON], [400, 140, 160])

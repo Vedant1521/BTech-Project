@@ -110,7 +110,7 @@ class AgentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as self.folder:
             endless = self.agent(said([("add", {"to": "1"})]))
             self.assertIsNotNone(endless.step(["a"] * (MOST_REPLIES - 1)).call)
-            self.assertEqual(endless.step(["a"] * MOST_REPLIES), (None, False, MOST_REPLIES, "stopped"))
+            self.assertEqual(endless.step(["a"] * MOST_REPLIES), (None, False, MOST_REPLIES, "stopped", 0.0))  # no reply came after the last tool reply
 
     def test_threads_that_need_the_same_reply_ask_once(self) -> None:
         asked = []

@@ -5,8 +5,9 @@ import json
 import math
 import random
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import cached_property
+from itertools import accumulate
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -24,6 +25,7 @@ MEASURED, EQUAL, SLOWER, LATER, STEPS = (
     "measured", "equal reply times", "one agent three times slower", "random start times", "random choice at every step",
 )
 TIMINGS = (MEASURED, EQUAL, SLOWER, LATER, STEPS)
+REAL, REAL_LATER = "every reply takes its own time", "every reply takes its own time, random start times"
 LATEST_START_S = 20.0  # about as long as one agent needs alone
 State = str
 Steps = list[tuple[State, int]]  # each state and the agent that acts in it
@@ -47,6 +49,7 @@ class Run(NamedTuple):
     note: str  # "unreadable" or "stopped", if the agent did not end by itself
     said: str  # its last words
     thinks: list[bool]  # for each call: did it come with a new reply of the model?
+    waits: list[float] | None = None  # for each call: how many seconds the replies before it took. Published runs do not say
 
 
 def run_alone(database: Database, worker: TaskAgent) -> Run:
@@ -56,6 +59,7 @@ def run_alone(database: Database, worker: TaskAgent) -> Run:
     reads: set[str] = set()
     writes: set[str] = set()
     thinks: list[bool] = []
+    waits: list[float | None] = []
     changed: Changed = {}
     refused = 0
     while (step := worker.step(texts)).call:
@@ -65,10 +69,11 @@ def run_alone(database: Database, worker: TaskAgent) -> Run:
         calls.append(step.call)
         texts.append(reply.text)
         thinks.append(step.thinks)
+        waits.append(step.seconds)
         changed, refused = reply.changed, refused + reply.refused
         reads |= reply.reads
         writes |= reply.writes
-    return Run(calls, texts, told, frozenset(reads), frozenset(writes), changed, refused, step.replies, step.note, worker.last_words[tuple(texts)], thinks)
+    return Run(calls, texts, told, frozenset(reads), frozenset(writes), changed, refused, step.replies, step.note, worker.last_words[tuple(texts)], thinks, None if None in waits else waits)  # type: ignore[arg-type]
 
 
 # --- Do two tasks meet? Worked out from the two runs alone, without a model
@@ -191,6 +196,12 @@ class Unaware(EveryOrder):
     def thinks(self, agent: int, known: Any) -> bool:
         return self.runs[agent].thinks[known[0]]
 
+    def seconds(self, state: State, agent: int) -> float:
+        """How long the agent took alone before its next call."""
+        waits, (made, _numbers) = self.runs[agent].waits, json.loads(state)[1 + agent]
+        assert waits is not None
+        return waits[made]
+
     def result(self, changed: Changed) -> str:
         return self.database.result(changed)
 
@@ -287,6 +298,12 @@ class StudyOrders(LiveOrders):
             found.append(([worker.step(told[:n]).call for n in range(len(told))], told))
         return found  # type: ignore[return-value]
 
+    def seconds(self, state: State, agent: int) -> float:
+        """How long the model took for the replies before this agent's next call. They are the replies that this very run uses."""
+        seconds = self.agents[agent].step(json.loads(state)[1 + agent][1]).seconds
+        assert seconds is not None
+        return seconds
+
     def asked_at(self, state: State) -> frozenset[Request]:
         """The requests behind the next step of every agent in this state."""
         if state not in self._asked_at:
@@ -317,6 +334,9 @@ class Timing:
 
     An agent's nth reply takes the same time in every reply set, whatever happened before. That makes
     "the same timing with other replies" a fair comparison.
+
+    With `REAL` and `REAL_LATER` there is nothing to draw but the starts: every reply takes as long as it really took.
+    Then what an agent does and how long it takes belong together, as T7 and T10 in docs/order-theory.md need it.
     """
 
     def __init__(self, seed: str, number: int, kind: str = MEASURED) -> None:
@@ -344,7 +364,7 @@ class Timing:
         return self._nth(agent, "tool", n, lambda rng: rng.uniform(0, 2 * TOOL_S))
 
     def start(self, agent: int) -> float:
-        return self._nth(agent, "start", 0, lambda rng: rng.uniform(0, LATEST_START_S)) if self.kind == LATER else 0.0
+        return self._nth(agent, "start", 0, lambda rng: rng.uniform(0, LATEST_START_S)) if self.kind in (LATER, REAL_LATER) else 0.0
 
     def coin(self, n: int) -> int:
         """Who acts in the nth step, if both can and every step is a random choice."""
@@ -354,8 +374,23 @@ class Timing:
 def timed_steps(orders: EveryOrder, timing: Timing) -> Steps:
     """All agents work at the same time. The one whose next call is ready first acts."""
     state, steps, agents = orders.start, [], range(orders.number_of_agents)
-    calls, replies = [0 for _ in agents], [1 for _ in agents]
-    due = [timing.start(agent) + timing.reply(agent, 0) + timing.tool(agent, 0) for agent in agents]
+    calls, replies = [0 for _ in agents], [0 for _ in agents]
+    due = [timing.start(agent) for agent in agents]
+
+    def prepare(agent: int) -> None:
+        """From now on it works on its next call, if there is one."""
+        if not (upcoming := orders.moves[state].get(agent)):
+            return
+        if timing.kind in (REAL, REAL_LATER):
+            due[agent] += orders.seconds(state, agent)  # type: ignore[attr-defined]
+            return
+        if upcoming.thinks:
+            due[agent] += timing.reply(agent, replies[agent])
+            replies[agent] += 1
+        due[agent] += timing.tool(agent, calls[agent])
+
+    for agent in agents:
+        prepare(agent)
     while moves := orders.moves[state]:
         if timing.kind == STEPS:
             agent = timing.coin(len(steps)) if len(moves) == 2 else next(iter(moves))
@@ -364,9 +399,29 @@ def timed_steps(orders: EveryOrder, timing: Timing) -> Steps:
         steps.append((state, agent))
         state = moves[agent].after
         calls[agent] += 1
-        upcoming = orders.moves[state].get(agent)
-        if upcoming and upcoming.thinks:
-            due[agent] += timing.reply(agent, replies[agent])
-            replies[agent] += 1
-        due[agent] += timing.tool(agent, calls[agent])
+        prepare(agent)
     return steps
+
+
+def acts_alone(run: Run, agent: int, timing: Timing) -> list[float]:
+    """When this agent makes each of its calls, if it does what it did alone."""
+    if timing.kind in (REAL, REAL_LATER):
+        assert run.waits is not None
+        return list(accumulate(run.waits, initial=timing.start(agent)))[1:]
+    now, replies, found = timing.start(agent), 0, []
+    for made, thinks in enumerate(run.thinks):
+        if thinks:
+            now += timing.reply(agent, replies)
+            replies += 1
+        now += timing.tool(agent, made)
+        found.append(now)
+    return found
+
+
+def who_acts(runs: Sequence[Run], timing: Timing) -> tuple[int, ...]:
+    """The same as `timed_steps`, as long as nobody is told anything new: which agent makes the first call, the second one and so on.
+
+    So a timing matters only by this order, and each order has to be followed only once.
+    """
+    assert timing.kind != STEPS  # there, chance decides at every step
+    return tuple(agent for _moment, agent in sorted((moment, agent) for agent, run in enumerate(runs) for moment in acts_alone(run, agent, timing)))

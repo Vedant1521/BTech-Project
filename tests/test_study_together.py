@@ -14,7 +14,6 @@ from dataclasses import replace
 from itertools import combinations, pairwise
 from pathlib import Path
 from statistics import fmean, stdev
-from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
@@ -25,17 +24,18 @@ for folder in ("src", "scripts", "tests"):
     if str(REPO_ROOT / folder) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT / folder))
 
+import study_after_news
 import study_together
 from live_agents.k1 import Limits, ProviderError, ReplyLog
-from live_agents.task_agent import OneReplyPerSet, Step
+from live_agents.task_agent import OneReplyPerSet
 from order_study.databases import database
 from order_study.measures import chance_by_luck, t_quantile
 from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
 from study_after_news import OWN, judge_of, timing_of
-from study_orders import Run, StudyOrders, run_alone, timed_steps
+from study_orders import Run, StudyOrders, Timing, run_alone, timed_steps
 from study_pairs import Stored
-from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, own_times, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, waits_alone, what_was_missed, with_the_saved_forecast, without_risk
+from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, count, counted_otherwise, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, what_was_missed, with_the_saved_forecast, without_risk
 from test_study_after_news import BOTH_ADD, NAME, STORE, changed, every_outcome, want_of
 from workflow_specs.original_tools import AdapterFault
 
@@ -88,6 +88,20 @@ class FailsInTurn(Slow):
         return super().handle_request(request)
 
 
+class Waits(Timing):
+    """So many seconds pass before each call of the two agents, and nothing else takes time."""
+
+    def __init__(self, *waits: list[float]) -> None:
+        super().__init__("", 0)
+        self.waits = waits
+
+    def reply(self, agent: int, n: int) -> float:
+        return self.waits[agent][n] if n < len(self.waits[agent]) else 0.0
+
+    def tool(self, _agent: int, _n: int) -> float:
+        return 0.0
+
+
 class InTurn(Slow):
     """Some requests wait until another one has come, however slow the computer is. A short pause is not enough when it is busy.
 
@@ -121,6 +135,13 @@ class InTurn(Slow):
 
 # Both look, then one of them does all the rest, and then the other one. So nobody is told anything new.
 BOTH_LOOK_FIRST = {("Add 5", 1): ("Add 7", 1), ("Add 7", 1): ("Add 5", "end")}
+
+
+def before_the_choice(at: Context) -> None:
+    """Both stages that come first. This stand-in answers at once, so its own times are only noise, and with general times every test gets the same pairs."""
+    follow_stage(at, "alone")
+    with mock.patch.object(study_after_news, "brings_times", lambda _name: False):
+        follow_stage(at, "forecast")
 
 
 def model(folder: str, transport: httpx.BaseTransport) -> OneReplyPerSet:
@@ -260,32 +281,16 @@ class OwnTimesTests(unittest.TestCase):
 
     @staticmethod
     def foretold(runs: dict[str, list[tuple[Run, list[float]]]], tasks: tuple[str, str] = BOTH_ADD, general: int = 0) -> dict[str, Any]:
-        with mock.patch.object(study_together, "alone_with_times", lambda _stored, _name, task, reply_set: runs[task][reply_set]):
+        """Each run alone comes with the seconds before each of its calls."""
+
+        def alone(job: Any) -> Run:
+            run, waits = runs[job[2]][job[3]]
+            return run._replace(waits=waits)
+
+        with mock.patch.object(study_together, "alone_job", alone):
             found = foretell_pair(SessionJob(Stored(Path("none"), "", "{}", 0), NAME, tasks, tuple(range(len(runs[tasks[0]]))), "x", general))
         assert found
         return found
-
-    def test_the_wait_before_each_call(self) -> None:
-        """Four replies. The first one holds two calls, and the call of the second one is broken, so the third call takes two replies."""
-        replies = [1, 1, 3, 4]  # how many there were when the agent makes its first, second and third call, and when it ends
-        worker = SimpleNamespace(asked={str(n): {"ms": ms} for n, ms in enumerate((1000, 2000, 500, 4000))}, step=lambda told: Step(("a call", {}), replies=replies[len(told)]))
-        self.assertEqual(waits_alone(worker, SimpleNamespace(calls=[0, 0, 0], texts=["", "", ""])), [1.0, 0, 2.5])  # type: ignore[arg-type]
-
-    def test_the_waits_of_a_real_log(self) -> None:
-        asked = model(self.folder, Slow(lambda _task, told: 0.01 * (told + 1)))
-        worker = STORE.agent(asked, "add-5-apples", 0)
-        run = run_alone(STORE, worker)
-        waits = waits_alone(worker, run)
-        self.assertEqual(waits, [entry["ms"] / 1000 for entry in asked.log.replies.values()][: len(run.calls)])
-        for number, seconds in enumerate(waits):
-            self.assertGreaterEqual(seconds, 0.01 * (number + 1) - 0.001)
-
-    def test_who_acts_when(self) -> None:
-        one, other = (SimpleNamespace(thinks=thinks) for thinks in ([True, True, False], [True, True]))
-        timing = own_times((one, [1.0, 3.0, 0.0]), (other, [2.0, 1.0]))  # type: ignore[arg-type]
-        self.assertEqual([timing.start(0), timing.start(1)], [0.0, 0.0])
-        self.assertEqual([timing.reply(0, 0), timing.reply(0, 1), timing.reply(1, 0), timing.reply(1, 1)], [1.0, 3.0, 2.0, 1.0])
-        self.assertEqual([timing.tool(agent, n) for agent in (0, 1) for n in range(3)], [0.0] * 6)
 
     def test_overlap_or_not(self) -> None:
         """Both look, change the same number, and look again. The first one is done after 2.2 seconds.
@@ -325,8 +330,7 @@ class OwnTimesTests(unittest.TestCase):
         forecasts = [self.foretold({task: [(run, times()) for _ in range(3)] for task, run in runs.items()})["forecast"] for _ in range(700)]
         truth = []
         for _ in range(3000):
-            acts = own_times(*((run, times()) for run in runs.values()))
-            end, news, _refused = every_outcome(wants, acts)[0][1]
+            end, news, _refused = every_outcome(wants, Waits(times(), times()))[0][1]
             truth.append(not news and end not in right)
         self.assertGreater(fmean(truth), 0.05)
         self.assertLess(abs(fmean(forecasts) - fmean(truth)), 4 * math.hypot(stdev(forecasts) / 700**0.5, stdev(map(float, truth)) / 3000**0.5))
@@ -339,6 +343,25 @@ class OwnTimesTests(unittest.TestCase):
                 found = self.foretold(runs, general=50)
             self.assertEqual((found["forecast"], found["with_general_times"]), (0, 0))
             self.assertEqual(found["right_alone"], [int(task != fails) for task in BOTH_ADD])
+
+    def test_double_bookings_and_failed_tasks_are_counted(self) -> None:
+        """As if 15 apples were a second meeting at one time. That is left if the change of the second agent is lost."""
+        first, second = map(self.alone, BOTH_ADD)
+        loses, wins = [1.5, 1.0, 1.0], [0.2, 1.0, 0.1]  # against waits of 1.0, 1.0 and 0.2 seconds
+        source = replace(STORE, answers_in_turn=lambda _one, _other: [{}, {}])
+        with mock.patch.object(STORE.tools, "double_bookings", lambda changed: int(changed.get("stock", {}).get("apples") == 15), create=True):
+            for waits, expected in ((loses, (1, 0)), (wins, (1, 1))):
+                with mock.patch.object(study_together, "database", lambda _name: source):
+                    found = self.foretold({BOTH_ADD[0]: [(first, [1.0, 1.0, 0.2])], BOTH_ADD[1]: [(second, waits)]})
+                self.assertEqual((found["forecast"], found["forecast_of_double_bookings"]), expected)
+        sets = {BOTH_ADD[0]: [(first, [1.0, 1.0, 0.2]), (self.alone("add-7-beans"), [9.0] * 3)], BOTH_ADD[1]: [(second, loses)] * 2}
+        found = self.foretold(sets)  # the first agent does its task in one of two runs, and the second one always
+        self.assertEqual((found["right_alone"], found["share_in_which_both_do_their_task"], found["forecast"]), ([1, 2], 0.5, 0.5))
+
+    def test_only_errors_count_as_errors_by_double_booking(self) -> None:
+        """A run with news can end in a double booking as well, but L2 counts no error there."""
+        seen = [{"error": error, "double_booking": double, "news": news, "right": None if news else True, "requests": 1} for error, double, news in ((True, True, False), (True, False, False), (False, True, True))]
+        self.assertEqual({what: count(seen)[what] for what in ("runs", "errors", "errors_by_double_booking")}, {"runs": 3, "errors": 2, "errors_by_double_booking": 1})
 
     def test_general_times_stand_next_to_it(self) -> None:
         first, second = map(self.alone, BOTH_ADD)
@@ -370,8 +393,8 @@ class SessionTests(unittest.TestCase):
 
     def prepared(self, transport: httpx.BaseTransport, **settings: Any) -> Context:
         at = self.study(transport, **settings)
-        for stage in ("alone", "forecast", "choose"):
-            follow_stage(at, stage)
+        before_the_choice(at)
+        follow_stage(at, "choose")
         return at
 
     def lines(self) -> list[dict[str, Any]]:
@@ -417,10 +440,12 @@ class SessionTests(unittest.TestCase):
         """Three runs in each of two sessions. The log holds them in another order, and one run of the first session is missing."""
         numbers, wrong = [4, 0, 5, 2, 3], {2, 3, 5}
         runs, seen = [{"run": f"{NAME}/a/b/{n}"} for n in numbers], [{"error": n in wrong} for n in numbers]
-        saved = [{"forecast": share, "forecast_of_news": 0.5, "with_general_times": 0.0} for share in (0.2, 0.6)]
+        saved = [{"forecast": share, "forecast_of_double_bookings": share / 2, "forecast_of_news": 0.5, "with_general_times": 0.0, "share_in_which_both_do_their_task": 1 - share} for share in (0.2, 0.6)]
         found = with_the_saved_forecast({"runs": 5, "errors": 3, "forecast": 0.9, "forecast_of_news": 0.8}, seen, runs, saved, 3)
         self.assertEqual(found["sessions"], [{"forecast": 0.2, "runs": 2, "errors": 1}, {"forecast": 0.6, "runs": 3, "errors": 2}])
         self.assertAlmostEqual(found["forecast"], 0.4)
+        self.assertAlmostEqual(found["forecast_of_double_bookings"], 0.2)
+        self.assertAlmostEqual(found["share_in_which_both_do_their_task"], 0.6)
         self.assertEqual((found["forecast_with_the_times_of_these_runs"], found["forecast_of_news_with_the_times_of_these_runs"], found["forecast_of_news"]), (0.9, 0.8, 0.5))
 
     def test_nothing_starts_without_a_forecast(self) -> None:
@@ -495,7 +520,8 @@ class SessionTests(unittest.TestCase):
     def test_replies_of_other_stages_are_no_overlapping_runs(self) -> None:
         """All stages share one log of the replies, and those that go on after news number theirs from 100,000."""
         at = self.prepared(stand_in(), sets_alone=1, continued_runs=20)
-        follow_stage(at, "continue")
+        with mock.patch.object(study_after_news, "brings_times", lambda _name: False):
+            follow_stage(at, "continue")
         self.assertTrue([key for key in at.model.log.replies if int(key.rsplit("/", 1)[1]) >= BEYOND])
         self.assertEqual(follow_stage(at, "together")["summary"][NAME]["runs"], 32)
         with self.assertRaisesRegex(RuntimeError, "no numbers for so many runs"):
@@ -566,7 +592,7 @@ class SessionTests(unittest.TestCase):
         self.assertIn(f"{study.runs_without_risk} overlapping runs each, one in every session", rules)
         self.assertEqual(study.runs_without_risk, study.sessions)
         none = what_was_missed([
-            {"runs": study.runs_without_risk, "errors": 0, "runs_with_news": 0, "runs_without_news_in_which_an_agent_failed": 0, "requests": 0, "first_forecast_of_news": 0.1 * (n < with_news)}
+            {"runs": study.runs_without_risk, "errors": 0, "errors_by_double_booking": 0, "runs_with_news": 0, "runs_without_news_in_which_an_agent_failed": 0, "requests": 0, "first_forecast_of_news": 0.1 * (n < with_news)}
             for n in range(study.pairs_without_risk)
         ])
         self.assertIn(f"at most {100 * none['highest_chance_in_these_pairs']:.1f}% of the runs *of these {study.pairs_without_risk} pairs*", rules)
@@ -664,7 +690,7 @@ class WithoutRiskTests(unittest.TestCase):
 
     def test_the_two_limits(self) -> None:
         def row(errors: int, news: int = 0, failed: int = 0, foretold: float = 0.3) -> dict[str, Any]:
-            return {"runs": 5, "errors": errors, "runs_with_news": news, "runs_without_news_in_which_an_agent_failed": failed, "requests": 50, "first_forecast_of_news": foretold}
+            return {"runs": 5, "errors": errors, "errors_by_double_booking": int(errors == 2), "runs_with_news": news, "runs_without_news_in_which_an_agent_failed": failed, "requests": 50, "first_forecast_of_news": foretold}
 
         none = what_was_missed([row(0, 2, 1)] * 20 + [row(0, foretold=0.0)] * 20)
         self.assertEqual((none["runs"], none["errors"], none["runs_with_news"], none["runs_without_news_in_which_both_did_their_task"], none["pairs_with_errors"], none["requests"]), (200, 0, 40, 140, 0, 2000))
@@ -679,6 +705,7 @@ class WithoutRiskTests(unittest.TestCase):
         for seen, tries, limit in ((3, 200, some["highest_chance_in_these_pairs"]), (2, 40, some["by_kind"]["news_foretold"]["highest_share_of_such_pairs_with_an_error"])):
             self.assertAlmostEqual(sum(math.comb(tries, n) * limit**n * (1 - limit) ** (tries - n) for n in range(seen + 1)), 0.05, places=6)
         self.assertEqual((some["share_of_errors"], some["pairs_with_errors"], what_was_missed([])), (3 / 200, 2, {"pairs": 0}))
+        self.assertEqual((some["errors_by_double_booking"], some["share_of_errors_without_double_bookings"]), (1, 2 / 200))
 
     def test_the_first_limit_also_holds_if_the_pairs_differ(self) -> None:
         """No error in 200 runs is less likely if the pairs have different chances than if all had their average."""
@@ -692,8 +719,7 @@ class WithoutRiskTests(unittest.TestCase):
         self.addCleanup(client.close)
         at = Context(self.folder, Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, live_runs=32, fewest_live_pairs=4, fresh_runs_alone=32, sessions=2, runs_without_risk=6), [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=8, workers=2)
         at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
-        for stage in ("alone", "forecast"):
-            follow_stage(at, stage)
+        before_the_choice(at)
         chosen = follow_stage(at, "choose")
         # Every pair that is tested takes two of the three changing tasks of an item. So one of them is left, and it goes with the look.
         left = {item: {f"look-{item}", *(f"{verb}-{item}" for verb in ("add-5", "add-7", "set-3"))} for item in ("apples", "beans", "corn", "dates")}
@@ -728,8 +754,8 @@ class WithoutRiskTests(unittest.TestCase):
         self.addCleanup(client.close)
         at = Context(self.folder, Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, live_pairs=3, live_runs=6, fewest_live_pairs=3, fresh_runs_alone=6, sessions=1, runs_without_risk=10), [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=4, workers=2)
         at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
-        for stage in ("alone", "forecast", "choose"):
-            follow_stage(at, stage)
+        before_the_choice(at)
+        follow_stage(at, "choose")
         path = self.folder / "choose.json"
         chosen = json.loads(path.read_text())
         (item,) = {"apples", "beans", "corn", "dates"} - {row["tasks"][0].split("-")[-1] for row in chosen["pairs"]}
@@ -944,8 +970,8 @@ class VerdictTests(unittest.TestCase):
 
 
     def test_what_stands_next_to_the_test(self) -> None:
-        def row(errors: int, forecast: float, general: float, times: float, trial: bool) -> dict[str, Any]:
-            return {"runs": 10, "errors": errors, "forecast": forecast, "with_general_times": general, "forecast_with_the_times_of_these_runs": times, "in_the_trial": trial, "runs_with_news": 0, "forecast_of_news": 0.0, "requests": 1}
+        def row(errors: int, forecast: float, general: float, times: float, trial: bool, able: float = 1.0) -> dict[str, Any]:
+            return {"share_in_which_both_do_their_task": able, "errors_by_double_booking": errors // 5, "forecast_of_double_bookings": forecast / 4, "runs": 10, "errors": errors, "forecast": forecast, "with_general_times": general, "forecast_with_the_times_of_these_runs": times, "in_the_trial": trial, "runs_with_news": 0, "forecast_of_news": 0.0, "requests": 1}
 
         found = compare_all([row(10, 1.0, 0.5, 1.0, True), row(0, 0.0, 0.5, 0.0, True), row(5, 0.5, 0.5, 0.0, False)])
         brier = found["brier_score"]
@@ -960,6 +986,24 @@ class VerdictTests(unittest.TestCase):
         self.assertAlmostEqual(found["average_distance_per_pair"], 0)
         self.assertEqual((found["pairs_of_the_trial"]["pairs"], found["other_pairs"]), (2, {"pairs": 1}))
 
+    def test_the_rates_counted_otherwise(self) -> None:
+        """Rules 16 and 22. They stand next to the test, so they have no verdict."""
+
+        def row(errors: int, twice: int, forecast: float, also: float, able: float) -> dict[str, Any]:
+            return {"runs": 10, "errors": errors, "errors_by_double_booking": twice, "forecast": forecast, "forecast_of_double_bookings": also, "share_in_which_both_do_their_task": able}
+
+        found = counted_otherwise([row(4, 1, 0.5, 0.2, 1.0), row(2, 2, 0.1, 0.0, 0.5), row(0, 0, 0.0, 0.0, 0.0)])
+        without, able = found["without_double_bookings"], found["where_both_do_their_task"]
+        self.assertAlmostEqual(without["in_overlapping_runs"], (0.3 + 0.0 + 0.0) / 3)
+        self.assertAlmostEqual(without["foretold"], (0.3 + 0.1 + 0.0) / 3)
+        self.assertAlmostEqual(without["difference"], -0.1 / 3)
+        # In half of the runs of the second pair, both do their task. So its two errors are among about five runs. The third pair never does, so it says nothing.
+        self.assertEqual(able["pairs"], 2)
+        self.assertAlmostEqual(able["in_overlapping_runs"], (0.4 + 0.2 / 0.5) / 2)
+        self.assertAlmostEqual(able["foretold"], (0.5 + 0.1 / 0.5) / 2)
+        self.assertFalse({"verdict", "chance_by_luck"} & {*without, *able})
+        self.assertNotIn("where_both_do_their_task", counted_otherwise([row(0, 0, 0.0, 0.0, 1.0), row(0, 0, 0.0, 0.0, 0.0)]))
+
 
 class StageTests(unittest.TestCase):
     def test_the_forecast_is_right_for_agents_that_really_overlap(self) -> None:
@@ -968,8 +1012,7 @@ class StageTests(unittest.TestCase):
             at = Context(Path(folder), study, [NAME, "practice"], "stand-in", {"max_tokens": 10}, label="test", parallel=8, workers=2)
             at.names = [NAME]
             at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
-            for stage in ("alone", "forecast"):
-                follow_stage(at, stage)
+            before_the_choice(at)
             chosen = follow_stage(at, "choose")
             self.assertEqual((chosen["gate"], [(row["runs"], row["fresh_sets"]) for row in chosen["pairs"]]), ({NAME: "passed"}, [(40, 2)] * 4))  # one pair for each item
             asked = at.model.log.attempts
@@ -999,8 +1042,7 @@ class StageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client:
             at = Context(Path(folder), Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1), [NAME], "stand-in", {"max_tokens": 10}, label="test", workers=2)
             at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
-            for stage in ("alone", "forecast"):
-                follow_stage(at, stage)
+            before_the_choice(at)
             self.assertEqual(follow_stage(at, "choose")["gate"], {NAME: "not passed: only 4 pairs, and 8 are needed"})
             asked = at.model.log.attempts
             found = follow_stage(at, "together")

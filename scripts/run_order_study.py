@@ -39,6 +39,7 @@ import os
 import random
 import re
 import sys
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
@@ -488,6 +489,17 @@ def stand_in(names: list[str]) -> httpx.MockTransport:
     return httpx.MockTransport(answer)
 
 
+class TakesTime(httpx.BaseTransport):
+    """A stand-in that needs a few milliseconds for a reply, as chance has it. If all replies came at once, every time would be 0, and no agents would overlap."""
+
+    def __init__(self, inner: httpx.BaseTransport) -> None:
+        self.inner, self.rng = inner, random.Random()
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        time.sleep(self.rng.uniform(0.002, 0.02))
+        return self.inner.handle_request(request)
+
+
 def known_database(name: str) -> str:
     if name.startswith(PUBLISHED):
         from order_study.published import names
@@ -509,12 +521,14 @@ def stage_answers(at: Context) -> dict[str, Any]:
     found = {}
     for name in at.names:
         right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
+        otherwise = {"L2_counted_otherwise": together.get(name, {}).get("counted_otherwise"), "L3_without_double_bookings": checks.get(name, {}).get("without_double_bookings")}
         # A test that could not be made counts as one that shows nothing. So the other one does not get easier.
         chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks help": helps["chance_by_luck"] if helps else 1.0}
         held = holm(chances)
         found[name] = {
-            "L1": {measure: rates[name][measure] for measure in ("errors_without_news", *MEASURES, "over_kinds_of_pairs") if measure in rates[name]},
-            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
+            "L1": {measure: rates[name][measure] for measure in (*MEASURES, "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times") if measure in rates[name]},
+            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": helps or "not tested",
+            **{what: some for what, some in otherwise.items() if some}, "what_holds": {statement: statement in held for statement in chances},
         }
     return {"answers": found}
 
@@ -578,7 +592,7 @@ def main() -> None:
     if offline:
         results = follow_stage(at, args.stage)
     else:
-        with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=stand_in(args.databases) if args.rehearse else None) as client:
+        with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=TakesTime(stand_in(args.databases)) if args.rehearse else None) as client:
             at.client, at.limits = client, limits
             results = follow_stage(at, args.stage, args.sample)
     shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet", "runs")}
