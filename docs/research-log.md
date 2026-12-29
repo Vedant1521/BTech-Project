@@ -1847,3 +1847,44 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Also added:** [.env.example](../.env.example) with the names of all keys that our programs read, and no values. A test checks both. Git ignored every file that starts with `.env.`, so this one needed an exception.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the texts and the test. The decision is the user's.
+
+## 2026-12-30 — Iteration 34: real turns of the same agents (step 4.41, rule 21)
+
+**Question.** Overlapping agents end wrong more often than we would like. How much of that is the overlap's fault, and how much would also happen if they took turns? Until December we had compared with a product of two shares, which is no measurement.
+
+**Built** ([study_together.py](../scripts/study_together.py))
+
+- At the end of each session, every fresh run alone is used once in either order: 1,200 turns. The second agent goes on from its own run alone. The model is asked only after it is told something new.
+- The report gives the share of wrong ends in turn and when overlapping, and the difference with an interval over the pairs. It is no test, so it gives no verdict.
+
+**Our own choices,** which rule 21 leaves open:
+
+- The turns come last in a session, because their times do not matter. So they cannot slow down the overlapping runs.
+- Both sides count every run, also those in which an agent fails by itself.
+- If the second agent hears nothing new, the program takes its run alone as it is. The number of a new record is not news, as everywhere in the rules.
+- If there is news, a reply from the run alone is only used for exactly the same request. If only the number of a new record differs, the model is asked again. The stage `continue` does the same.
+
+**What the pilots showed.** They followed both agents in every order, so their real turns are on record.
+
+- All 228 turns (Inkling 138, Lightning 90) are judged as in the pilots' own report, which has code of its own for them.
+- **Taking turns does not help where the search hides new meetings.** If both agents book one, 58 of 60 turns end wrong, all by double bookings. With the variant of the search that shows every meeting, it is 9 of 60. Rule 16 asks for every total with and without double bookings. My first version left that out for the turns. Now they follow it, too.
+- In the risky pairs, 35 of 42 and 23 of 30 turns end right. These are small numbers from pairs that we had picked, so they are no result for the paper.
+
+**A mistake on the way.** My first comparison used the normal search for all pairs, also for those that the pilots had run with the changed one. It gave 41 turns that differed from the report, and I explained them with an older judge that accepts double bookings. That was wrong: there is no such difference between the judges. It came out because the numbers did not fit those in the [response page](response-to-independent-review.md#the-86). The mistake was in a script for this check and not in the program.
+
+**Checks**
+
+- Answers worked out by hand on the made-up store, also with an agent that makes mistakes. There, the tests read the end of each turn from the raw replies, without the program.
+- The new count of right ends gives the same numbers as the report of the [live trial](live-trial-protocol.md#result), which has code of its own for them, in all ten pairs.
+- 19 planted mistakes, all noticed. A copy without a mistake passes.
+- All eight stages in full size on the made-up store: 1,200 turns with three new requests each, as counted by hand. None ended wrong, against 364 of 1,000 overlapping runs.
+- On WorkBench's own tools with a stand-in, five pairs that can go wrong: 38 of 100 overlapping runs and none of 50 turns. Nobody heard anything new in turn, so the turns needed no request.
+- The full test suite on two clean copies: 619 passed and 164 skipped without downloads, 782 passed and 1 skipped with them. After the last changes to the text, the tests that read these pages ran once more.
+
+**What this cannot say.** The turns use the same runs alone as the forecast, so the two are not independent. The interval covers the choice of the pairs and nothing else. And a turn is only as real as the rule that an agent without news does the same as alone.
+
+**Costs.** The rules expect 2,700 requests for the turns, or 2.25 for each. In the pilots' risky pairs it was 2.8 with Inkling and 2.1 with Lightning. For Qwen nobody knows yet.
+
+**Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
