@@ -1774,3 +1774,31 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Our own choices that go beyond the table:** five sessions instead of "at least four", the closed steps 4.25, 4.28, 4.32, 4.33 and 4.40, the advice against a preprint in step 5.9, and safety checks in the program. The user has been told about all of them.
 
 **AI use.** Claude Code (Claude Opus 5.6) made the comparison and the edits. The decision about DPOR was made by the team and the supervisor.
+
+## 2026-12-29 — Iteration 32: pairs for which no error is foretold (step 4.41, rule 20)
+
+**Question.** All pairs of L2 have a high forecast. Does the forecast also miss errors where it says that there are none?
+
+**What was built** ([study_together.py](../scripts/study_together.py), [how it works](order-study-program.md#how-the-new-parts-work))
+
+- `choose` finds all pairs in which one agent changes a record that the other one touches, but for which the runs alone foretell no error. It draws ten of them, none with a task that is already taken.
+- They run 20 times each, four times in every session, spread over its whole length. Every saved forecast names them. They do not count in the test of L2.
+- The result gives the errors, the runs with news, and two limits: one for the runs of these ten pairs and one for all pairs like them.
+
+**What the rule had left open, and what we chose.** Chance draws the pairs. One combination of successful runs alone in which they share a changed record is enough. If L2 is not tested, these pairs do not run either. The first and the last point now stand in the rule.
+
+**Checks**
+
+- Worked out by hand on the made-up store: 12 pairs fit, and after the pairs of L2 are taken, exactly one is left for each item. 4 pairs with 20 runs need 480 requests.
+- A pair that does go wrong was put among them on purpose. The program counts as many errors as follow from the order of the calls alone.
+- 17 planted mistakes. The tests noticed 15 at once. The other two were about lost data, and with one more test all 17 are noticed.
+- In the first full test run, one older test failed, because its made-up input lacked the new field. It also showed that no test looked for the new result on the page with all answers. Now one does, and it fails if the result is gone. After that: 608 tests without downloads (164 skipped), 771 with them (1 skipped, it needs Windows).
+- All eight stages on the made-up store, and `choose` and `together` on WorkBench's real tools: 30,303 pairs fit, ten were drawn, and none of 200 runs went wrong.
+
+**What we learned: ten pairs say little.** Rule 20 said that at most 1.5% of "such runs" go wrong if we see no error. That is true only for the ten pairs. For all pairs like them, the limit is 26%, because the number of pairs decides and not the number of runs. And for the 24 recorded models, in 90% to 98% of these pairs neither agent is ever told anything new because of the other one ([numbers](../runs/order-study-sizing/without-risk.json)). The rule now says this. This was a weakness of our own proposal, and not of the second opinion.
+
+**Proposal for the team:** 40 pairs with 5 runs each, 20 of them from pairs in which the runs alone foretell news. It needs the same 200 runs. Not built, because nobody has agreed to it yet.
+
+**Not done.** Real turns and the other points of step 4.41. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.

@@ -6,7 +6,7 @@
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 31 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 32 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Thirty-one iterations were finished between 23 and 29 December. Each one was tested, written up in the research log and committed on its own.
+Thirty-two iterations were finished between 23 and 29 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -104,8 +104,9 @@ Thirty-one iterations were finished between 23 and 29 December. Each one was tes
 | 29 | A strict review of our own paper draft, and three checks that it asked for | No measured number of the study was wrong, but three claims were too strong. 23 of 32 points are fixed. The draft would still need a major revision, mostly because the live study is missing | `a647793` |
 | 30 | A live trial with two agents that really act at the same time, on Kaggle’s free GPUs | They go wrong in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is. The final records were right in 44% of the runs. How many would be right in turn has not been measured | `6e5cc82` |
 | 31 | The forecast is saved before the runs that test it: five sessions, each run alone with its own times, a hash in the log before any overlapping run (step 4.41, first point) | Built and tested with stand-in models. The size of this test still has to be worked out again | `adec123` |
+| 32 | Ten pairs for which no error is foretold run in every session, to see whether the forecast misses errors (step 4.41, rule 20) | Built and tested with stand-in models. But in 90% to 98% of such pairs the agents never affect each other, so ten of them say little. 40 pairs with fewer runs each would say more at the same cost. The team decides | `1b8e082` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iteration 31 uses made-up agents. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 and 32 use made-up agents. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -297,7 +298,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 598 tests pass and 164 are skipped. With all downloads, 761 pass and 1 is skipped.
+Without downloads, 608 tests pass and 164 are skipped. With all downloads, 771 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -369,5 +370,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 28 
 | Add the skills of Google’s PaperOrchestra for writing the paper | It has no skills, only a program that needs paid models. Its way of working is now [our own skill](../.claude/skills/paper-orchestra/SKILL.md), with eight rules replaced. [AGENTS.md](../AGENTS.md) tells every AI agent to use it | On all branches. The paper itself is unchanged |
 | Update the plan after the supervisor left it to the team, then begin with the code | Step 4.11: the decisions, the [agreed rules](order-study-rules-draft.md), the [checklist](progress-checklist.md) and all pages that repeated old dates or claims. Then iteration 31, the first piece of code | Decided. The rules are not frozen yet |
 | Do the edits follow only the accepted recommendations? | The commits of 29 December compared with the [recommendations](response-to-independent-review.md#what-i-recommend), line by line | Yes. Four smaller points were missing and are added. The supervisor agreed that DPOR stays out of the main paper |
+| Begin with the code | Iteration 32: pairs for which no error is foretold (step 4.41) | Built and tested. Ten such pairs say little, so Claude proposes more pairs with fewer runs each |
 
 **What comes next:** Claude changes the study’s program to the agreed rules (step 4.41 of the checklist). Meanwhile people check three proofs, about 20 cases and Kaggle’s terms. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

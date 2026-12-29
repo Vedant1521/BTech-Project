@@ -211,7 +211,8 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [x] **4.40 A second, larger live trial.** Not needed any more. The main study uses the same model and asks the same question with better rules (L2).
 - [ ] **4.41 Change the study's program to the agreed rules** ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)), until about 13 January. Each point is tested with stand-in models before the next one. No model is asked.
   - [x] The forecast is made from fresh runs alone with their own times and saved before any overlapping run, in five sessions (29 December, iteration 31, [how it works](order-study-program.md#how-the-new-parts-work)).
-  - [ ] Pairs without risk.
+  - [x] Pairs without risk (29 December, iteration 32, [how it works](order-study-program.md#how-the-new-parts-work)).
+  - [ ] **Team: more pairs without risk, with fewer runs each?** Ten pairs with 20 runs say little about the thousands of others. **Claude Code recommends** 40 pairs with 5 runs, half of them from pairs whose agents affect each other ([why](order-study-program.md#what-testing-them-showed)). It costs the same.
   - [ ] Real turns.
   - [ ] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings.
   - [ ] What the write checks cost (rule 9). New errors and needless refusals are counted already, the extra replies of each run are not.
