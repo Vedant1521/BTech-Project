@@ -102,15 +102,30 @@ def draw_apart(pairs: list[tuple[str, str]], number: int, used: set[str], rng: r
     return drawn
 
 
+def draw_without_risk(pairs: list[tuple[str, str]], news: dict[tuple[str, str], float], study: Any, used: set[str], rng: random.Random) -> list[tuple[str, str]]:
+    """Rule 20: first those in which the runs alone foretell news, because they are rare, and then the others. Mixed, so that both kinds run all over a session."""
+    some = draw_apart([pair for pair in pairs if news.get(pair, 0) > 0], study.pairs_without_risk_with_news, used, rng)
+    used = used | {task for pair in some for task in pair}
+    some += draw_apart([pair for pair in pairs if not news.get(pair, 0) > 0], study.pairs_without_risk - len(some), used, rng)
+    return rng.sample(some, len(some))
+
+
 def in_sessions(number: int, sessions: int) -> int:
     """At least so many, and equally many in every session."""
     return math.ceil(number / sessions) * sessions
 
 
 def spread(runs_each: list[int], session: int) -> list[tuple[int, int]]:
-    """Which pair overlaps when in this session, and the number of the run. The pairs take turns, and one with fewer runs has them spread over the whole session."""
-    order = sorted(((number + 0.5) / each, pair, session * each + number) for pair, each in enumerate(runs_each) for number in range(each))
-    return [(pair, number) for _when, pair, number in order]
+    """Which pair overlaps when in this session, and the number of the run.
+
+    Pairs with equally many runs take turns, and each such group is spread over the whole session. So 40 pairs with one
+    run do not all come at the same time.
+    """
+    order = []
+    for each in set(runs_each):
+        group = [pair for pair, runs in enumerate(runs_each) if runs == each]
+        order += [((number + (place + 0.5) / len(group)) / each, pair, session * each + number) for place, pair in enumerate(group) for number in range(each)]
+    return [(pair, number) for _when, pair, number in sorted(order)]
 
 
 def tasks_of_the_trial() -> set[tuple[str, str]]:
@@ -135,7 +150,7 @@ def stage_choose(at: Context) -> dict[str, Any]:
         calm += [{
             "database": name, "tasks": list(pair), "kind": list(database(name).kind(pair)), "first_forecast": 0.0, "first_forecast_of_news": news.get(pair, 0.0),
             "in_the_trial": any((name, task) in seen for task in pair), "runs": in_sessions(study.runs_without_risk, study.sessions),
-        } for pair in draw_apart(some, study.pairs_without_risk, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
+        } for pair in draw_without_risk(some, news, study, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
     return {"gate": gates, "pairs": pairs, "candidates_without_risk": candidates, "pairs_without_risk": calm}
 
 
@@ -523,17 +538,24 @@ def what_was_missed(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Rule 20: errors in pairs for which none was foretold.
 
     The first limit is about these pairs only: if each went wrong with its own chance, the average of these chances is
-    below it. The second one is about all pairs from which they were drawn: so many of them could show an error in as many
-    runs. It counts pairs and not runs, because more runs of the same few pairs say little about the others.
+    below it. The other two are about all pairs from which they were drawn: so many of them could show an error in as many
+    runs. They count pairs and not runs, because more runs of the same few pairs say little about the others. Pairs with
+    foretold news are drawn far more often than they occur, so each kind has its own limit, and there is none for both.
     """
-    if not (runs := sum(row["runs"] for row in rows)):
+    if not sum(row["runs"] for row in rows):
         return {"pairs": len(rows)}
+    kinds = {"news_foretold": [row for row in rows if row["first_forecast_of_news"] > 0], "no_news_foretold": [row for row in rows if not row["first_forecast_of_news"] > 0]}
+    found = {name: {**add_up(some), "highest_share_of_such_pairs_with_an_error": highest_chance(sum(row["errors"] > 0 for row in some), len(some))} for name, some in kinds.items() if some}
+    return {**add_up(rows), "by_kind": found}
+
+
+def add_up(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    runs = sum(row["runs"] for row in rows)
     every = {what: sum(row[what] for row in rows) for what in ("runs", "errors", "runs_with_news", "runs_without_news_in_which_an_agent_failed", "requests")}
-    wrong = sum(row["errors"] > 0 for row in rows)
     both_right = runs - every["runs_with_news"] - every["runs_without_news_in_which_an_agent_failed"]
     return {
-        "pairs": len(rows), **every, "runs_without_news_in_which_both_did_their_task": both_right, "pairs_with_errors": wrong, "share_of_errors": every["errors"] / runs,
-        "highest_chance_in_these_pairs": highest_chance(every["errors"], runs), "highest_share_of_such_pairs_with_an_error": highest_chance(wrong, len(rows)),
+        "pairs": len(rows), **every, "runs_without_news_in_which_both_did_their_task": both_right, "pairs_with_errors": sum(row["errors"] > 0 for row in rows),
+        "share_of_errors": every["errors"] / runs, "highest_chance_in_these_pairs": highest_chance(every["errors"], runs),
     }
 
 

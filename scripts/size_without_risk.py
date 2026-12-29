@@ -7,7 +7,8 @@ be told something new because of the other. If nobody ever is, the agents do not
 that pair can hardly show anything.
 
 It also gives the limits for several designs that need the same number of runs. The first limit is about the drawn
-pairs. The second one is about all pairs like them, so there only the number of pairs counts.
+pairs. The second one is about all pairs like them, so there only the number of pairs counts. And it checks whether each
+model has the 20 pairs with foretold news that the rule wants, none with a task that is already taken.
 
     BENCHMARKS_DIR=... PYTHONHASHSEED=0 PYTHONPATH=src python scripts/size_without_risk.py
 """
@@ -26,12 +27,14 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from measure_search_cost import save
 from order_study.databases import database
+from run_order_study import Study
 from study_after_news import foretell, highest_chance, timing_of
 from study_recorded_runs import WORKBENCH, read_model, recorded
 from study_together import choose, draw_apart, without_risk
 
 AT_RISK = ROOT / "runs/recorded-runs/pairs-at-risk.json"
 LOOKED_AT, TIMINGS, SEED = 400, 40, "size-without-risk"
+MOST = 6000  # so many pairs are looked at to find those with news
 DESIGNS = ((10, 20), (20, 10), (40, 5))  # pairs, and runs of each
 
 
@@ -45,16 +48,27 @@ def look(model: str) -> dict[str, Any]:
         if row["database"] == "workbench" and row["chance"].get(model)
     ]
     some = without_risk(source, runs, {(row["tasks"][0], row["tasks"][1]) for row in risky})  # type: ignore[arg-type]
-    drawn, news = rng.sample(some, min(LOOKED_AT, len(some))), []
-    for pair in drawn:
+    drawn = rng.sample(some, min(LOOKED_AT, len(some)))
+
+    def told(pair: tuple[str, str]) -> float:
         one, other = runs[pair[0]][0], runs[pair[1]][0]
         assert one and other
         # Only the news counts here, so nobody has to judge the records.
-        news.append(len(foretell(source, one, other, [timing_of(SEED, source, pair, n) for n in range(TIMINGS)], lambda: lambda *_end: True).news) / TIMINGS)
+        return len(foretell(source, one, other, [timing_of(SEED, source, pair, n) for n in range(TIMINGS)], lambda: lambda *_end: True).news) / TIMINGS
+
+    news = [told(pair) for pair in drawn]
     tested = {task for row in choose(risky, source.kind, 20, 2, 0.05, rng) for task in row["tasks"]}
+    taken, found, looked = set(tested), 0, 0
+    for pair in rng.sample(some, min(MOST, len(some))):  # the same draw as in the study, where chance puts the pairs in order
+        if found == Study.pairs_without_risk_with_news:
+            break
+        looked += 1
+        if not taken & set(pair) and told(pair) > 0:
+            found, taken = found + 1, taken | set(pair)
     return {
         "tasks_done": sum(run is not None for (run,) in runs.values()), "pairs_with_a_foretold_error": len(risky), "pairs_without": len(some), "looked_at": len(drawn),
         "share_in_which_nobody_is_ever_told_anything_new": news.count(0) / len(news), "pairs_that_can_be_drawn": len(draw_apart(some, len(some), tested, rng)),
+        "found_with_news": found, "looked_at_for_them": looked,
     }
 
 

@@ -16,7 +16,9 @@
  "jsonschema": "4.26.0",
  "models": {
   "claude-fable-5": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 365,
    "pairs_that_can_be_drawn": 257,
    "pairs_with_a_foretold_error": 93,
    "pairs_without": 43190,
@@ -24,15 +26,19 @@
    "tasks_done": 615
   },
   "claude-haiku-4.5": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 201,
+   "looked_at_for_them": 501,
+   "pairs_that_can_be_drawn": 199,
    "pairs_with_a_foretold_error": 16,
    "pairs_without": 21354,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9225,
    "tasks_done": 474
   },
   "claude-opus-4.8": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 321,
    "pairs_that_can_be_drawn": 248,
    "pairs_with_a_foretold_error": 72,
    "pairs_without": 37606,
@@ -40,15 +46,19 @@
    "tasks_done": 588
   },
   "claude-sonnet-4.6": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 220,
+   "looked_at_for_them": 325,
+   "pairs_that_can_be_drawn": 222,
    "pairs_with_a_foretold_error": 55,
    "pairs_without": 31064,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9025,
    "tasks_done": 518
   },
   "deepseek-v4-pro": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 506,
    "pairs_that_can_be_drawn": 227,
    "pairs_with_a_foretold_error": 57,
    "pairs_without": 32265,
@@ -56,39 +66,49 @@
    "tasks_done": 532
   },
   "gemini-3.1-pro": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 253,
+   "looked_at_for_them": 321,
+   "pairs_that_can_be_drawn": 251,
    "pairs_with_a_foretold_error": 85,
    "pairs_without": 41101,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9375,
    "tasks_done": 600
   },
   "gemini-3.5-flash": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 248,
+   "looked_at_for_them": 437,
+   "pairs_that_can_be_drawn": 247,
    "pairs_with_a_foretold_error": 193,
    "pairs_without": 41183,
    "share_in_which_nobody_is_ever_told_anything_new": 0.915,
    "tasks_done": 578
   },
   "glm-4.6": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 209,
+   "looked_at_for_them": 399,
+   "pairs_that_can_be_drawn": 208,
    "pairs_with_a_foretold_error": 25,
    "pairs_without": 24773,
    "share_in_which_nobody_is_ever_told_anything_new": 0.94,
    "tasks_done": 489
   },
   "gpt-3.5": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 93,
+   "looked_at_for_them": 2971,
+   "pairs_that_can_be_drawn": 92,
    "pairs_with_a_foretold_error": 4,
    "pairs_without": 4552,
    "share_in_which_nobody_is_ever_told_anything_new": 0.985,
    "tasks_done": 204
   },
   "gpt-4-turbo": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 637,
    "pairs_that_can_be_drawn": 174,
    "pairs_with_a_foretold_error": 3,
    "pairs_without": 16014,
@@ -96,63 +116,79 @@
    "tasks_done": 396
   },
   "gpt-4.1": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 201,
+   "looked_at_for_them": 582,
+   "pairs_that_can_be_drawn": 202,
    "pairs_with_a_foretold_error": 13,
    "pairs_without": 22301,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9475,
    "tasks_done": 467
   },
   "gpt-4o": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 189,
+   "looked_at_for_them": 710,
+   "pairs_that_can_be_drawn": 187,
    "pairs_with_a_foretold_error": 8,
    "pairs_without": 18490,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9525,
    "tasks_done": 437
   },
   "gpt-5": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 223,
+   "looked_at_for_them": 443,
+   "pairs_that_can_be_drawn": 222,
    "pairs_with_a_foretold_error": 66,
    "pairs_without": 32163,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9275,
    "tasks_done": 545
   },
   "gpt-5.1": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 178,
+   "looked_at_for_them": 832,
+   "pairs_that_can_be_drawn": 177,
    "pairs_with_a_foretold_error": 10,
    "pairs_without": 16014,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9775,
    "tasks_done": 383
   },
   "gpt-5.2": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 203,
+   "looked_at_for_them": 921,
+   "pairs_that_can_be_drawn": 204,
    "pairs_with_a_foretold_error": 9,
    "pairs_without": 21618,
    "share_in_which_nobody_is_ever_told_anything_new": 0.955,
    "tasks_done": 442
   },
   "gpt-5.4": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 221,
+   "looked_at_for_them": 541,
+   "pairs_that_can_be_drawn": 220,
    "pairs_with_a_foretold_error": 16,
    "pairs_without": 25571,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9525,
    "tasks_done": 498
   },
   "gpt-5.4-mini": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 174,
+   "looked_at_for_them": 616,
+   "pairs_that_can_be_drawn": 173,
    "pairs_with_a_foretold_error": 9,
    "pairs_without": 16316,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9525,
    "tasks_done": 369
   },
   "gpt-5.4-nano": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 998,
    "pairs_that_can_be_drawn": 137,
    "pairs_with_a_foretold_error": 5,
    "pairs_without": 9905,
@@ -160,47 +196,59 @@
    "tasks_done": 303
   },
   "gpt-5.5": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 254,
+   "looked_at_for_them": 486,
+   "pairs_that_can_be_drawn": 253,
    "pairs_with_a_foretold_error": 135,
    "pairs_without": 41952,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9025,
    "tasks_done": 600
   },
   "kimi-k2.6": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 231,
+   "looked_at_for_them": 581,
+   "pairs_that_can_be_drawn": 234,
    "pairs_with_a_foretold_error": 56,
    "pairs_without": 31973,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9625,
    "tasks_done": 556
   },
   "mistral-medium-3-5": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 186,
+   "looked_at_for_them": 778,
+   "pairs_that_can_be_drawn": 187,
    "pairs_with_a_foretold_error": 8,
    "pairs_without": 18295,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9375,
    "tasks_done": 387
   },
   "mistral-small-2603": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 118,
+   "looked_at_for_them": 887,
+   "pairs_that_can_be_drawn": 117,
    "pairs_with_a_foretold_error": 2,
    "pairs_without": 6667,
    "share_in_which_nobody_is_ever_told_anything_new": 0.955,
    "tasks_done": 242
   },
   "o3": {
+   "found_with_news": 20,
    "looked_at": 400,
-   "pairs_that_can_be_drawn": 205,
+   "looked_at_for_them": 473,
+   "pairs_that_can_be_drawn": 207,
    "pairs_with_a_foretold_error": 38,
    "pairs_without": 24908,
    "share_in_which_nobody_is_ever_told_anything_new": 0.9325,
    "tasks_done": 497
   },
   "qwen-3.5-flash": {
+   "found_with_news": 20,
    "looked_at": 400,
+   "looked_at_for_them": 648,
    "pairs_that_can_be_drawn": 198,
    "pairs_with_a_foretold_error": 19,
    "pairs_without": 21710,
@@ -209,15 +257,25 @@
   }
  },
  "over_models": {
+  "found_with_news": {
+   "highest": 20,
+   "lowest": 20,
+   "median": 20.0
+  },
   "looked_at": {
    "highest": 400,
    "lowest": 400,
    "median": 400.0
   },
+  "looked_at_for_them": {
+   "highest": 2971,
+   "lowest": 321,
+   "median": 561.0
+  },
   "pairs_that_can_be_drawn": {
    "highest": 257,
-   "lowest": 93,
-   "median": 204.0
+   "lowest": 92,
+   "median": 205.5
   },
   "pairs_with_a_foretold_error": {
    "highest": 193,
@@ -242,7 +300,7 @@
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "3d56901539fe5a2bc4bee91f6e82d2a399e095b5",
+ "revision": "1da3bc78ccdba813b815ca588d117961e66245a2",
  "settings": {
   "looked_at": 400,
   "seed": "size-without-risk",
@@ -250,7 +308,7 @@
  },
  "sources": {
   "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/size_without_risk.py": "3e19363f4213e649af550bf62a37f4bb544ddc7d2e039a328db433a8b0299f5b",
+  "scripts/size_without_risk.py": "1af30bbf5bdd69b09a8dd9875e62cc7f4a860dcaa2cc8e9a4c786f414829ecbb",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",

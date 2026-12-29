@@ -110,8 +110,9 @@ class Study:
     sessions: int = 5  # each has its share of both. Its forecast is saved before its agents overlap
     same_kind: int = 2  # at most so many of these pairs are of one kind
     least_forecast: float = 0.05  # pairs that hardly ever go wrong would only dilute the test
-    pairs_without_risk: int = 10  # they share a changed record, but the runs alone foretell no error
-    runs_without_risk: int = 20  # for each of them
+    pairs_without_risk: int = 40  # they share a changed record, but the runs alone foretell no error
+    pairs_without_risk_with_news: int = 20  # so many of them, if there are enough, are pairs in which the runs alone foretell news
+    runs_without_risk: int = 5  # for each of them
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
 
     @property

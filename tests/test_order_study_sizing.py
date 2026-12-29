@@ -83,9 +83,10 @@ def test_what_the_page_says_about_pairs_without_risk() -> None:
     assert f"between about {round(pairs['lowest'], -2):,} and {round(pairs['highest'], -2):,} pairs fit rule 20" in page
     assert f"In {100 * quiet['lowest']:.0f}% to {100 * quiet['highest']:.0f}% of them" in page
     assert f"the chance is {100 * quiet['median'] ** 10:.0f}% that all ten drawn pairs are of this kind" in page
-    for (number, runs), words in {(10, 20): "up to 26% of all such pairs", (40, 5): "With 40 pairs and 5 runs each it would be 7%", (20, 10): "the limit is 14% for each half"}.items():
+    assert 2 < 40 * (1 - quiet["median"]) < 3 and "only two or three of them would have agents that affect each other" in page
+    for (number, runs), words in {(10, 20): "up to 26% of all such pairs", (40, 5): "If chance drew all 40 from all pairs, it would be 7%", (20, 10): "The limit is 14% for each half"}.items():
         limit = stored["highest_share_with_an_error_if_none_is_seen"][f"{number} pairs with {runs} runs each"]
         assert math.isclose(limit["of_all_such_pairs"], 1 - 0.05 ** (1 / number), abs_tol=1e-6)
         assert math.isclose(limit["of_the_runs_of_these_pairs"], 1 - 0.05 ** (1 / (number * runs)), abs_tol=1e-6)
         assert words in page and f"{100 * limit['of_all_such_pairs']:.0f}%" in words
-    assert over["pairs_that_can_be_drawn"]["lowest"] >= 40  # so the proposal is possible for every model
+    assert over["found_with_news"]["lowest"] == 20 and over["pairs_that_can_be_drawn"]["lowest"] >= 40 and "Every recorded model has enough such pairs." in page
