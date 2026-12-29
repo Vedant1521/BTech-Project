@@ -11,7 +11,7 @@ The code and the claims built on it are repaired. The second live test did not p
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
 - **Backup paper:** it measures how often order really matters when live agents work at the same time. The study plan is drafted, and our checker already runs the original tools of all three planned benchmarks. WorkBench’s tools let one agent spoil another’s work without complaining, and live agents do run into this. τ²-bench’s tools complain.
-- **The paper asks one question:** can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR goes to the extra material and the BTech report.
+- **The paper asks one question:** can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR goes to the extra material and the BTech report. The supervisor agreed to that.
 - **What we need most from the team, by 10 January:** someone who checks three proofs, two people who read about 20 cases, and someone who reads Kaggle’s terms. After that the rules can be frozen on 17 January.
 
 ## Which files we follow
@@ -266,12 +266,14 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 
 ## What needs a person on the team
 
-The [decisions](team-decisions.md) are made. The jobs below cannot be done by Claude alone. The first five have to be finished before the rules are frozen on 17 January.
+The [decisions](team-decisions.md) are made. The jobs below cannot be done by Claude alone. The first seven have to be finished before the rules are frozen on 17 January.
 
 - [x] **Decide where the final runs happen, and the other five points.** Done on 29 December: Kaggle’s free GPUs.
 - [ ] **Check the proofs of T5, T7 and T10** in the [theory](order-theory.md), by 10 January. The design of the study rests on them.
-- [ ] **Read about 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies.
+- [ ] **Read about 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies. Then they write down what counts as clear harm, as mild and as none.
 - [ ] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup),** by 10 January. Is a university project all right?
+- [ ] **Ask the institute for a GPU,** by 3 January. Kaggle promises neither its free hours nor its speed. If the answer is no, we stay with Kaggle.
+- [ ] **Answer two questions,** best with the supervisor, by 10 January. How large must a mistake of the forecast be to change what a tester does? And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
 - [ ] **Recount the ten pairs of the live trial** with other code, 14 to 16 January.
 - [ ] **Look at made-up result tables** and say what would count as failure, 14 to 16 January.
 - [ ] **Correct the BTech report.** The page [btech-report-check.md](btech-report-check.md) names one change for every table that needs it. Also add the raw Groq and Gemini logs, or take those numbers out.
@@ -366,5 +368,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 28 
 | Check Codex’s second opinion on the main study, without changing code, rules, checklist or paper | Step 4.11: [the response](response-to-independent-review.md). Its numbers are right, and so are most of its objections, also to work of Claude. Its new design needs two repairs, and both had missed that fresh risky pairs are scarce | Waits for the team and the supervisor |
 | Add the skills of Google’s PaperOrchestra for writing the paper | It has no skills, only a program that needs paid models. Its way of working is now [our own skill](../.claude/skills/paper-orchestra/SKILL.md), with eight rules replaced. [AGENTS.md](../AGENTS.md) tells every AI agent to use it | On all branches. The paper itself is unchanged |
 | Update the plan after the supervisor left it to the team, then begin with the code | Step 4.11: the decisions, the [agreed rules](order-study-rules-draft.md), the [checklist](progress-checklist.md) and all pages that repeated old dates or claims. Then iteration 31, the first piece of code | Decided. The rules are not frozen yet |
+| Do the edits follow only the accepted recommendations? | The commits of 29 December compared with the [recommendations](response-to-independent-review.md#what-i-recommend), line by line | Yes. Four smaller points were missing and are added. The supervisor agreed that DPOR stays out of the main paper |
 
 **What comes next:** Claude changes the study’s program to the agreed rules (step 4.41 of the checklist). Meanwhile people check three proofs, about 20 cases and Kaggle’s terms. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

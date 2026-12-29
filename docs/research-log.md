@@ -1757,3 +1757,20 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** The size of L2 still has to be worked out for this forecast. The other points of step 4.41 are open. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-29 — The plan files checked against the accepted recommendations (steps 4.11, 4.16, 4.17 and 4.41)
+
+**Question.** The user asked whether today's edits follow only [what the response recommends](response-to-independent-review.md#what-i-recommend). Claude Code compared the three commits of the day with that table, line by line.
+
+**Result.** Everything that was accepted is in the plan files, and neither of the two rejected points is used. One recommendation had a condition: the main paper leaves DPOR out only if the supervisor agrees. We had taken "the plan is up to the team" for that agreement. The user has now confirmed that the supervisor agreed to it.
+
+**Four points were missing** and are added now:
+
+- Two questions for the supervisor: how large must a mistake of the forecast be to change what a tester does, and is the measurement alone worth a paper if a simple filter does just as well? (step 4.16)
+- The request to the institute for a GPU stood there as optional. The response asks for it before the freeze. (step 4.17)
+- The two readers write down what counts as harm before the freeze. (step 4.16)
+- Rule 9 now says that we also report what the write checks cost: new errors, needless refusals and extra replies. The program counts the first two already. (step 4.41)
+
+**Our own choices that go beyond the table:** five sessions instead of "at least four", the closed steps 4.25, 4.28, 4.32, 4.33 and 4.40, the advice against a preprint in step 5.9, and safety checks in the program. The user has been told about all of them.
+
+**AI use.** Claude Code (Claude Opus 5.6) made the comparison and the edits. The decision about DPOR was made by the team and the supervisor.

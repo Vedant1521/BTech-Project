@@ -151,10 +151,11 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 - [ ] Pairs for which no error is foretold, and real turns of the same agents, to see how much of the damage is the overlap's fault
 - [ ] A stricter count of damage, and a rehearsal that is cut off by force
 
-**Now: checks that only a person can do.** They need no key and no money. The first two have to be done before the rules are frozen (4.16).
+**Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 
 - [ ] The proofs of T5, T7 and T10 (5.3), about 20 cases of the pilots, and Kaggle's terms (4.17)
 - [ ] A recount of the live trial's ten pairs with other code
+- [ ] Two questions for the supervisor (4.16), and a request to the institute for a GPU (4.17)
 - [ ] The other proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
 - [ ] The errors in the recorded runs (4.35) and in the live runs (4.6, only on the Mac that holds the replies). So far only Claude Code has read them
 - [ ] The two tables about real tool servers (3.9)

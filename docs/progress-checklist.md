@@ -9,7 +9,7 @@
 | Order | Step | State |
 | --- | --- | --- |
 | 1 | **4.41 Change the study's program to the agreed rules** ([Part 4](#part-4-the-study), last step) | Claude Code works on this now, until about 13 January |
-| 2 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases and Kaggle's terms by 10 January, the rest by 16 January |
+| 2 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Ask for a GPU by 3 January. Proofs, about 20 cases, two questions and Kaggle's terms by 10 January, the rest by 16 January |
 | 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
@@ -136,7 +136,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [x] **4.9 Test these checks with live agents** (iteration 20, [result](live-checks-protocol.md#result)). The two checks remove 76% of the damage in the risky pairs and every double booking, if the search shows all meetings. A broader calendar check also stops an outdated "cancel all meetings". Every refused agent looked again and ended as if the agents had taken turns, and nearly all told their user. This is one good model.
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
 - [x] **4.11 Team: make six decisions.** Made on 29 December, after the supervisor had left them to the team. They follow [these recommendations](response-to-independent-review.md#what-i-recommend). The [overview](team-decisions.md) has the options.
-  - [x] **The paper about overlap errors is our main paper.** It has one question. DPOR and groups of agents move to the extra material and the BTech report.
+  - [x] **The paper about overlap errors is our main paper.** It has one question. DPOR and groups of agents move to the extra material and the BTech report. The supervisor agreed that the main paper leaves DPOR out.
   - [x] **The final runs happen on Kaggle's free GPUs,** with Qwen3.5-35B-A3B in full and Nemotron 3.5 Lightning in a smaller study.
   - [x] **No draw by group.** The new rules look at all pairs.
   - [x] **ICSE 2028 is the target,** then the journal EMSE.
@@ -153,7 +153,8 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Team: change the draft or accept it. Accepted on 29 December [with changes](order-study-rules-draft.md#what-changed-on-29-december). The study now needs about 49,300 requests.
   - [ ] Change the program (step 4.41).
   - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
-  - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them.
+  - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. Then they write down what counts as clear harm, as mild and as none (rule 18).
+  - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
   - [ ] **Team, 14 to 16 January:** look at made-up result tables and say what would count as failure.
   - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code.
   - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
@@ -162,7 +163,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] The rules are frozen, tagged and pushed (step 4.16).
   - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41).
   - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
-  - [ ] **Team, only if you want it:** ask the institute for a GPU. After the freeze we cannot change the machine, because another one has other reply times.
+  - [ ] **Team, by 3 January:** ask the institute for a GPU. Kaggle promises neither its free hours nor its speed, and after the freeze we cannot change the machine, because another one has other reply times. If the answer is no, or none comes, we stay with Kaggle.
 
 **4b. Every task alone, then the forecast, 18 January – 7 February**
 
@@ -213,6 +214,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] Pairs without risk.
   - [ ] Real turns.
   - [ ] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings.
+  - [ ] What the write checks cost (rule 9). New errors and needless refusals are counted already, the extra replies of each run are not.
   - [ ] Work out the size of L2 again, also for pairs that are off and for sessions that differ.
   - [ ] Make it work on Kaggle in sessions, and rehearse a forced stop.
   - [ ] Made-up result tables for the team.
@@ -299,7 +301,7 @@ Not planned at the moment, so these have no box.
 | 27 December | New step 2.17: an audit of the finished steps | The code has changed since most results were made, and the direction of the paper, too | Yes, by the user |
 | 27 December | New proposal 4.40: a second, larger live trial | The first one could not tell how exact the forecast is. Its runs may not be extended, because we know the result now | **Not yet** |
 | 27 December | The draft of new rules: 600 fresh runs alone, shared among the pairs, instead of ten per task. That is about 1,000 requests more | In the live trial, single runs alone differed five times as much as in the pilots. With few pairs, a right forecast would often not have been recognised | Asked for by the user. The team decides about the draft |
-| 29 December | The paper about overlap errors is the main paper, and it has one question. DPOR and groups of agents leave it | They take space and do not help to answer the question. The supervisor left the choice to the team | Yes, by the user |
+| 29 December | The paper about overlap errors is the main paper, and it has one question. DPOR and groups of agents leave it | They take space and do not help to answer the question. The supervisor left the choice to the team and agreed that DPOR stays out of the main paper | Yes, by the user and the supervisor |
 | 29 December | The new rules are accepted [with changes](order-study-rules-draft.md#what-changed-on-29-december): a forecast that is saved before the runs, 1,000 overlapping runs and 1,200 alone in five sessions, pairs without risk, real turns, and damage as the main number | A [second opinion](independent-study-review.md) found faults in our test of the forecast, and [our check](response-to-independent-review.md) agreed | Yes, by the user. The text is not frozen yet |
 | 29 December | One model in full and a second one smaller, instead of three | Three need about 8.4 weeks of free hours, and we have eight | Yes, by the user |
 | 29 December | Steps 4.25, 4.32, 4.33 and 4.40 are not needed any more, and 4.28 ends with the pilot. 4.19, 4.21 to 4.24, 4.26, 4.27 and 4.30 say what the new rules ask for | They described the old design with 48 drawn pairs | Follows from the new rules |
