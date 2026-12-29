@@ -1705,3 +1705,25 @@ The team requested an independent AI assessment of the design, prior work, venue
 - [AGENTS.md](../AGENTS.md) tells every agent to follow it before any work on the paper.
 
 **Limits.** No part of the paper has been written with it yet, so we do not know how much it helps. The paper itself is unchanged and stays on hold until the team decides (step 4.11). Claude Code wrote the skill, and no person has read it yet.
+
+## 2026-12-29 — The team decides, and the plan follows (steps 4.11 and 4.16)
+
+**Decision.** The supervisor left the plan to the team. The user then said that we are ready to go, and asked for the plan and progress files to be changed first and for the coding to begin after that. We take this as a yes to [what the response recommends](response-to-independent-review.md#what-i-recommend).
+
+**What is decided**
+
+- The paper about overlap errors is our main paper, with one question: can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR and groups go to the extra material and the BTech report.
+- The main runs happen on Kaggle, with Qwen3.5-35B-A3B in full and a smaller study with Nemotron 3.5 Lightning.
+- ICSE 2028, with the official dates 23 and 30 June 2027. Double bookings apart, and totals with and without them. No draw by group and no limit per pair.
+
+**What changed**
+
+- **[Rules](order-study-rules-draft.md#what-changed-on-29-december):** the forecast is saved before the runs that test it. 1,000 overlapping runs and 1,200 alone in five sessions, pairs without risk, real turns, damage as the main number, both denominators, and a narrower meaning of "wrong". About 49,300 requests instead of 38,000.
+- **[Checklist](progress-checklist.md):** the decisions, a new step 4.41 for the program, and the checks that people have to finish before the freeze. Four steps of the old design are not needed any more.
+- **Corrected:** "overlap halves the good results" on the page of the live trial, T6 and T10 in the theory, the dates of ICSE, what we say about Khan, and one missing point of Kaggle's terms.
+
+**Our own choice.** The response asked for at least four sessions. We took five, because then 8, 10 and 20 pairs all give whole numbers of runs per session.
+
+**Not changed.** The rules are not frozen. The paper draft still has the old structure and the 86%, which step 5.4 will change. The program does not follow the new rules yet.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the changes. The team made the decisions.

@@ -8,7 +8,7 @@ This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers seven quest
 | --- | --- | --- |
 | Does DPOR save model requests if every reply is stored? | No, never. It saves tool calls | [T1](#t1-dpor-saves-no-model-requests) |
 | What do runs of single agents say about the same agents together? | Everything, as long as nobody is told anything new | [T5](#t5-an-order-without-news-ends-as-the-replay-says) |
-| Could a cleverer method read more out of them? | No | [T6](#t6-nothing-else-can-be-foretold) |
+| Could a cleverer method read more out of them? | Not how the records end. Sometimes it can tell that no turn will explain the run | [T6](#t6-after-news-the-final-records-stay-open) |
 | Do they also give the *chance* of an error? | Yes, a lower and an upper bound, for all pairs and groups at once | [T7](#t7-the-runs-alone-give-the-chances) |
 | What if somebody is told something new? | Then the model is needed, but only from there on. The runs alone still serve as the beginning | [T10](#t10-ask-the-model-only-from-the-first-news-on) |
 | Is it enough to test two agents at a time? | No. For every size there is a group that fails although every smaller part of it is fine | [T8](#t8-pairs-are-not-enough) |
@@ -73,13 +73,19 @@ To *replay* an order, run the recorded calls on the tools in this order and comp
 
 **New numbers.** A new record may get another number than alone, because the other agent made one first. The agent's next request then contains another number, so it is a new request. Under A6 the statement still holds for the *chances* in T7, but not for a single reply set. We call an order *exact* if every reply is the same to the letter, and report both kinds.
 
-## T6: Nothing else can be foretold
+## T6: After news, the final records stay open
 
 **T6.** *Let some agent be told something new in the first steps of an order. Then there are two worlds that both agree with all recorded runs, but in which runs with these first steps end in different results.*
 
 *Proof.* Let `i` be the first agent that is told something new, and let `h` be its history after that. Up to there the recorded runs decide everything, by T5. But no recorded run says what `i` does after `h`, because `h` differs from what `i` was told alone. Now let the other agents go on until they have ended, whatever they do. The records are then `s*`. In the first world, `i` ends after `h`. The result is that of `s*`. In the second world, `i` makes a call after `h` that changes the result of `s*`, which exists by A4, and then ends. Both worlds agree with every recorded run and differ in the result. ∎
 
-So the orders without news are exactly those that recorded runs can foretell. A method that claims more either assumes something about the agent or asks the model.
+So the orders without news are exactly those whose final records the recorded runs can foretell. A method that claims more either assumes something about the agent or asks the model.
+
+**What T6 does not say** (added on 29 December, after a [second opinion](response-to-independent-review.md#t6-nothing-else-can-be-foretold))
+
+- **It is about the final records, not about every verdict.** Agent 1 looks at `x`, sets `z` and looks at `y`. Agent 2 looks at `z`, then sets `x` and `y`. In the order 1, 2, 2, 2, 1, 1, agent 1 is told something new at the end. Nobody knows what it does next, but already now no turn explains the run.
+- **The agent must still be able to act.** If it has used up its replies, its run is over, and the end is known.
+- **The model must be asked again.** A model can send several calls in one message. If the news answers the first of them, the recorded run does tell the next ones. T6 then holds from the agent's next reply on.
 
 **Corollary (what a complete test must ask).** *Take a method that asks only about histories it has reached. If it is always right about how every order ends, it asks for `qᵢ(h)` for every history `h` that some order reaches.* If it leaves out one, it cannot have reached anything after it. So the same construction gives two worlds that agree with everything it has asked. A search that follows orders and asks only when it needs a reply asks for nothing else. So it needs the fewest requests possible, with or without DPOR.
 
@@ -148,15 +154,17 @@ Databases avoid all three problems. They hide the changes of a transaction until
 
 ## T10: Ask the model only from the first news on
 
-T7 gives the chance of an error without news for all pairs, and by T6 the runs alone cannot say more. So the model is needed only for what follows after news. Can an agent simply go on from its recorded run?
+T7 gives the chance of an error without news for all pairs, and by T6 the runs alone cannot say how the others end. So the model is needed only for what follows after news. Can an agent simply go on from its recorded run?
 
 **Agents that go on.** Record one run alone of each agent. As long as an agent has been told the same as alone, it repeats its recorded replies. Every other request goes to the model.
 
-**T10.** *Assume A1, A2, A5 and A7. Then agents that go on behave like agents that ask the model for every reply. Whatever we read off their runs has the same distribution, for every order and timing, and for several of them together.*
+**T10.** *Assume A1, A2, A5 and A7. Then agents that go on behave like agents that ask the model for every reply. Whatever we read off their runs has the same distribution, for every order and timing.*
 
 *Proof.* Take one agent, and imagine that the model's reply to each of its possible requests has already been drawn. By A7 these draws are independent of each other. The run alone makes some of the requests, its *path*. The first one is fixed, and each reply decides the next one. So to know the path and its replies is to know the replies to these requests and nothing about any other. Given that, all other replies are still independent draws. Agents that go on replace exactly these other replies by new draws. This changes nothing about their distribution, whatever the path was, and so nothing at all. By A5 the same holds for all agents and the timing together. Everything else follows from the replies by A1 and A2. ∎
 
 An agent that has been told nothing new makes the same request as alone (A2). So nothing is asked before the first news.
+
+**T10 speaks of one run, not of repeats** (corrected on 29 December). It used to say "and for several of them together". That is only true if one set of replies serves several orders. Two runs that go on from the *same* recorded run are not independent, because they share its beginning. Say the first reply is a fair coin. Two live runs then agree on it half of the time, and two runs from one recorded run always do. So the average over such runs is right, but a margin of error that treats them as independent only holds *for the given recorded runs*. [Copula](https://arxiv.org/abs/2612.00629) makes the same point about shared replies.
 
 **What this saves.** Choose a pair of tasks, their runs alone and a timing at random. Let `f` be the chance that the run has no news and ends in an error, `w` the chance of news, and `c` the chance of an error among the runs with news. The rate of errors over all pairs is
 
@@ -167,7 +175,7 @@ An agent that has been told nothing new makes the same request as alone (A2). So
 - **Few runs are enough.** If the draws are independent, their part of the standard error is `w·√(c(1−c)/n)`. That is never more than `w/(2√n)`, so it is small if tasks seldom meet.
 - **Whole runs of random pairs** say as much only if there are `p(1−p)/(w²·c(1−c))` times as many of them, where `p = f + w·c`.
 
-For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for WorkBench, `f` = 0.01% and `w` = 0.55%, and suppose that 10% of the runs with news go wrong. Then 200 runs that go on say as much as about 47,000 whole ones.
+For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for WorkBench, `f` = 0.01% and `w` = 0.55%, and suppose that 10% of the runs with news go wrong. Then 200 runs that go on say as much as about 47,000 whole ones, for the given recorded runs.
 
 **What A7 is for.** Suppose an agent picks a number by a coin, keeps it in mind and uses it before and after the news. A model that is asked anew picks another number. So the run would contradict itself, which no live run does. The tests contain this example.
 

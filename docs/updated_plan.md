@@ -2,7 +2,7 @@
 
 **Date:** 23 December 2026 · **Code audited:** `main` at `bc47d97` · **Status:** proposal, needs team and supervisor sign-off. Corrections made the same day are marked in section 3
 
-> **Where this plan stands on 27 December 2026.** The code is repaired (phase P0), and the tests of phase P1 have decided: the idea recommended below (points 4 to 6) did not pass. By the [rule agreed beforehand](#how-k1-and-k2-decide-together) we now follow Fallback A, which has a [study plan](order-study-plan.md) of its own. Every step, done or open, is in the [checklist](progress-checklist.md). The text below keeps the state of 23 December, with notes where something has changed since.
+> **Where this plan stands on 29 December 2026.** The code is repaired (phase P0), and the tests of phase P1 have decided: the idea recommended below (points 4 to 6) did not pass. By the [rule agreed beforehand](#how-k1-and-k2-decide-together) we now follow Fallback A, which has a [study plan](order-study-plan.md) and [rules](order-study-rules-draft.md) of its own. The team confirmed this on 29 December. ICSE's official dates are 23 and 30 June 2027, not 2 July. Every step, done or open, is in the [checklist](progress-checklist.md). The text below keeps the state of 23 December, with notes where something has changed since.
 
 This plan replaces the forward-looking parts of [updated_plan_vedant.md](updated_plan_vedant.md). [plan.md](plan.md) stays the reference for the execution model and correctness rules. [What was checked](#11-what-was-checked-and-what-was-not) lists the limits of this audit.
 

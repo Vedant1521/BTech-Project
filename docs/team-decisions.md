@@ -1,6 +1,18 @@
 # Overview for the team: the six decisions of step 4.11
 
-**27 December 2026. Prepared by Claude Code, decided by the team.** The main live study cannot start before.
+**Decided on 29 December 2026.** The supervisor left the decisions to the team, and the team follows [these recommendations](response-to-independent-review.md#what-i-recommend).
+
+| | Decision | Different from the recommendation below? |
+| --- | --- | --- |
+| New rules | Accepted [with changes](order-study-rules-draft.md#what-changed-on-29-december). They are not frozen yet | Yes. The test of the forecast had faults |
+| Main paper | The one about overlap errors. DPOR goes to the extra material and the BTech report | Yes. DPOR is not in the main paper |
+| Final runs | Kaggle, with Qwen3.5-35B-A3B in full and a smaller study with Nemotron 3.5 Lightning | Yes. Two models instead of three |
+| Target | ICSE 2028: abstract 23 June, paper 30 June 2027 | The dates below were wrong |
+| Double bookings | Apart, and every total with and without them | The second half is new |
+
+What comes next stands in the [checklist](progress-checklist.md#now). **The rest of this page is the overview of 27 December, from before the decisions.** Its numbers belong to the draft of that day.
+
+---
 
 **In short:** with a yes to the new rules, only four decisions are left. I recommend: this is our main paper, we run on Kaggle's free GPUs, we aim for ICSE 2028, and double bookings stand apart.
 

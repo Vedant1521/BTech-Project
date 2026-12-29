@@ -90,7 +90,7 @@ None yet.
 "Right" needed an interval within ±10 points, and this one reaches 14.7. "Wrong" needed an interval without 0. So by the rules it is neither.
 
 1. **Agents that really act at the same time do go wrong.** This is the first time that we have seen it live and not in replayed orders. In 103 of 240 runs the records ended wrong although neither agent was told anything new. These pairs were picked because they are risky, so this is not a rate for ordinary tasks.
-2. **Overlap halves the good results.** In 44% of the runs the final records were right. If the same agents had not overlapped, it would have been 86%.
+2. **In 44% of the runs the final records were right.** *Corrected on 29 December:* this point used to say that overlap halves the good results, because without overlap it would have been 86%. That number is no measurement. It multiplies how often each agent is right alone, but the second agent in a turn starts from changed records. How many of these pairs end right when the agents take turns, nobody has measured yet. The main study will (rule 21 of the [new rules](order-study-rules-draft.md#added-on-29-december)).
 3. **The forecast finds the right pairs.** The two pairs with the highest forecast are among the three with the most errors, and the three with the lowest have one error in 72 runs.
 4. **The forecast needs realistic times.** With general reply times instead of those of the real runs, it says 23% and not 37%. Two agents that start together with one model overlap more than our general times assume. This difference of 19.6 points is not certain either (−1.3 to 40.6). But the forecast that we test here takes the times from the real runs, so **it is not a pure prediction.**
 

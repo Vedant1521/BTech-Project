@@ -24,9 +24,9 @@ We ask three questions:
 2. Can we find it without running every pair of tasks together?
 3. What stops it?
 
-We want to publish the answers at a top conference. The proposed target is ICSE 2028, with a deadline around 2 July 2027.
+We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 28 December 2026.** The tools are built and tested. Two live pilots and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The main live study waits for [decisions of the team](docs/order-study-plan.md#11-decisions-for-the-team). Nothing has been submitted.
+**State on 29 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -134,8 +134,8 @@ The results so far carry a first draft. A careful reviewer would still ask:
 
 | Question of a reviewer | Where we stand | What we plan |
 | --- | --- | --- |
-| Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves, and a third on ten pairs. Only with the third did two agents really act at once | The main live study, with three models (4.13, 4.18 to 4.24) |
-| Can I see what the models replied? | No. The free service may not let us publish the replies | The team decides where the final runs happen (4.11). On Kaggle's free GPUs we can run open models ourselves, and then we may publish the replies as far as we can tell ([trial](docs/kaggle-trial-protocol.md#result)) |
+| Does it hold for more models and more pairs? | Two live models, on 23 and 15 pairs that we picked ourselves, and a third on ten pairs. Only with the third did two agents really act at once | The main live study, with one model in full and a smaller part with a second one (4.13, 4.18 to 4.24) |
+| Can I see what the models replied? | No. The free service may not let us publish the replies | The final runs happen on Kaggle's free GPUs. There we run open models ourselves, and as far as we can tell we may publish the replies ([trial](docs/kaggle-trial-protocol.md#result)). A person still has to read the terms (4.17) |
 | Who has checked this? | Claude Code wrote nearly everything since 23 December, and checked it itself | People check the proofs, the DPOR code and the readings by hand, and someone recounts the main numbers (2.9, 3.9, 4.6, 4.31, 4.35, 5.3) |
 | How exact are the numbers? | Less exact than planned. Our 95% intervals for the share of pairs at risk hold the true value in [only 88% of samples](docs/recorded-runs.md#are-the-intervals-wide-enough), so wider ones stand next to them | The live study will use better intervals. In made-up studies they typically hold the true value in 94% of cases, and the plain ones in 88% ([numbers](docs/order-study-program.md#is-the-rate-right)) |
 | How bad and how common are these errors? | About a third is clear harm, as Claude Code reads them. They are rare here, but these benchmarks were not made for agents that share records | A second person reads them (4.35). The live study adds the errors that come after an agent was told something new |
@@ -145,16 +145,17 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 ### The steps, in order
 
-**Now: decisions of the team** ([one-page overview](docs/team-decisions.md) with options, costs and recommendations)
+**Now: change the program to the agreed rules** (4.41)
 
-- [ ] Is a paper about these errors now our main paper, instead of one about DPOR? (4.11)
-- [ ] Where do the final live runs happen, so that we may publish the replies? Claude Code recommends Kaggle's free GPUs, where two open models passed a [trial](docs/kaggle-trial-protocol.md#result). We could also ask NVIDIA, ask the institute for a GPU, or pay a host about $60 to $240 (4.11)
-- [ ] Do we accept the [draft of new rules](docs/order-study-rules-draft.md) for the live study? It covers all pairs of tasks instead of 48 drawn ones, and makes two of the [six decisions](docs/order-study-plan.md#11-decisions-for-the-team) unnecessary (4.16)
-- [ ] Is ICSE 2028 the target, and do we report double bookings apart? (4.11)
+- [ ] The forecast is made and saved before the agents overlap. Until now it used reply times of the very runs that it was compared with
+- [ ] Pairs for which no error is foretold, and real turns of the same agents, to see how much of the damage is the overlap's fault
+- [ ] A stricter count of damage, and a rehearsal that is cut off by force
 
-**Now: checks that only a person can do.** They need no decision, no key and no money.
+**Now: checks that only a person can do.** They need no key and no money. The first two have to be done before the rules are frozen (4.16).
 
-- [ ] The proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
+- [ ] The proofs of T5, T7 and T10 (5.3), about 20 cases of the pilots, and Kaggle's terms (4.17)
+- [ ] A recount of the live trial's ten pairs with other code
+- [ ] The other proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
 - [ ] The errors in the recorded runs (4.35) and in the live runs (4.6, only on the Mac that holds the replies). So far only Claude Code has read them
 - [ ] The two tables about real tool servers (3.9)
 - [ ] The closest papers in full: CoAgent, TMerge, Khan and Copula (5.1)
@@ -162,34 +163,31 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 **Until 17 January: get ready**
 
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). [Round 1](paper/reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission
-- [ ] Choose two more models (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
+- [ ] Settle how small the study with the second model is (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
 **18 January to 18 April: the live study**
 
 - [ ] The main model does every task alone, three times. That is up to 951 tasks and about 18,000 requests (4.18)
-- [ ] Work out all pairs from these runs (4.19), and decide on 8 February whether to go on (4.21)
-- [ ] Main runs with this model, then with two more (4.22 to 4.24)
-- [ ] Confirm the errors with fresh replies, try other timings, and compare the testing methods (4.25 to 4.29)
-- [ ] Two people read the agents' final messages, and someone recounts the main numbers with their own code (4.30, 4.31)
-- [ ] If time allows, a few groups of three agents (4.32)
+- [ ] Work out the forecast for all pairs from these runs (4.19), and decide on 8 February whether enough pairs are at risk (4.21)
+- [ ] Main runs with this model, then a smaller part with the second one (4.22 to 4.24)
+- [ ] Compare overlapping runs with real turns (4.26), work out the main numbers (4.27), and try other timings (4.29)
+- [ ] Two people judge how bad the errors are, and someone recounts the main numbers with their own code (4.30, 4.31)
 
-These steps follow the current [study plan](docs/order-study-plan.md). With the new rules, the main runs would cover all pairs and also test agents that really run side by side.
+These steps follow the [agreed rules](docs/order-study-rules-draft.md).
 
-**19 April to 2 July: the paper**
+**19 April to 30 June: the paper**
 
 - [ ] Decide what we can claim, together with the strongest counterexample (5.2)
 - [ ] Add the live study to the [draft](paper), and trace every number to a file (5.4, 5.5)
 - [ ] Prepare code, data, licence and instructions for readers (5.6). Someone who did not write the code repeats the main results on a clean computer (5.7)
-- [ ] Check the official call (5.8), get the approval of the supervisor and all authors (5.10), and submit (5.11). If ICSE says no, the journal EMSE accepts papers at any time (5.12)
+- [ ] Get the approval of the supervisor and all authors (5.10), and submit (5.11). If ICSE says no, the journal EMSE accepts papers at any time (5.12)
 
 **Ideas that nobody has agreed to yet**
 
-- Test the checks in the tools with more models (4.33).
 - Let the agent pass the version of a record itself, as almost all real tools with such a check do (4.34).
 - Go on from WorkBench's public runs with the same 24 models. About 800 to 1,400 requests per model, on a paid host (4.37).
-- A second, larger live trial with fresh replies, to see how exact the forecast is. It is free (4.40).
-- Post a preprint once the main runs are checked, because other groups work on similar questions (5.9).
+- Post a preprint once the main runs are checked, because other groups work on similar questions. ICSE advises against it (5.9).
 
 **Open, but this paper does not need it**
 

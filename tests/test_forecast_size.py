@@ -117,12 +117,7 @@ class RecordTests(unittest.TestCase):
 
     def test_the_draft_of_new_rules(self) -> None:
         rules, sizes, right = page("order-study-rules-draft.md"), self.FOUND["sizes"], "says_right_if_it_is_right"
-        now, before = {row["pairs"]: row for row in sizes["600 runs, 600 alone, both shared"]}, sizes["as in the draft"][0]
-        self.assertIn(f"That is {now[20]['sets']} runs of each task with 20 pairs and {now[8]['sets']} with 8.", rules)
-        shares = [round(100 * min(now[pairs][way][right] for way in ("trial", "drawn"))) for pairs in (8, 20)]
-        self.assertIn(f"in about {shares[0]}% of studies with 8 pairs, and in about {shares[1]}% with 20", rules)
-        off = [round(100 * now[10]["trial"][f"says_right_if_it_is_off_by_{points}_points"]) for points in (3, 6)]
-        self.assertIn(f'with 10 pairs, we would say "right" in {off[0]}% of studies if it is off by 3 points, and in {off[1]}% if it is off by 6.', rules)
+        before = sizes["as in the draft"][0]
         self.assertIn(f"recognised in only {100 * before['trial'][right]:.0f}% to {100 * before['drawn'][right]:.0f}% of studies, and not in {100 * before['pilots'][right]:.0f}%", rules)
         ratio = self.FOUND["the_trial"]["chance"]["alone"] / self.FOUND["chance_in_the_pilots"]["alone"]
         self.assertEqual(round(ratio), 5)

@@ -2,7 +2,7 @@
 
 *Silent but Foreseeable: Overlap Errors of LLM Agents Worked Out from Runs Recorded Alone.* The title is a working title.
 
-**This is a proposal for the team.** It puts the public recorded runs and the theory in the centre, and uses the live pilots to check the forecasts. Whether this is the main paper is one of the [six decisions](../docs/order-study-plan.md#11-decisions-for-the-team) of step 4.11.
+**The team chose this as its main paper on 29 December 2026** ([decisions](../docs/team-decisions.md)). The text below is still the draft from before, so its structure and some claims will change (step 5.4 of the [checklist](../docs/progress-checklist.md#part-5-paper-and-submission)). It puts the public recorded runs and the theory in the centre, and uses the live pilots to check the forecasts.
 
 | File | What is in it |
 | --- | --- |

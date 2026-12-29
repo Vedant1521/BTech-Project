@@ -1,6 +1,6 @@
 # Project checklist: what is done and what comes next
 
-**As of 28 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 29 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **This is the only progress list that we follow.** Older plans, such as [milestones.md](milestones.md), are kept for reference. The [research paper checklist](research-paper-checklist.md) is something else: points to check while editing the paper.
 
@@ -8,13 +8,14 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **4.40 Proposal: a second, larger live trial** ([Part 4](#part-4-the-study), last step) | Waits for a yes. Not needed if the main study uses the same model |
-| 2 | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
-| Any time | **4.11 Six decisions of the team** ([Part 4](#part-4-the-study)) | Most urgent for the team, best before 17 January. The main study waits for them. **[One-page overview](team-decisions.md)** |
+| 1 | **4.41 Change the study's program to the agreed rules** ([Part 4](#part-4-the-study), last step) | Claude Code works on this now, until about 13 January |
+| 2 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases and Kaggle's terms by 10 January, the rest by 16 January |
+| 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
+| Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
 **How to read it**
 
-- `[x]` is a cross: the step is done. `[ ]` is still open. A step that is only partly done stays open, and the text says what is missing.
+- `[x]` is a cross: the step is done, or it is **not needed any more,** and then the text says so. `[ ]` is still open. A step that is only partly done stays open, and the text says what is missing.
 - **Team** marks a step that needs a person. Claude Code does the others.
 - **Proposal** marks a step that nobody has agreed to yet. It starts only after a yes.
 - Claude Code updates this list and the [team summary](team-summary.md) at the end of every step. It may adjust the plan while working, but says so first. Every change goes into the [last table](#changes-to-the-plan).
@@ -27,11 +28,11 @@
 | [1. First version](#part-1-first-version) | 28 November – 15 December 2026 | 15 of 21 milestones done, 6 partly |
 | [2. Check and repair](#part-2-check-and-repair) | until 10 January 2027 | Code repaired, and the proof extended. The team's review and the old numbers are open |
 | [3. Go/no-go tests](#part-3-gono-go-tests) | planned for 11 January – 7 February, done early | Decided: we write the backup paper |
-| [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it |
-| [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 2 July 2027 | A [first draft](../paper) exists as a proposal |
+| [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it. The team has decided how it is done |
+| [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 30 June 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
-- **Waiting for the team:** most urgent are the decisions in step 4.11 ([overview](team-decisions.md)), with the [draft of new rules](order-study-rules-draft.md) at hand. After that the readings by hand (4.6 and 4.35), the checks of our proofs, our code and our tables (5.3, 2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
+- **Finished last:** the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Waiting for the team:** most urgent are the [checks before the freeze](#part-4-the-study) in step 4.16. After that the readings by hand (4.6 and 4.35), the checks of our code and our tables (2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
 
@@ -114,13 +115,13 @@ Phase P1 of the [updated plan](updated_plan.md#9-work-plan). These tests decided
 - [x] **3.5 Run K1 on a live model** (iterations 8 and 11). It reached 1.28, and we need 3. The run does not count, because only 11 of 18 agents did their task and the rule asks for 12.
 - [ ] **3.6 Get an official K1 result.** The fallback model did two of six workflows, then NVIDIA stopped serving it. The result can no longer change the decision, so nothing waits for it.
 - [x] **3.7 Run K2 on the first model** (iterations 10 and 14, [result](k2-protocol.md#result-of-the-first-family)). K2 asks whether agents ignore fields such as times and IDs. It did not pass, because the model is too noisy to tell.
-- [x] **3.8 Apply the rule.** It gives the backup paper: how much does order matter when live agents work at the same time? The team still has to confirm it (step 4.11).
+- [x] **3.8 Apply the rule.** It gives the backup paper: how much does order matter when live agents work at the same time? The team confirmed it on 29 December (step 4.11).
 - [ ] **3.9 Team: a second person checks the [survey table](reply-survey.md#result)** and the [table of step 4.10](server-checks.md#result). Needed before we cite them.
 - [ ] **3.10 Check the last three ports against the original tools.** Banking and slack are done: they behave like the originals (step 4.7). Trading is left. Either a person compares it by hand, or we download its benchmark, BFCL, which needs a yes. Only the K1 numbers depend on it.
 
 ## Part 4: The study
 
-The backup paper's [study plan](order-study-plan.md). Two live agents get ordinary tasks on the same records. We run every order of their steps and measure how often order changes the result, and how often the result is wrong.
+This is now our main paper. It asks: **can runs of each agent alone foretell what goes wrong when two agents overlap?** The [rules](order-study-rules-draft.md) say how we find out, and the [study plan](order-study-plan.md) gives the background and the dates.
 
 **4a. Prepare, until 17 January**
 
@@ -129,55 +130,68 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
 - [x] **4.3 Run WorkBench's own tools** (iteration 15). Order can matter in 2,549 of 237,633 pairs. Without double bookings, 241 can go wrong, and the tools rarely complain.
 - [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
 - [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
-- [ ] **4.6 Team: repeat the reading of the live runs** of steps 4.4, 4.5 and 4.9 with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies.
+- [ ] **4.6 Team: repeat the reading of the live runs** of steps 4.4, 4.5 and 4.9 with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies. **Before the freeze:** about 20 cases, without looking at our label first (step 4.16).
 - [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
 - [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
 - [x] **4.9 Test these checks with live agents** (iteration 20, [result](live-checks-protocol.md#result)). The two checks remove 76% of the damage in the risky pairs and every double booking, if the search shows all meetings. A broader calendar check also stops an outdated "cancel all meetings". Every refused agent looked again and ended as if the agents had taken turns, and nearly all told their user. This is one good model.
 - [x] **4.10 Look at the 20 surveyed servers again** (iteration 19, [result](server-checks.md#result)). In 7 of them a tool can refuse an outdated change by version, in 2 more only by comparing the old content. Even in those 7, only 38 of 571 writing tools can. So the remedy exists outside benchmarks, but it is not usual.
-- [ ] **4.11 Team: make six decisions** ([one-page overview](team-decisions.md), [background](order-study-plan.md#11-decisions-for-the-team)). Two of them fall away if the team takes the draft of new rules (4.16).
-  - [ ] Is the backup paper now the main paper? DPOR would then be one of its testing methods (step 4.28), not the headline.
-  - [ ] Where do the final runs happen, so that we may publish the replies? **Claude Code recommends Kaggle's free GPUs,** because the trial in step 4.38 worked. But the pilot's best model does not fit there. The other ways are to ask NVIDIA, to ask the institute for a GPU, or to pay a host about $60 to $240.
-  - [ ] Do we draw the pairs by group?
-  - [ ] Is ICSE 2028 the target?
-  - [ ] Do double bookings get their own group?
-  - [ ] Does the limit rise from 100 to 300 requests per search?
+- [x] **4.11 Team: make six decisions.** Made on 29 December, after the supervisor had left them to the team. They follow [these recommendations](response-to-independent-review.md#what-i-recommend). The [overview](team-decisions.md) has the options.
+  - [x] **The paper about overlap errors is our main paper.** It has one question. DPOR and groups of agents move to the extra material and the BTech report.
+  - [x] **The final runs happen on Kaggle's free GPUs,** with Qwen3.5-35B-A3B in full and Nemotron 3.5 Lightning in a smaller study.
+  - [x] **No draw by group.** The new rules look at all pairs.
+  - [x] **ICSE 2028 is the target,** then the journal EMSE.
+  - [x] **Double bookings stand apart,** and every total is given with and without them.
+  - [x] **No limit of requests per search.** The new rules do not need one.
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
-- [ ] **4.13 Choose two more models** from other families, by the tasks they can do alone. The two we tried besides Inkling did only 18 and 12 of 28. Needs the host from 4.11. If that is Kaggle, Nemotron 3.5 Lightning and Qwen3.5-35B-A3B are ready (step 4.38).
+- [ ] **4.13 Choose the other model.** Chosen: Nemotron 3.5 Lightning, which did 17 of the pilot's 28 tasks on Kaggle (step 4.38). There is no third model, because three need more free hours than we have. Still open is how small its study is. That has to be settled before the freeze.
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38). The program does this in its stage `service` (step 4.16), before any other request.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
-- [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Nine [open details](order-study-program.md#details-to-settle-in-step-416) have to be settled here.
-  - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48 for about 38,000 requests, and no longer needs two of the six decisions in 4.11.
+- [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Planned for **17 January.** If a check below is missing, we move the date and do not drop the check.
+  - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48, and no longer needs two of the six decisions in 4.11.
   - [x] The program for it (iteration 27, [description](order-study-program.md#the-new-rules-as-a-program)), tested with stand-in models. Building it showed [where the first version of the draft would have failed](order-study-rules-draft.md#what-changed-since-the-first-version).
   - [x] Check the size of the forecast test (question L2) again after the live trial (27 December, [numbers](order-study-program.md#what-testing-them-showed)). With few pairs it would often have ended without an answer. More runs alone repair that for about 1,000 requests. The program does it already.
-  - [ ] Team: change the draft or accept it. Then the freeze.
-- [ ] **4.17 Go or no-go: may the study start?** Only if the team chose this paper and we may publish the replies. If the runs happen on Kaggle, the study's program must first learn to work there in sessions of at most 12 hours, as the trial's scripts already do (step 4.38).
+  - [x] Team: change the draft or accept it. Accepted on 29 December [with changes](order-study-rules-draft.md#what-changed-on-29-december). The study now needs about 49,300 requests.
+  - [ ] Change the program (step 4.41).
+  - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
+  - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them.
+  - [ ] **Team, 14 to 16 January:** look at made-up result tables and say what would count as failure.
+  - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code.
+  - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
+- [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
+  - [x] The team chose this paper and Kaggle (step 4.11).
+  - [ ] The rules are frozen, tagged and pushed (step 4.16).
+  - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41).
+  - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
+  - [ ] **Team, only if you want it:** ask the institute for a GPU. After the freeze we cannot change the machine, because another one has other reply times.
 
-**4b. Every task alone, then all pairs, 18 January – 7 February**
+**4b. Every task alone, then the forecast, 18 January – 7 February**
 
 - [ ] **4.18 Run every task alone, three times,** with the main model. Up to 951 tasks, about 18,000 requests.
-- [ ] **4.19 Find all pairs that can affect each other,** on the stored replies. This answers RQ1: how often can order matter between two ordinary tasks?
+- [ ] **4.19 Work out the forecast for all pairs** from these stored runs, without a request. How many pairs can go wrong, and how often?
 - [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point. Last done on 25 December ([related-work.md](related-work.md)). We found no paper that foretells errors of overlapping agents from runs alone, but every single idea of ours has an older relative.
-- [ ] **4.21 Go or no-go on 8 February: are there 48 usable pairs?** If yes, draw them, plus 6 control pairs that cannot affect each other. If not, add the AppWorld benchmark or publish RQ1 as a short paper.
+- [ ] **4.21 Go or no-go on 8 February: are there at least 8 pairs with a forecast of 5% or more?** If not, the test of the forecast falls away, and the paper is about how often overlap does damage. Most of these pairs will probably be known from the live trial, and the paper has to say so.
 
 **4c. Main runs, 9 February – 14 March**
 
-- [ ] **4.22 Run the pairs with the main model,** ten sets of replies each.
-- [ ] **4.23 Go or no-go: order must change nothing in the control pairs.** If it does, find the fault before any other run.
-- [ ] **4.24 Repeat with the two other models.** About 34,000 requests for all three.
+- [ ] **4.22 Main runs with the main model,** about 31,000 requests.
+  - [ ] Runs with news go on, with and without the two write checks (questions L1 and L3).
+  - [ ] Five sessions, each with runs alone, then a saved forecast, then overlapping runs (question L2).
+  - [ ] Ten pairs without risk, and 1,200 real turns.
+- [ ] **4.23 Go or no-go: nothing may happen in the 20 control pairs,** whose agents share no record. If anything does, find the fault before any other run.
+- [ ] **4.24 Repeat a smaller part with the second model,** Nemotron 3.5 Lightning (step 4.13).
 
-**4d. Confirm and analyse, 15 March – 18 April**
+**4d. Analyse, 15 March – 18 April**
 
-- [ ] **4.25 Confirm every pair with errors** on 20 fresh sets of replies. About 4,000 requests.
-- [ ] **4.26 RQ2: order or luck?** How much of the difference between runs comes from order, and how much from the model's own randomness?
-- [ ] **4.27 RQ3: how often is the result wrong?** Did a tool or an agent notice? Was the agent shown the other one's change? Would a write check have helped?
-- [ ] **4.28 RQ4: which testing method finds the errors with the fewest requests?** With and without DPOR. This is where our explorer enters the paper.
+- [x] **4.25 Confirm every pair with errors.** Not needed any more. It belonged to the 48 drawn pairs. The new rules ask for fresh replies everywhere.
+- [ ] **4.26 How much is the overlap's fault?** Compare overlapping runs with real turns of the same agents. This takes the place of the old question "order or luck?".
+- [ ] **4.27 How often do overlapping agents do damage, is the forecast right, and what do the checks change?** These are L1, L2 and L3 of the rules.
+- [x] **4.28 Which testing method finds the errors with the fewest requests?** With and without DPOR. The answer from the pilot goes to the BTech report and the extra material. The main paper leaves this question out (step 4.11).
   - [x] Build the methods and try them on the stored replies of the pilot (iteration 22, [result](order-study-program.md#testing-methods-rq4)). DPOR saves no requests, only tool calls. Counted from nothing, predicting an error from runs of single agents takes 10 and 11 requests in the median, against 33 and 20 for natural runs. It finds the error in 14 of 16 pairs.
-  - [ ] Answer the question with the main runs.
-- [ ] **4.29 Repeat the analysis with four other timings,** to see whether the result depends on ours.
-- [ ] **4.30 Team: two people read up to 100 final messages** independently and note whether an agent saw the problem.
+- [ ] **4.29 Repeat the analysis with other timings and start times,** to see whether the result depends on ours.
+- [ ] **4.30 Team: two people judge up to 60 errors** without seeing each other's answers: clear harm, mild, or none.
 - [ ] **4.31 Team: someone recounts the main numbers** from the raw logs with their own code.
-- [ ] **4.32 If time allows: a few groups of three agents.**
-- [ ] **4.33 Proposal: test the checks live with more models.** So far only one good model has shown that it recovers. Best inside the main study, on the pairs with confirmed errors.
+- [x] **4.32 A few groups of three agents.** Not needed any more. The main paper is about pairs.
+- [x] **4.33 Test the checks live with more models.** No step of its own any more. The main study does it (question L3, steps 4.22 and 4.24).
 - [ ] **4.34 Proposal: let the agent pass the version itself,** as almost all real tools do. Does it pass the right one, and how often does it leave out a check that is optional?
 
 **4e. Steps added since 25 December**
@@ -193,28 +207,38 @@ The backup paper's [study plan](order-study-plan.md). Two live agents get ordina
   - [x] Write the program and test it with a stand-in model, whose forecast has to be exactly right.
   - [x] Rehearse it on a Kaggle machine without a GPU, then run it.
   - [x] Check the result a second way and write it up. A second program finds the same errors in all ten pairs.
-- [ ] **4.40 Proposal: a second, larger live trial.** Same question, with new rules, fresh replies, and more pairs or more runs alone. To give a clear answer it has to be as large as question L2 of the [draft of new rules](order-study-rules-draft.md): with ten pairs, 600 runs together and 30 runs alone of each agent. That is about 8,000 requests or 6.5 free GPU hours. **Recommendation:** if the team takes the new rules and this model, L2 of the main study answers the same question, and this step is not needed.
+- [x] **4.40 A second, larger live trial.** Not needed any more. The main study uses the same model and asks the same question with better rules (L2).
+- [ ] **4.41 Change the study's program to the agreed rules** ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)), until about 13 January. Each point is tested with stand-in models before the next one. No model is asked.
+  - [ ] The forecast is made from fresh runs alone with their own times and saved before any overlapping run, in five sessions.
+  - [ ] Pairs without risk.
+  - [ ] Real turns.
+  - [ ] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings.
+  - [ ] Work out the size of L2 again, also for pairs that are off and for sessions that differ.
+  - [ ] Make it work on Kaggle in sessions, and rehearse a forced stop.
+  - [ ] Made-up result tables for the team.
 
 ## Part 5: Paper and submission
 
-19 April – 2 July 2027.
+19 April – 30 June 2027.
 
 - [ ] **5.1 Team: read the closest papers in full.** CoAgent, TMerge, Khan and Copula first, because so far they were read only in part. This can start now.
-- [ ] **5.2 Decide what the paper can claim,** as in M19, together with the strongest counterexample.
+- [ ] **5.2 Decide what the paper can claim,** as in M19, together with the strongest counterexample. The question is fixed (step 4.11). The answer has to wait for the main runs.
 - [ ] **5.3 Prove that DPOR saves no model requests when replies are stored** (T1 in the [updated plan](updated_plan.md#5-the-recommended-paper)), and have someone check the proof.
   - [x] Write the proofs (iterations 22 and 24, [theory](order-theory.md)). It also covers what runs of single agents say about the same agents together, why testing pairs is not enough, and which check in the tools is enough for two agents. Every statement is tested on random small worlds.
-  - [ ] Team: someone checks the proofs.
+  - [ ] Team: someone checks the proofs. T5, T7 and T10 come first, before the freeze (step 4.16).
 - [ ] **5.4 Write the paper.** Use the [paper checklist](research-paper-checklist.md) while editing.
   - [x] First draft, as a proposal (iteration 25, [paper/](../paper)). It is built around the public recorded runs and the theory. Title, structure and research questions are suggestions.
-  - [ ] Team: decide whether this is the main paper (step 4.11), read the draft, and build the PDF. LaTeX is not installed on this Mac.
+  - [x] Team: decide whether this is the main paper (step 4.11). It is.
+  - [ ] Change the draft as [agreed](response-to-independent-review.md#what-i-recommend): start with a lost change instead of a double booking, make damage the main number, take DPOR and groups out, take back the 86% of the live trial, say more exactly what T6 and T10 claim, and be fair to Khan.
+  - [ ] Team: read the draft and build the PDF. LaTeX is not installed on this Mac.
   - [ ] Add the main live study.
 - [ ] **5.5 Trace every number to a committed file.** Done for the draft: a script writes every measured number, and a test notices if a report has changed since. Repeat for the final version.
 - [ ] **5.6 Prepare the package for readers:** code, data, instructions and licences, and the replies if we may publish them.
 - [ ] **5.7 Team: someone who did not write the code repeats the main results** on a clean computer.
-- [ ] **5.8 Check the official ICSE 2028 call** for dates, anonymity and rules on AI use.
-- [ ] **5.9 Proposal: post a preprint** once the main runs are checked. The groups behind TMerge and CoAgent could publish similar results first.
+- [x] **5.8 Check the official ICSE 2028 call.** Done on 28 December ([what it says](response-to-independent-review.md#6-sources)): 10 pages and 2 for references, no names, AI use has to be disclosed, and a paper with invented references is rejected without a review. Look again before the submission.
+- [ ] **5.9 Proposal: post a preprint** once the main runs are checked. The groups behind TMerge and CoAgent could publish similar results first. But ICSE recommends waiting until its decision, so **Claude Code now advises against it.** The team decides.
 - [ ] **5.10 Team: approval** by the supervisor and all authors.
-- [ ] **5.11 Submit.** Abstract 24 June, paper 2 July 2027. These dates come from a [community list](https://se-deadlines.github.io/) and are not official yet.
+- [ ] **5.11 Submit.** **Abstract 23 June, paper 30 June 2027** ([official call](https://conf.researchr.org/track/icse-2028/icse-2028-papers)). One author has to be named as a possible reviewer, and reviewers need a copy of the repository without names.
 - [ ] **5.12 Answer the reviews.** If ICSE says no, the journal EMSE accepts papers at any time.
 - [ ] **5.13 Strict review of our paper draft.** Claude Code reads the [draft](../paper) twice as a strict ICSE reviewer: once for methods and claims, once for framing, related work and presentation. Each review ends with a score and a list of what must be fixed. We fix these points or write down why not. This does not replace a human reader.
   - [x] Round 1 (iteration 29, [result](../paper/reviews/round-1.md)). Before: reject. Now: major revision at best. 23 of 32 points are fixed. The other nine wait for the live study, for a person or for a decision of the team.
@@ -275,3 +299,10 @@ Not planned at the moment, so these have no box.
 | 27 December | New step 2.17: an audit of the finished steps | The code has changed since most results were made, and the direction of the paper, too | Yes, by the user |
 | 27 December | New proposal 4.40: a second, larger live trial | The first one could not tell how exact the forecast is. Its runs may not be extended, because we know the result now | **Not yet** |
 | 27 December | The draft of new rules: 600 fresh runs alone, shared among the pairs, instead of ten per task. That is about 1,000 requests more | In the live trial, single runs alone differed five times as much as in the pilots. With few pairs, a right forecast would often not have been recognised | Asked for by the user. The team decides about the draft |
+| 29 December | The paper about overlap errors is the main paper, and it has one question. DPOR and groups of agents leave it | They take space and do not help to answer the question. The supervisor left the choice to the team | Yes, by the user |
+| 29 December | The new rules are accepted [with changes](order-study-rules-draft.md#what-changed-on-29-december): a forecast that is saved before the runs, 1,000 overlapping runs and 1,200 alone in five sessions, pairs without risk, real turns, and damage as the main number | A [second opinion](independent-study-review.md) found faults in our test of the forecast, and [our check](response-to-independent-review.md) agreed | Yes, by the user. The text is not frozen yet |
+| 29 December | One model in full and a second one smaller, instead of three | Three need about 8.4 weeks of free hours, and we have eight | Yes, by the user |
+| 29 December | Steps 4.25, 4.32, 4.33 and 4.40 are not needed any more, and 4.28 ends with the pilot. 4.19, 4.21 to 4.24, 4.26, 4.27 and 4.30 say what the new rules ask for | They described the old design with 48 drawn pairs | Follows from the new rules |
+| 29 December | New step 4.41, and a list of checks by people in 4.16 and 4.17 | The program has to follow the rules, and nobody but Claude Code has checked the proofs and the judge | Follows from the new rules |
+| 29 December | The dates of ICSE 2028 are 23 and 30 June, not 24 June and 2 July | The [official call](https://conf.researchr.org/track/icse-2028/icse-2028-papers) says so. Ours came from a community list | A correction |
+| 29 December | "Overlap halves the good results" is taken back, and T6 and T10 say more exactly what they claim | The 86% was a product and no measurement. The two theorems were worded too widely | Yes, by the user. The paper draft follows in step 5.4 |

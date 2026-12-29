@@ -1,6 +1,6 @@
 # Study plan: how much does order matter when LLM agents work at the same time?
 
-**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). K2 did not pass on the same day, so the agreed rule now makes this the main plan. The team has not confirmed that yet. On 25 December Claude Code proposed [other rules](order-study-rules-draft.md) that need fewer requests and cover all pairs. Until the team decides, this plan stands.
+**Status:** first draft, 24 December 2026, for the team to change. No data has been collected for this study. It is Fallback A in [updated_plan.md](updated_plan.md#8-kill-tests-and-fallbacks). K2 did not pass on the same day, so the agreed rule now makes this the main plan. **On 29 December the team confirmed it and accepted [other rules](order-study-rules-draft.md),** which cover all pairs. They replace sections 6 to 8 of this page. The background, the dates and the weak points still hold, and the [checklist](progress-checklist.md) has the current steps.
 
 ## 1. In short
 
@@ -9,7 +9,7 @@
 - **Idea.** Store one reply for every request, then run *every* order on the stored replies. Do this again with fresh replies, ten times. Within one set of replies only the order changes. Between sets only the replies change.
 - **Our advantage.** The explorer, the K1 runner and the staged runtime already do this for one set of replies.
 - **Most likely result.** It depends on the tools. τ²-bench's tools check before they write, so overlap rarely does damage and a tool complains when it does. WorkBench's tools do not check. There, agents overwrite each other's changes and a tool almost never complains. In a [small pilot](live-pilot-protocol.md#result), live agents did so too, on pairs that we had picked because they are risky. How often it happens for ordinary pairs is what the study has to show.
-- **What it needs from the team.** Six decisions, listed in [section 11](#11-decisions-for-the-team). The most urgent is where to run the models, because NVIDIA's trial terms may not let us publish the replies.
+- **What it needed from the team.** Six decisions, listed in [section 11](#11-decisions-for-the-team). They were made on 29 December.
 
 ## 2. Example: a change that disappears
 
@@ -209,7 +209,7 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 
 ## 11. Decisions for the team
 
-**A short [overview for the meeting](team-decisions.md)** has the recommendations of 27 December. Two of these decisions fall away if the team takes the [new rules](order-study-rules-draft.md).
+**All decided on 29 December** ([answers](team-decisions.md)). The list below is from before.
 
 1. **Is this the main paper?** K2 did not pass, so the rule we agreed on says yes. I recommend confirming it.
 2. **Where do the final runs happen?** Reviewers will expect the replies.
@@ -230,8 +230,10 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 | --- | --- | --- |
 | [ASE 2027](https://conf.researchr.org/track/ase-2027/ase-2027-research-track) | Abstract 4 March, paper 10 March 2027 | Too early for three models and an independent check |
 | [ICSME 2027 registered report](https://conf.researchr.org/dates/icsme-2027) | 28 April 2027, decision 15 June | The design is reviewed before the results, so a null result is safe. But the main data may be collected only after acceptance, which is probably after the BTech deadline |
-| **ICSE 2028** | Abstract 24 June, paper 2 July 2027 ([community tracker](https://se-deadlines.github.io/), to be confirmed) | **Recommended** |
+| **ICSE 2028** | Abstract 23 June, paper 30 June 2027 ([official call](https://conf.researchr.org/track/icse-2028/icse-2028-papers)) | **Recommended** |
 | EMSE | Any time | Fallback for the second or third outcome |
+
+The dates still hold, but the main runs are now with one full and one smaller model, and nothing is drawn.
 
 | Dates | Work |
 | --- | --- |
@@ -241,7 +243,7 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 | 8 February | Gate review, as already planned. Draw the sample |
 | 9 February – 14 March | Sample runs on three models |
 | 15 March – 18 April | Confirmation runs, RQ4, reading of messages, independent recount |
-| 19 April – 2 July | Paper, artifact, supervisor sign-off |
+| 19 April – 30 June | Paper, artifact, supervisor sign-off |
 
 ## 12. How this draft was made
 

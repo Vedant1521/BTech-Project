@@ -180,7 +180,7 @@ class TeamDecisionTests(unittest.TestCase):
         self.says(f"{100 * at_risk:.2f}% of WorkBench's pairs of tasks are at risk")
 
     def test_the_time(self) -> None:
-        (total,) = re.findall(r"\| \*\*Total\*\* \| \*\*about ([\d,]+)\*\* \|", page("docs/order-study-rules-draft.md"))
+        (total,) = re.findall(r"main model \(([\d,]+) requests\)", self.TEXT)  # of the draft of that day
         requests = int(total.replace(",", ""))
         hours = {name: requests * record(f"kaggle-trial/{name}/report")["speed"]["seconds_per_request"] / 3600 for name in ("qwen", "lightning")}
         weeks = (hours["qwen"] + 2 * hours["lightning"]) / 30

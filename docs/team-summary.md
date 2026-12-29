@@ -1,17 +1,18 @@
 # Team summary: what has been done, and what comes next
 
-**As of 28 December 2026.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
+**As of 29 December 2026.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
 
 ## In short
 
-The code and the claims built on it are repaired. The second live test did not pass, so the rule we agreed on points to the backup paper. The team still has to confirm that. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. Newest result: two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
+The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
 - **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 30 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
 - **Backup paper:** it measures how often order really matters when live agents work at the same time. The study plan is drafted, and our checker already runs the original tools of all three planned benchmarks. WorkBench’s tools let one agent spoil another’s work without complaining, and live agents do run into this. τ²-bench’s tools complain.
-- **What we need most from the team:** a decision on where the final runs happen, the raw logs behind the live numbers in the BTech report, and a second person to check the DPOR fixes.
+- **The paper asks one question:** can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR goes to the extra material and the BTech report.
+- **What we need most from the team, by 10 January:** someone who checks three proofs, two people who read about 20 cases, and someone who reads Kaggle’s terms. After that the rules can be frozen on 17 January.
 
 ## Which files we follow
 
@@ -20,8 +21,8 @@ Several plans have piled up since November. Only the first three rows count toda
 | File | What it is for |
 | --- | --- |
 | [progress-checklist.md](progress-checklist.md) | **Progress.** The one list of all steps, with a cross for the finished ones. The next step always comes from here |
-| [order-study-plan.md](order-study-plan.md) | **The plan** of the paper that we are writing now, the backup paper |
-| [order-study-rules-draft.md](order-study-rules-draft.md) | **Proposed changes** to this plan. The team still has to accept them |
+| [order-study-rules-draft.md](order-study-rules-draft.md) | **The rules** of the main live study. Agreed on 29 December, not frozen yet |
+| [order-study-plan.md](order-study-plan.md) | **The plan** of the paper that we are writing now: background, dates and weak points |
 | [research-log.md](research-log.md) | The diary: every step with its results, mistakes and checks |
 | [updated_plan.md](updated_plan.md) | Background: the audit, the novelty analysis and the decision rule of 23 and 24 December |
 | [plan.md](plan.md), [milestones.md](milestones.md), [updated_plan_vedant.md](updated_plan_vedant.md), [current_state.md](../current_state.md) | Older plans. We keep them, but take no steps from them |
@@ -101,7 +102,7 @@ Thirty iterations were finished between 23 and 27 December. Each one was tested,
 | 27 | The parts that the study’s program lacked for the draft of new rules: agents that really run at the same time, the two write checks on drawn runs, and better margins of error | In a rehearsal with stand-in models on WorkBench’s own tools, overlapping agents went wrong in 30.0% of the runs of five risky pairs, exactly as foretold. The first draft of the rules had several weak places, which are changed now | `7aa986a` |
 | 28 | Two open models that we ran ourselves on Kaggle’s free GPUs, and a git tag on every set of frozen rules | Both models are good enough and fast enough: 17 and 18 of the pilot’s 28 tasks, 7.0 and 4.4 seconds per request. The main study could run there at no cost | `9ce8771` |
 | 29 | A strict review of our own paper draft, and three checks that it asked for | No measured number of the study was wrong, but three claims were too strong. 23 of 32 points are fixed. The draft would still need a major revision, mostly because the live study is missing | `a647793` |
-| 30 | A live trial with two agents that really act at the same time, on Kaggle’s free GPUs | They go wrong in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is. The final records were right in 44% of the runs, against 86% without overlap | `6e5cc82` |
+| 30 | A live trial with two agents that really act at the same time, on Kaggle’s free GPUs | They go wrong in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is. The final records were right in 44% of the runs. How many would be right in turn has not been measured | `6e5cc82` |
 
 Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. None of them asked a model.
 
@@ -224,9 +225,9 @@ The rule was agreed on 24 December, before K1 or K2 had a result, and its thresh
 | No | Yes | No | **The backup paper:** how much does order matter for live agents? |
 | It does not matter | **No, this is what happened** | It does not matter | **The backup paper** |
 
-**K2 did not pass, so the rule gives the backup paper,** whatever K1 says. The survey no longer decides. It stands exactly at its threshold: 10 of 20 servers, judged by one reader. The team still has to confirm the direction.
+**K2 did not pass, so the rule gives the backup paper,** whatever K1 says. The survey no longer decides. It stands exactly at its threshold: 10 of 20 servers, judged by one reader. The team confirmed the direction on 29 December.
 
-**The backup paper** asks how much of the difference between runs comes from order and how much from the model’s own randomness. The plan is to store one reply for every request, run every order on the stored replies, and repeat this with fresh replies ten times. It needs 48 pairs of tasks, three model families and about 56,000 requests.
+**The backup paper** first asked how much of the difference between runs comes from order and how much from the model’s own randomness. Since 29 December it asks whether runs of each agent alone can foretell what goes wrong when two agents overlap.
 
 **First numbers for it.** Our checker now runs the tools of τ²-bench, WorkBench and AgentDojo unchanged. It tried every pair of tasks, in every order wherever the two touch a common record. No model is involved: the scripted agents follow the benchmarks’ own answers. In WorkBench they first look up what is right at that moment. The small live test above shows how live agents differ.
 
@@ -243,9 +244,9 @@ The rule was agreed on 24 December, before K1 or K2 had a result, and its thresh
 
 **AgentDojo’s data are small, so order matters more often there.** Mostly one agent lists payments, messages or files while the other adds one. The 0 in the last row is too low, because these scripted agents do not react to what they read. For example, two tasks ask for a lunch at 12:00 if that time is free, and the scripted agents book it in any case. Only live agents can tell.
 
-In the two larger benchmarks, two random tasks seldom touch each other, so pairs drawn at random would mostly show nothing. The plan now proposes to sort the pairs by what can happen and to draw some from each group, with the double bookings as a group of their own. The team has to agree to that first.
+In the two larger benchmarks, two random tasks seldom touch each other, so pairs drawn at random would mostly show nothing. So the agreed rules look at all pairs instead of drawing some, and report double bookings apart.
 
-**The program for the study is ready, and its tests question four points of the plan.** The planned error margins are too narrow. The planned formula can hide errors of up to 8 points if a model is noisy. Drawing by group makes the averages less certain. And a few long pairs could use most of the requests. Nothing is changed yet. These points have to be settled before the first real run.
+**The program for the study is ready, and its tests question four points of the plan.** The planned error margins are too narrow. The planned formula can hide errors of up to 8 points if a model is noisy. Drawing by group makes the averages less certain. And a few long pairs could use most of the requests. The agreed rules avoid all four.
 
 **A proposal for the centre of the paper.** As long as no agent is told anything new, runs of single agents already show how the agents end together. We can prove that. The benchmarks publish such runs, so we worked out what 50 models would have done wrong together, without asking any of them.
 
@@ -256,22 +257,29 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 - **The two write checks would stop 82% of these errors.** A third check stops all errors of two agents of this kind, with a proof.
 - **The margins of error are a little too narrow.** 95% intervals should hold the true value in 95% of samples. For the main rate, ours do so in only 88%. We give wider ones next to them. The live study will use better ones: in made-up studies they typically hold the true value in 94% of cases, and the plain ones in 88%. If all errors come from one kind of task, it will give none.
 
-**A cheaper live study.** What an agent does after it was told something new, only the model knows. But a live run can start at that point. The [draft of new rules](order-study-rules-draft.md) builds on this. It covers all pairs of tasks instead of 48, needs about 38,000 requests for the main model, and makes two of the six open decisions unnecessary.
+**The main live study.** What an agent does after it was told something new, only the model knows. But a live run can start at that point. The [agreed rules](order-study-rules-draft.md) build on this. They cover all pairs of tasks and need about 49,300 requests with Qwen3.5-35B-A3B on Kaggle’s free GPUs, which is about two weeks of free hours. A second model gets a smaller study.
 
-**Target for either paper:** ICSE 2028, with the paper due around 2 July 2027. That date comes from a community tracker and has to be confirmed.
+**What changed after a second opinion.** Codex reviewed our plan, and Claude checked its points. Our test of the forecast had used reply times from the very runs that it was compared with. Now the forecast is saved before the agents overlap. Pairs for which no error is foretold are tested as well, and the same agents also take turns, so that we see how much of the damage is the overlap’s fault.
+
+**Target:** ICSE 2028, with the abstract due on 23 June and the paper on 30 June 2027, by the official call.
 
 ## What needs a person on the team
 
-First, confirm the backup paper as the direction. Its plan lists six decisions, such as how the task pairs are drawn. A [one-page overview](team-decisions.md) gives the options, the costs and Claude’s recommendations. Since then, Codex has written a [second opinion](independent-study-review.md), and Claude has [checked it](response-to-independent-review.md). Both advise against freezing the draft rules as they are. The open jobs below cannot be done by Claude alone either. The ones that block the most come first.
+The [decisions](team-decisions.md) are made. The jobs below cannot be done by Claude alone. The first five have to be finished before the rules are frozen on 17 January.
 
-- [ ] **Decide where the final runs happen, so that we may publish the replies.** Reviewers will expect them. Claude recommends Kaggle’s free GPUs: two open models passed a trial there on 26 December, with 17 and 18 of the 28 tasks. The best model so far, Inkling 2 Small, did all 28, but it does not fit there. It would need NVIDIA’s permission, or a paid host for about $60 to $240.
+- [x] **Decide where the final runs happen, and the other five points.** Done on 29 December: Kaggle’s free GPUs.
+- [ ] **Check the proofs of T5, T7 and T10** in the [theory](order-theory.md), by 10 January. The design of the study rests on them.
+- [ ] **Read about 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies.
+- [ ] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup),** by 10 January. Is a university project all right?
+- [ ] **Recount the ten pairs of the live trial** with other code, 14 to 16 January.
+- [ ] **Look at made-up result tables** and say what would count as failure, 14 to 16 January.
 - [ ] **Correct the BTech report.** The page [btech-report-check.md](btech-report-check.md) names one change for every table that needs it. Also add the raw Groq and Gemini logs, or take those numbers out.
 - [ ] **Review [explorer.py](../src/dpor_explorer/explorer.py).** Every version of the paper depends on the five fixes, and no teammate has checked them or the proof.
 - [ ] **Check the [survey table](reply-survey.md) as a second reader.** It no longer decides the direction, but the paper will still use it. The same goes for the new table of servers that can refuse an outdated change.
 - [ ] **Repeat the reading of the live tests.** Claude judged by hand why the runs went wrong and what the refused agents did. A second person should do the same with [read_live_pair.py](../scripts/read_live_pair.py), on the Mac that holds the replies.
 - [x] **Agree to a new download of the `PASC/` folder at revision `ae1ee63`.** Done on 26 December: 5.5 MB, together with a few files of the project Sieve.
 - [ ] **Compare the trading workflow with the original benchmark.** It was rewritten by hand from the public sources. The other five are already checked: their replies differ from the originals only in empty fields, field order and shortened texts.
-- [ ] **Read CoAgent, TMerge and Copula in full.** They are the closest work, and they were read only in part.
+- [ ] **Read CoAgent, TMerge, Khan and Copula in full.** They are the closest work, and they were read only in part.
 - [ ] **Rebuild `paper_prewrite/main.pdf` with LaTeX.** It still shows the old claims.
 - [x] **Decide whether the repository stays public.** Decided on 24 December: it stays public for now.
 
@@ -296,7 +304,7 @@ Without downloads, 578 tests pass and 164 are skipped. With all downloads, 741 p
 | [reply-survey.md](reply-survey.md) | What 20 real tool servers return |
 | [soundness-theorem.md](soundness-theorem.md) | The proof sketch and the correction about the five explorer faults |
 | [m19-claim-decision.md](m19-claim-decision.md) | The corrected numbers |
-| [order-study-plan.md](order-study-plan.md) | The backup paper’s study plan, with the dates and the six decisions for the team |
+| [order-study-plan.md](order-study-plan.md) | The backup paper’s study plan, with the dates |
 | [live-pilot-protocol.md](live-pilot-protocol.md) | The rules and the result of the small live test on WorkBench |
 | [write-checks.md](write-checks.md) | The rules and the result of the two write checks |
 | [live-checks-protocol.md](live-checks-protocol.md) | The rules and the result of the live test with these checks |
@@ -356,5 +364,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 28 
 | Write a one-page overview of the open decisions | Step 4.11: [team-decisions.md](team-decisions.md), with options, costs, recommendations and what waiting would cost | Ready for a meeting of the team. Two of the six decisions fall away if the team takes the draft of new rules |
 | Check Codex’s second opinion on the main study, without changing code, rules, checklist or paper | Step 4.11: [the response](response-to-independent-review.md). Its numbers are right, and so are most of its objections, also to work of Claude. Its new design needs two repairs, and both had missed that fresh risky pairs are scarce | Waits for the team and the supervisor |
 | Add the skills of Google’s PaperOrchestra for writing the paper | It has no skills, only a program that needs paid models. Its way of working is now [our own skill](../.claude/skills/paper-orchestra/SKILL.md), with eight rules replaced. [AGENTS.md](../AGENTS.md) tells every AI agent to use it | On all branches. The paper itself is unchanged |
+| Update the plan after the supervisor left it to the team, then begin with the code | Step 4.11: the decisions, the [agreed rules](order-study-rules-draft.md), the [checklist](progress-checklist.md) and all pages that repeated old dates or claims | Decided. The rules are not frozen yet |
 
-**What comes next:** the team decides whether the public recorded runs become the centre of the paper, whether the draft of new rules replaces the study plan, and where the final runs happen. A person also has to check the proofs and read the errors again that Claude judged by hand. The study’s program has all its parts. After all this, the rules are frozen (step 4.16 of the checklist) and the study’s own live runs can start.
+**What comes next:** Claude changes the study’s program to the agreed rules (step 4.41 of the checklist). Meanwhile people check three proofs, about 20 cases and Kaggle’s terms. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.
