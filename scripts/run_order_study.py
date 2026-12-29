@@ -521,7 +521,8 @@ def stage_answers(at: Context) -> dict[str, Any]:
     found = {}
     for name in at.names:
         right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
-        otherwise = {"L2_counted_otherwise": together.get(name, {}).get("counted_otherwise"), "L3_without_double_bookings": checks.get(name, {}).get("without_double_bookings")}
+        costs = {what: some for what, some in checks.get(name, {}).items() if what in ("new_errors", "needless_refusals", "more_replies")}
+        otherwise = {"L2_counted_otherwise": together.get(name, {}).get("counted_otherwise"), "L3_costs": costs, "L3_without_double_bookings": checks.get(name, {}).get("without_double_bookings")}
         # A test that could not be made counts as one that shows nothing. So the other one does not get easier.
         chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks help": helps["chance_by_luck"] if helps else 1.0}
         held = holm(chances)

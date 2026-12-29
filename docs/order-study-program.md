@@ -291,6 +291,10 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
   - The result says how often the final records are wrong in turn and how often when the agents overlap, and gives the difference with an interval over the pairs. It counts every run, also those in which an agent fails by itself. It is no test, so it has no verdict.
   - **All of this stands there twice, with and without double bookings.** WorkBench's search hides new meetings, so two agents book the same time in turn as well. That is the tool's fault and not the overlap's.
 - **Write checks on drawn runs** ([study_checks.py](../scripts/study_checks.py)). A run can only end differently with the checks if somebody is told something new or a call is refused. The runs alone tell how common the three kinds of such runs are, so only some of each kind have to be drawn. Each one is followed with and without checks, with the same replies until the first refusal. Next to the difference stand both rates. They also hold errors that no check touches, and nobody looks whether a turn leaves those, too. So the checks may prevent a larger part of the errors in the stricter sense than these two rates suggest.
+- **What the checks cost** (30 December, rule 9). Three numbers, each over all runs:
+  - **New errors:** runs that go wrong only with the checks. With a 95% interval, and also without double bookings.
+  - **Needless refusals:** runs in which a check refuses a call although nothing goes wrong without the checks. A run with two refusals counts once. For one of the three kinds the runs alone already say this, so only the other two add doubt to the interval.
+  - **Extra replies:** the replies of the whole run with checks minus those without, per run and per refused run. An agent that gives up after a refusal needs fewer replies, not more. So a small average can also mean that agents give up. The results therefore also say how many runs need how many more.
 - **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
 
 ### What testing them showed
@@ -340,8 +344,9 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 - **Real turns on WorkBench's real tools** (30 December). The stand-in ran the five pairs from above 100 times at once and 50 times in turn. At once, 38 runs ended wrong, and in turn none. No agent was told anything new in turn, so the turns needed no request. This, too, only shows that the program works.
 - **Own times on the made-up store** (30 December), all eight stages. With three sets, four pairs were chosen. Their forecasts said 14.3% on average, and 117 of 1,000 overlapping runs went wrong (11.7%).
 - **Own times on WorkBench's real tools** (30 December), with replies of about 60 ms and two sets. Seven pairs could go wrong with own times and 12 with general ones. In the three pairs that were chosen, the forecasts said 30% on average, and 33 of 105 overlapping runs went wrong (31%). The stage `forecast` took six minutes for 198,765 pairs, once per model.
+- **The costs of the checks on the made-up store** (30 December), all eight stages. A check refused something in 7.6% of all runs, and in 5.0% needlessly. 1.0% of all runs went wrong only because of the checks. A refused run needed only 0.15 replies more on average, because this stand-in gives up after every third refusal. On WorkBench's real tools, the stand-in repeats fixed answers, and no check refused anything. So that rehearsal says nothing about the costs.
 - **On retail and AgentDojo's workspace,** the stages for WorkBench alone stay empty, as they should.
-- **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs.
+- **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs. They also count the same extra replies. In the 69,000 timed runs of step 4.9, a check refused something in 16,948, and these needed 36,958 more replies, 2.2 each.
 
 ## Details to settle in step 4.16
 

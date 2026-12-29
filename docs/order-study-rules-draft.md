@@ -161,9 +161,8 @@ All six decisions of [step 4.11](progress-checklist.md#part-4-the-study) were ma
 
 ## What is not built yet
 
-The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21) and L1 with each run's own times (rules 5, 6, 16 and 22) were built on 29 and 30 December.
+The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21), L1 with each run's own times (rules 5, 6, 16 and 22) and the costs of the write checks (rule 9) were built on 29 and 30 December.
 
-- **The extra replies** that the write checks cost (rule 9). The program counts new errors and needless refusals already.
 - **The size of L2** has to be worked out again with this program, also for pairs that are off and for sessions that differ.
 - **A print-out for the two readers** of rule 18. It needs no model, and it can wait until there are errors to read.
 - **The two details that are still open** (see above): the customer in τ²-bench and when an agent is stopped. The program already follows my proposals for them.

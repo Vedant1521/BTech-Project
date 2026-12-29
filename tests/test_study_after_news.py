@@ -8,13 +8,14 @@ import sys
 import tempfile
 import unittest
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 from fractions import Fraction
 from functools import cache
 from itertools import combinations, product
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 from unittest import mock
 
 import httpx
@@ -101,30 +102,43 @@ class Undecided(Exception):
     """The stand-in decides by chance here."""
 
 
-def outcome(wants: tuple[Want, ...], timing: Timing, bad: tuple[bool, ...], checks: bool = False) -> tuple[int, bool, int]:
-    """The final number, whether somebody heard something else than alone, and how many changes were refused.
+Decisions = dict[tuple[int, tuple[object, ...]], bool]
 
-    `bad` says for each decision whether it is the bad one: to put the own number back after a surprise, or to give up after a refusal.
+
+class Outcome(NamedTuple):
+    number: int  # at the end
+    news: bool  # somebody heard something else than alone
+    refused: int  # so many changes
+    replies: int  # of both agents together
+
+
+def outcome(wants: tuple[Want, ...], timing: Timing, bad: Decisions, checks: bool = False) -> Outcome:
+    """`bad` says for each decision whether it is the bad one: to put the own number back after a surprise, or to give up after a refusal.
+
+    An agent that has heard the same decides the same, also with and without checks.
     """
-    number, news, refused, left = 10, False, 0, list(bad)
+    number, news, refused = 10, False, 0
+    heard: tuple[list[object], ...] = ([], [])
     step, first, own, value = ["look"] * 2, [True] * 2, [0] * 2, [0] * 2
     looked, outdated = [False] * 2, [False] * 2
     due, made = [timing.start(agent) + timing.reply(agent, 0) + timing.tool(agent, 0) for agent in (0, 1)], [0, 0]
 
     def decide() -> bool:
-        if not left:
-            raise Undecided
-        return left.pop(0)
+        if (now := (agent, tuple(heard[agent]))) not in bad:
+            raise Undecided(now)
+        return bad[now]
 
     while able := [agent for agent in (0, 1) if step[agent] != "end"]:
         agent = min(able, key=due.__getitem__)
         want, other = wants[agent], 1 - agent
         if step[agent] == "look":
             looked[agent], outdated[agent] = True, False
+            heard[agent].append(number)
             news |= number != 10
             value[agent], step[agent] = changed(want, number), "put" if want else "end"
         elif step[agent] == "look again":
             outdated[agent] = False
+            heard[agent].append(number)
             news |= number != changed(want, 10)
             if number == own[agent]:
                 step[agent] = "end"
@@ -132,27 +146,38 @@ def outcome(wants: tuple[Want, ...], timing: Timing, bad: tuple[bool, ...], chec
                 value[agent], step[agent], first[agent] = own[agent] if decide() else changed(want, number), "put", False
         elif checks and outdated[agent] and value[agent] != number:
             refused += 1
+            heard[agent].append("refused")
             step[agent], first[agent] = "end" if decide() else "look", True
         else:
             outdated[other] |= looked[other] and value[agent] != number
             number = own[agent] = value[agent]
+            heard[agent].append("saved")
             outdated[agent] = False
             step[agent] = "look again" if first[agent] else "end"
         made[agent] += 1
         due[agent] += timing.reply(agent, made[agent]) + timing.tool(agent, made[agent])
-    return number, news, refused
+    return Outcome(number, news, refused, sum(made) + 2)  # after its last call, each agent says that it is done
 
 
-def every_outcome(wants: tuple[Want, ...], timing: Timing, checks: bool = False) -> list[tuple[Fraction, tuple[int, bool, int]]]:
+def every_way(run: Callable[[Decisions], Any]) -> list[tuple[Fraction, Any]]:
     """With their chances. The stand-in decides badly once in three times."""
-    todo, found = [()], []  # type: ignore[var-annotated]
+    todo: list[Decisions] = [{}]
+    found = []
     while todo:
         bad = todo.pop()
         try:
-            found.append((Fraction(2 ** bad.count(False), 3 ** len(bad)), outcome(wants, timing, bad, checks)))
-        except Undecided:
-            todo += [(*bad, True), (*bad, False)]
+            found.append((Fraction(2 ** list(bad.values()).count(False), 3 ** len(bad)), run(bad)))
+        except Undecided as undecided:
+            todo += [{**bad, undecided.args[0]: choice} for choice in (True, False)]
     return found
+
+
+def every_outcome(wants: tuple[Want, ...], timing: Timing, checks: bool = False) -> list[tuple[Fraction, Outcome]]:
+    return every_way(lambda bad: outcome(wants, timing, bad, checks))
+
+
+def ends_of_the_turns(wants: tuple[Want, ...]) -> set[int]:
+    return {changed(wants[1], changed(wants[0], 10)), changed(wants[0], changed(wants[1], 10))}
 
 
 @cache
@@ -163,12 +188,12 @@ def by_kind(tasks: tuple[str, str], real: bool = False) -> dict[str, dict[int, t
     """
     timings = [ByHand(tasks, sets) for sets in product(range(SETS), repeat=2)] if real else [timing_of(SEED, STORE, tasks, number) for number in range(TIMINGS)]
     wants = tuple(map(want_of, tasks))
-    right = {changed(wants[1], changed(wants[0], 10)), changed(wants[0], changed(wants[1], 10))}
+    right = ends_of_the_turns(wants)
     found: dict[str, dict[int, tuple[Fraction, Fraction]]] = {"news": {}, "refused_in_error": {}, "refused_needlessly": {}, "same": {}}
     for number, timing in enumerate(timings if tasks[0].split("-")[-1] == tasks[1].split("-")[-1] else ()):
         plain, checked = (every_outcome(wants, timing, checks) for checks in (False, True))
-        wrong, wrong_with = (sum((chance for chance, (end, _news, _refused) in some if end not in right), Fraction(0)) for some in (plain, checked))
-        news, refused = {news for _chance, (_end, news, _refused) in plain}, {refused > 0 for _chance, (_end, _news, refused) in checked}
+        wrong, wrong_with = (sum((chance for chance, one in some if one.number not in right), Fraction(0)) for some in (plain, checked))
+        news, refused = {one.news for _chance, one in plain}, {one.refused > 0 for _chance, one in checked}
         assert len(news) == 1 and (news == {True} or len(refused) == 1)
         kind = "news" if news == {True} else "same" if refused == {False} else "refused_in_error" if wrong else "refused_needlessly"
         found[kind][number] = wrong, wrong_with
@@ -258,9 +283,9 @@ class RunsWithNewsTests(unittest.TestCase):
         for number in range(TIMINGS):
             timing = timing_of(SEED, STORE, tasks, number)
             found = every_outcome(tuple(map(want_of, tasks)), timing)
-            if any(news for _chance, (_end, news, _refused) in found):
+            if any(one.news for _chance, one in found):
                 continue
-            ((_one, (end, _news, _refused)),) = found
+            ((_one, (end, *_others)),) = found
             row = go_on(source, self.model, Draw(NAME, tasks, (0, 1), number), timing)
             self.assertEqual((row["error"], row["damage"], row["requests"]), (True, end == 15, 0))
             ends[end] += 1
@@ -357,7 +382,7 @@ class RunsWithNewsTests(unittest.TestCase):
     def test_with_replies_of_their_own_the_chance_is_the_same(self) -> None:
         """One and the same run alone, but 1,200 drawn runs. Without own replies they would all end alike."""
         numbers = self.numbers_with_news()[::12]
-        true = sum(float(sum(chance for chance, (end, _news, _refused) in every_outcome(tuple(map(want_of, BOTH_ADD)), timing_of(SEED, STORE, BOTH_ADD, number)) if end != 22)) for number in numbers) / len(numbers)
+        true = sum(float(sum(chance for chance, (end, *_others) in every_outcome(tuple(map(want_of, BOTH_ADD)), timing_of(SEED, STORE, BOTH_ADD, number)) if end != 22)) for number in numbers) / len(numbers)
         ends = [go_on(STORE, self.model, Draw(NAME, BOTH_ADD, (0, 1), number, own=1000 * n + number), timing_of(SEED, STORE, BOTH_ADD, number))["error"] for number in numbers for n in range(1, 1 + 1200 // len(numbers))]
         self.assertAlmostEqual(sum(ends) / len(ends), true, delta=0.04)
         alike = [go_on(STORE, self.model, Draw(NAME, BOTH_ADD, (0, 1), numbers[0]), timing_of(SEED, STORE, BOTH_ADD, numbers[0]))["error"] for _ in range(20)]

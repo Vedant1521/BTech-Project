@@ -243,6 +243,7 @@ class StoreTests(unittest.TestCase):
         (found,), stages = self.stages["answers"]["answers"].values(), self.stages
         self.assertEqual(found["L1"]["all_errors"], stages["continue"]["summary"]["practice"]["all_errors"])
         self.assertEqual(found["L3"], stages["checks"]["summary"]["practice"]["difference"])
+        self.assertEqual(found["L3_costs"], {cost: stages["checks"]["summary"]["practice"][cost] for cost in ("new_errors", "needless_refusals", "more_replies")})
         self.assertEqual(list(found["L1"]), ["damage", "all_errors", "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times"])  # the main number comes first
         self.assertEqual(set(found["L1"]["with_other_times"]), {"general_times", "random_starts"})
         self.assertEqual(found.get("L2_counted_otherwise"), stages["together"]["summary"].get("practice", {}).get("counted_otherwise"))

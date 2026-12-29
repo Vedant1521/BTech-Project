@@ -9,10 +9,11 @@ import tempfile
 import unittest
 from collections import Counter, defaultdict
 from dataclasses import replace
-from itertools import combinations
+from fractions import Fraction
+from itertools import combinations, product
 from pathlib import Path
 from statistics import fmean
-from typing import Any
+from typing import Any, NamedTuple
 from unittest import mock
 
 import httpx
@@ -29,11 +30,33 @@ from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
 from study_after_news import GO_ON, Draw, agents_of, foretell, judge_of, timing_of
 from study_checks import CheckedOrders, Difference, Kind, both_ways, difference, what_checks_change, without_one_group
-from study_orders import StudyOrders, run_alone, search, timed_steps
+from study_orders import StudyOrders, Timing, run_alone, search, timed_steps
 from study_recorded_runs import Sums
-from test_study_after_news import NAME, PAIRS, SEED, SETS, STORE, TIMINGS, SetTimes, by_kind, model
+from test_study_after_news import NAME, PAIRS, SEED, SETS, STORE, TIMINGS, ByHand, SetTimes, by_kind, ends_of_the_turns, every_way, model, outcome, want_of
 from workflow_specs.write_checks import REFUSALS
 
+
+class BothWays(NamedTuple):
+    wrong_without: bool
+    wrong_with: bool
+    refusals: int
+    replies_without: int
+    replies_with: int
+
+
+def by_hand(tasks: tuple[str, str], timing: Timing) -> list[tuple[Fraction, BothWays]]:
+    """Everything that can happen to one run if it is followed both ways, with its chance. An agent that hears the same decides the same."""
+    wants = tuple(map(want_of, tasks))
+    right, found = ends_of_the_turns(wants), []
+    for chance, (plain, checked) in every_way(lambda bad: tuple(outcome(wants, timing, bad, checks) for checks in (False, True))):
+        found.append((chance, BothWays(plain.number not in right, checked.number not in right, checked.refused, plain.replies, checked.replies)))
+    return found
+
+
+COSTS = {  # what each of them says about one run
+    "new_errors": lambda run: run.wrong_with and not run.wrong_without, "needless_refusals": lambda run: run.refusals > 0 and not run.wrong_without,
+    "refused": lambda run: run.refusals > 0, "more_replies": lambda run: run.replies_with - run.replies_without,
+}
 KINDS = ("add-5-apples", "add-7-apples"), ("add-5-apples", "set-3-apples")  # together they have all three kinds of runs
 
 
@@ -71,6 +94,7 @@ class BothWaysTests(unittest.TestCase):
             for number in by_kind(tasks)["same"]:
                 row = both_ways(STORE, self.model, Draw(NAME, tasks, (0, 1), number), timing_of(SEED, STORE, tasks, number))
                 self.assertEqual((row["refusals"], row["requests_without"], row["requests_with"], row["wrong_with"]), (0, 0, 0, row["wrong_without"]))
+                self.assertEqual(row["replies_with"], row["replies_without"])
                 others += 1
         self.assertGreater(others, 200)
 
@@ -82,14 +106,22 @@ class BothWaysTests(unittest.TestCase):
                 if not true:
                     continue
                 numbers, found = list(true)[:: max(1, len(true) // 12)], defaultdict(list)
+                possible = {number: by_hand(tasks, timing_of(SEED, STORE, tasks, number)) for number in numbers}
                 for sets in range(45):
                     for number in numbers:
                         row = both_ways(STORE, self.model, Draw(NAME, tasks, (sets, sets + 1), number), timing_of(SEED, STORE, tasks, number))
+                        run = BothWays(*(row[field] for field in BothWays._fields))
+                        self.assertIn(run, {one for _chance, one in possible[number]}, (tasks, number))
+                        for cost, of in COSTS.items():
+                            found[cost].append(of(run))
                         self.assertTrue(kind == "news" or row["refusals"])
                         for way in ("wrong_without", "wrong_with"):
                             found[way].append(row[way])
                 for part, way in enumerate(("wrong_without", "wrong_with")):
                     self.assertAlmostEqual(fmean(found[way]), float(sum(true[number][part] for number in numbers) / len(numbers)), delta=0.06, msg=f"{tasks} {kind} {way}")
+                for cost, of in COSTS.items():
+                    expected = sum(float(chance) * of(one) for number in numbers for chance, one in possible[number]) / len(numbers)
+                    self.assertAlmostEqual(fmean(found[cost]), expected, delta=0.25 if cost == "more_replies" else 0.06, msg=f"{tasks} {kind} {cost}")
 
     def test_with_and_without_checks_a_drawn_run_has_the_same_replies(self) -> None:
         """Up to the first refusal, both ways ask the same. Afterwards all replies belong to this drawn run."""
@@ -134,7 +166,7 @@ class DifferenceTests(unittest.TestCase):
             {"database": NAME, "tasks": [self.ONE, self.OTHER], "error": 0.3, "news": 0.6, "refused_in_error": 0.24, "refused_needlessly": 0.06},
             {"database": NAME, "tasks": [self.ONE, self.LOOK], "error": 0.0, "news": 0.3, "refused_in_error": 0.0, "refused_needlessly": 0.0},
         ]}
-        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "refusals": 1, "notes": []}
+        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "replies_without": 10, "replies_with": 12, "refusals": 1, "notes": []}
         return what_checks_change(NAME, forecast, [{"kind": kind, "tasks": tasks, "wrong_without": without, "wrong_with": with_, **cost} for kind, tasks, without, with_ in rows])
 
     def test_by_hand(self) -> None:
@@ -161,13 +193,48 @@ class DifferenceTests(unittest.TestCase):
         self.assertEqual([found["by_kind"][kind]["runs"] for kind in GO_ON], [4, 2, 2])
         self.assertEqual((found["requests_without"], found["requests_with"], found["requests_for_the_turns"]), (8, 16, 24))
 
+    def test_what_they_cost(self) -> None:
+        """The same pairs as above: news in 0.3 of all runs, refused in error in 0.08 and refused needlessly in 0.02."""
+        forecast = {"tasks": {NAME: [self.ONE, self.OTHER, self.LOOK]}, "pairs": [
+            {"database": NAME, "tasks": [self.ONE, self.OTHER], "error": 0.3, "news": 0.9, "refused_in_error": 0.24, "refused_needlessly": 0.06},
+        ]}
+        runs = [  # refusals, wrong without and with checks, and how many replies more
+            ("news", 1, True, False, 3), ("news", 2, False, True, 5), ("news", 0, False, False, 0), ("news", 0, True, True, 0),
+            ("refused_in_error", 1, True, False, 2), ("refused_in_error", 1, False, False, 4), ("refused_needlessly", 1, False, True, 2), ("refused_needlessly", 1, False, False, -1),
+        ]
+        rows = [
+            {"kind": kind, "tasks": (self.ONE, self.OTHER), "refusals": refusals, "wrong_without": without, "wrong_with": with_, "replies_without": 10, "replies_with": 10 + more,
+             "requests_without": 0, "requests_with": 0, "requests_for_the_turns": 0, "notes": []} for kind, refusals, without, with_, more in runs
+        ]
+        found = what_checks_change(NAME, forecast, rows)
+        quarter, half, none = (0.25 - 0.006309, 0.805880 - 0.25), (0.5 - 0.012579, 0.987421 - 0.5), 0.841886  # as above
+        # One of four runs with news and one of two that were refused needlessly go wrong only with checks
+        value = 0.3 / 4 + 0.02 / 2
+        self.assertAlmostEqual(found["new_errors"]["value"], value)
+        self.assertAlmostEqual(found["new_errors"]["interval_95"][0], value - math.hypot(0.3 * quarter[0], 0.02 * half[0]), places=5)
+        self.assertAlmostEqual(found["new_errors"]["interval_95"][1], value + math.hypot(0.3 * quarter[1], 0.08 * none, 0.02 * half[1]), places=5)
+        # The last kind is needless by definition, so only the other two are uncertain. A run with two refusals counts once
+        value = 0.3 / 4 + 0.08 / 2 + 0.02
+        self.assertAlmostEqual(found["needless_refusals"]["value"], value)
+        self.assertAlmostEqual(found["needless_refusals"]["interval_95"][0], value - math.hypot(0.3 * quarter[0], 0.08 * half[0]), places=5)
+        self.assertAlmostEqual(found["needless_refusals"]["interval_95"][1], value + math.hypot(0.3 * quarter[1], 0.08 * half[1]), places=5)
+        # On average 2, 3 and 0.5 replies more. Half of the runs with news are refused, and all others
+        more, refused = 0.3 * 2 + 0.08 * 3 + 0.02 / 2, 0.3 / 2 + 0.08 + 0.02
+        self.assertAlmostEqual(found["more_replies"]["per_run"], more)
+        self.assertAlmostEqual(found["more_replies"]["share_of_refused_runs"], refused)
+        self.assertAlmostEqual(found["more_replies"]["per_refused_run"], more / refused)
+        self.assertEqual([found["by_kind"][kind]["more_replies"] for kind in GO_ON], [{0: 2, 3: 1, 5: 1}, {2: 1, 4: 1}, {-1: 1, 2: 1}])
+        self.assertEqual([found["by_kind"][kind]["refused_needlessly"] for kind in GO_ON], [1, 1, 2])
+        without = what_checks_change(NAME, {**forecast, "pairs": [{**forecast["pairs"][0], "news": 0.0, "refused_in_error": 0.0, "refused_needlessly": 0.0}]}, [])  # type: ignore[dict-item]
+        self.assertEqual((without["needless_refusals"], without["more_replies"]), ({"value": 0, "interval_95": [0, 0]}, {"per_run": 0, "per_refused_run": None, "share_of_refused_runs": 0}))
+
     def test_without_double_bookings(self) -> None:
         """Rule 16. A third of the errors are double bookings, and a check refuses a call in half of those and in all others but 0.05."""
         adds = (self.ONE, self.OTHER)
         forecast = {"tasks": {NAME: [self.ONE, self.OTHER, self.LOOK]}, "pairs": [
             {"database": NAME, "tasks": list(adds), "error": 0.3, "double_booking": 0.1, "other_error": 0.2, "news": 0.6, "refused_in_error": 0.2, "refused_other_error": 0.15, "refused_needlessly": 0.0},
         ]}
-        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "refusals": 1, "notes": []}
+        cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "replies_without": 10, "replies_with": 12, "refusals": 1, "notes": []}
         runs = [  # wrong without and with checks, and in each case whether two meetings at one time are the reason
             ("news", True, False, True, False), ("news", True, True, False, True), ("news", False, True, False, False), ("news", False, False, False, False),
             ("refused_in_error", True, False, True, False), ("refused_in_error", True, False, False, False), ("refused_in_error", True, True, True, True), ("refused_in_error", True, False, False, False),
@@ -276,6 +343,15 @@ class StageTests(unittest.TestCase):
         self.assertAlmostEqual(summary["errors_without_checks"], rate[0], delta=0.012)
         self.assertAlmostEqual(summary["errors_with_checks"], rate[1], delta=0.012)
         self.assertAlmostEqual(summary["difference"]["value"], rate[1] - rate[0], delta=0.012)
+        true = dict.fromkeys(COSTS, 0.0)
+        for pair, sets in product(PAIRS, product(range(SETS), repeat=2)):
+            for chance, one in by_hand(pair, ByHand(pair, sets)):
+                true = {cost: so_far + float(chance) * COSTS[cost](one) / SETS**2 / every for cost, so_far in true.items()}
+        for cost in ("new_errors", "needless_refusals"):
+            self.assertAlmostEqual(summary[cost]["value"], true[cost], delta=0.012, msg=cost)
+            self.assertTrue(summary[cost]["interval_95"][0] < true[cost] < summary[cost]["interval_95"][1], cost)
+        self.assertAlmostEqual(summary["more_replies"]["share_of_refused_runs"], true["refused"], delta=0.012)
+        self.assertAlmostEqual(summary["more_replies"]["per_refused_run"], true["more_replies"] / true["refused"], delta=0.25)
         self.assertEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] >= found["replies"] - asked, True)
         # the runs with news are those of the stage `continue`, so nobody is asked twice
         news = [[row for row in some["runs"] if row["kind"] == "news"] for some in (went_on, found)]

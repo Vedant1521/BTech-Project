@@ -36,7 +36,7 @@ from study_after_news import OWN, judge_of, timing_of
 from study_orders import Run, StudyOrders, Timing, run_alone, timed_steps
 from study_pairs import Stored
 from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, count, counted_otherwise, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, what_was_missed, with_the_saved_forecast, without_risk
-from test_study_after_news import BOTH_ADD, NAME, STORE, changed, every_outcome, want_of
+from test_study_after_news import BOTH_ADD, NAME, STORE, ends_of_the_turns, every_outcome, want_of
 from workflow_specs.original_tools import AdapterFault
 
 ADD_AND_SET = ("add-5-apples", "set-3-apples")
@@ -178,27 +178,45 @@ class TogetherTests(unittest.TestCase):
         steps = timed_steps(orders, Recorded(acts, [0.0], ""))
         self.assertEqual([agent for _state, agent in steps], [agent for agent, *_more in acts])
 
+    def judged(self, asked: OneReplyPerSet, tasks: tuple[str, str], reply_set: int) -> tuple[bool, bool, bool]:
+        """One real run, compared with the hand calculation: is there news, is it an error, and are the last records right?"""
+        wants = tuple(map(want_of, tasks))
+        right, acts = ends_of_the_turns(wants), run_together(STORE, asked, tasks, reply_set)
+        found = look_at(STORE, asked, tasks, {"run": "one", "reply_set": reply_set, "acts": acts}, judge_of(STORE, tasks))
+        by_hand = every_outcome(wants, Recorded(acts, [0.001], ""))[0][1]
+        error = not by_hand.news and by_hand.number not in right
+        self.assertEqual((found["news"], found["error"], found["right"]), (by_hand.news, error, None if by_hand.news else True), (tasks, acts))
+        self.assertEqual(found["ends_right"], number_at_the_end(asked, reply_set, [agent for agent, *_more in acts], tasks) in right)
+        return found["news"], found["error"], found["ends_right"]
+
     def test_each_real_run_is_judged_as_worked_out_by_hand(self) -> None:
-        slow, seen, wrong_after_news = model(self.folder, Slow(by_chance(1))), Counter(), 0  # type: ignore[var-annotated]
-        for n, tasks in enumerate((BOTH_ADD, ADD_AND_SET, ("add-5-apples", "look-apples"), ("add-5-apples", "add-5-beans"))):
-            wants, judge = tuple(map(want_of, tasks)), judge_of(STORE, tasks)
-            right = {changed(wants[1], changed(wants[0], 10)), changed(wants[0], changed(wants[1], 10))}
+        slow = model(self.folder, Slow(by_chance(1)))
+        for n, tasks in enumerate((BOTH_ADD, ADD_AND_SET, ("add-5-apples", "look-apples"))):
             for reply_set in range(100 * n, 100 * n + 40):  # its own sets, because a stored reply would come at once
-                acts = run_together(STORE, slow, tasks, reply_set)
-                found = look_at(STORE, slow, tasks, {"run": "one", "reply_set": reply_set, "acts": acts}, judge)
-                if tasks[1] == "add-5-beans":
-                    self.assertEqual((found["news"], found["error"], found["right"]), (False, False, True))
-                    continue
-                by_hand = every_outcome(wants, Recorded(acts, [0.001], ""))
-                news = by_hand[0][1][1]
-                error = not news and by_hand[0][1][0] not in right
-                self.assertEqual((found["news"], found["error"], found["right"]), (news, error, None if news else True), (tasks, acts))
-                self.assertEqual(found["ends_right"], number_at_the_end(slow, reply_set, [agent for agent, *_more in acts], tasks) in right)
-                wrong_after_news += news and not found["ends_right"]
-                seen[tasks, news, error] += 1
-        for tasks in (BOTH_ADD, ADD_AND_SET):
-            self.assertTrue(seen[tasks, True, False] and seen[tasks, False, True], seen)
-        self.assertGreater(wrong_after_news, 0)  # no error of the forecast, but no right end either
+                self.judged(slow, tasks, reply_set)
+        for reply_set in range(300, 340):
+            tasks = ("add-5-apples", "add-5-beans")
+            found = look_at(STORE, slow, tasks, {"run": "one", "reply_set": reply_set, "acts": run_together(STORE, slow, tasks, reply_set)}, judge_of(STORE, tasks))
+            self.assertEqual((found["news"], found["error"], found["right"]), (False, False, True))
+
+    def test_real_runs_of_every_sort(self) -> None:
+        """On a busy computer, chance alone may leave one out. So the agents wait for each other here."""
+        for n, (tasks, add, other) in enumerate(((BOTH_ADD, "Add 5", "Add 7"), (ADD_AND_SET, "Add 5", "Set t"))):
+            orders = {
+                "one after the other": {(other, 0): (add, "end")},
+                "both look first": {(other, 1): (add, 1), (add, 1): (other, "end")},
+                "the first one sees the change of the other": {(add, 1): (other, 1), (other, 1): (add, 2), (add, 2): (other, 2)},
+            }
+            seen = {}
+            for name, after in orders.items():
+                folder = Path(self.folder) / f"{n}-{name}"
+                folder.mkdir()
+                asked = model(str(folder), InTurn(after))  # type: ignore[arg-type]
+                seen[name] = Counter(self.judged(asked, tasks, reply_set) for reply_set in range(20))
+            self.assertEqual(seen["one after the other"], {(True, False, True): 20})
+            self.assertEqual(seen["both look first"], {(False, True, False): 20})
+            # No error of the forecast, but no right end either if the agent puts its own number back
+            self.assertEqual(set(seen["the first one sees the change of the other"]), {(True, False, True), (True, False, False)}, seen)
 
     def test_an_agent_that_fails_is_no_overlap_error(self) -> None:
         """This stand-in sometimes adds one too many. Then the end is wrong, but not because the agents overlapped."""
@@ -320,7 +338,7 @@ class OwnTimesTests(unittest.TestCase):
     def test_the_average_forecast_is_the_chance(self) -> None:
         """T7: forecasts from three runs alone of each agent are right on average. The truth comes from code that shares nothing with the program."""
         rng, wants = random.Random(5), tuple(map(want_of, BOTH_ADD))
-        right = {changed(wants[1], changed(wants[0], 10)), changed(wants[0], changed(wants[1], 10))}
+        right = ends_of_the_turns(wants)
         runs = {task: self.alone(task) for task in BOTH_ADD}
 
         def times() -> list[float]:  # the three waits of one run depend on each other
@@ -330,7 +348,7 @@ class OwnTimesTests(unittest.TestCase):
         forecasts = [self.foretold({task: [(run, times()) for _ in range(3)] for task, run in runs.items()})["forecast"] for _ in range(700)]
         truth = []
         for _ in range(3000):
-            end, news, _refused = every_outcome(wants, Waits(times(), times()))[0][1]
+            end, news, *_others = every_outcome(wants, Waits(times(), times()))[0][1]
             truth.append(not news and end not in right)
         self.assertGreater(fmean(truth), 0.05)
         self.assertLess(abs(fmean(forecasts) - fmean(truth)), 4 * math.hypot(stdev(forecasts) / 700**0.5, stdev(map(float, truth)) / 3000**0.5))
@@ -369,7 +387,7 @@ class OwnTimesTests(unittest.TestCase):
         self.assertEqual((late["forecast"], overlap["forecast"]), (0, 1))
         by_hand = 0
         for number in range(100):
-            end, news, _refused = every_outcome(tuple(map(want_of, BOTH_ADD)), timing_of("x", STORE, BOTH_ADD, number))[0][1]
+            end, news, *_others = every_outcome(tuple(map(want_of, BOTH_ADD)), timing_of("x", STORE, BOTH_ADD, number))[0][1]
             by_hand += not news and end != 10 + 5 + 7
         self.assertTrue(0 < by_hand < 100)
         self.assertEqual((late["with_general_times"], overlap["with_general_times"]), (by_hand / 100, by_hand / 100))  # their own times change nothing here
