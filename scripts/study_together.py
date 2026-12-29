@@ -1,8 +1,8 @@
-"""Is the forecast right for agents that really run at the same time? (L2, rules 7, 8, 12 and 23 of docs/order-study-rules-draft.md)
+"""Is the forecast right for agents that really run at the same time? (L2, rules 7, 8, 12, 20 and 23 of docs/order-study-rules-draft.md)
 
 Two more stages of scripts/run_order_study.py, after `forecast`:
 
-    choose      picks the pairs with the highest forecast. No model is asked
+    choose      picks the pairs with the highest forecast, and some for which no error is foretold. No model is asked
     together    five sessions. Each one runs the tasks alone in fresh reply sets, saves what these runs foretell, and
                 only then lets both agents of a pair work at the same time, again and again
 
@@ -17,6 +17,9 @@ followed once more afterwards, and has to come out the same.
 Only errors without news count, because only those are foretold. In a run without news, both agents did what they
 do alone, so the run itself shows whether each did its task right. If one did not, the run counts as no error. The
 forecast treats its runs alone in the same way.
+
+The pairs without risk (rule 20) take part in every session. They need no fresh runs alone, because their forecast is 0.
+Their runs show whether the forecast misses errors. They are no part of the test of L2.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from functools import lru_cache, partial
+from itertools import combinations
 from pathlib import Path
 from statistics import fmean, stdev
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -42,8 +46,8 @@ from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from measure_original_tasks import ONE_AT_A_TIME
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck, t_quantile
-from study_after_news import HAVE_A_JUDGE, OWN, foretell, judge_of, timing_of
-from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, timed_steps
+from study_after_news import HAVE_A_JUDGE, OWN, foretell, highest_chance, judge_of, right_alone, timing_of
+from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, share_a_written_record, timed_steps
 from study_pairs import Stored, alone_job, replay
 from workflow_specs.original_tools import AdapterFault, Changed
 
@@ -78,9 +82,35 @@ def choose(rows: list[dict[str, Any]], kind: Callable[[tuple[str, str]], tuple[s
     return chosen
 
 
+def without_risk(source: Database, runs: dict[str, list[Run | None]], at_risk: set[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Rule 20: the pairs in which one agent changes a record that the other one touches, but no error is foretold. `runs` are those alone that did their task."""
+    able = [task for task in source.tasks if any(runs[task])]
+    return [
+        pair for pair in combinations(able, 2)
+        if pair not in at_risk and frozenset(pair) not in source.same_job and any(share_a_written_record(one, other) for one in runs[pair[0]] if one for other in runs[pair[1]] if other)
+    ]
+
+
+def draw_apart(pairs: list[tuple[str, str]], number: int, used: set[str], rng: random.Random) -> list[tuple[str, str]]:
+    """By chance, and no task twice. `used` are the tasks that are taken already."""
+    drawn: list[tuple[str, str]] = []
+    used = set(used)
+    for pair in rng.sample(pairs, len(pairs)):
+        if len(drawn) < number and not used & set(pair):
+            drawn.append(pair)
+            used |= set(pair)
+    return drawn
+
+
 def in_sessions(number: int, sessions: int) -> int:
     """At least so many, and equally many in every session."""
     return math.ceil(number / sessions) * sessions
+
+
+def spread(runs_each: list[int], session: int) -> list[tuple[int, int]]:
+    """Which pair overlaps when in this session, and the number of the run. The pairs take turns, and one with fewer runs has them spread over the whole session."""
+    order = sorted(((number + 0.5) / each, pair, session * each + number) for pair, each in enumerate(runs_each) for number in range(each))
+    return [(pair, number) for _when, pair, number in order]
 
 
 def tasks_of_the_trial() -> set[tuple[str, str]]:
@@ -90,6 +120,7 @@ def tasks_of_the_trial() -> set[tuple[str, str]]:
 
 def stage_choose(at: Context) -> dict[str, Any]:
     study, forecast, pairs, gates, seen = at.study, at.read("forecast"), [], {}, tasks_of_the_trial()
+    runs, calm, candidates = right_alone(at), [], {}
     for name in (name for name in at.names if database(name).benchmark in HAVE_A_JUDGE):
         rows = [row for row in forecast["pairs"] if row["database"] == name]
         chosen = choose(rows, database(name).kind, study.live_pairs, study.same_kind, study.least_forecast, random.Random(f"{study.seed}/choose/{name}"))
@@ -98,7 +129,14 @@ def stage_choose(at: Context) -> dict[str, Any]:
             "runs": in_sessions(math.ceil(study.live_runs / len(chosen)), study.sessions), "fresh_sets": in_sessions(math.ceil(study.fresh_runs_alone / (2 * len(chosen))), study.sessions),
         } for row in chosen]
         gates[name] = "passed" if len(chosen) >= study.fewest_live_pairs else f"not passed: only {len(chosen)} pairs, and {study.fewest_live_pairs} are needed"
-    return {"gate": gates, "pairs": pairs}
+        news = {tuple(row["tasks"]): row["news"] for row in rows}
+        some = without_risk(database(name), {task: runs[name, task] for task in database(name).tasks}, {tuple(row["tasks"]) for row in rows if row["error"]})
+        candidates[name] = {"pairs": len(some), "pairs_with_news": sum(news.get(pair, 0) > 0 for pair in some)}
+        calm += [{
+            "database": name, "tasks": list(pair), "kind": list(database(name).kind(pair)), "first_forecast": 0.0, "first_forecast_of_news": news.get(pair, 0.0),
+            "in_the_trial": any((name, task) in seen for task in pair), "runs": in_sessions(study.runs_without_risk, study.sessions),
+        } for pair in draw_apart(some, study.pairs_without_risk, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
+    return {"gate": gates, "pairs": pairs, "candidates_without_risk": candidates, "pairs_without_risk": calm}
 
 
 # --- Two agents at the same time
@@ -273,14 +311,15 @@ def check_runs_are_known(at: Context, log: RunLog, pairs: list[dict[str, Any]]) 
             raise SystemExit(f"{at.model.log.path} has replies of the overlapping run {name}/{number}, but {log.path} does not know this run. Bring back the log that belongs to these replies")
 
 
-def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJob]) -> dict[str, Any]:
+def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJob], calm: list[dict[str, Any]]) -> dict[str, Any]:
     """Works out the forecast of a session, or checks the one that was saved. The first time, its hash goes into the log of the runs."""
     path = at.out / "forecasts" / f"session-{session + 1}.json"
     with at.pool() as pool:
         rows = list(pool.map(foretell_pair, jobs))
     if None in rows:
         raise SystemExit(f"Session {session + 1}: a run alone misses a reply, so there is no forecast. Run this stage again")
-    text = json.dumps({"session": session + 1, "sets": [job.sets for job in jobs], "pairs": rows}, indent=1, sort_keys=True) + "\n"
+    no_error = [[row["database"], *row["tasks"]] for row in calm]
+    text = json.dumps({"session": session + 1, "sets": [job.sets for job in jobs], "pairs": rows, "no_error_foretold": no_error}, indent=1, sort_keys=True) + "\n"
     if (entry := log.sessions.get(session)) is None:  # no agents of this session have met yet
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -390,6 +429,23 @@ class TogetherJob(NamedTuple):
     seed: str
 
 
+def look_at_all(job: TogetherJob) -> list[dict[str, Any]] | None:
+    """All runs of one pair. Nothing if a reply is missing."""
+    source, model = database(job.database), replay(job.stored)
+    judge = judge_of(source, job.tasks)
+    try:
+        return [look_at(source, model, job.tasks, run, judge) for run in job.runs]
+    except NotRecorded:
+        return None
+
+
+def count(seen: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        "runs": len(seen), "errors": sum(one["error"] for one in seen), "runs_with_news": sum(one["news"] for one in seen), "requests": sum(one["requests"] for one in seen),
+        "runs_without_news_in_which_an_agent_failed": sum(one["right"] is False for one in seen),
+    }
+
+
 def compare_pair(job: TogetherJob) -> dict[str, Any]:
     """The overlapping runs of one pair, and what its fresh runs alone say about them with the same reply times.
 
@@ -401,14 +457,11 @@ def compare_pair(job: TogetherJob) -> dict[str, Any]:
 
 def follow_pair(job: TogetherJob) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The same, and what happened in each run."""
-    source, model = database(job.database), replay(job.stored)
-    judge = lru_cache(partial(judge_of, source, job.tasks))
+    source, judge = database(job.database), lru_cache(partial(judge_of, database(job.database), job.tasks))
     alone = [[alone_job((job.stored, job.database, task, reply_set)) for reply_set in job.sets] for task in job.tasks]
     if any(run is None for runs in alone for run in runs):
         return {"unfinished": "a run alone misses a reply"}, []
-    try:
-        seen = [look_at(source, model, job.tasks, run, judge()) for run in job.runs]
-    except NotRecorded:
+    if (seen := look_at_all(job)) is None:
         return {"unfinished": "an overlapping run misses a reply"}, []
     others = thinking_times([run["acts"] for run in job.runs])
     timings: list[Timing] = [Recorded([(a, m, t) for a, m, t in run["acts"]], others, f"{job.seed}/{run['run']}") for run in job.runs]
@@ -422,46 +475,65 @@ def follow_pair(job: TogetherJob) -> tuple[dict[str, Any], list[dict[str, Any]]]
             error += len(said.in_error) if one_right and other_right else 0
     ways = len(job.sets) ** 2 * len(timings)
     return {
-        "runs": len(seen), "errors": sum(one["error"] for one in seen), "runs_with_news": sum(one["news"] for one in seen), "requests": sum(one["requests"] for one in seen),
-        "runs_without_news_in_which_an_agent_failed": sum(one["right"] is False for one in seen),
-        "right_alone_in_the_fresh_sets": [f"{sum(some)} of {len(some)}" for some in right], "forecast": error / ways, "forecast_of_news": news / ways,
+        **count(seen), "right_alone_in_the_fresh_sets": [f"{sum(some)} of {len(some)}" for some in right], "forecast": error / ways, "forecast_of_news": news / ways,
     }, seen
 
 
 def stage_together(at: Context) -> dict[str, Any]:
     study, chosen = at.study, at.read("choose")
-    pairs = [row for row in chosen["pairs"] if chosen["gate"][row["database"]] == "passed"]
+    pairs, calm = ([row for row in chosen[which] if chosen["gate"][row["database"]] == "passed"] for which in ("pairs", "pairs_without_risk"))
+    every = [*pairs, *calm]  # those that are tested come first
     names, log = {row["database"] for row in pairs}, RunLog(at.out / "together.jsonl")
-    runs_each, sets_each = ([row[what] // study.sessions for row in pairs] for what in ("runs", "fresh_sets"))
+    runs_each, sets_each = [row["runs"] // study.sessions for row in every], [row["fresh_sets"] // study.sessions for row in pairs]
     forecasts = []
-    check_runs_are_known(at, log, pairs)
+    check_runs_are_known(at, log, every)
 
     def at_home(n: int) -> Database:
-        return database(pairs[n]["database"])
+        return database(every[n]["database"])
 
     def tasks(n: int) -> tuple[str, str]:
-        return tuple(pairs[n]["tasks"])  # type: ignore[return-value]
+        return tuple(every[n]["tasks"])  # type: ignore[return-value]
 
     for session in range(study.sessions if pairs else 0):
         sets = [tuple(range(FRESH + session * each, FRESH + (session + 1) * each)) for each in sets_each]
         # The pairs take turns, so a change of the service over time reaches all of them. Both halves send as many requests at once.
         alone = sorted((reply_set, n, task) for n in range(len(pairs)) for reply_set in sets[n] for task in tasks(n))
         at.ask(lambda job: run_alone(at_home(job[1]), at_home(job[1]).agent(at.model, job[2], job[0])), alone, names)
-        forecasts.append(foretell_session(at, log, session, [SessionJob(at.stored(), row["database"], tasks(n), sets[n], study.seed, study.forecast_timings) for n, row in enumerate(pairs)]))
-        runs = sorted((number, n) for n, each in enumerate(runs_each) for number in range(session * each, (session + 1) * each))
-        at.ask(lambda job: log.follow(at_home(job[1]), at.model, tasks(job[1]), job[0], session), runs, names, parallel=max(1, at.parallel // 2))  # `ask` waits for all of them
+        forecasts.append(foretell_session(at, log, session, [SessionJob(at.stored(), row["database"], tasks(n), sets[n], study.seed, study.forecast_timings) for n, row in enumerate(pairs)], calm))
+        at.ask(lambda job: log.follow(at_home(job[0]), at.model, tasks(job[0]), job[1], session), spread(runs_each, session), names, parallel=max(1, at.parallel // 2))  # `ask` waits for all of them
 
-    done = [[log.done.get(f"{row['database']}/{'/'.join(row['tasks'])}/{number}") for number in range(row["runs"])] for row in pairs]
+    done = [[log.done.get(f"{row['database']}/{'/'.join(row['tasks'])}/{number}") for number in range(row["runs"])] for row in every]
     at.missing("overlapping runs", sum(run is None for runs in done for run in runs))
     jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], tuple(range(FRESH, FRESH + row["fresh_sets"])), study.seed) for n, row in enumerate(pairs)]
+    calm_jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], (), study.seed) for n, row in enumerate(calm, len(pairs))]
     with at.pool() as pool:
-        found = list(pool.map(follow_pair, jobs))
-    at.missing("pairs", sum("unfinished" in one for one, _seen in found))
+        found, looked = list(pool.map(follow_pair, jobs)), list(pool.map(look_at_all, calm_jobs))
+    at.missing("pairs", sum("unfinished" in one for one, _seen in found) + looked.count(None))
+    no_error = [{**row, **({"unfinished": "an overlapping run misses a reply"} if seen is None else count(seen))} for row, seen in zip(calm, looked)]
     rows = [{**row, **with_the_saved_forecast(one, seen, jobs[n].runs, [saved["pairs"][n] for saved in forecasts], runs_each[n])} for n, (row, (one, seen)) in enumerate(zip(pairs, found))]
     whole = [row for row in rows if "errors" in row]
     return {
         "gate": chosen["gate"], "summary": {name: compare_all([row for row in whole if row["database"] == name]) for name in sorted(names)},
         "runs_that_were_cut_off": sum(log.starts.values()) - len(log.done), "forecasts_sha256": [log.sessions[session]["forecast_sha256"] for session in sorted(log.sessions)], "pairs": rows,
+        "summary_without_risk": {name: what_was_missed([row for row in no_error if row["database"] == name and "errors" in row]) for name in sorted(names)}, "pairs_without_risk": no_error,
+    }
+
+
+def what_was_missed(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rule 20: errors in pairs for which none was foretold.
+
+    The first limit is about these pairs only: if each went wrong with its own chance, the average of these chances is
+    below it. The second one is about all pairs from which they were drawn: so many of them could show an error in as many
+    runs. It counts pairs and not runs, because more runs of the same few pairs say little about the others.
+    """
+    if not (runs := sum(row["runs"] for row in rows)):
+        return {"pairs": len(rows)}
+    every = {what: sum(row[what] for row in rows) for what in ("runs", "errors", "runs_with_news", "runs_without_news_in_which_an_agent_failed", "requests")}
+    wrong = sum(row["errors"] > 0 for row in rows)
+    both_right = runs - every["runs_with_news"] - every["runs_without_news_in_which_an_agent_failed"]
+    return {
+        "pairs": len(rows), **every, "runs_without_news_in_which_both_did_their_task": both_right, "pairs_with_errors": wrong, "share_of_errors": every["errors"] / runs,
+        "highest_chance_in_these_pairs": highest_chance(every["errors"], runs), "highest_share_of_such_pairs_with_an_error": highest_chance(wrong, len(rows)),
     }
 
 

@@ -110,6 +110,8 @@ class Study:
     sessions: int = 5  # each has its share of both. Its forecast is saved before its agents overlap
     same_kind: int = 2  # at most so many of these pairs are of one kind
     least_forecast: float = 0.05  # pairs that hardly ever go wrong would only dilute the test
+    pairs_without_risk: int = 10  # they share a changed record, but the runs alone foretell no error
+    runs_without_risk: int = 20  # for each of them
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
 
     @property
@@ -502,6 +504,7 @@ def known_database(name: str) -> str:
 def stage_answers(at: Context) -> dict[str, Any]:
     """L1 to L3 from the stages before. L2 and L3 are the two tests, and both together may be wrong in 5% of cases (rule 14)."""
     rates, checks, together = (at.read(stage)["summary"] for stage in ("continue", "checks", "together"))
+    missed = at.read("together")["summary_without_risk"]
     found = {}
     for name in at.names:
         right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
@@ -510,7 +513,7 @@ def stage_answers(at: Context) -> dict[str, Any]:
         held = holm(chances)
         found[name] = {
             "L1": {measure: rates[name][measure] for measure in ("errors_without_news", *MEASURES, "over_kinds_of_pairs") if measure in rates[name]},
-            "L2": right or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
+            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "L3": helps or "not tested", "what_holds": {statement: statement in held for statement in chances},
         }
     return {"answers": found}
 
