@@ -268,13 +268,14 @@ In the two larger benchmarks, two random tasks seldom touch each other, so pairs
 
 ## What needs a person on the team
 
-The [decisions](team-decisions.md) are made. The jobs below cannot be done by Claude alone. The first eight, apart from the two that are done, have to be finished before the rules are frozen on 17 January.
+The [decisions](team-decisions.md) are made. The jobs below cannot be done by Claude alone. The first nine, apart from the two that are done, have to be finished before the rules are frozen on 17 January.
 
 - [x] **Decide where the final runs happen, and the other five points.** Done on 29 December: Kaggle’s free GPUs.
 - [ ] **Check the proofs of T5, T7 and T10** in the [theory](order-theory.md), by 10 January. The design of the study rests on them.
 - [ ] **Read about 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies. Then they write down what counts as clear harm, as mild and as none.
 - [ ] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup),** by 10 January. Is a university project all right?
 - [x] **Ask the institute for a GPU.** We will not get one, so we stay with Kaggle ([what else is free](free-gpus.md)).
+- [ ] **Two teammates: open a Kaggle account of your own** and verify your phone number, by 17 January. If we need more hours, you get one `.py` file for [your part](free-gpus.md#when-teammates-run-a-part). Never share a token or a password.
 - [ ] **Answer two questions,** best with the supervisor, by 10 January. How large must a mistake of the forecast be to change what a tester does? And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
 - [ ] **Recount the ten pairs of the live trial** with other code, 14 to 16 January.
 - [ ] **Look at made-up result tables** and say what would count as failure, 14 to 16 January.
@@ -299,7 +300,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 609 tests pass and 164 are skipped. With all downloads, 772 pass and 1 is skipped.
+Without downloads, 610 tests pass and 164 are skipped. With all downloads, 773 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -373,5 +374,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 28 
 | Do the edits follow only the accepted recommendations? | The commits of 29 December compared with the [recommendations](response-to-independent-review.md#what-i-recommend), line by line | Yes. Four smaller points were missing and are added. The supervisor agreed that DPOR stays out of the main paper |
 | Begin with the code | Iteration 32: pairs for which no error is foretold (step 4.41) | Built and tested. Ten such pairs say little, so Claude proposes more pairs with fewer runs each |
 | Use 40 pairs, and find GPUs without the institute | Iteration 33: rule 20 with 40 pairs, and a [page about free GPUs](free-gpus.md) and NVIDIA’s terms | Built. Kaggle is enough. The e-mail to NVIDIA is sent, without an answer so far |
+| Use only Kaggle for now, let teammates run parts with one `.py` file, and add a `.env.example` | The decision and [how teammates can help](free-gpus.md#when-teammates-run-a-part), and an [example](../.env.example) with the names of all keys | Written down. The `.py` file is planned in step 4.41 and not built yet |
 
 **What comes next:** Claude changes the study’s program to the agreed rules (step 4.41 of the checklist). Meanwhile people check three proofs, about 20 cases and Kaggle’s terms. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

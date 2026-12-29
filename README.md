@@ -107,9 +107,9 @@ The first command fetches the tools, the data and the tasks (about 64 MB). The s
 
 The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com): Inkling 2 Small, Nemotron 3.5 Lightning and, for single tasks only, Nemotron 3 Nano Omni ([exact names and settings](docs/live-pilot-protocol.md#models)).
 
-- **You need this only for a new live run.** It takes a free key of your own, in a file named `.env` in the project folder, as `NVIDIA_API_KEY=...`. Git ignores this file. Never commit a key.
+- **You need this only for a new live run.** It takes a free key of your own. Copy [.env.example](.env.example) with `cp -n .env.example .env` and fill in `NVIDIA_API_KEY` in the copy. Git ignores `.env`. Never commit a key.
 - **The replies of the pilots are not in this repository,** because the terms of the free service may not allow it. The reports hold counts, labels and hashes.
-- **We can also run two open models ourselves,** on Kaggle's free GPUs ([rules, commands and result](docs/kaggle-trial-protocol.md)). This takes a free Kaggle account of your own, with its token in `.env` as `KAGGLE_API_TOKEN=...`.
+- **We can also run two open models ourselves,** on Kaggle's free GPUs ([rules, commands and result](docs/kaggle-trial-protocol.md)). This takes a free Kaggle account of your own, with its token in `.env` as `KAGGLE_API_TOKEN`.
 
 ## What is done
 

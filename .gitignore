@@ -19,6 +19,7 @@ env/
 # Secrets, tokens, and credentials (AGENTS.md guardrail 6)
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 

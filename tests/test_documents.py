@@ -133,6 +133,15 @@ class PrivateTests(unittest.TestCase):
                     found.append(f"{path.relative_to(ROOT)}: {key[0][:6]}…")
         self.assertEqual(found, [])
 
+    def test_the_example_names_every_key_and_holds_none(self) -> None:
+        lines = [line for line in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+        for line in lines:
+            self.assertRegex(line, r"^[A-Z_]+=$")
+        read = {name for path in tracked() if path.suffix == ".py" and path.relative_to(ROOT).parts[0] in ("src", "scripts")
+                for name in re.findall(r"""["']([A-Z]+(?:_API_KEY|_API_TOKEN))["']""", path.read_text(encoding="utf-8"))}
+        self.assertIn("KAGGLE_API_TOKEN", read)
+        self.assertEqual(read - {line[:-1] for line in lines}, set())
+
     def test_no_replies_of_the_free_services(self) -> None:
         """Their terms may not allow us to publish them. Notes about failed requests are fine."""
         with_text = []

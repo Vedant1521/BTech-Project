@@ -1833,3 +1833,17 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** The other points of step 4.41. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests, the page about GPUs and this entry. Helper agents read some of the web pages. No person has checked them yet.
+
+## 2026-12-30 — Only Kaggle for now, and how teammates can run a part (steps 4.13, 4.17 and 4.41)
+
+**Decided by the user.** We use only Kaggle for now. AMD's credit stays written down in [free-gpus.md](free-gpus.md), and we look at it later. Two teammates will help with their own Kaggle accounts if we need more hours. One of them asked for a single `.py` file that they can run there.
+
+**What that means for the study.** Rule 8 says that a session of L2 makes its forecast from its own runs alone. So a whole session can run on another account, but a session must not be split. The tasks alone can be split. The rules have to name the parts before the freeze.
+
+**Why the file is not built yet.** The program does not run on Kaggle in sessions so far (step 4.41), so there is nothing that a teammate could run. The file belongs to that point. It can fetch our code from this public repository, so it stays small and needs no key.
+
+**Checked.** Kaggle accepts the user's token. Of this week's 30 GPU hours, 2.5 are used, and the week ends on 2 January. No run was started.
+
+**Also added:** [.env.example](../.env.example) with the names of all keys that our programs read, and no values. A test checks both. Git ignored every file that starts with `.env.`, so this one needed an exception.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the texts and the test. The decision is the user's.

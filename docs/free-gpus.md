@@ -1,6 +1,6 @@
 # Free GPUs: what we can use without the institute
 
-**In short:** the institute will not give us a GPU (30 December 2026), and we do not need one. The main study takes about 60 hours on Kaggle, and Kaggle gives about 30 free hours a week. We have eight weeks. **AMD's one-time credit is the best addition.** The replies from NVIDIA's service stay unpublished until NVIDIA says yes in writing.
+**In short:** the institute will not give us a GPU (30 December 2026), and we do not need one. The main study takes about 60 hours on Kaggle, and Kaggle gives about 30 free hours a week. We have eight weeks. **So for now we use only Kaggle** (decided by the user on 30 December). Two teammates can add their own accounts [if we need them](#when-teammates-run-a-part). AMD's one-time credit is the best other offer, and we look at it again later. The replies from NVIDIA's service stay unpublished until NVIDIA says yes in writing.
 
 Everything here was read on 30 December 2026. Offers change, so open the page again before you sign up. Nobody has signed up for anything new yet.
 
@@ -28,10 +28,21 @@ AMD also promised [100,000 free hours](https://www.amd.com/en/blogs/2025/100k-ho
 
 ## What I recommend
 
-1. **Kaggle stays the machine for the main study.** It is tested, it is free, and it is enough.
-2. **Proposal: AMD's credit for a stronger second model.** Reviewers will ask whether the result holds for a better model than Qwen, which does only 18 of our 28 test tasks. With 192 GB we could try one. If that fails, Lightning on Kaggle stays the second model. Nobody has agreed to this yet.
+1. **Kaggle stays the machine for the main study.** It is tested, it is free, and it is enough. The user agreed on 30 December.
+2. **Kept for later: AMD's credit for a stronger second model.** Reviewers will ask whether the result holds for a better model than Qwen, which does only 18 of our 28 test tasks. With 192 GB we could try one. If that fails, Lightning on Kaggle stays the second model. **Nothing is decided and nobody has applied.** If we want it, we have to say so before the freeze.
 3. **Use the credit late.** Its 30 days should cover the second model's runs, so ask for it about a week before they start. That is after the freeze. So the rules would have to name the model beforehand, and the test that it has to pass. If it fails, Lightning runs.
 4. **Never open a second Kaggle account to get more hours.** The terms forbid it. A teammate may have their own, but each person has to run their part themself, and somebody should read the terms on this first.
+
+### When teammates run a part
+
+Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **It is planned, not built** (step 4.41), and before the freeze nobody has to run anything.
+
+- **They get one `.py` file for each part.** They put it into a new private script on Kaggle, turn on the two T4 GPUs and the internet, start it, and send back the files that it leaves. Exact steps come with the file.
+- **The file fetches the rest itself:** our code from this public repository at one fixed commit, and the model. It checks every file against its hash. It contains no key and asks for none.
+- **Nobody shares a token or a password.** Each person logs in to their own account and starts their own part.
+- **One part goes to one person as a whole.** A part is a share of the tasks alone, or a complete session of question L2, because its forecast and its overlapping runs have to come from the same machine. We never split a session between two accounts.
+- **The rules name the parts before the freeze.** A part that failed gets repeated as a whole, and we report it. Nobody picks the better one of two runs.
+- **What each teammate needs by 17 January:** a Kaggle account with a verified phone number. Without it, Kaggle gives neither GPU nor internet. Also, somebody has to have read the terms (step 4.17).
 
 ### AMD: what to know first
 

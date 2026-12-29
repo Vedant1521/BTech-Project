@@ -143,7 +143,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] **Double bookings stand apart,** and every total is given with and without them.
   - [x] **No limit of requests per search.** The new rules do not need one.
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
-- [ ] **4.13 Choose the other model.** Chosen: Nemotron 3.5 Lightning, which did 17 of the pilot's 28 tasks on Kaggle (step 4.38). There is no third model, because three need more free hours than we have. Still open is how small its study is. That has to be settled before the freeze. **Proposal,** not agreed yet: a stronger second model on AMD's one-time free credit, and Lightning if that fails ([free-gpus.md](free-gpus.md#what-i-recommend)).
+- [ ] **4.13 Choose the other model.** Chosen: Nemotron 3.5 Lightning, which did 17 of the pilot's 28 tasks on Kaggle (step 4.38). There is no third model, because three need more free hours than we have. Still open is how small its study is. That has to be settled before the freeze. The accounts of two teammates could make room for it in full. A stronger model on AMD's one-time free credit is [kept for later](free-gpus.md#what-i-recommend).
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38). The program does this in its stage `service` (step 4.16), before any other request.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
 - [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Planned for **17 January.** If a check below is missing, we move the date and do not drop the check.
@@ -164,6 +164,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41).
   - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
   - [x] **Team:** ask the institute for a GPU. We will not get one (30 December), so we stay with Kaggle. Its free hours are enough, but it promises neither them nor its speed. What else is free: [free-gpus.md](free-gpus.md).
+  - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours.
 
 **4b. Every task alone, then the forecast, 18 January – 7 February**
 
@@ -217,6 +218,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] What the write checks cost (rule 9). New errors and needless refusals are counted already, the extra replies of each run are not.
   - [ ] Work out the size of L2 again, also for pairs that are off and for sessions that differ.
   - [ ] Make it work on Kaggle in sessions, and rehearse a forced stop.
+  - [ ] One `.py` file for each part that a teammate runs on their own Kaggle account ([how it should work](free-gpus.md#when-teammates-run-a-part)). Rehearse it without a GPU first.
   - [ ] Made-up result tables for the team.
 
 ## Part 5: Paper and submission
@@ -310,3 +312,4 @@ Not planned at the moment, so these have no box.
 | 29 December | "Overlap halves the good results" is taken back, and T6 and T10 say more exactly what they claim | The 86% was a product and no measurement. The two theorems were worded too widely | Yes, by the user. The paper draft follows in step 5.4 |
 | 30 December | 40 pairs without risk with 5 runs each instead of ten with 20. Half of them are pairs whose agents affect each other | Ten pairs say little about the thousands of others. The number of runs stays the same | Yes, by the user |
 | 30 December | No GPU from the institute. Kaggle stays, and [free-gpus.md](free-gpus.md) lists what else is free | The user expects none. Kaggle's free hours are enough for the plan | Yes, by the user |
+| 30 December | Only Kaggle for now. AMD's credit is kept for later. Two teammates can run parts on their own accounts, each with one `.py` file | It is free, tested and enough. More accounts give time for breakdowns | Yes, by the user |
