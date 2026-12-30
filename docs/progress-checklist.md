@@ -8,7 +8,7 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases, two questions and Kaggle's terms by 10 January, the rest by 16 January |
+| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), two questions and Kaggle's terms by 10 January, the rest by 16 January |
 | 2 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
@@ -30,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it. The team has decided how it is done |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 30 June 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the page with 20 cases for two readers (part of 4.16) and the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the [checks before the freeze](#part-4-the-study) in step 4.16. After that the readings by hand (4.6 and 4.35), the checks of our code and our tables (2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -129,7 +129,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [x] **4.3 Run WorkBench's own tools** (iteration 15). Order can matter in 2,549 of 237,633 pairs. Without double bookings, 241 can go wrong, and the tools rarely complain.
 - [x] **4.4 Small live test on WorkBench** (iteration 16, [result](live-pilot-protocol.md#result)). In 6 of the 7 risky pairs that finished, one agent can undo the other's work. No tool complained.
 - [x] **4.5 The same test with a second model,** Nemotron 3.5 Lightning ([result](live-pilot-protocol.md#the-second-model-lightning)). All 15 of its pairs finished. This weaker model goes wrong in the same ways: 4 of 5 risky pairs in all three sets, and 3 of 4 booking pairs.
-- [ ] **4.6 Team: repeat the reading of the live runs** of steps 4.4, 4.5 and 4.9 with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies. **Before the freeze:** about 20 cases, without looking at our label first (step 4.16).
+- [ ] **4.6 Team: repeat the reading of the live runs** of steps 4.4, 4.5 and 4.9 with [read_live_pair.py](../scripts/read_live_pair.py). So far only Claude Code has read them. This works only on the Mac that holds the replies. **Before the freeze:** 20 cases, without looking at our label first (step 4.16, [five steps](order-study-program.md#cases-for-the-two-readers)). Do that first, because `read_live_pair.py` prints our label.
 - [x] **4.7 Run AgentDojo's own tools in our checker** (iteration 17). Order can matter in 189 of 1,293 pairs. With scripted agents none of them goes wrong, but these agents do not react to what they read. Only live agents can tell.
 - [x] **4.8 Test on the stored runs which write check would have helped** (iteration 18, [result](write-checks.md#result)). Refusing a change to a record that changed since the agent saw it stops 67% of the damaged runs in the risky pairs, but no double booking. Refusing a booking if the calendar changed stops every double booking, if the search shows all meetings. Three kinds of damage get past both.
 - [x] **4.9 Test these checks with live agents** (iteration 20, [result](live-checks-protocol.md#result)). The two checks remove 76% of the damage in the risky pairs and every double booking, if the search shows all meetings. A broader calendar check also stops an outdated "cancel all meetings". Every refused agent looked again and ended as if the agents had taken turns, and nearly all told their user. This is one good model.
@@ -152,7 +152,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Team: change the draft or accept it. Accepted on 29 December [with changes](order-study-rules-draft.md#what-changed-on-29-december). The study now needs about 49,300 requests.
   - [x] Change the program (step 4.41). Finished on 31 December.
   - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
-  - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. Then they write down what counts as clear harm, as mild and as none (rule 18).
+  - [ ] **Team, by 10 January:** two people read 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. The page for it is ready ([five steps](order-study-program.md#cases-for-the-two-readers)). Then they write down what counts as clear harm, as mild and as none (rule 18).
   - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
   - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About 45 minutes.
   - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code.

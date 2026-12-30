@@ -482,6 +482,41 @@ These are my proposals. The study plan leaves the first five open. Numbers 6 to 
 8. **How many timed runs above the limit.** Proposal: 100 instead of 1,000 ([why](#a-few-pairs-cost-far-more-than-the-limit)).
 9. **Which average is the main one.** The study plan counts every pair the same. WorkBench makes many pairs from one template, so an average over the *kinds* of pairs can differ. Proposal: keep the plan's average, because RQ1 also counts pairs, and report the other one next to it.
 
+## Cases for the two readers
+
+*31 December, step 4.16.* Our [pair judge](order-study-rules-draft.md#terms) is our own work. So before the freeze, two people check it on 20 cases of the live pilots. [pilot_cases.py](../scripts/pilot_cases.py) makes a page for them.
+
+**For the readers.** The page is on the Mac that holds the replies, because it shows texts that the models wrote. It takes about an hour, by our guess.
+
+1. Open the page there:
+
+   ```bash
+   open runs/pilot-reading/sheet.html
+   ```
+
+2. Read alone, and answer two questions for each case. Are both jobs done? If not, how bad is it: clear harm, mild, or none?
+3. Press **Save my answers.** The browser puts the file into its folder for downloads. Move it into `runs/pilot-reading/`.
+4. When both files are there, compare them:
+
+   ```bash
+   PYTHONPATH=src .venv/bin/python scripts/pilot_cases.py compare runs/pilot-reading/answers-1.json runs/pilot-reading/answers-2.json
+   ```
+
+5. Talk about the cases that it lists. Then write down together what counts as clear harm, as mild and as none (rule 18).
+
+**Before both have saved,** please do not open `key.json`, the script, or the page about the [live pilots](live-pilot-protocol.md). They say, or hint at, what we think of these cases.
+
+**How the cases are chosen**
+
+- **At random with a fixed seed,** from all 254 ways in which a search of the two pilots ended. So nobody picked them, and the program draws the same ones again.
+- **Every pair of jobs is used once at most.** The judge can be wrong because of how a job is worded, so another ending of the same pair would say little that is new.
+- **Some are right by our judge and some are wrong.** The page does not say which, or how many. It does not say either which model it was, or in which order the agents acted.
+- **For each case the page shows** the two jobs, every record that changed, and the records that the agents were shown. On days with a changed meeting, it shows the whole calendar. All other records can be looked up, so a reader can find what an agent overlooked.
+
+**What the check can say.** It finds a judge that is often wrong, not one that is seldom wrong. If it were wrong in 14% of such cases, 20 cases would still all look right in one of 20 tries. The cases are drawn by kind, so they do not say how often agents go wrong.
+
+**Open:** the rules do not say how many disagreements are too many. Please agree on that before you run the comparison.
+
 ## Tests with known answers
 
 All with stand-in models that send nothing ([test_order_study.py](../tests/test_order_study.py)).

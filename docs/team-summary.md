@@ -6,7 +6,7 @@
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 41 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 42 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Forty-one iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
+Forty-two iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -114,8 +114,9 @@ Forty-one iterations were finished between 23 and 31 December. Each one was test
 | 39 | One `.py` file with which a teammate makes a part of the study on their own Kaggle account (step 4.41, rule 24) | Built and tested on one Mac with made-up agents. A study made by five “people” ended with the same numbers as one in one piece, although one part was lost, one ran out of time and in one the server broke down. No Kaggle machine has run such a file yet | `167d751` |
 | 40 | Result tables with invented numbers, so that the team can say what would count as a failure (step 4.41) | Built and tested. Seven invented studies can all be told apart. They showed that our rules could call a forecast “right” although it knows nothing about single pairs, and that few risky pairs can cost us both main claims at once. [Six questions](made-up-results.md#six-questions) wait for the team | `c8aeec0` |
 | 41 | A rehearsal on real Kaggle machines, without a GPU and without a model (step 4.41) | It works. Three sessions and one teammate’s file gave the same 48,354 numbers as a study in one piece. It also showed two mistakes of ours, which are repaired: we would have mixed up a session that Kaggle had ended by force, and used a folder with an older study | `1f5b019` |
+| 42 | A page with 20 cases of the live pilots for two readers, without our label (step 4.16) | Ready. The old tool printed our answer next to every run. A second command compares the two readers with each other and with our judge. Nobody has read the cases yet | `9ebeccf` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -280,7 +281,7 @@ The [decisions](team-decisions.md) are made. The jobs below cannot be done by Cl
 
 - [x] **Decide where the final runs happen, and the other five points.** Done on 29 December: Kaggle’s free GPUs.
 - [ ] **Check the proofs of T5, T7 and T10** in the [theory](order-theory.md), by 10 January. The design of the study rests on them.
-- [ ] **Read about 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies. Then they write down what counts as clear harm, as mild and as none.
+- [ ] **Read 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies. The page is ready, and it takes [five steps](order-study-program.md#cases-for-the-two-readers). Then they write down what counts as clear harm, as mild and as none.
 - [ ] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup),** by 10 January. Is a university project all right?
 - [x] **Ask the institute for a GPU.** We will not get one, so we stay with Kaggle ([what else is free](free-gpus.md)).
 - [ ] **Two teammates: open a Kaggle account of your own** and verify your phone number, by 17 January. If we need more hours, you get one `.py` file for [your part](free-gpus.md#when-teammates-run-a-part). Never share a token or a password.
@@ -308,7 +309,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 740 tests pass and 168 are skipped. With all downloads, 907 pass and 1 is skipped.
+Without downloads, 749 tests pass and 177 are skipped. With all downloads, 925 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -391,5 +392,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then build the one `.py` file for teammates | Iteration 39: the file, the check of what comes back, and a rehearsal with five “people” | Built and tested on this Mac. [Steps for the teammate](free-gpus.md#when-teammates-run-a-part). Nobody has to run anything before the freeze |
 | Push, then build the made-up result tables | Iteration 40: a page with seven invented studies and six questions, and the script that will print the real tables | Built and tested. The team needs about 45 minutes for it, between 14 and 16 January |
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
+| Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
 
 **What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs, about 20 cases and Kaggle’s terms, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

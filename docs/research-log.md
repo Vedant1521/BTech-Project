@@ -2216,3 +2216,41 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** From step 4.41 nothing is left. The print-out for the two readers (rule 18) can wait until there are errors to read.
 
 **AI use.** Claude Code (Claude Opus 5.6) ran the rehearsal, repaired the programs, and wrote the tests and this entry. No person has checked them yet.
+
+## 2026-12-31 — Iteration 42: 20 cases for two readers, without our label (step 4.16)
+
+**Question.** Can two people judge cases of the live pilots without first seeing what our judge says? By the agreed plan they do this by 10 January, before the rules are frozen.
+
+**Result.** Yes. A page shows 20 cases with the two jobs and the records before and after, and no label. A second command compares what the readers saved ([five steps for the readers](order-study-program.md#cases-for-the-two-readers)). Until now this was not possible: `read_live_pair.py` prints our judge's answer next to every run, and it only shows results that taking turns never gives, or runs in which a check refused something. **Nobody has read the cases yet.**
+
+**Built:** [pilot_cases.py](../scripts/pilot_cases.py). It has a command that draws the cases and one that compares the answers.
+
+**Our own choices.** The rules only say "about 20 cases" and "without seeing our label". The team can still change these:
+
+- **The cases come from both live pilots** and are drawn at random with a fixed seed, by what our judge says of them. How many there are of each kind is not written here, because the readers may see this page.
+- **Every pair of jobs is used once at most.**
+- **Two questions for each case:** are both jobs done, as if one had followed the other? And how bad is it if not, in the words of rule 18?
+- **The page does not show the order of the calls or the agents' last messages.** Both would give away whether the agents had overlapped.
+- **It shows more than the agents saw:** the whole calendar of a day with a changed meeting, and all other records to look up. Otherwise a reader could not find what an agent overlooked.
+
+**Checks**
+
+- **The same labels as before.** All 254 endings of the pilots have the same label as in the reports of December, which other code had made.
+- **Drawn twice, the same cases.** The page, the key and the record are the same, byte for byte.
+- **Final records.** For all pairs of six jobs with scripted agents, the page's records are those of the benchmark's own tables.
+- **28 planted mistakes.** The tests noticed 27 at once. One got through: cases in which the readers only differ in how bad it is could have been left out of the list to talk about. A new test notices it.
+- **Read in the browser.** That showed three faults, which are repaired. Changed records were hidden in a box that one had to scroll, dates were broken into two lines, and the rule for jobs that touch the same record was not clear. Saving and loading was tried there, too, but without the download itself. No automatic test runs that part of the page.
+- **Two wrong expectations of mine** in the tests, and none in the program.
+- **The full test suite** on two clean copies: 749 passed and 177 skipped without downloads, 925 passed and 1 skipped with them.
+
+**What this cannot say**
+
+- 20 cases only find a judge that is often wrong. If it were wrong in 14% of such cases, all 20 would still look right in one of 20 tries.
+- A reader who knows our page about the pilots is not free of our opinion.
+- The rules do not say how many disagreements are too many. The team should agree on that before it runs the comparison.
+
+**Costs.** None. No model was asked. The page and the key stay on one Mac, because they hold texts of the models and our labels. Only the seed and the hashes are in the repository.
+
+**Not done.** The reading itself, which only people can do. A page for the up to 60 errors of the main study (rule 18) can wait until there are any.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
