@@ -240,6 +240,22 @@ class PredictionTests(unittest.TestCase):
             self.assertEqual(set(program.settled.values()), foretold)
         self.assertGreater(min(without, with_), 500)
 
+    def test_t5_the_beginning_of_an_order_has_no_news_either(self) -> None:
+        """So "no news" does not mean that the agents have finished. The records are still those of the replay."""
+        unfinished = 0
+        for agents in worlds(60):
+            runs = [alone(agent) for agent in agents]
+            for done in every_order(agents).values():
+                histories, changed = [() for _ in agents], {}  # type: ignore[var-annotated]
+                for made, number in enumerate(done.order, 1):
+                    reply = step(changed, agents[number](histories[number]))  # type: ignore[arg-type]
+                    histories[number], changed = (*histories[number], reply.text), reply.changed
+                    if any(list(history) != run.texts[:len(history)] for history, run in zip(histories, runs)):
+                        break
+                    self.assertEqual(replay(runs, done.order[:made]), (True, TOOLS.result(changed)))
+                    unfinished += any(agent(history) is not None for agent, history in zip(agents, histories))
+        self.assertGreater(unfinished, 500)
+
     def test_t6_after_news_two_worlds_end_differently(self) -> None:
         tried = 0
         for agents in [*worlds(60), *worlds(12, 3, 2)]:
@@ -336,6 +352,22 @@ class ChanceTests(unittest.TestCase):
             self.assertLessEqual(real, any_error)
             some += real > 0
         self.assertGreater(some, 4)
+
+    def test_t7_has_no_lower_bound_for_damage(self) -> None:
+        """The same runs alone and the same silent error. Only a turn shows whether it is damage, and there the second agent is told something new."""
+        def agent(after_news: int) -> Agent:
+            return lambda history: ("look", {"record": "x"}) if not history else ("put", {"record": "x", "value": 5 if history[0] == "0" else after_news}) if len(history) == 1 else None
+
+        ends = {}
+        for after_news in (5, 10):
+            agents = [agent(after_news)] * 2
+            runs = [alone(one) for one in agents]
+            self.assertEqual([(run.calls[1][1]["value"], run.texts) for run in runs], [(5, ["0", "ok"])] * 2)
+            overlap, *turns = (follow(agents, lambda n, _able, order=order: order[n]) for order in ((0, 1, 0, 1), (0, 0, 1, 1), (1, 1, 0, 0)))
+            self.assertEqual(replay(runs, overlap.order), (True, overlap.result))
+            self.assertFalse(any(replay(runs, turn.order)[0] for turn in turns))  # so no turn with these replies explains it
+            ends[after_news] = overlap.result in {turn.result for turn in turns}
+        self.assertEqual(ends, {5: True, 10: False})
 
     def test_a_shared_coin_breaks_t7(self) -> None:
         """Both agents put 1 on a shelf they pick by a coin. With one coin for both they always meet."""
@@ -471,6 +503,22 @@ class AfterNewsTests(unittest.TestCase):
         live = {result(number, number) for number in (1, 2)}
         self.assertEqual(live, {TOOLS.result({"numbers": {"x": n, "y": 1, "z": n}}) for n in (1, 2)})
         self.assertNotIn(result(1, 2), live)
+
+    def test_a_slow_day_breaks_t10(self) -> None:
+        """Agent 1 looks after its first reply and writes after its second. The other agent's first change is news, so the second reply is asked for anew."""
+        def adds_five(history: History) -> Call | None:
+            return ("look", {"record": "x"}) if not history else ("put", {"record": "x", "value": int(history[0]) + 5}) if len(history) == 1 else None
+
+        def undone(first: int, second: int) -> bool:
+            due = [(first, 0), (first + second, 0), (0.5, 1), (3.5, 1)]
+            order = [number for _when, number in sorted(due)]
+            done = follow([adds_five, planned(("add", "x", 1), ("add", "x", 1))], lambda n, _able: order[n])
+            self.assertEqual(done.histories[0][0], "1")  # news
+            return done.result == TOOLS.result({"numbers": {"x": 6}})  # and not 7
+
+        days = (1, 3)
+        self.assertEqual(fraction_mean([Fraction(undone(day, day)) for day in days]), Fraction(1, 2))  # live: both replies on one day
+        self.assertEqual(fraction_mean([Fraction(undone(day, other)) for day in days for other in days]), Fraction(3, 4))  # the second one on another day
 
 
 Calls = list[list[Call]]  # of each agent

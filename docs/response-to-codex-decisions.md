@@ -132,7 +132,17 @@ Lines are those of commit `8eb9bc9`. The numbers on this page come from small pr
 | 8 | Risk | A6 | A kind of its own | An agent that acts differently after another number |
 | 9 | Risk | No fair rival | The comparison above. **The team decides** whether it is a main claim | A forecast that knows nothing must not win |
 | 10 | Wording | T5, T7, T10, A1, A3, A7 | The table above | A person reads them |
-| 11 | Wording | How a missing wait is filled in. Codex chose another way and got 2,195 instead of 2,213 cells. Both fit our text | Write our way down | A second person gets 2,213 |
+| 11 | Wording | How a missing wait is filled in. Codex chose another way and got 2,195 instead of 2,213 cells. Both fit our text | [Written down below](#how-we-fill-in-a-missing-wait) | A second person gets 2,213 |
+
+### How we fill in a missing wait
+
+The live trial compares what overlapping agents did with what their runs alone foretell at the *same* times. Sometimes an agent alone made more replies than the overlapping run has. Then a time is missing. The [frozen rules](live-trial-protocol.md) say only that it comes from the other replies of the same pair. This is what our program does ([`Recorded`](../scripts/study_together.py)):
+
+1. **Collect** the waits before every reply of both agents, over all 24 overlapping runs of the pair, in the order of the runs and, inside a run, in the order of the calls. The wait is the time since this agent's last call, or since its start.
+2. **Use the real wait** of this run as long as the agent has one for its next reply.
+3. **Otherwise draw one** from the collection, every one with the same chance. The draw belongs to the run, the agent and the number of the reply. So all 25 combinations of runs alone get the same drawn wait.
+
+Codex drew a new wait for each combination. That changes 18 of 6,000 cells and no verdict. The new study does not have this problem, because each run alone keeps its own times.
 
 ## What each outcome allows
 

@@ -1,6 +1,6 @@
 # What single-agent runs say about agents that work at the same time
 
-**Status, 25 December 2026: proved on paper by Claude Code and tested on random small worlds. A person has to check the proofs (step 5.3).**
+**Status, 31 December 2026: proved on paper by Claude Code and tested on random small worlds. Codex has read the proofs, and four statements said too much. They are [corrected here](#corrections-of-31-december). A person still has to check the proofs (step 5.3).**
 
 This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers seven questions:
 
@@ -37,9 +37,9 @@ T2 to T4 are in the [updated plan](updated_plan.md#results-to-prove) and belong 
 | **A4** | From any records, some call still changes the result | Tools that can only read |
 | **A5** | The chance in one agent's replies does not depend on the other agents, and neither does the time a reply takes | A shared random seed, or a service that slows down when both agents ask |
 | **A6** | The number of a new record is only a name to the agent. Told another number, it does the same with that number | An agent that stops because a number looks odd |
-| **A7** | A reply of the model depends only on the request, and each one is a new draw | A service that keeps hidden thoughts between requests, or that gives an old reply again |
+| **A7** | A reply of the model depends only on the request, and each one is a new draw **of the reply and of its time together.** This draw does not depend on earlier ones | A service that keeps hidden thoughts between requests, that gives an old reply again, or that is slow on one day and fast on the next |
 
-- **A1 and A3 are tested** on every pair the study runs: if the logs of two runs share no written record, order must change nothing.
+- **A1 and A3 are tested** on the control pairs of the study (rule 3) and on every step of the exhaustive search, and nowhere else. If the logs of two runs share no written record, order must change nothing.
 - **A2 holds for our agents by construction.** They get their task and the tool replies, and nothing else.
 - **A6 and A7 matter only where the text says so.**
 
@@ -65,9 +65,11 @@ Let `Rᵢ` be the recorded run of agent `i` alone: its calls `cᵢ₁, cᵢ₂, 
 
 To *replay* an order, run the recorded calls on the tools in this order and compare every reply with the recorded one. An order *has news* if some reply differs. It has none if every agent is told exactly what it was told alone.
 
-**T5.** *If the replay of an order has no news, then the order is complete, every agent is told what it was told alone, and the records end as in the replay. This holds for all agents that agree with the recorded runs. No further model request is needed.*
+**T5.** *Take an order of **all** recorded calls. If its replay has no news, then every agent does all that it did alone and then ends, it is told what it was told alone, and the records end as in the replay. This holds for all agents that agree with the recorded runs. No further model request is needed.*
 
 *Proof.* We go through the order step by step and show that the real run and the replay agree. At the start they do. Suppose they agree up to some step, and agent `i` makes its `j`-th call next. It has been told `rᵢ₁, …, rᵢ,ⱼ₋₁`. Alone it made the call `cᵢⱼ` after these replies, so by A2 it makes the same call now. The records are the same, so by A1 the reply and the new records are the same as in the replay. After its last call, agent `i` has the history after which it ended alone, so it ends. ∎
+
+**The beginning of such an order** also ends in the same records as its replay, by the same steps. But then nobody has finished yet, so it says nothing about the result.
 
 **Example.** Two agents each add to a stock of 10. Alone, one is told 10 and writes 15, the other is told 10 and writes 17. If both look before either of them writes, both are told 10, as when they were alone. So the record ends at 15 or 17, one addition is lost, and we know it without asking the model again.
 
@@ -102,7 +104,9 @@ Let each agent's function be drawn at random, independently of the others (A5). 
 **Three consequences**
 
 1. **Few runs cover all pairs and groups.** With `n` runs alone per task, all `n²` combinations may be used for each pair, and their average is still right on average. So `N` tasks need `n·N` runs, not one for each of the `N(N−1)/2` pairs.
-2. **Bounds.** For every kind of error: chance of the error without news ≤ chance of the error ≤ chance of the error without news + chance of news. Both ends come from runs alone.
+2. **Bounds.** For every kind of error *that the runs alone can recognise:* chance of the error without news ≤ chance of the error ≤ chance of the error without news + chance of news. Both ends come from runs alone.
+   - **Damage is not of this kind.** It means final records that no turn leaves. In a turn, the second agent can be told something new, and then only the model knows how the turn ends. So for damage the runs alone give the upper end only: silent errors + news. The lower end is 0 until the turns have run.
+   - *Example:* two agents look up a number, are told 0, and each sets it to 5. If they overlap without news, it ends at 5, and no turn with these replies explains that. In a turn, the second agent is told 5. If it then sets the number to 5 again, the turn leaves the same records, and nothing is damaged. If it sets it to 10, no turn leaves 5, and it is damage. The runs alone are the same in both cases.
 3. **What A5 is for.** If two agents share their chance, the claim is wrong. Suppose each picks one of two shelves with the same coin. They always collide, but independent runs alone say half of the time. The tests contain this example.
 
 ## When does no turn explain a result?
@@ -160,7 +164,7 @@ T7 gives the chance of an error without news for all pairs, and by T6 the runs a
 
 **T10.** *Assume A1, A2, A5 and A7. Then agents that go on behave like agents that ask the model for every reply. Whatever we read off their runs has the same distribution, for every order and timing.*
 
-*Proof.* Take one agent, and imagine that the model's reply to each of its possible requests has already been drawn. By A7 these draws are independent of each other. The run alone makes some of the requests, its *path*. The first one is fixed, and each reply decides the next one. So to know the path and its replies is to know the replies to these requests and nothing about any other. Given that, all other replies are still independent draws. Agents that go on replace exactly these other replies by new draws. This changes nothing about their distribution, whatever the path was, and so nothing at all. By A5 the same holds for all agents and the timing together. Everything else follows from the replies by A1 and A2. ∎
+*Proof.* Take one agent, and imagine that the model's reply to each of its possible requests has already been drawn. By A7 these draws are independent of each other. The run alone makes some of the requests, its *path*. The first one is fixed, and each reply decides the next one. So to know the path and its replies is to know the replies to these requests and nothing about any other. Given that, all other replies are still independent draws. Agents that go on replace exactly these other replies by new draws. This changes nothing about their distribution, whatever the path was, and so nothing at all. By A7 each reply is drawn together with its time, so the times are covered, too. By A5 the same holds for all agents together. Everything else follows from the replies and their times by A1 and A2. ∎
 
 An agent that has been told nothing new makes the same request as alone (A2). So nothing is asked before the first news.
 
@@ -177,7 +181,10 @@ An agent that has been told nothing new makes the same request as alone (A2). So
 
 For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for WorkBench, `f` = 0.01% and `w` = 0.55%, and suppose that 10% of the runs with news go wrong. Then 200 runs that go on say as much as about 47,000 whole ones, for the given recorded runs.
 
-**What A7 is for.** Suppose an agent picks a number by a coin, keeps it in mind and uses it before and after the news. A model that is asked anew picks another number. So the run would contradict itself, which no live run does. The tests contain this example.
+**What A7 is for.** Both examples are in the tests.
+
+- **A number kept in mind.** An agent picks a number by a coin, keeps it in mind and uses it before and after the news. A model that is asked anew picks another number. So the run would contradict itself, which no live run does.
+- **A slow day.** On half of all days each reply takes 1 second, on the others 3. Agent 1 looks up a number after its first reply and writes after its second one. Agent 2 needs no model and changes the number after 0.5 and after 3.5 seconds. So agent 1 is told something new, and its second reply is asked for anew. In a live run, both replies come from the same day: it looks and writes after 1 and 2 seconds, or after 3 and 6. Only on slow days does it undo the second change, with a chance of 1/2. If the second reply comes from another day than the run alone, 1 and 4 or 3 and 4 seconds are possible as well, and the chance is 3/4. **In the study, A7 is an assumption.** Rules 8 and 23 put both halves of a session on one machine, one right after the other, which makes it plausible. Only L2 tests it.
 
 ## What the statements do not say
 
@@ -185,6 +192,19 @@ For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for 
 - **Nothing about harm.** T8a says that agents overlooked each other, not that somebody minds.
 - **Nothing about how likely an order is in practice.** That depends on the timing, so the study tries several.
 - **Nothing about tools that ask back or wait.** A lock changes which orders are possible. The setting would need calls that can block.
+
+## Corrections of 31 December
+
+[Codex checked the proofs](codex-on-open-decisions.md), and [I agree with its four objections](response-to-codex-decisions.md#the-proofs). No proof was wrong in its steps, but four statements promised more than their proofs show:
+
+| Statement | It said | Now |
+| --- | --- | --- |
+| T5 | Every order without news is complete | Only an order of all recorded calls is |
+| T7, bounds | For every kind of error | Only for errors that the runs alone can recognise. For damage they give no lower end |
+| A7 and T10 | About the replies only | About replies and their times |
+| A1 and A3 | Tested on every pair | Tested on control pairs and in the exhaustive search |
+
+One number changes its meaning. The rate of silent errors from recorded runs (step 4.35) is a lower limit for *errors that no turn with the same replies explains*, not for damage.
 
 ## Tests
 
@@ -194,14 +214,14 @@ For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for 
 | --- | --- |
 | Lemma 1 | Every possible swap in every order: replies and final records before and after |
 | T1 | The requests of one random order per class, and of our DPOR explorer, with those of all orders |
-| T5 | Every order without news: the replay with the real agents |
+| T5 | Every order without news: the replay with the real agents, also for every beginning of the order |
 | T6 | Every order with news: two agents are built that agree with the records and end differently |
 | T6, corollary | Every reachable history is left out once, and again two agents are built |
-| T7 | Exact chances as fractions, over all draws and timings. Also the example with a shared coin |
+| T7 | Exact chances as fractions, over all draws and timings. Also the example with a shared coin, and two worlds with the same runs alone but another chance of damage |
 | T8a | The program's answer with a search over all turns of the real agents |
 | T8 | Rings of two to five agents, and all their parts |
 | T9 | Every order of two agents, with and without news. Also the examples of what gets past the check, and the program's own check |
-| T10 | Exact chances of every possible run, for random models with two replies per request. Also the example with a number kept in mind |
+| T10 | Exact chances of every possible run, for random models with two replies per request. Also the examples with a number kept in mind and with a slow day |
 | DPOR on groups | All results without news of random groups of three |
 
 A test on small worlds cannot prove a statement. It can show that the proof has overlooked something, or that the code does not do what the statement says.
