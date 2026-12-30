@@ -808,7 +808,7 @@ class NewRulesTests(unittest.TestCase):
         furthest = max(abs(case["average"] - case["true_rate"]) / case["standard_error_of_the_average"] for case in cases if case["standard_error_of_the_average"])
         self.assertIn(f"In all 96 cases the average lies within {furthest:.1f} of its standard errors of the truth", self.program)
         fits = [case["standard_deviation"] / case["standard_deviation_by_formula"] for case in cases if case["standard_deviation_by_formula"]]
-        self.assertIn(f"The real spread is {min(fits):.2f} to {max(fits):.2f} times what it says", self.program)
+        self.assertIn(f"The real spread is {min(fits):.2f} to {max(fits):.2f} times what it says, and {median(fits):.2f} in the median", self.program)
 
     def test_the_intervals(self) -> None:
         found = self.record("after-news-check/intervals.json")

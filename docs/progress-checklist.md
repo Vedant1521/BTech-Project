@@ -171,7 +171,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 
 - [ ] **4.18 Run every task alone, three times,** with the main model. Up to 951 tasks, about 18,000 requests.
 - [ ] **4.19 Work out the forecast for all pairs** from these stored runs, without a request. How many pairs can go wrong, and how often?
-- [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point. Last done on 25 December ([related-work.md](related-work.md)). We found no paper that foretells errors of overlapping agents from runs alone, but every single idea of ours has an older relative.
+- [ ] **4.20 Search for new papers again.** Repeat this at every go/no-go point. Last done on 31 December, in a small way: three queries ([related-work.md](related-work.md#how-we-searched)). We found no paper that foretells errors of overlapping agents from runs alone, but every single idea of ours has an older relative.
 - [ ] **4.21 Go or no-go on 8 February: are there at least 8 pairs with a forecast of 5% or more?** If not, the test of the forecast falls away, and the paper is about how often overlap does damage. Most of these pairs will probably be known from the live trial, and the paper has to say so.
 
 **4c. Main runs, 9 February – 14 March**

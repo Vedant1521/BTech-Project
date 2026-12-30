@@ -247,8 +247,8 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 
 **On the same tasks,** we repeat the study 2,000 times for each model with 50, 100, 200 and 1,000 runs after news ([numbers](../runs/after-news-check/report.json)).
 
-- **The rate is right on average.** In all 96 cases the average lies within 2.5 of its standard errors of the truth. That is what chance alone does in so many cases.
-- **The formula for the error of the live part fits.** The real spread is 0.69 to 1.08 times what it says. Mostly it is a little smaller, because the draw is spread evenly.
+- **The rate is right on average.** In all 96 cases the average lies within 2.7 of its standard errors of the truth. That is what chance alone does in so many cases.
+- **The formula for the error of the live part fits.** The real spread is 0.94 to 1.05 times what it says, and 1.00 in the median. We repeated this check after the [repair of 31 December](order-study-rules-draft.md#what-changed-on-31-december). With the old draw in equal steps it was 0.69 to 1.08, so the formula did not describe that draw.
 
 **With other templates,** the interval is what matters. WorkBench made its tasks from 69 templates. We draw as many of them anew, 2,000 times, and ask how often the interval holds the true rate ([numbers](../runs/after-news-check/intervals.json)). After news, the agents go wrong in one of four ways: like the recorded calls, in 1 of 20 runs, in 3 of 10, or often for a few templates and rarely for the others. With 24 models this makes 96 kinds of agents. An interval of 95% should hold the truth in 95% of studies.
 
