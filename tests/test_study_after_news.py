@@ -779,13 +779,18 @@ class AddedUpTests(unittest.TestCase):
             self.assertAlmostEqual(found["over_all_combinations"][measure]["value"], sum(share * right[a][0] / 3 * right[b][0] / 3 for (a, b), share in of.items()) / 21)
 
     def test_errors_of_which_none_was_checked(self) -> None:
-        """All checked runs are of one pair. For the interval, the other pair counts as if its errors were like those."""
+        """If all checked errors are of one pair, nobody knows how those of the other pair end. So there is no interval."""
         one, other, look = tasks = ["add-5-apples", "add-7-apples", "look-apples"]
         pairs = [{"database": NAME, "tasks": [one, two], "error": error, "news": 0.0} for two, error in ((other, 0.3), (look, 0.1))]
         rows = [{"kind": "in_error", "tasks": [one, other], "error": True, "double_booking": False, "damage": damage, "requests_for_the_turns": 7} for damage in (True, False, True, True)]
-        found = both_parts(NAME, {"tasks": {NAME: tasks}, "right_alone": {NAME: dict.fromkeys(tasks, [1, 1])}, "pairs": pairs}, rows)["damage"]
-        without = {"": 0.4 / 3 * 3 / 4, one: 0.0, other: 0.1 * 3 / 4, look: 0.3 * 3 / 4}
-        by_hand = with_interval(without.__getitem__, tasks)
+        forecast = {"tasks": {NAME: tasks}, "right_alone": {NAME: dict.fromkeys(tasks, [1, 1])}, "pairs": pairs}
+        found = both_parts(NAME, forecast, rows)
+        self.assertAlmostEqual(found["damage"]["value"], 0.4 / 3 * 3 / 4)
+        self.assertEqual([found["damage"][which] for which in ("interval_95", "interval_95_to_report")], [None, None])
+        self.assertIsNotNone(found["all_errors"]["interval_95"])  # these need no check
+
+        found = both_parts(NAME, forecast, [*rows, {**rows[0], "tasks": [one, look]}])["damage"]
+        by_hand = with_interval({"": 0.4 / 3 * 4 / 5, one: 0.0, other: 0.1, look: 0.3 * 3 / 4}.__getitem__, tasks)
         self.assertAlmostEqual(found["value"], by_hand["value"])
         for ours, theirs in zip(found["interval_95"], by_hand["interval_95"], strict=True):
             self.assertAlmostEqual(ours, theirs)

@@ -124,7 +124,7 @@
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "7aa986a59a2890c96b6032e3b280590426197b55",
+ "revision": "ce445d12556edd320330443e2ea19d0b7e4f5ae7",
  "runs_drawn": "news, refused_in_error, refused_needlessly, in this order",
  "settings": {
   "samples": 1000,
@@ -134,44 +134,77 @@
   "1000 + 100 + 500": {
    "as much harm as good, after news": {
     "interval_holds_the_truth": {
-     "highest": 1.0,
-     "lowest": 0.955,
+     "highest": 0.999,
+     "lowest": 0.954,
      "median": 0.9815
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.012,
+     "highest": 0.017,
      "lowest": 0.0,
      "median": 0.0035
     },
+    "says_they_do_harm": {
+     "highest": 0.015,
+     "lowest": 0.001,
+     "median": 0.006500000000000001
+    },
     "says_they_help": {
-     "highest": 0.027,
+     "highest": 0.037,
      "lowest": 0.0,
-     "median": 0.0095
+     "median": 0.011
+    }
+   },
+   "as much harm as good, and both often": {
+    "interval_holds_the_truth": {
+     "highest": 0.964,
+     "lowest": 0.944,
+     "median": 0.9515
+    },
+    "models_whose_study_says_so_in_80_percent": 0,
+    "says_so_if_the_other_test_shows_nothing": {
+     "highest": 0.021,
+     "lowest": 0.006,
+     "median": 0.013
+    },
+    "says_they_do_harm": {
+     "highest": 0.032,
+     "lowest": 0.014,
+     "median": 0.025
+    },
+    "says_they_help": {
+     "highest": 0.033,
+     "lowest": 0.015,
+     "median": 0.024
     }
    },
    "as much harm as good, in both": {
     "interval_holds_the_truth": {
-     "highest": 0.999,
-     "lowest": 0.977,
-     "median": 0.987
+     "highest": 1.0,
+     "lowest": 0.975,
+     "median": 0.9875
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.008,
+     "highest": 0.009,
      "lowest": 0.0,
-     "median": 0.002
+     "median": 0.003
+    },
+    "says_they_do_harm": {
+     "highest": 0.012,
+     "lowest": 0.0,
+     "median": 0.005
     },
     "says_they_help": {
-     "highest": 0.016,
+     "highest": 0.018,
      "lowest": 0.0,
-     "median": 0.007
+     "median": 0.0075
     }
    },
    "as much harm as good, in runs refused needlessly": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.98,
+     "lowest": 0.976,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
@@ -180,8 +213,13 @@
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.011,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
-     "highest": 0.015,
+     "highest": 0.016,
      "lowest": 0.0,
      "median": 0.0
     }
@@ -198,6 +236,11 @@
      "lowest": 0.0,
      "median": 1.0
     },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
      "highest": 1.0,
      "lowest": 0.0,
@@ -207,91 +250,139 @@
    "most recover": {
     "interval_holds_the_truth": {
      "highest": 0.997,
-     "lowest": 0.972,
-     "median": 0.988
+     "lowest": 0.977,
+     "median": 0.987
     },
     "models_whose_study_says_so_in_80_percent": 14,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 1.0,
-     "lowest": 0.322,
-     "median": 0.916
+     "lowest": 0.318,
+     "median": 0.915
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
      "highest": 1.0,
-     "lowest": 0.463,
-     "median": 0.961
+     "lowest": 0.46,
+     "median": 0.9584999999999999
     }
    },
    "two of three recover": {
     "interval_holds_the_truth": {
-     "highest": 0.998,
-     "lowest": 0.975,
-     "median": 0.9875
+     "highest": 0.997,
+     "lowest": 0.974,
+     "median": 0.986
     },
     "models_whose_study_says_so_in_80_percent": 13,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 1.0,
-     "lowest": 0.12,
-     "median": 0.6895
+     "lowest": 0.119,
+     "median": 0.708
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
      "highest": 1.0,
-     "lowest": 0.217,
-     "median": 0.8185
+     "lowest": 0.212,
+     "median": 0.8265
     }
    }
   },
   "1200 + 150 + 500": {
    "as much harm as good, after news": {
     "interval_holds_the_truth": {
-     "highest": 0.999,
-     "lowest": 0.963,
-     "median": 0.983
+     "highest": 0.997,
+     "lowest": 0.959,
+     "median": 0.9815
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.012,
+     "highest": 0.015,
      "lowest": 0.0,
-     "median": 0.0035
+     "median": 0.004
+    },
+    "says_they_do_harm": {
+     "highest": 0.016,
+     "lowest": 0.0,
+     "median": 0.006500000000000001
     },
     "says_they_help": {
-     "highest": 0.023,
+     "highest": 0.026,
      "lowest": 0.0,
-     "median": 0.010499999999999999
+     "median": 0.012
+    }
+   },
+   "as much harm as good, and both often": {
+    "interval_holds_the_truth": {
+     "highest": 0.969,
+     "lowest": 0.938,
+     "median": 0.9555
+    },
+    "models_whose_study_says_so_in_80_percent": 0,
+    "says_so_if_the_other_test_shows_nothing": {
+     "highest": 0.022,
+     "lowest": 0.003,
+     "median": 0.011
+    },
+    "says_they_do_harm": {
+     "highest": 0.032,
+     "lowest": 0.011,
+     "median": 0.0235
+    },
+    "says_they_help": {
+     "highest": 0.041,
+     "lowest": 0.011,
+     "median": 0.023
     }
    },
    "as much harm as good, in both": {
     "interval_holds_the_truth": {
      "highest": 0.999,
-     "lowest": 0.972,
-     "median": 0.985
+     "lowest": 0.976,
+     "median": 0.986
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.01,
+     "highest": 0.007,
      "lowest": 0.0,
-     "median": 0.003
+     "median": 0.002
+    },
+    "says_they_do_harm": {
+     "highest": 0.013,
+     "lowest": 0.001,
+     "median": 0.006
     },
     "says_they_help": {
-     "highest": 0.016,
+     "highest": 0.015,
      "lowest": 0.0,
-     "median": 0.009
+     "median": 0.008
     }
    },
    "as much harm as good, in runs refused needlessly": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.972,
-     "median": 0.9984999999999999
+     "lowest": 0.98,
+     "median": 0.999
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.006,
+     "highest": 0.011,
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.012,
+     "lowest": 0.0,
+     "median": 0.0005
+    },
     "says_they_help": {
-     "highest": 0.014,
+     "highest": 0.011,
      "lowest": 0.0,
      "median": 0.0005
     }
@@ -308,6 +399,11 @@
      "lowest": 0.0,
      "median": 1.0
     },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
      "highest": 1.0,
      "lowest": 0.0,
@@ -316,38 +412,48 @@
    },
    "most recover": {
     "interval_holds_the_truth": {
-     "highest": 0.995,
-     "lowest": 0.971,
-     "median": 0.9844999999999999
+     "highest": 0.996,
+     "lowest": 0.974,
+     "median": 0.983
     },
     "models_whose_study_says_so_in_80_percent": 16,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 1.0,
-     "lowest": 0.349,
-     "median": 0.9584999999999999
+     "lowest": 0.339,
+     "median": 0.9604999999999999
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
      "highest": 1.0,
-     "lowest": 0.495,
-     "median": 0.984
+     "lowest": 0.478,
+     "median": 0.986
     }
    },
    "two of three recover": {
     "interval_holds_the_truth": {
-     "highest": 0.997,
-     "lowest": 0.971,
+     "highest": 0.996,
+     "lowest": 0.976,
      "median": 0.9855
     },
     "models_whose_study_says_so_in_80_percent": 14,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 1.0,
-     "lowest": 0.148,
-     "median": 0.7829999999999999
+     "lowest": 0.132,
+     "median": 0.7929999999999999
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
      "highest": 1.0,
-     "lowest": 0.252,
-     "median": 0.872
+     "lowest": 0.225,
+     "median": 0.8765000000000001
     }
    }
   },
@@ -355,8 +461,8 @@
    "as much harm as good, after news": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.977,
-     "median": 1.0
+     "lowest": 0.976,
+     "median": 0.9995
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
@@ -364,21 +470,54 @@
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.003,
+     "lowest": 0.0,
+     "median": 0.0005
+    },
     "says_they_help": {
-     "highest": 0.022,
+     "highest": 0.023,
      "lowest": 0.0,
      "median": 0.0
+    }
+   },
+   "as much harm as good, and both often": {
+    "interval_holds_the_truth": {
+     "highest": 0.971,
+     "lowest": 0.949,
+     "median": 0.959
+    },
+    "models_whose_study_says_so_in_80_percent": 0,
+    "says_so_if_the_other_test_shows_nothing": {
+     "highest": 0.015,
+     "lowest": 0.006,
+     "median": 0.01
+    },
+    "says_they_do_harm": {
+     "highest": 0.03,
+     "lowest": 0.01,
+     "median": 0.019
+    },
+    "says_they_help": {
+     "highest": 0.032,
+     "lowest": 0.013,
+     "median": 0.021
     }
    },
    "as much harm as good, in both": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.997,
+     "lowest": 0.999,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
+    "says_they_do_harm": {
+     "highest": 0.001,
      "lowest": 0.0,
      "median": 0.0
     },
@@ -397,6 +536,11 @@
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
+    "says_they_do_harm": {
+     "highest": 0.001,
      "lowest": 0.0,
      "median": 0.0
     },
@@ -418,6 +562,11 @@
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
      "highest": 1.0,
      "lowest": 0.0,
@@ -427,37 +576,47 @@
    "most recover": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.999,
+     "lowest": 0.998,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 0.376,
      "lowest": 0.0,
-     "median": 0.003
+     "median": 0.004
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.479,
-     "lowest": 0.001,
-     "median": 0.0245
+     "highest": 0.489,
+     "lowest": 0.0,
+     "median": 0.023
     }
    },
    "two of three recover": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.999,
+     "lowest": 0.998,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.044,
+     "highest": 0.054,
+     "lowest": 0.0,
+     "median": 0.001
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
      "lowest": 0.0,
      "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.163,
+     "highest": 0.175,
      "lowest": 0.0,
-     "median": 0.007
+     "median": 0.006500000000000001
     }
    }
   },
@@ -465,35 +624,68 @@
    "as much harm as good, after news": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.983,
-     "median": 0.999
+     "lowest": 0.964,
+     "median": 0.9984999999999999
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.006,
+     "highest": 0.008,
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.014,
+     "lowest": 0.0,
+     "median": 0.001
+    },
     "says_they_help": {
-     "highest": 0.017,
+     "highest": 0.022,
      "lowest": 0.0,
      "median": 0.0
+    }
+   },
+   "as much harm as good, and both often": {
+    "interval_holds_the_truth": {
+     "highest": 0.968,
+     "lowest": 0.949,
+     "median": 0.957
+    },
+    "models_whose_study_says_so_in_80_percent": 0,
+    "says_so_if_the_other_test_shows_nothing": {
+     "highest": 0.017,
+     "lowest": 0.005,
+     "median": 0.0095
+    },
+    "says_they_do_harm": {
+     "highest": 0.028,
+     "lowest": 0.015,
+     "median": 0.0215
+    },
+    "says_they_help": {
+     "highest": 0.031,
+     "lowest": 0.014,
+     "median": 0.0205
     }
    },
    "as much harm as good, in both": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.984,
+     "lowest": 0.988,
      "median": 0.999
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.001,
+     "highest": 0.003,
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.006,
+     "lowest": 0.0,
+     "median": 0.001
+    },
     "says_they_help": {
-     "highest": 0.014,
+     "highest": 0.011,
      "lowest": 0.0,
      "median": 0.0
     }
@@ -501,17 +693,22 @@
    "as much harm as good, in runs refused needlessly": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.997,
+     "lowest": 0.995,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.001,
+     "highest": 0.003,
+     "lowest": 0.0,
+     "median": 0.0
+    },
+    "says_they_do_harm": {
+     "highest": 0.003,
      "lowest": 0.0,
      "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.002,
+     "highest": 0.003,
      "lowest": 0.0,
      "median": 0.0
     }
@@ -528,6 +725,11 @@
      "lowest": 0.0,
      "median": 0.0
     },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
      "highest": 1.0,
      "lowest": 0.0,
@@ -538,90 +740,138 @@
     "interval_holds_the_truth": {
      "highest": 1.0,
      "lowest": 0.997,
-     "median": 1.0
+     "median": 0.9995
     },
     "models_whose_study_says_so_in_80_percent": 3,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.965,
-     "lowest": 0.003,
-     "median": 0.176
+     "highest": 0.961,
+     "lowest": 0.002,
+     "median": 0.181
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.981,
-     "lowest": 0.029,
-     "median": 0.35150000000000003
+     "highest": 0.985,
+     "lowest": 0.032,
+     "median": 0.363
     }
    },
    "two of three recover": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.997,
+     "lowest": 0.996,
      "median": 0.999
     },
-    "models_whose_study_says_so_in_80_percent": 2,
+    "models_whose_study_says_so_in_80_percent": 1,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.785,
+     "highest": 0.806,
      "lowest": 0.0,
-     "median": 0.06
+     "median": 0.0695
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.886,
-     "lowest": 0.005,
-     "median": 0.17
+     "highest": 0.892,
+     "lowest": 0.002,
+     "median": 0.1765
     }
    }
   },
   "800 + 100 + 400": {
    "as much harm as good, after news": {
     "interval_holds_the_truth": {
-     "highest": 0.998,
-     "lowest": 0.954,
-     "median": 0.987
+     "highest": 1.0,
+     "lowest": 0.964,
+     "median": 0.9924999999999999
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.01,
+     "highest": 0.007,
      "lowest": 0.0,
-     "median": 0.0025
+     "median": 0.002
+    },
+    "says_they_do_harm": {
+     "highest": 0.014,
+     "lowest": 0.0,
+     "median": 0.004
     },
     "says_they_help": {
-     "highest": 0.027,
+     "highest": 0.023,
      "lowest": 0.0,
-     "median": 0.0075
+     "median": 0.005
+    }
+   },
+   "as much harm as good, and both often": {
+    "interval_holds_the_truth": {
+     "highest": 0.965,
+     "lowest": 0.946,
+     "median": 0.956
+    },
+    "models_whose_study_says_so_in_80_percent": 0,
+    "says_so_if_the_other_test_shows_nothing": {
+     "highest": 0.015,
+     "lowest": 0.005,
+     "median": 0.011
+    },
+    "says_they_do_harm": {
+     "highest": 0.033,
+     "lowest": 0.016,
+     "median": 0.0235
+    },
+    "says_they_help": {
+     "highest": 0.029,
+     "lowest": 0.012,
+     "median": 0.021
     }
    },
    "as much harm as good, in both": {
     "interval_holds_the_truth": {
-     "highest": 0.999,
-     "lowest": 0.977,
-     "median": 0.992
+     "highest": 1.0,
+     "lowest": 0.969,
+     "median": 0.99
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.009,
+     "highest": 0.008,
      "lowest": 0.0,
      "median": 0.001
     },
-    "says_they_help": {
-     "highest": 0.018,
+    "says_they_do_harm": {
+     "highest": 0.014,
      "lowest": 0.0,
-     "median": 0.005
+     "median": 0.004
+    },
+    "says_they_help": {
+     "highest": 0.019,
+     "lowest": 0.0,
+     "median": 0.007
     }
    },
    "as much harm as good, in runs refused needlessly": {
     "interval_holds_the_truth": {
      "highest": 1.0,
-     "lowest": 0.981,
+     "lowest": 0.98,
      "median": 1.0
     },
     "models_whose_study_says_so_in_80_percent": 0,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.005,
+     "highest": 0.004,
+     "lowest": 0.0,
+     "median": 0.0
+    },
+    "says_they_do_harm": {
+     "highest": 0.01,
      "lowest": 0.0,
      "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.013,
+     "highest": 0.011,
      "lowest": 0.0,
      "median": 0.0
     }
@@ -638,6 +888,11 @@
      "lowest": 0.0,
      "median": 1.0
     },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
+    },
     "says_they_help": {
      "highest": 1.0,
      "lowest": 0.0,
@@ -647,44 +902,54 @@
    "most recover": {
     "interval_holds_the_truth": {
      "highest": 0.999,
-     "lowest": 0.985,
-     "median": 0.992
+     "lowest": 0.982,
+     "median": 0.99
     },
-    "models_whose_study_says_so_in_80_percent": 14,
+    "models_whose_study_says_so_in_80_percent": 13,
     "says_so_if_the_other_test_shows_nothing": {
      "highest": 1.0,
-     "lowest": 0.195,
-     "median": 0.798
+     "lowest": 0.19,
+     "median": 0.8125
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
      "highest": 1.0,
-     "lowest": 0.317,
-     "median": 0.8935
+     "lowest": 0.326,
+     "median": 0.8965000000000001
     }
    },
    "two of three recover": {
     "interval_holds_the_truth": {
      "highest": 0.999,
      "lowest": 0.981,
-     "median": 0.989
+     "median": 0.9895
     },
-    "models_whose_study_says_so_in_80_percent": 8,
+    "models_whose_study_says_so_in_80_percent": 7,
     "says_so_if_the_other_test_shows_nothing": {
-     "highest": 0.996,
-     "lowest": 0.063,
-     "median": 0.5205
+     "highest": 0.995,
+     "lowest": 0.064,
+     "median": 0.528
+    },
+    "says_they_do_harm": {
+     "highest": 0.0,
+     "lowest": 0.0,
+     "median": 0.0
     },
     "says_they_help": {
-     "highest": 0.999,
-     "lowest": 0.134,
-     "median": 0.6555
+     "highest": 1.0,
+     "lowest": 0.129,
+     "median": 0.679
     }
    }
   }
  },
  "sources": {
-  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/size_check_test.py": "cec9800f598ccc99e13d2c07d04962eb66e66b3f66ed4897d3e64452c054eaec",
+  "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
+  "scripts/size_check_test.py": "663046686638a65caeaa37c35c74df432e61b922b848f177516336a25824e68c",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -717,19 +982,20 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/k1.py": "ccc6baa3350776b58ba608fa1949fffbcc27469ede85de500db70ffeb66e49d7",
+  "src/live_agents/files.py": "12e282d352d4bd7baba7f189ebf7bfbd0b87cb7af9151262212389ce5e7fed85",
+  "src/live_agents/k1.py": "3fb0b9d5351f41465f5f9fd3e93899a94be8b3a8fd83e240335903a1c2283991",
   "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
-  "src/live_agents/task_agent.py": "1b06daa14d5be83d518ed52687b3fdc2587273448f0170d4c38380999ad3a858",
+  "src/live_agents/task_agent.py": "d9051ac62c4d236e0b3011602dff7ada732edfc8f62430fedf2ca77f3af53da8",
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
   "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
   "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
-  "src/order_study/practice.py": "67a95b927c93a1a6d8f6a38dd59bb7b319032c512a77c6f992d2452bbb628161",
+  "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
   "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",

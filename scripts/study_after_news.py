@@ -511,9 +511,7 @@ def with_live_part(source: Database, sums: Sums, rows: list[dict[str, Any]], mea
         if free == flag or not share:
             return share
         part = sums.ratio(f"in_error, {flag}", "in_error, runs", left_out)
-        if part is None:  # only runs with this group were drawn, or none at all
-            part = sums.ratio(f"in_error, {flag}", "in_error, runs")
-        return None if part is None else share * part
+        return None if part is None else share * part  # None if every drawn error has a task of this group. Then nobody knows how the others end, and there is no interval
 
     def after(measure: str, left_out: str) -> float | None:
         news, wrong = sums.ratio("news", "pairs", left_out), sums.ratio(f"news, {MEASURES[measure][1]}", "news, runs", left_out)

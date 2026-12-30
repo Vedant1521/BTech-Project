@@ -213,7 +213,7 @@ Median cost until the first error, over the pairs with excess error. Each cell s
 3. **The rate** is the errors without news, plus the share of runs with news times the share of errors among the drawn ones.
 
 - **An error** is a run that the benchmark's own judge calls wrong and that no turn explains, although both agents did their task right alone. The turns are only asked for if the judge calls the run wrong. τ²-bench and AgentDojo have no judge for two tasks at once, so there every run counts that no turn explains.
-- **The draw is spread evenly.** All runs with news stand in one list, and every n-th one is taken after a random start. So each run has the same chance.
+- **Every draw is independent.** All runs with news stand in one list, and each draw takes any of them, with the chance that belongs to it in the average over all pairs. Until 31 December, every n-th one was taken after a random start ([why that changed](response-to-codex-decisions.md#the-draw-of-the-runs)).
 - **Each drawn run has its own replies** for everything after its runs alone. Two drawn runs can begin with the same runs alone. If they then made the same request, they would otherwise get the same stored reply and still count as two.
 - **If nothing goes wrong after news,** the report gives an upper limit for the rate instead of a zero.
 - **The main number is damage,** which leaves out errors that a turn leaves, too ([terms](order-study-rules-draft.md#terms)). It stands next to all errors. How these rates are counted is [explained below](#how-the-new-parts-work).
@@ -307,8 +307,11 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 | --- | --- | --- | --- |
 | Every refused agent recovers | 100% | 0% | 23 |
 | Nine of ten recover, and the checks also do a little harm | 96% | 46% | 14 |
-| Two of three recover, and the checks also do a little harm | 82% | 22% | 13 |
-| The checks do as much harm as good (three ways) | at most 1% | at most 3% | 0 |
+| Two of three recover, and the checks also do a little harm | 83% | 21% | 13 |
+| The checks do as much harm as good (three ways) | at most 1% | at most 4% | 0 |
+| The checks often do harm and as often good, 30% each after news | 2% | 3% | 0 |
+
+*Repeated on 31 December, with the dependence between "better" and "worse".* In the last case, the interval holds the truth in 95% of studies. Before the repair it was 91%.
 
 Two of three is the realistic case: an error that a turn leaves, too, does not count as repaired.
 

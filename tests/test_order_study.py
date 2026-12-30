@@ -839,10 +839,15 @@ class NewRulesTests(unittest.TestCase):
         for text, agents in (("Every refused agent recovers", "every refused agent recovers"), ("Nine of ten recover", "most recover"), ("Two of three recover", "two of three recover")):
             helps, rest = found[agents]["says_they_help"], "" if agents.startswith("every") else ", and the checks also do a little harm"
             self.assertIn(f"| {text}{rest} | {100 * helps['median']:.0f}% | {100 * helps['lowest']:.0f}% | {found[agents]['models_whose_study_says_so_in_80_percent']} |", self.program)
-        harm = [row["says_they_help"] for agents, row in found.items() if agents.startswith("as much harm as good")]
+        often = found["as much harm as good, and both often"]
+        harm, wrongly = ([row[says] for agents, row in found.items() if agents.startswith("as much harm as good, ") and row is not often] for says in ("says_they_help", "says_they_do_harm"))
         self.assertEqual(len(harm), 3)
-        self.assertLessEqual(max(row["median"] for row in harm), 0.01)
-        self.assertLessEqual(max(row["highest"] for row in harm), 0.03)
+        self.assertLess(max(row["median"] for row in harm), 0.015)
+        self.assertIn(f"it wrongly says that they help in at most {max(row['highest'] for row in harm):.0%}, and that they do harm in at most {max(some['highest'] for some in (*wrongly, often['says_they_do_harm'])):.0%}.", self.rules)
+        self.assertIn(f"| at most 1% | at most {max(row['highest'] for row in harm):.0%} | 0 |", self.program)
+        self.assertIn(f"30% each after news | {often['says_they_help']['median']:.0%} | {often['says_they_help']['highest']:.0%} | 0 |", self.program)
+        self.assertIn(f"holds the truth in {often['interval_holds_the_truth']['median']:.0%} of studies. Before the repair", self.program)
+        self.assertIn(f"it does in {found['two of three recover']['says_they_help']['median']:.0%} of studies for the median model", self.rules)
         self.assertIn(f"for {found['every refused agent recovers']['models_whose_study_says_so_in_80_percent']} of 24 models", self.rules)
         self.assertIn(f"in {100 * found['two of three recover']['says_they_help']['median']:.0f}% of studies for the median model", self.rules)
 
