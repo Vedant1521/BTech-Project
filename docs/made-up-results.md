@@ -63,15 +63,15 @@ These are the tables that the paper would have, with one row for each invented s
 <!-- invented: L3 -->
 **L3. Do the two write checks help?** Runs in 100,000, over the same pairs as in L1.
 
-| Invented outcome | Wrong without checks | Wrong with checks | Difference | The checks | Difference if any one template is left out | Wrong only because of the checks | Refused needlessly | Replies more in a refused run |
+| Invented outcome | Damage without checks | Damage with checks | Difference | The checks | Difference if any one template is left out | Damage only because of the checks | Refused needlessly | Replies more in a refused run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A. All goes well | 15.4 | 11.6 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −2.8 | 0.9 | 107.4 | +2.5 |
-| B. Many errors after news | 168.9 | 149.7 | −19.2 (−26.1 to −13.3) | they help | −20.0 to −17.6 | 0.9 | 64.1 | +2.5 |
-| C. Right on average, but not about single pairs | 15.4 | 11.6 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −2.8 | 0.9 | 107.4 | +2.5 |
-| D. Few pairs, so we cannot tell | 14.3 | 11.4 | −2.9 (−5.8 to −0.1) | they help, but not together with the other test | −3.5 to −2.2 | 0.9 | 107.3 | +2.5 |
-| E. The forecast is wrong | 15.4 | 11.6 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −3.3 | 0.9 | 107.4 | +2.5 |
-| F. The checks do as much harm as good | 15.4 | 15.4 | −0.1 (−3.7 to +4.0) | no help shown | −1.2 to +0.5 | 3.9 | 107.4 | +2.5 |
-| G. Hardly any risk | 2.3 | 1.3 | −0.9 (−3.1 to +1.7) | no help shown | −1.5 to −0.3 | 0.9 | 118.2 | +2.5 |
+| A. All goes well | 15.4 | 11.5 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −2.8 | 0.9 | 107.4 | +2.5 |
+| B. Many errors after news | 168.8 | 149.7 | −19.2 (−26.1 to −13.3) | they help | −20.0 to −17.6 | 0.9 | 64.1 | +2.5 |
+| C. Right on average, but not about single pairs | 15.4 | 11.5 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −2.8 | 0.9 | 107.4 | +2.5 |
+| D. Few pairs, so we cannot tell | 14.2 | 11.3 | −2.9 (−5.8 to −0.1) | they help, but not together with the other test | −3.5 to −2.2 | 0.9 | 107.3 | +2.5 |
+| E. The forecast is wrong | 15.4 | 11.5 | −3.8 (−6.8 to −1.0) | they help | −4.5 to −3.3 | 0.9 | 107.4 | +2.5 |
+| F. The checks do as much harm as good | 15.4 | 15.3 | −0.1 (−3.7 to +4.0) | cannot tell | −1.2 to +0.5 | 3.9 | 107.4 | +2.5 |
+| G. Hardly any risk | 2.3 | 1.3 | −0.9 (−3.1 to +1.7) | cannot tell | −1.5 to −0.3 | 0.9 | 118.2 | +2.5 |
 <!-- end -->
 
 **Look at** the last columns: in A the checks prevent about 4 damaged runs in 100,000 and refuse a call needlessly in more than 100.

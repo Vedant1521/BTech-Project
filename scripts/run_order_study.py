@@ -534,15 +534,15 @@ def stage_answers(at: Context) -> dict[str, Any]:
     missed, in_turn = (at.read("together")[which] for which in ("summary_without_risk", "summary_of_turns"))
     found = {}
     for name in at.names:
-        right, helps = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
+        right, change = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
         costs = {what: some for what, some in checks.get(name, {}).items() if what in ("new_errors", "needless_refusals", "more_replies")}
         otherwise = {"L2_counted_otherwise": together.get(name, {}).get("counted_otherwise"), "L3_costs": costs, "L3_without_double_bookings": checks.get(name, {}).get("without_double_bookings")}
         # A test that could not be made counts as one that shows nothing. So the other one does not get easier.
-        chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks help": helps["chance_by_luck"] if helps else 1.0}
+        chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks change something": change["chance_by_luck"] if change else 1.0}
         held = holm(chances)
         found[name] = {
             "L1": {measure: rates[name][measure] for measure in (*MEASURES, "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times") if measure in rates[name]},
-            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": helps or "not tested",
+            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": change or "not tested",
             **{what: some for what, some in otherwise.items() if some}, "what_holds": {statement: statement in held for statement in chances},
         }
     return {"answers": found}

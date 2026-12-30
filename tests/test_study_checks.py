@@ -60,6 +60,11 @@ COSTS = {  # what each of them says about one run
 KINDS = ("add-5-apples", "add-7-apples"), ("add-5-apples", "set-3-apples")  # together they have all three kinds of runs
 
 
+def silent_errors(damage: int, twice: int = 0) -> list[dict[str, Any]]:
+    """Ten errors without news, as question L1 draws them. The first ones are damage, and the first of these are double bookings."""
+    return [{"damage": n < damage, "double_booking": n < twice} for n in range(10)]
+
+
 class BothWaysTests(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
@@ -161,29 +166,36 @@ class DifferenceTests(unittest.TestCase):
 
     ONE, OTHER, LOOK = "add-5-apples", "add-7-apples", "look-apples"
 
-    def found(self, rows: list[tuple[str, tuple[str, str], bool, bool]]) -> dict[str, Any]:
+    def found(self, rows: list[tuple[str, tuple[str, str], bool, bool]], damage: int) -> dict[str, Any]:
+        """Ten errors without news were drawn for question L1, and so many of them are damage."""
         forecast = {"tasks": {NAME: [self.ONE, self.OTHER, self.LOOK]}, "pairs": [
             {"database": NAME, "tasks": [self.ONE, self.OTHER], "error": 0.3, "news": 0.6, "refused_in_error": 0.24, "refused_needlessly": 0.06},
             {"database": NAME, "tasks": [self.ONE, self.LOOK], "error": 0.0, "news": 0.3, "refused_in_error": 0.0, "refused_needlessly": 0.0},
         ]}
         cost = {"requests_without": 1, "requests_with": 2, "requests_for_the_turns": 3, "replies_without": 10, "replies_with": 12, "refusals": 1, "notes": []}
-        return what_checks_change(NAME, forecast, [{"kind": kind, "tasks": tasks, "wrong_without": without, "wrong_with": with_, **cost} for kind, tasks, without, with_ in rows])
+        return what_checks_change(NAME, forecast, [{"kind": kind, "tasks": tasks, "wrong_without": without, "wrong_with": with_, **cost} for kind, tasks, without, with_ in rows], silent_errors(damage))
 
     def test_by_hand(self) -> None:
         adds, looks = (self.ONE, self.OTHER), (self.ONE, self.LOOK)
-        found = self.found([
+        runs = [
             ("news", adds, True, False), ("news", adds, True, True), ("news", looks, False, False), ("news", looks, False, True),
             ("refused_in_error", adds, True, False), ("refused_in_error", adds, True, True), ("refused_needlessly", adds, False, False), ("refused_needlessly", adds, False, True),
-        ])
+        ]
+        found = self.found(runs, damage=9)
         # News: 0.3 of all runs, one of four better and one worse. Refused in error: 0.08, one of two better. Refused needlessly: 0.02, one of two worse.
         value = 0.3 * 0 - 0.08 / 2 + 0.02 / 2
         self.assertAlmostEqual(found["difference"]["value"], value)
-        self.assertAlmostEqual(found["errors_without_checks"], 0.1 - 0.08 + 0.3 * 2 / 4 + 0.08)
-        self.assertAlmostEqual(found["errors_with_checks"], 0.02 + 0.3 * 2 / 4 + 0.08 / 2 + 0.02 / 2)
+        # Errors without news: 0.1 of all runs, and nine of ten are damage. A check touches 0.08, so it leaves out 0.01
+        self.assertAlmostEqual(found["errors_without_checks"], 0.1 * 9 / 10 - 0.08 + 0.3 * 2 / 4 + 0.08)
+        self.assertAlmostEqual(found["errors_with_checks"], 0.01 + 0.3 * 2 / 4 + 0.08 / 2 + 0.02 / 2)
+        # If only 0.05 are damage by the first draw and 0.08 by the second one, there is no more damage that no check touches
+        self.assertAlmostEqual(self.found(runs, damage=5)["errors_without_checks"], 0.3 * 2 / 4 + 0.08)
         # Clopper and Pearson at 95%, from their tables: 1 of 4 lies between 0.63% and 80.59%, 1 of 2 between 1.26% and 98.74%, and 0 of 2 below 84.19%
         quarter, half, none = (0.25 - 0.006309, 0.805880 - 0.25), (0.5 - 0.012579, 0.987421 - 0.5), 0.841886
         up = math.hypot(0.3 * quarter[1], 0.3 * quarter[0], 0.08 * half[0], 0.08 * none, 0.02 * half[1])  # more got worse, or fewer got better
         down = math.hypot(0.3 * quarter[0], 0.3 * quarter[1], 0.08 * half[1], 0.02 * half[0], 0.02 * none)
+        # Of the runs with news, a quarter got worse and a quarter better. No run can do both, so their correlation is -(1/4) / (3/4)
+        up, down = (math.sqrt(end**2 + 2 / 3 * 0.3 * quarter[0] * 0.3 * quarter[1]) for end in (up, down))
         self.assertAlmostEqual(found["difference"]["interval_95"][0], value - down, places=5)
         self.assertAlmostEqual(found["difference"]["interval_95"][1], value + up, places=5)
         # Without the first adder nothing is left. Without the second one, the pair with the look has news 0.3 and one of two runs got worse.
@@ -206,7 +218,7 @@ class DifferenceTests(unittest.TestCase):
             {"kind": kind, "tasks": (self.ONE, self.OTHER), "refusals": refusals, "wrong_without": without, "wrong_with": with_, "replies_without": 10, "replies_with": 10 + more,
              "requests_without": 0, "requests_with": 0, "requests_for_the_turns": 0, "notes": []} for kind, refusals, without, with_, more in runs
         ]
-        found = what_checks_change(NAME, forecast, rows)
+        found = what_checks_change(NAME, forecast, rows, silent_errors(10))
         quarter, half, none = (0.25 - 0.006309, 0.805880 - 0.25), (0.5 - 0.012579, 0.987421 - 0.5), 0.841886  # as above
         # One of four runs with news and one of two that were refused needlessly go wrong only with checks
         value = 0.3 / 4 + 0.02 / 2
@@ -225,7 +237,7 @@ class DifferenceTests(unittest.TestCase):
         self.assertAlmostEqual(found["more_replies"]["per_refused_run"], more / refused)
         self.assertEqual([found["by_kind"][kind]["more_replies"] for kind in GO_ON], [{0: 2, 3: 1, 5: 1}, {2: 1, 4: 1}, {-1: 1, 2: 1}])
         self.assertEqual([found["by_kind"][kind]["refused_needlessly"] for kind in GO_ON], [1, 1, 2])
-        without = what_checks_change(NAME, {**forecast, "pairs": [{**forecast["pairs"][0], "news": 0.0, "refused_in_error": 0.0, "refused_needlessly": 0.0}]}, [])  # type: ignore[dict-item]
+        without = what_checks_change(NAME, {**forecast, "pairs": [{**forecast["pairs"][0], "news": 0.0, "refused_in_error": 0.0, "refused_needlessly": 0.0}]}, [], [])  # type: ignore[dict-item]
         self.assertEqual((without["needless_refusals"], without["more_replies"]), ({"value": 0, "interval_95": [0, 0]}, {"per_run": 0, "per_refused_run": None, "share_of_refused_runs": 0}))
 
     def test_without_double_bookings(self) -> None:
@@ -240,14 +252,15 @@ class DifferenceTests(unittest.TestCase):
             ("refused_in_error", True, False, True, False), ("refused_in_error", True, False, False, False), ("refused_in_error", True, True, True, True), ("refused_in_error", True, False, False, False),
         ]
         rows = [{"kind": kind, "tasks": adds, "wrong_without": a, "wrong_with": b, "double_booking_without": c, "double_booking_with": d, **cost} for kind, a, b, c, d in runs]
-        self.assertNotIn("without_double_bookings", what_checks_change(NAME, forecast, rows))  # this store has no meetings
+        self.assertNotIn("without_double_bookings", what_checks_change(NAME, forecast, rows, silent_errors(10, twice=3)))  # this store has no meetings
         with mock.patch.object(STORE.tools, "double_bookings", None, create=True):
-            both = what_checks_change(NAME, forecast, rows)
+            both = what_checks_change(NAME, forecast, rows, silent_errors(10, twice=3))
         found = both["without_double_bookings"]
         self.assertAlmostEqual(both["errors_without_checks"], (0.1 + 0.6 * 2 / 4 + 0.2) / 3)
         self.assertAlmostEqual(both["difference"]["value"], (0.6 * 0 - 0.2 * 3 / 4) / 3)
         # Without them, one of the four runs with news was wrong, and with checks another one is. Two of the four refused errors are left, and both get better.
-        self.assertAlmostEqual(found["errors_without_checks"], (0.05 + 0.6 * 1 / 4 + 0.2 * 2 / 4) / 3)
+        # Seven of the ten errors without news are left, that is 0.21, and a check touches 0.1 of them.
+        self.assertAlmostEqual(found["errors_without_checks"], (0.21 - 0.1 + 0.6 * 1 / 4 + 0.2 * 2 / 4) / 3)
         self.assertAlmostEqual(found["difference"]["value"], (0.6 * (1 - 1) / 4 - 0.2 * 2 / 4) / 3)
         self.assertAlmostEqual(found["errors_with_checks"], found["errors_without_checks"] + found["difference"]["value"])
 
@@ -267,14 +280,21 @@ class DifferenceTests(unittest.TestCase):
         self.assertGreater(len(seen), 1)
 
     def test_a_group_whose_runs_are_all_left_out(self) -> None:
-        """If only one group was drawn, the others are taken to be like it."""
+        """All drawn runs have the tasks a and b, and all got better. Without c nothing changes. Without a or b nobody knows, so half of the runs could get better or worse."""
         sums = Sums("abc")
         for pair in combinations("abc", 2):
             sums.add(pair, "pairs", 1)
             sums.add(pair, "news", 0.5)
         sums.add(("a", "b"), "news, runs", 1)
         sums.add(("a", "b"), "news, better", 1)
-        self.assertEqual((difference(sums).value, without_one_group(sums)), (-0.5, [-0.5, -0.5]))
+        self.assertEqual((difference(sums).value, without_one_group(sums)), (-0.5, [-0.5, 0.5]))
+        for kind, ends in (("refused_in_error", [-0.5, 0.0]), ("refused_needlessly", [0.0, 0.5])):  # an error cannot get worse, and the others cannot get better
+            sums = Sums("abc")
+            sums.add(("a", "b"), "pairs", 1)
+            sums.add(("a", "c"), "pairs", 1)
+            sums.add(("a", "c"), kind, 0.5)
+            sums.add(("a", "b"), f"{kind}, runs", 1)
+            self.assertEqual(without_one_group(sums), ends)
 
     def test_what_was_not_seen_can_still_happen(self) -> None:
         """All ten refused errors got better and nothing got worse. After four runs with news that is not enough, but after forty it is."""
@@ -283,7 +303,7 @@ class DifferenceTests(unittest.TestCase):
             worse, lost = 0.5 * (1 - 0.025 ** (1 / runs)), 0.10 * (1 - 0.025 ** (1 / 10))
             self.assertAlmostEqual(one.interval(0.95)[1], -0.10 + math.hypot(worse, lost, 0.10 * (1 - 0.025 ** (1 / 10))), places=8)
             self.assertAlmostEqual(one.interval(0.95)[0], -0.10 - worse, places=8)  # it cannot get better than all, but runs with news can
-            self.assertEqual(one.helps(0.95), helps)
+            self.assertEqual(one.verdict(0.95), "they help" if helps else "cannot tell")
 
     def test_a_kind_without_a_drawn_run(self) -> None:
         one = Difference((Kind(0.2, 0, 0, 0), Kind(0.10, 10, 0, 10)))
@@ -294,10 +314,23 @@ class DifferenceTests(unittest.TestCase):
     def test_the_chance_by_luck(self) -> None:
         """One kind, and all runs got better. Then the interval ends at 0 for no level below 1."""
         one = Difference((Kind(0.3, 50, 1, 9),))
-        chance = chance_by_luck(one.helps)
-        self.assertTrue(one.helps(1 - chance - 1e-6))
-        self.assertFalse(one.helps(1 - chance + 1e-6))
-        self.assertEqual(chance_by_luck(Difference((Kind(0.3, 50, 9, 1),)).helps), 1)
+        chance = chance_by_luck(one.is_decided)
+        self.assertEqual([one.verdict(1 - chance - 1e-6), one.verdict(1 - chance + 1e-6)], ["they help", "cannot tell"])
+
+    def test_checks_that_do_harm(self) -> None:
+        """The test has two sides. If better and worse change places, so does the verdict, and the chance stays the same."""
+        help_, harm, as_much = (Difference((Kind(0.3, 500, *both),)) for both in ((3, 30), (30, 3), (15, 15)))
+        self.assertEqual([one.verdict(0.95) for one in (help_, harm, as_much)], ["they help", "they do harm", "cannot tell"])
+        self.assertAlmostEqual(chance_by_luck(help_.is_decided), chance_by_luck(harm.is_decided))
+        self.assertLess(chance_by_luck(harm.is_decided), 0.001)
+        self.assertEqual(chance_by_luck(as_much.is_decided), 1)
+
+    def test_no_run_gets_better_and_worse(self) -> None:
+        """With 300 of 1,000 each, the difference of the two shares scatters by the root of 0.6/1,000. Independent shares would scatter less."""
+        low, high = Difference((Kind(1.0, 1000, 300, 300),)).interval(0.95)
+        self.assertAlmostEqual(high, 1.96 * math.sqrt(0.6 / 1000), delta=0.001)
+        self.assertAlmostEqual(low, -high)
+        self.assertGreater(high, 1.96 * math.sqrt(0.42 / 1000) + 0.007)
 
 
 @unittest.skipUnless(importlib.util.find_spec("numpy"), "needs numpy")
@@ -311,6 +344,9 @@ class SizeTests(unittest.TestCase):
         for runs, says, says_strictly in ((4, 0, 0), (21, 1, 0), (40, 1, 1)):
             found = studies(share, {"news": same, "refused_in_error": (0.0, 1.0), "refused_needlessly": same}, (runs, 10, 1), np.random.default_rng(1))
             self.assertEqual((found["says_they_help"], found["says_so_if_the_other_test_shows_nothing"], found["interval_holds_the_truth"]), (says, says_strictly, 1))
+        # Independent limits would hold the truth in 91% here (docs/response-to-codex-decisions.md)
+        both_often = studies(share, {"news": (0.3, 0.3), "refused_in_error": same, "refused_needlessly": same}, (1000, 100, 500), np.random.default_rng(2))
+        self.assertAlmostEqual(both_often["interval_holds_the_truth"], 0.95, delta=0.02)
         for model, share in shares().items():
             for name, chances in agents(share).items():
                 change = sum(share[kind] * (worse - better) for kind, (worse, better) in chances.items())
@@ -352,7 +388,9 @@ class StageTests(unittest.TestCase):
             self.assertTrue(summary[cost]["interval_95"][0] < true[cost] < summary[cost]["interval_95"][1], cost)
         self.assertAlmostEqual(summary["more_replies"]["share_of_refused_runs"], true["refused"], delta=0.012)
         self.assertAlmostEqual(summary["more_replies"]["per_refused_run"], true["more_replies"] / true["refused"], delta=0.25)
-        self.assertEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] >= found["replies"] - asked, True)
+        self.assertEqual(went_on["replies"], found["replies"])  # both stages follow the same errors without news, and the same runs with news
+        silent = sum(row["requests"] + row["requests_for_the_turns"] for row in went_on["runs"] if row["kind"] == "in_error")
+        self.assertGreaterEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] + silent, found["replies"] - asked)
         # the runs with news are those of the stage `continue`, so nobody is asked twice
         news = [[row for row in some["runs"] if row["kind"] == "news"] for some in (went_on, found)]
         self.assertEqual([(row["tasks"], row["timing"], row["damage"]) for row in news[0]], [(row["tasks"], row["timing"], row["wrong_without"]) for row in news[1]])

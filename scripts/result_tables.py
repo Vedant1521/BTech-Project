@@ -84,13 +84,12 @@ def forecast_is(row: Row) -> str:
 
 
 def checks_help(row: Row) -> str:
-    """Rules 13 and 14. The rules have no verdict for checks that do harm, so this only says what is shown."""
+    """Rules 13 and 14. One test with two sides, so the checks can also turn out to do harm."""
     found = row.summary("checks").get("difference")
     if not found:
         return "not tested"
-    if row.holds("the checks help"):
-        return "they help"
-    return f"they help, but {ONLY_ALONE}" if found["interval_95"][1] < 0 else "no help shown"
+    verdict = str(found["verdict"])
+    return verdict if verdict == "cannot tell" or row.holds("the checks change something") else f"{verdict}, but {ONLY_ALONE}"
 
 
 def compared_with(row: Row, other: str) -> str:
@@ -163,7 +162,7 @@ def do_checks_help(rows: list[Row]) -> Table:
 
     return Table(
         "L3. Do the two write checks help?", f"Runs in {MANY:,}, over the same pairs as in L1.",
-        ("Wrong without checks", "Wrong with checks", "Difference", "The checks", "Difference if any one template is left out", "Wrong only because of the checks", "Refused needlessly", "Replies more in a refused run"), [line(row) for row in rows],
+        ("Damage without checks", "Damage with checks", "Difference", "The checks", "Difference if any one template is left out", "Damage only because of the checks", "Refused needlessly", "Replies more in a refused run"), [line(row) for row in rows],
     )
 
 

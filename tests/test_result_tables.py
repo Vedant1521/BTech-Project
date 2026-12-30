@@ -100,19 +100,19 @@ class TableTests(unittest.TestCase):
             "A": "right", "B": "right", "C": "right", "D": "cannot tell", "E": "wrong", "F": "right, but not together with the other test", "G": "not tested",
         })
         self.assertEqual(checks, {
-            "A": "they help", "B": "they help", "C": "they help", "D": "they help, but not together with the other test", "E": "they help", "F": "no help shown", "G": "no help shown",
+            "A": "they help", "B": "they help", "C": "they help", "D": "they help, but not together with the other test", "E": "they help", "F": "cannot tell", "G": "cannot tell",
         })
         against = {row[0]: row[7].split(" (")[0] for row in is_it_right(self.ROWS).rows}
         self.assertEqual(against, {"A": "better", "B": "better", "C": "worse", "D": "cannot tell", "E": "cannot tell", "F": "cannot tell", "G": "–"})
 
     def test_each_statement_needs_its_own_place_in_the_shared_error_rate(self) -> None:
-        for right, helps in ((True, False), (False, True)):
-            holds = {"the forecast is right": right, "the checks help": helps}
+        for right, change, verdict in ((True, False, "they help"), (False, True, "they help"), (True, False, "they do harm"), (False, True, "they do harm")):
+            holds = {"the forecast is right": right, "the checks change something": change}
             row = Row("X", "x", {
-                "together": {"summary": {"x": {"errors": {"verdict": "right"}}}}, "checks": {"summary": {"x": {"difference": {"interval_95": [-0.2, -0.1]}}}}, "answers": {"answers": {"x": {"what_holds": holds}}},
+                "together": {"summary": {"x": {"errors": {"verdict": "right"}}}}, "checks": {"summary": {"x": {"difference": {"verdict": verdict}}}}, "answers": {"answers": {"x": {"what_holds": holds}}},
             })
             self.assertEqual(forecast_is(row), "right" if right else f"right, but {ONLY_ALONE}")
-            self.assertEqual(checks_help(row), "they help" if helps else f"they help, but {ONLY_ALONE}")
+            self.assertEqual(checks_help(row), verdict if change else f"{verdict}, but {ONLY_ALONE}")
 
     def test_every_column_shows_its_own_number(self) -> None:
         """Numbers that all differ, so that no two columns can be mixed up."""
@@ -137,15 +137,15 @@ class TableTests(unittest.TestCase):
                 "summary_of_turns": {"x": {"wrong": {"in_turn": 0.28, "when_overlapping": 0.29, "more_by_the_overlap": 0.30, "interval_95": [0.31, 0.32]}, "wrong_without_double_bookings": {"in_turn": 0.99, "more_by_the_overlap": 0.55, "interval_95": [-0.56, 0.57]}}},
             },
             "checks": {"summary": {"x": {
-                "errors_without_checks": 33e-5, "errors_with_checks": 34e-5, "difference": {"value": -35e-5, "interval_95": [-36e-5, 37e-5], "without_any_one_group": [-38e-5, 39e-5]},
+                "errors_without_checks": 33e-5, "errors_with_checks": 34e-5, "difference": {"value": -35e-5, "interval_95": [-36e-5, 37e-5], "verdict": "cannot tell", "without_any_one_group": [-38e-5, 39e-5]},
                 "new_errors": {"value": 40e-5}, "needless_refusals": {"value": 41e-5}, "more_replies": {"per_refused_run": -0.42, "per_run": 99}, "without_double_bookings": {"difference": {"value": -58e-5, "interval_95": [-59e-5, 60e-5]}},
             }}},
-            "answers": {"answers": {"x": {"what_holds": {"the forecast is right": True, "the checks help": False}}}},
+            "answers": {"answers": {"x": {"what_holds": {"the forecast is right": True, "the checks change something": False}}}},
         }
         self.assertEqual([table.rows for table in tables([Row("X", "x", stages)])], [
             [["X", "12,345", "1.0 (2.0 to 3.0)", "4.0", "9 of 1,000", "5.0", "6.0", "7.0", "8.0"]],
             [["X", "11 pairs, 1,001 runs", "12.0%", "13.0%", "−1.0 (−14.0 to +15.0)", "+16.0 (−17.0 to +18.0)", "cannot tell", "better (+0.190, +0.020 to +0.210)"]],
-            [["X", "33.0", "34.0", "−35.0 (−36.0 to +37.0)", "no help shown", "−38.0 to +39.0", "40.0", "41.0", "−0.4"]],
+            [["X", "33.0", "34.0", "−35.0 (−36.0 to +37.0)", "cannot tell", "−38.0 to +39.0", "40.0", "41.0", "−0.4"]],
             [["X", "22 of 200", "below 23.0%", "25 of 24 and 27 of 26", "28.0%", "29.0%", "+30.0 (+31.0 to +32.0)"]],
             [["X", "43.0 / 44.0 / 45.0", "+46.0 (−47.0 to +48.0)", "+49.0 (−50.0 to +51.0)", "+52.0 (−53.0 to +54.0)", "worse (−0.610, −0.620 to −0.630)", "−58.0 (−59.0 to +60.0)", "+55.0 (−56.0 to +57.0)"]],
         ])

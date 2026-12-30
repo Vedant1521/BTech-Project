@@ -56,6 +56,7 @@ def agents(share: dict[str, float]) -> dict[str, Chances]:
         "as much harm as good, in runs refused needlessly": {"news": same, "refused_in_error": fixed, "refused_needlessly": (good / share["refused_needlessly"], 0.0)},
         "as much harm as good, after news": {"news": (good / share["news"], 0.0), "refused_in_error": fixed, "refused_needlessly": same},
         "as much harm as good, in both": {"news": (good / share["news"] / 2, 0.0), "refused_in_error": fixed, "refused_needlessly": (good / share["refused_needlessly"] / 2, 0.0)},
+        "as much harm as good, and both often": {"news": (0.3, 0.3), "refused_in_error": same, "refused_needlessly": same},
     }
 
 
@@ -67,7 +68,10 @@ def studies(share: dict[str, float], chances: Chances, sizes: tuple[int, ...], r
     for counts, times in seen.items():
         one = Difference(tuple(Kind(share[kind], runs, *both) for kind, runs, both in zip(GO_ON, sizes, counts, strict=True)))
         low, high = one.interval(0.95)
-        said.update({"says_they_help": times * (high < 0), "says_so_if_the_other_test_shows_nothing": times * one.helps(STRICT), "interval_holds_the_truth": times * (low <= truth <= high)})
+        said.update({
+            "says_they_help": times * (high < 0), "says_so_if_the_other_test_shows_nothing": times * (one.verdict(STRICT) == "they help"),
+            "says_they_do_harm": times * (low > 0), "interval_holds_the_truth": times * (low <= truth <= high),
+        })
     return {what: number / SAMPLES for what, number in said.items()}
 
 

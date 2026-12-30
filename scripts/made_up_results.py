@@ -204,12 +204,13 @@ def study(outcome: Outcome) -> dict[str, dict[str, Any]]:
     rng, forecast = random.Random(f"invented/{outcome.name}"), forecast_of(outcome)
     news, silent = drawn(forecast, "news", STUDY.continued_runs_with_checks, rng), drawn(forecast, "in_error", STUDY.errors_checked, rng)
     refused, needless = drawn(forecast, "refused_in_error", STUDY.refused_in_error, rng), drawn(forecast, "refused_needlessly", STUDY.refused_needlessly, rng)
+    went_on = runs_that_went_on(outcome, news, silent)
     with ExitStack() as patches:
         for module in (study_after_news, study_checks):
             patches.enter_context(mock.patch.object(module, "database", lambda _name: DATABASE))  # the program only knows real databases
         stages = {
-            "continue": {"summary": {NAME: study_after_news.both_parts(NAME, forecast, runs_that_went_on(outcome, news, silent))}},
-            "checks": {"summary": {NAME: study_checks.what_checks_change(NAME, forecast, runs_with_checks(outcome, news, refused, needless))}}, "together": together(outcome),
+            "continue": {"summary": {NAME: study_after_news.both_parts(NAME, forecast, went_on)}},
+            "checks": {"summary": {NAME: study_checks.what_checks_change(NAME, forecast, runs_with_checks(outcome, news, refused, needless), [row for row in went_on if row["kind"] == "in_error"])}}, "together": together(outcome),
         }
     return {**stages, "answers": stage_answers(SimpleNamespace(names=[NAME], read=stages.__getitem__))}  # type: ignore[arg-type]
 

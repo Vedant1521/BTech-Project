@@ -14,6 +14,7 @@ kinds of runs can end differently, and some of each are drawn and followed both 
 
 Here a run is wrong if the benchmark's judge calls the final records wrong and no turn with the same replies
 leaves the same records. What the agents were told does not count, because a refusal is never said in a turn.
+Question L1 calls this damage, and both rates here are rates of damage, too.
 
 Next to the difference stands what the checks cost: runs that go wrong only with them, refusals in runs that would
 not have gone wrong, and how many replies more the agents need.
@@ -36,7 +37,7 @@ from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from measure_original_tasks import _call
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck
-from study_after_news import BOTH_CHECKS, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, books_twice, draw_from, free_part, groups_of, highest_chance, judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone
+from study_after_news import BOTH_CHECKS, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, books_twice, continued, draw_from, free_part, go_on, groups_of, highest_chance, judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone
 from study_orders import StudyOrders, Timing, timed_steps
 from study_pairs import CHECKS, effect_of, replay
 from study_recorded_runs import Sums
@@ -104,17 +105,29 @@ def followed(job: DrawJob) -> dict[str, Any]:
 
 
 def stage_checks(at: Context) -> dict[str, Any]:
+    """The errors without news are the same runs as in the stage `continue`, so their replies are asked for only once."""
     forecast, runs = at.read("forecast"), right_alone(at)
     names = [name for name in at.names if database(name).benchmark in HAVE_A_JUDGE]
-    drawn = [(which, draw) for name in names for which in GO_ON for draw in draw_from(at, runs, forecast, name, which, numbers_to_draw(at.study, name)[which])]
-    jobs = [DrawJob(at.stored(), draw, at.study.seed) for _which, draw in drawn]
-    at.ask(lambda job: both_ways(database(job.draw.database), at.model, job.draw, job.timing()), jobs, names)
-    stored = at.stored()
+    drawn = [(which, draw) for name in names for which in (*GO_ON, "in_error") for draw in draw_from(at, runs, forecast, name, which, numbers_to_draw(at.study, name)[which])]
+    jobs = [(which, DrawJob(at.stored(), draw, at.study.seed)) for which, draw in drawn]
+
+    def ask(one: tuple[str, DrawJob]) -> None:
+        which, job = one
+        (go_on if which == "in_error" else both_ways)(database(job.draw.database), at.model, job.draw, job.timing())
+
+    at.ask(ask, jobs, names)
+    stored, found = at.stored(), []
     with at.pool() as pool:
-        found = list(pool.map(followed, [job._replace(stored=stored) for job in jobs], chunksize=4))
-    at.missing("runs with checks", sum("unfinished" in one for one in found))
-    rows = [{"kind": which, **draw._asdict(), **one} for (which, draw), one in zip(drawn, found)]
-    return {"summary": {name: what_checks_change(name, forecast, [row for row in rows if row["database"] == name and "refusals" in row]) for name in names}, "runs": rows}
+        for work, wanted in ((followed, GO_ON), (continued, ("in_error",))):
+            these = [job._replace(stored=stored) for which, job in jobs if which in wanted]
+            found += [(which, draw, one) for (which, draw), one in zip((one for one in drawn if one[0] in wanted), pool.map(work, these, chunksize=4))]
+    at.missing("runs with checks", sum("unfinished" in one for _which, _draw, one in found))
+    every = [{"kind": which, **draw._asdict(), **one} for which, draw, one in found]
+    rows, silent = ([row for row in every if (row["kind"] == "in_error") == wanted] for wanted in (False, True))
+    summary = {
+        name: what_checks_change(name, forecast, *([row for row in some if row["database"] == name and "unfinished" not in row] for some in (rows, silent))) for name in names
+    }
+    return {"summary": summary, "runs": rows}
 
 
 # --- Added up over all pairs
@@ -125,6 +138,12 @@ class Kind(NamedTuple):
     runs: int  # drawn
     worse: int  # so many of these went wrong only with checks
     better: int  # and so many only without
+
+    @property
+    def dependence(self) -> float:
+        """The correlation of the two numbers. No run can count for both."""
+        worse, better = (number / self.runs if self.runs else 0.0 for number in (self.worse, self.better))
+        return -math.sqrt(worse * better / ((1 - worse) * (1 - better))) if worse and better else 0.0
 
 
 def doubt_about(share: float, number: int, runs: int, tail: float) -> tuple[float, float]:
@@ -148,15 +167,26 @@ class Difference(NamedTuple):
         return sum(kind.share * (kind.worse - kind.better) / kind.runs for kind in self.kinds if kind.runs)
 
     def interval(self, level: float) -> tuple[float, float]:
-        """Every chance has exact limits, also if nothing was seen. Their distances are put together like independent errors (Zou and Donner)."""
-        worse, better = ([doubt_about(kind.share, number, kind.runs, (1 - level) / 2) for kind, number in zip(self.kinds, numbers)] for numbers in (
-            [kind.worse for kind in self.kinds], [kind.better for kind in self.kinds],
-        ))
-        down, up = [below for below, _above in worse] + [above for _below, above in better], [above for _below, above in worse] + [below for below, _above in better]
-        return self.value - math.hypot(*down), self.value + math.hypot(*up)
+        """Every chance has exact limits, also if nothing was seen. Their distances are put together as Zou and Donner propose.
 
-    def helps(self, level: float) -> bool:
-        return self.interval(level)[1] < 0
+        The kinds are drawn independently. But a run that gets worse cannot get better as well. So within a kind the
+        two numbers depend on each other, and the interval is wider than for independent ones. Until 31 December this
+        was missing, and with 30% of each it held the truth in 91% of cases instead of 95% (scripts/size_check_test.py).
+        """
+        down = up = 0.0
+        for kind in self.kinds:
+            (worse_below, worse_above), (better_below, better_above) = (doubt_about(kind.share, number, kind.runs, (1 - level) / 2) for number in (kind.worse, kind.better))
+            down += worse_below**2 + better_above**2 - 2 * kind.dependence * worse_below * better_above
+            up += worse_above**2 + better_below**2 - 2 * kind.dependence * worse_above * better_below
+        return self.value - math.sqrt(down), self.value + math.sqrt(up)
+
+    def verdict(self, level: float) -> str:
+        low, high = self.interval(level)
+        return "they help" if high < 0 else "they do harm" if low > 0 else "cannot tell"
+
+    def is_decided(self, level: float) -> bool:
+        """The checks change the rate, in one direction or the other. One test with two sides, so both share its 5%."""
+        return self.verdict(level) != "cannot tell"
 
 
 def difference(sums: Sums) -> Difference:
@@ -167,16 +197,23 @@ def difference(sums: Sums) -> Difference:
 
 
 def without_one_group(sums: Sums) -> list[float]:
-    """The lowest and the highest difference if one template is left out. This shows whether a single one decides the answer."""
+    """The lowest and the highest difference if one template is left out. This shows whether a single one decides the answer.
 
-    def of_kind(kind: str, left_out: str) -> float:
-        share, runs = sums.ratio(kind, "pairs", left_out) or 0.0, sums.ratio(f"{kind}, worse", f"{kind}, runs", left_out)
-        if runs is None:  # all drawn runs of this kind have a task of this template
-            left_out, runs = "", sums.ratio(f"{kind}, worse", f"{kind}, runs") or 0.0
-        return share * (runs - (sums.ratio(f"{kind}, better", f"{kind}, runs", left_out) or 0.0))
+    If all drawn runs of a kind have a task of this template, nobody knows what the others would have done. So they
+    get the worst and the best that this kind can do. Until 31 December they were taken to be like the drawn ones.
+    """
+    possible = {"news": (-1.0, 1.0), "refused_in_error": (-1.0, 0.0), "refused_needlessly": (0.0, 1.0)}
 
-    without = [sum(of_kind(kind, group) for kind in GO_ON) for group in sums.groups]
-    return [min(without), max(without)]
+    def of_kind(kind: str, left_out: str) -> tuple[float, float]:
+        share, worse = sums.ratio(kind, "pairs", left_out) or 0.0, sums.ratio(f"{kind}, worse", f"{kind}, runs", left_out)
+        if worse is None:
+            low, high = possible[kind]
+            return share * low, share * high
+        change = share * (worse - (sums.ratio(f"{kind}, better", f"{kind}, runs", left_out) or 0.0))
+        return change, change
+
+    without = [[sum(ends) for ends in zip(*(of_kind(kind, group) for kind in GO_ON))] for group in sums.groups]
+    return [min(low for low, _high in without), max(high for _low, high in without)]
 
 
 def with_drawn_runs(source: Database, sums: Sums, rows: list[dict[str, Any]]) -> Sums:
@@ -194,25 +231,32 @@ def share_of_all_runs(parts: list[tuple[float, int, int]], known: float = 0.0) -
     return {"value": value, "interval_95": [value - math.hypot(*(below for below, _above in doubts)), value + math.hypot(*(above for _below, above in doubts))]}
 
 
-def rates(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], error: str = "error", refused: str = "refused_in_error") -> dict[str, Any]:
-    """`error` and `refused` are the errors without news, and those of them on whose way a check refuses a call, as the forecast calls them."""
+def rates(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silent: list[bool]) -> dict[str, Any]:
+    """`silent` says for each drawn error without news whether it is damage, as question L1 counts it (rule 6)."""
     sums = with_drawn_runs(database(name), free_part(name, forecast), rows)
-    found, before = difference(sums), (sums.all[error] - sums.all[refused]) / sums.all["pairs"]  # these go wrong either way
+    found, pairs = difference(sums), sums.all["pairs"]
+    without = {}
     for kind in GO_ON:
         some = [row["wrong_without"] for row in rows if row["kind"] == kind]
-        before += sums.all[kind] / sums.all["pairs"] * sum(some) / len(some) if some else 0.0
+        without[kind] = sums.all[kind] / pairs * sum(some) / len(some) if some else 0.0
+    # Two draws say how much of the damage without news there is, and how much of it a check touches. The second one can be larger by chance
+    all_silent = sums.all["error"] / pairs * sum(silent) / len(silent) if silent else 0.0
+    before = max(0.0, all_silent - without["refused_in_error"]) + sum(without.values())
     return {
         "errors_without_checks": before, "errors_with_checks": before + found.value,
-        "difference": {"value": found.value, "interval_95": list(found.interval(0.95)), "chance_by_luck": chance_by_luck(found.helps), "without_any_one_group": without_one_group(sums)},
+        "difference": {
+            "value": found.value, "interval_95": list(found.interval(0.95)), "verdict": found.verdict(0.95), "chance_by_luck": chance_by_luck(found.is_decided),
+            "without_any_one_group": without_one_group(sums),
+        },
         "new_errors": share_of_all_runs([(kind.share, kind.runs, kind.worse) for kind in found.kinds]),
     }
 
 
-def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silent: list[dict[str, Any]]) -> dict[str, Any]:
     """The summary of one database. Where meetings can be double bookings, everything is also given without them (rule 16).
 
-    Both rates also hold the errors that no check touches. Nobody asks for their turns here, so some of them may be
-    errors that a turn leaves, too. Then the checks prevent a larger part of the real errors than these rates say.
+    `silent` are the errors without news that were drawn for question L1. Their turns are known, so they tell how many
+    of the errors that no check touches are damage. Until 31 December all of them counted.
 
     A refusal is needless if the run is not wrong without checks. The runs alone already tell this for one of the
     three kinds. For the other two, the drawn runs tell it.
@@ -233,9 +277,9 @@ def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str,
     needless = share_of_all_runs(unsure, known=by_kind["refused_needlessly"]["share_of_all_runs"])
     if "double_bookings" in measures_of(database(name)):
         others = [{**row, **{f"wrong_{how}": row[f"wrong_{how}"] and not row[f"double_booking_{how}"] for how in ("without", "with")}} for row in rows]
-        without = {"without_double_bookings": rates(name, forecast, others, "other_error", "refused_other_error")}
+        without = {"without_double_bookings": rates(name, forecast, others, [row["damage"] and not row["double_booking"] for row in silent])}
     return {
-        "by_kind": by_kind, **rates(name, forecast, rows), "needless_refusals": needless,
+        "by_kind": by_kind, **rates(name, forecast, rows, [row["damage"] for row in silent]), "needless_refusals": needless,
         "more_replies": {"per_run": more, "per_refused_run": more / refused if refused else None, "share_of_refused_runs": refused}, **without,
         **{what: sum(row[what] for row in rows) for what in ("requests_without", "requests_with", "requests_for_the_turns")},
         "notes": dict(Counter(note for row in rows for note in row["notes"])),
