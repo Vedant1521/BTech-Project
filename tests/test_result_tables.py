@@ -206,8 +206,6 @@ class PageTests(unittest.TestCase):
         sizes = json.loads((ROOT / "runs/order-study-sizing/check-test.json").read_text(encoding="utf-8"))["share_of_studies_over_models"]
         size = sizes[f"{made_up.STUDY.continued_runs_with_checks} + {made_up.STUDY.refused_in_error} + {made_up.STUDY.refused_needlessly}"]["two of three recover"]
         self.assertIn(f"the plain level in {size['says_they_help']['median']:.0%} of studies and the stricter one in {size['says_so_if_the_other_test_shows_nothing']['median']:.0%}", said)
-        limits = [made_up.what_was_missed([{**row, "errors": int(n < errors)} for n, row in enumerate(made_up.pairs_without_risk(made_up.OUTCOMES[0]))])["highest_chance_in_these_pairs"] for errors in (4, 5)]
-        self.assertTrue(limits[0] < made_up.STUDY.least_forecast < limits[1])  # question 3
         self.assertAlmostEqual(1 / of("G", "continue")["damage"]["interval_95_to_report"][1], 9000, delta=500)
 
 

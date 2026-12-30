@@ -192,6 +192,17 @@ Codex checked the open decisions and the proofs, and [I checked its answers](res
 | 13 | Only "they help" or not | Also "they do harm" | One test with two sides. This was [question 5](made-up-results.md#six-questions) |
 | 13 | The two rates also counted errors that a turn leaves | Only damage, as in L1 | One word should mean one thing. The difference was right all along |
 
+### Proposals that wait for the team
+
+The program does not follow these yet. If the team says no, or nothing, the rules stay as they are, and the paper names the weakness. The reasons are on [my page about Codex's answers](response-to-codex-decisions.md#what-i-checked).
+
+| Rule | Now | Proposal | What it costs |
+| --- | --- | --- | --- |
+| 8 and 12 | Five sessions. The interval of L2 counts pairs only | Ten shorter sessions. "Right" needs both intervals, the one over pairs and the one over sessions | No request more, but twice as many starts on Kaggle |
+| 6 | Runs in which an agent is only told another *number* of a new record count as runs without news | 300 of these runs become a kind of their own and go on with new replies | About 700 requests, 1.5% more |
+| 12 | ±10 points | It stays, and we call it coarse. The result for ±5 points stands next to it, without a verdict | Nothing |
+| 14 | L2 and L3 are the two main tests | The comparison with the filter stays an estimate. As a third test it would make all of them stricter | Nothing |
+
 ## What changed on 29 December
 
 | Rule | Before | Now | Why |

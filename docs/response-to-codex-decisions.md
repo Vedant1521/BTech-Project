@@ -46,7 +46,9 @@ The fair rival looks at all pairs. It also uses only the runs alone: "one agent 
 | Foretold errors per 1,000 runs, forecast | 219 | 292 | 290 |
 | Share of the foretold errors that the filter keeps | 100% | 100% | 97% |
 
-**This is no proof,** because the forecast is judged by itself here. It shows how large the difference should be if the forecast is right: 8 to 25 times as many errors for the same number of test runs. Live runs have to confirm it.
+**The same for all 24 recorded models** (added later on 31 December): the forecast finds 8 to 32 times as many errors, the median is 20 ([numbers](order-study-program.md#what-testing-them-showed)).
+
+**This is no proof,** because the forecast is judged by itself here. It shows how large the difference should be if the forecast is right: 8 to 25 times as many errors in these three models, for the same number of test runs. Live runs have to confirm it.
 
 **What it costs: nothing.** Rule 20 already runs 40 pairs without a foretold error. If they are drawn from the filter's pairs, they show how often the filter's other pairs go wrong. Let `w` be the share of the filter's pairs that the forecast keeps, `a` the rate of silent errors in L2, and `b` the rate in rule 20. If the pairs that the forecast keeps go wrong as often as those of L2, the filter finds `w·a + (1−w)·b`, so the forecast is ahead by `(1−w)(a−b)`. That is kind to the filter, because L2 takes the pairs with the highest forecast.
 
@@ -57,6 +59,8 @@ The fair rival looks at all pairs. It also uses only the runs alone: "one agent 
 **My mistake, and neither review had found it.** The rule says "one agent changes a *record* that the other one touches". For WorkBench, our program compared whole *tables*. So 22% to 23% of all pairs passed instead of 0.2% to 0.9%.
 
 For all three models, **every pair that shares a record also has news in some timing** (30 of 30, 450 of 450, 1,558 of 1,558). So the second half of the rule, "20 pairs without news", would have been 100 runs of agents that touch nothing in common. They could hardly go wrong, and "no error in 100 runs" would have looked like support for the forecast.
+
+**What the program does now** (31 December, after this page was first written). It compares single records. Of the 40 pairs, 20 share a record, and 20 only have foretold news, for example because a search shows a new meeting. I had planned to take all 40 from the first kind. But then nobody would see errors that the forecast misses in the second kind, and the comparison hardly gets better: with ten pairs in L2, it gives a clear answer in 95% of studies either way if the others go wrong in 1% of runs, and in 78% instead of 81% if they do so in 5%. This also stays closer to what the team had agreed.
 
 ### The draw of the runs
 
@@ -119,6 +123,8 @@ Codex is right in all four points. None of them changes a number that we have pu
 ## Defects, risks and wording
 
 Lines are those of commit `8eb9bc9`. The numbers on this page come from small programs on this Mac. Those that a rule relies on move into the repository together with the repair.
+
+**State on 31 December: 1 to 6, 10 and 11 are repaired** ([what changed in the rules](order-study-rules-draft.md#what-changed-on-31-december), [in the theory](order-theory.md#corrections-of-31-december)). The comparison of 9 is built, too. What is left waits for the team: 7, 8, and whether 9 becomes a main claim.
 
 | | Kind | Where | Smallest repair | How we know that it works |
 | --- | --- | --- | --- | --- |
