@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program now follows the [agreed rules](docs/order-study-rules-draft.md), apart from a rehearsal on a real Kaggle machine, and the study is to start on 18 January. Nothing has been submitted.
+**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -127,6 +127,7 @@ The pilots asked open models on [NVIDIA's free service](https://build.nvidia.com
 | 25 December | **First draft of the paper** and a page on [related work](docs/related-work.md) | A [proposal](paper/README.md). Nobody has built the PDF yet |
 | 26 December | **Trial on Kaggle's free GPUs** with two open models that we run ourselves | [Both are good enough and fast enough](docs/kaggle-trial-protocol.md#result). So the main study could run there at no cost |
 | 27 December | **Live trial:** two agents of an open model that really act at the same time | They [go wrong](docs/live-trial-protocol.md#result) in 43% of the runs of ten risky pairs, and 37% were foretold. Ten pairs are too few to say how exact the forecast is |
+| 29–31 December | **Program changed to the [agreed rules](docs/order-study-rules-draft.md),** one point at a time. The [checklist](docs/progress-checklist.md) has all of them under 4.41 | The forecast is now saved before the agents overlap. A rehearsal [on real Kaggle machines](docs/order-study-program.md#on-real-kaggle-machines), without a real model, ended with the same numbers as on our Mac. [Result tables with invented numbers](docs/made-up-results.md) wait for the team's answers |
 
 ## What is still missing for a strong paper
 
@@ -144,19 +145,6 @@ The results so far carry a first draft. A careful reviewer would still ask:
 The numbers in brackets are steps in the [checklist](docs/progress-checklist.md), which has the details of each.
 
 ### The steps, in order
-
-**Now: change the program to the agreed rules** (4.41)
-
-- [x] The forecast is made and saved before the agents overlap. Until then it used reply times of the very runs that it was compared with
-- [x] 40 pairs for which no error is foretold, to see what the forecast misses
-- [x] Real turns of the same agents, to see how much of the damage is the overlap's fault
-- [x] A stricter count of damage, with the times that each agent really needed
-- [x] What the two write checks cost: new errors, needless refusals and extra replies
-- [x] How many runs the test of the forecast needs. The agreed number is enough, but with only about ten pairs the answer may still be "cannot tell"
-- [x] A rehearsal that is cut off by force and goes on. It ends with the same numbers as one that was not ([result](docs/order-study-program.md#on-kaggle-in-sessions))
-- [x] One `.py` file for each part that a teammate runs on their own Kaggle account ([steps](docs/free-gpus.md#when-teammates-run-a-part))
-- [x] [Made-up result tables](docs/made-up-results.md) for the team, with six questions about what would count as a failure
-- [ ] A rehearsal of one part on a real Kaggle machine without a GPU. It needs a yes first
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 

@@ -371,6 +371,7 @@ All this rests on ten pairs of one model.
 - **`send`** uploads our code at the last commit and the parts of the three benchmarks that it runs, into a private folder. No key and no reply goes out. It refuses to start as long as the rules are not frozen. `--hours 6` makes a session shorter, for example if the week has no more free hours.
 - **There,** [on_kaggle.py](../scripts/on_kaggle.py) takes the results of the session before, starts the model, and starts the study's program with the number of the session. Session 2 without the results of session 1 stops at once. Otherwise it would start from the beginning.
 - **`fetch`** brings the results back. The logs may only have grown, and a saved forecast may not have changed. Otherwise nothing is copied.
+- **No session can be left out or made twice.** `send` starts only the session after the last one that we have fetched, and never one whose folder holds another study.
 
 **What happens when something stops:**
 
@@ -382,6 +383,7 @@ All this rests on ten pairs of one model.
 | The program itself | The session ends, and we send the next one | The same |
 | Kaggle ends the session by force | We send the same session again | Everything since that session began. That is why we stop earlier by ourselves |
 
+- **Kaggle keeps the files of a session that it ended by force, but no other session can go on from them.** We saw this on 31 December. So `fetch` refuses such a session, and we send it again. If we took its files over, the repeated session would no longer fit to them.
 - **A line that was cut off** when the program was killed is taken out of the logs at the next start. The file `starts.jsonl` has one line for every start: the session, our commit, and how many bytes were cut off.
 - **Other result files are written in one go.** So a file is there completely or not at all.
 - **A session of question L2 only begins if six hours are left.** Its forecast and its overlapping runs should come from the same machine. At the speed of our trial it takes about five hours, so there will be one per session on Kaggle. If it is stopped all the same, it goes on in the next one. The result names the machines of every session.
@@ -428,7 +430,28 @@ All this rests on ten pairs of one model.
 - One ran out of time. `take-in` did not accept it, and we made it again.
 - In one, the model's server broke down. The file started it again and finished by itself.
 
-**All 5,523 numbers were the same as in a study that was made in one piece,** among them all pairs, saved forecasts and answers. 10 of them only once single milliseconds were taken out (see above). The two studies also got the same reply to every request that both made. 2 of 60 overlapping runs were cut off and started again. As above, this says that the program works, and nothing about a real model. No Kaggle machine has run such a file yet.
+**All 5,523 numbers were the same as in a study that was made in one piece,** among them all pairs, saved forecasts and answers. 10 of them only once single milliseconds were taken out (see above). The two studies also got the same reply to every request that both made. 2 of 60 overlapping runs were cut off and started again. As above, this says that the program works, and nothing about a real model. On 31 December a Kaggle machine ran such a file, too (next section).
+
+### On real Kaggle machines
+
+*31 December.* A small study with the made-up store and the server without a model ran on private pages of our own Kaggle account, without a GPU ([record](../runs/order-study-rehearsal/on-kaggle.json)). It used no GPU hours.
+
+| Session | What we wanted to see | What happened |
+| --- | --- | --- |
+| 1 | A normal start | Our environment was ready after 18 seconds. The first four stages finished |
+| 2 | The time runs out in the middle of a stage | It finished what it had begun and ended by itself |
+| 3, first try | Kaggle ends it by force. We had set its time limit to 75 seconds | Kaggle kept the files, but let no other session go on from them |
+| 3, again | The same session once more | It went on from session 2 and finished our part |
+| A teammate's file | One session of L2, with nothing of ours on the page | It fetched our code and the benchmarks from GitHub and finished. `take-in` accepted the zip file |
+
+**All 48,354 numbers were the same as in a study made in one piece on our Mac, 17 of them only once single milliseconds were taken out.** None of the 80 overlapping runs was cut off. As above, this says that the program works, and nothing about a real model.
+
+**It showed two mistakes of ours,** and both are repaired:
+
+- `fetch` took over the files of the session that Kaggle had ended by force. The repeated session would not have fitted to them.
+- The results of the rehearsal would have gone into a folder with an older study.
+
+**What it did not show.** Our program started the teammate's file. Nobody has pasted it into Kaggle's editor by hand yet. No real model took part, so the study's program has not run on the two GPUs yet. And we have not seen what happens when Kaggle's own limit of 12 hours ends a session.
 
 ### Rehearsals
 

@@ -36,7 +36,7 @@ AMD also promised [100,000 free hours](https://www.amd.com/en/blogs/2025/100k-ho
 
 ### When teammates run a part
 
-Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **The program for it is built and rehearsed on our Mac** (step 4.41), but no Kaggle machine has run it yet. Before the freeze nobody has to run anything.
+Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **The program for it is built** (step 4.41), and on 31 December a [real Kaggle machine](order-study-program.md#on-real-kaggle-machines) ran such a file without a GPU and without a model. Before the freeze nobody has to run anything.
 
 - **One part is one complete session of question L2,** about five hours of GPU time. Its forecast and its overlapping runs have to come from the same machine, so we never split a session between two accounts.
 - **All other stages stay on one account.** Each of them needs the replies of the stages before, so we would have to hand replies around. The tasks alone need about 22 hours, and that fits into one week.
@@ -52,7 +52,7 @@ Two teammates offered their own Kaggle accounts. That would double or triple the
 3. In the settings, turn on **Internet**, and choose the accelerator **GPU T4 x2.**
 4. Do not press Run. Press **Save Version**, and choose **Save & Run All.** Now you can close the page.
 5. When it has ended, open the version. The last lines of its log say whether it finished.
-6. Download the one zip file under **Output**, and send it back directly. Please do not put it anywhere public, because it holds the model's replies. That is also why the notebook has to stay private.
+6. Download the one zip file under **Output**, and send it back directly. If there is none, Kaggle ended the run by force. Then just say so. Please do not put it anywhere public, because it holds the model's replies. That is also why the notebook has to stay private.
 
 Start it once only, also if it fails, and then send back what it left. The one exception: if the last lines say `THE MODEL WAS NOT ASKED YET`, change what they name, for example a missing GPU, and start it again.
 

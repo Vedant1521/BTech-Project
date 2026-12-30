@@ -8,9 +8,8 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **4.41 Change the study's program to the agreed rules** ([Part 4](#part-4-the-study), last step) | Everything is built. Only a rehearsal on a real Kaggle machine is missing, and it needs a yes |
-| 2 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases, two questions and Kaggle's terms by 10 January, the rest by 16 January |
-| 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
+| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases, two questions and Kaggle's terms by 10 January, the rest by 16 January |
+| 2 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
 **How to read it**
@@ -31,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it. The team has decided how it is done |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 30 June 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the [checks before the freeze](#part-4-the-study) in step 4.16. After that the readings by hand (4.6 and 4.35), the checks of our code and our tables (2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -151,7 +150,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] The program for it (iteration 27, [description](order-study-program.md#the-new-rules-as-a-program)), tested with stand-in models. Building it showed [where the first version of the draft would have failed](order-study-rules-draft.md#what-changed-since-the-first-version).
   - [x] Check the size of the forecast test (question L2) again after the live trial (27 December, [numbers](order-study-program.md#what-testing-them-showed)). With few pairs it would often have ended without an answer. More runs alone repair that for about 1,000 requests. The program does it already.
   - [x] Team: change the draft or accept it. Accepted on 29 December [with changes](order-study-rules-draft.md#what-changed-on-29-december). The study now needs about 49,300 requests.
-  - [ ] Change the program (step 4.41).
+  - [x] Change the program (step 4.41). Finished on 31 December.
   - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
   - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. Then they write down what counts as clear harm, as mild and as none (rule 18).
   - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
@@ -161,10 +160,10 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
   - [x] The team chose this paper and Kaggle (step 4.11).
   - [ ] The rules are frozen, tagged and pushed (step 4.16).
-  - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41). It does so on this Mac. Still missing: the same on a real Kaggle machine.
+  - [x] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41). [Shown on real Kaggle machines](order-study-program.md#on-real-kaggle-machines) on 31 December, with sessions of up to eight minutes and a stand-in for the model.
   - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
   - [x] **Team:** ask the institute for a GPU. We will not get one (30 December), so we stay with Kaggle. Its free hours are enough, but it promises neither them nor its speed. What else is free: [free-gpus.md](free-gpus.md).
-  - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours.
+  - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours. Best try it once with a rehearsal file, because nobody has pasted one into Kaggle's editor by hand yet. That takes a few minutes and no GPU hours.
 
 **4b. Every task alone, then the forecast, 18 January – 7 February**
 
@@ -210,16 +209,16 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Rehearse it on a Kaggle machine without a GPU, then run it.
   - [x] Check the result a second way and write it up. A second program finds the same errors in all ten pairs.
 - [x] **4.40 A second, larger live trial.** Not needed any more. The main study uses the same model and asks the same question with better rules (L2).
-- [ ] **4.41 Change the study's program to the agreed rules** ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)), until about 13 January. Each point is tested with stand-in models before the next one. No model is asked.
+- [x] **4.41 Change the study's program to the agreed rules** (finished on 31 December, [what can wait](order-study-rules-draft.md#what-is-not-built-yet)). Each point is tested with stand-in models before the next one. No model is asked.
   - [x] The forecast is made from fresh runs alone with their own times and saved before any overlapping run, in five sessions (29 December, iteration 31, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] Pairs without risk ([how it works](order-study-program.md#how-the-new-parts-work)). First ten with 20 runs (29 December, iteration 32), then [40 with 5 runs](order-study-program.md#what-testing-them-showed) (30 December, iteration 33).
   - [x] Real turns of the same agents, with and without double bookings (30 December, iteration 34, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings (30 December, iteration 35, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] What the write checks cost: new errors, needless refusals and extra replies (rule 9, 30 December, iteration 36, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] Work out the size of L2 again, also for pairs that are off and for sessions that differ (30 December, iteration 37, [what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)). The agreed numbers of runs are enough. But if single pairs are off by 10 points or more, ten pairs are too few to say "right".
-  - [x] Make it work on Kaggle in sessions, and rehearse a forced stop (30 December, iteration 38, [how it works and what came out](order-study-program.md#on-kaggle-in-sessions)). The rehearsal ran on this Mac, with a made-up store. A run on a real Kaggle machine without a GPU is still missing, and it needs a yes first.
+  - [x] Make it work on Kaggle in sessions, and rehearse a forced stop (30 December, iteration 38, [how it works and what came out](order-study-program.md#on-kaggle-in-sessions)). The rehearsal ran on this Mac, with a made-up store.
   - [x] One `.py` file for each part that a teammate runs on their own Kaggle account (31 December, iteration 39, [steps for the teammate](free-gpus.md#when-teammates-run-a-part) and [how it works](order-study-program.md#parts-that-teammates-make)). A part is one complete session of question L2. The rehearsal ran on this Mac, with a made-up store.
-  - [ ] Rehearse one part on a real Kaggle machine without a GPU. It costs no GPU hours, but our code has to be on GitHub, and it needs a yes first.
+  - [x] Rehearse on real Kaggle machines without a GPU (31 December, iteration 41, [what happened](order-study-program.md#on-real-kaggle-machines)). Three sessions and one teammate's file gave the same numbers as a study in one piece. Two mistakes of ours came to light and are repaired.
   - [x] Made-up result tables for the team (31 December, iteration 40, [the tables and six questions](made-up-results.md)). The same script will print the real ones. Making them up showed [a gap in rule 12](made-up-results.md#what-making-them-up-showed), and the team decides what to do about it.
 
 ## Part 5: Paper and submission

@@ -2180,3 +2180,39 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** The rules also want every pair of L2 shown on its own. That needs a long table or a figure, and we make it with the real results. The numbers are in the study's files already. From step 4.41, only the rehearsal of one part on a real Kaggle machine without a GPU is left. It needs a yes.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests, the page and this entry. No person has checked them yet.
+
+## 2026-12-31 — Iteration 41: the rehearsal on real Kaggle machines (step 4.41)
+
+**Question.** Does the study's program do on Kaggle what it does on our Mac? Does it go on from session to session, also after Kaggle has ended one by force? And does a teammate's file run there with nothing of ours next to it?
+
+**Result.** Yes, after two repairs. A small made-up study ran on private pages of our own Kaggle account, with a server without a model and without a GPU. It took three sessions of ours and one teammate's file. All 48,354 numbers were the same as in a study made in one piece on our Mac, 17 of them only once single milliseconds were taken out ([record](../runs/order-study-rehearsal/on-kaggle.json), [what happened in each session](order-study-program.md#on-real-kaggle-machines)). With this, step 4.41 is finished.
+
+**Two mistakes of ours that only the real machines showed**
+
+- **A session that Kaggle ends by force.** Our pages said that nothing of it is left. That is wrong: Kaggle kept all files up to that moment. But it lets no other session go on from them ("not valid kernel sources"). Our `fetch` took the files over, and then the same session, sent again, could never have fitted to them. Now `fetch` refuses such a session and says to send it again.
+- **The wrong folder.** The rehearsal's results would have gone into the folder of an older rehearsal of 25 December. `take_over` would have refused them, so nothing would have been lost, but the rehearsal would have stopped there. It has a folder of its own now. `send` also refuses a folder that holds another study, and it starts no session that would leave one out or make one twice.
+
+**What we tried**
+
+- **The time runs out.** Session 2 got so little time that it had to stop in the middle of a stage. It finished what it had begun, and the next session went on from there.
+- **A stop by force.** We gave session 3 a limit of 75 seconds on Kaggle's side. Then we sent session 4, which should have gone on from it. Kaggle did not accept that, and our script there stopped after 0.4 seconds, because it found no earlier session. Our `fetch` refused its results as well.
+- **The teammate's file.** It ran on a page of its own while our session 2 was running. It fetched our code and the benchmarks from their public repositories, checked every file, and left one zip file that `take-in` accepted.
+
+**Checks**
+
+- **The same study in one piece** on this Mac, with the same settings and seeds. Both studies got the same 11,549 replies. On Kaggle an agent was up to 6.3 steps late and here up to 3.1, and still no number was different. No overlapping run was cut off, because the stop by force came before the first one.
+- **14 planted mistakes** in the new code, and the tests noticed all of them.
+- **What went out:** our public code and the parts of the benchmarks that it runs. No key and no reply of a model. Before each start, the program made sure that the folder is private. The page with the teammate's file was checked by hand.
+- **The full test suite** on two clean copies: 740 passed and 168 skipped without downloads, 907 passed and 1 skipped with them.
+
+**What this cannot say**
+
+- No real model took part, so the study's program has not run on the two GPUs yet.
+- Nobody has pasted a file into Kaggle's editor by hand. Our program started it through Kaggle's interface. A teammate should try it once with a rehearsal file.
+- The forced stop came from a time limit that we had set. Whether Kaggle's own limit of 12 hours does the same is open. Our sessions end before it.
+
+**Costs.** None. The GPU hours of this week are unchanged at 2.53 of 30. Five private pages are new on our Kaggle account: four for the sessions, with one that never got going, and one for the teammate's file.
+
+**Not done.** From step 4.41 nothing is left. The print-out for the two readers (rule 18) can wait until there are errors to read.
+
+**AI use.** Claude Code (Claude Opus 5.6) ran the rehearsal, repaired the programs, and wrote the tests and this entry. No person has checked them yet.
