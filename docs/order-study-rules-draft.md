@@ -96,7 +96,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 
 The other rules keep their numbers, because the program refers to them.
 
-20. **Pairs without a foretold error:** 40 pairs for which the runs alone foretell news but no error, so these agents do affect each other. In 20 of them, one agent changes a record that the other one looks up or changes. The other 20 share no record. One agent only sees what the other one adds, for example a new meeting. If one kind has too few pairs, the other one fills up. Chance draws them. No task twice, also not among the pairs of L2. 5 overlapping runs each, one in every session.
+20. **Pairs without a foretold error:** 40 pairs for which the runs alone foretell no error, although the agents can affect each other. In 20 of them, one agent changes a record that the other one looks up or changes. The other 20 share no record, but the runs alone foretell news: one agent sees what the other one adds, for example a new meeting. If one kind has too few pairs, the other one fills up. Chance draws them. No task twice, also not among the pairs of L2. 5 overlapping runs each, one in every session.
     - **What we report:** how many go wrong. If none does, at most 1.5% of the runs *of these 40 pairs* go wrong. About all such pairs it says less: up to 14% of either kind could still show an error in 5 runs. We give no number for both kinds together, because we do not draw them as often as they occur. Without these pairs, L2 would say nothing about errors that the forecast misses.
     - **The forecast against a simple filter:** the filter keeps every pair in which one agent changes a record that the other one touches. It needs no theory. The pairs of L2 and the first 20 pairs here tell how often a test run goes wrong with either choice. We report the difference with an interval. It is an estimate and no test.
     - If L2 is not tested, these pairs do not run either.
@@ -187,14 +187,14 @@ Codex checked the open decisions and the proofs, and [I checked its answers](res
 | 6 and 9 | The runs were taken from a list in equal steps with one random start | Every draw is independent | The intervals take independent draws for granted. With equal steps, the order of the list matters |
 | 11 | If a left-out template held all drawn errors without news, the others were taken to be like them | Then there is no interval for damage | Nobody knows how the others end |
 | 13 | The two shares of a kind counted as independent | Their dependence counts | A run cannot get better and worse. If 30% do each, the old interval held the truth in only 91% of cases |
-| 20 | A pair counted as "sharing a record" if both agents used the same table | Single records are compared, and all 40 pairs have foretold news | 22% of all pairs passed, and in most of them the agents had nothing in common. Pairs without any news cannot go wrong by the overlap, so 20 of the 40 would have told us nothing |
+| 20 | A pair counted as "sharing a record" if both agents used the same table | Single records are compared, and the other 20 pairs have foretold news | 22% of all pairs passed, and in most of them the agents had nothing in common. Pairs without any news cannot go wrong by the overlap, so 20 of the 40 would have told us nothing |
 | 20 | – | The forecast against a simple filter | A reader will ask whether our theory finds more than the obvious idea. The same runs answer it at no extra cost |
 | 13 | Only "they help" or not | Also "they do harm" | One test with two sides. This was [question 5](made-up-results.md#six-questions) |
 | 13 | The two rates also counted errors that a turn leaves | Only damage, as in L1 | One word should mean one thing. The difference was right all along |
 
 ### Proposals that wait for the team
 
-The program does not follow these yet. If the team says no, or nothing, the rules stay as they are, and the paper names the weakness. The reasons are on [my page about Codex's answers](response-to-codex-decisions.md#what-i-checked).
+Apart from the fourth one, the program does not follow these yet. If the team says no, or nothing, the rules stay as they are, and the paper names the weakness. The reasons are on [my page about Codex's answers](response-to-codex-decisions.md#what-i-checked).
 
 | Rule | Now | Proposal | What it costs |
 | --- | --- | --- | --- |

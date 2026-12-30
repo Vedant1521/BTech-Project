@@ -4,7 +4,7 @@
 
 ## In short
 
-- **Do not freeze the rules as they are.** 17 January can still be kept, because the repairs are small and need no model. Whether it is kept depends on what only people can do: two readers, a recount and the proofs.
+- **The rules could not be frozen as they were.** The six repairs are [finished since 31 December](#defects-risks-and-wording). They were small and needed no model, so 17 January can still be kept. Whether it is kept depends on what only people can do: two readers, a recount and the proofs.
 - **The biggest weakness is what the test of the forecast (L2) shows.** It only shows that the forecast is right *on average*. A tester wants to know whether it picks better pairs than a simple filter that costs nothing. The rules did not compare the two.
 - **The most valuable next step is that comparison.** It fits into runs that are already planned, once rule 20 is repaired. I found that half of its runs would have been wasted, and that was my mistake.
 
