@@ -91,6 +91,24 @@ def test_what_the_page_says_about_pairs_without_risk() -> None:
     assert enough.count(False) == 1 and "For 23 of the 24 models, all 40 pairs can be drawn" in page and f"gpt-3.5, it is {stored['models']['gpt-3.5']['all_drawn']}." in page
 
 
+def test_what_a_filter_finds() -> None:
+    """Counted by hand. C only looks at the record that the others change, so the smarter filters cannot see its error with B."""
+    from size_without_risk import what_filters_find
+    from study_pairs import Touched
+
+    first, second = ("clients", "1"), ("clients", "2")
+    records = {
+        "A": Touched(frozenset({first}), frozenset({first})), "B": Touched(frozenset({first, second}), frozenset({first, second})),
+        "C": Touched(frozenset(), frozenset({first})), "D": Touched(frozenset({first}), frozenset({first, second})), "E": Touched(frozenset(), frozenset()),
+    }
+    pairs = [(one, other) for number, one in enumerate("ABCDE") for other in "ABCDE"[number + 1 :]]
+    found = what_filters_find(records, pairs, {("A", "B"): 0.2, ("A", "D"): 0.4, ("B", "C"): 0.3})
+    seen = [(one["pairs"], one["with_a_foretold_error"], round(one["errors_per_run"], 6), round(one["share_of_the_foretold_errors"], 6)) for one in found.values()]
+    assert seen == [(6, 3, 0.15, 1.0), (3, 2, 0.2, 0.666667), (1, 1, 0.4, 0.444444)]
+    nothing = what_filters_find(records, [("C", "E")], {})["both change exactly the same records"]
+    assert nothing == {"pairs": 0, "with_a_foretold_error": 0, "errors_per_run": None, "share_of_the_foretold_errors": None}
+
+
 def test_what_the_page_says_about_the_forecast_and_the_filter() -> None:
     root = Path(__file__).resolve().parents[1]
     stored = json.loads((root / "runs/order-study-sizing/without-risk.json").read_text(encoding="utf-8"))

@@ -8,7 +8,8 @@ such pairs? And it gives the limits for several designs that need the same numbe
 
 It also compares two ways to choose pairs for a test, both from the runs alone. The filter keeps every pair in which one
 agent changes a record that the other one touches. The forecast keeps those with a foretold error. How often would a
-test run then go wrong, if the forecast is right? The study asks the same with real agents.
+test run then go wrong, if the forecast is right? The study asks the same with real agents. Two smarter filters stand
+next to it, because the first one is easy to beat: both agents change the same record, or exactly the same records.
 
     BENCHMARKS_DIR=... PYTHONHASHSEED=0 PYTHONPATH=src python scripts/size_without_risk.py
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 import json
 import random
 import sys
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from pathlib import Path
@@ -32,12 +34,38 @@ from run_order_study import Study
 from study_after_news import foretell, highest_chance, timing_of
 from study_recorded_runs import WORKBENCH, read_model, recorded
 from study_orders import share_a_written_record
-from study_pairs import share_a_record, touched
+from study_pairs import Touched, share_a_record, touched
 from study_together import choose, draw_apart, without_risk
 
 AT_RISK = ROOT / "runs/recorded-runs/pairs-at-risk.json"
 TIMINGS, SEED = 40, "size-without-risk"
 DESIGNS = ((10, 20), (20, 10), (40, 5))  # pairs, and runs of each
+
+
+def change_the_same_record(one: Touched, other: Touched) -> bool:
+    return bool(one.changed & other.changed)
+
+
+def change_exactly_the_same(one: Touched, other: Touched) -> bool:
+    return bool(one.changed) and one.changed == other.changed
+
+
+FILTERS: dict[str, Callable[[Touched, Touched], bool]] = {
+    "one changes what the other touches": share_a_record, "both change the same record": change_the_same_record, "both change exactly the same records": change_exactly_the_same,
+}
+
+
+def what_filters_find(records: dict[str, Touched], pairs: list[tuple[str, str]], chance: dict[tuple[str, str], float]) -> dict[str, dict[str, Any]]:
+    """`chance` holds the foretold rate of every pair with one. A filter is good if it keeps few pairs without an error, and if it misses few with one."""
+    found = {}
+    for name, keeps in FILTERS.items():
+        kept = [pair for pair in pairs if keeps(records[pair[0]], records[pair[1]])]
+        errors = sum(chance.get(pair, 0.0) for pair in kept)
+        found[name] = {
+            "pairs": len(kept), "with_a_foretold_error": sum(pair in chance for pair in kept), "errors_per_run": errors / len(kept) if kept else None,
+            "share_of_the_foretold_errors": errors / sum(chance.values()) if chance else None,
+        }
+    return found
 
 
 def look(model: str) -> dict[str, Any]:
@@ -72,12 +100,14 @@ def look(model: str) -> dict[str, Any]:
         looked += 1
         if not taken & set(pair) and told(pair):
             found, taken = found + 1, taken | set(pair)
-    records = {task: touched(source, runs[task]) for pair in chance for task in pair}
+    records = {task: touched(source, runs[task]) for task in done}
+    assert set(chance) <= set(pairs)  # the same task stands first in both
     return {
         "tasks_done": len(done), "pairs": len(pairs), "share_a_record_without_a_foretold_error": len(share), "share_a_record_and_an_error_is_foretold": at_risk,
         "only_an_error_is_foretold": sum(not share_a_record(*(records[task] for task in pair)) for pair in chance), "of_which_have_news": sum(map(told, share)) / len(share),
         "drawn_that_share_a_record": len(first), "drawn_with_news_only": found, "looked_at_for_them": looked, "all_drawn": len(first) + found,
         "errors_per_run": {"of_the_filter": sum(value for pair, value in chance.items() if share_a_record(*(records[task] for task in pair))) / (len(share) + at_risk), "of_the_forecast": fmean(chance.values()) if chance else 0.0},
+        "filters": what_filters_find(records, pairs, chance),
     }
 
 
@@ -86,7 +116,7 @@ def main() -> None:
     with ProcessPoolExecutor(6) as pool:
         found = dict(zip(models, pool.map(look, models)))
     flat = [{**one, **{f"errors_per_run_{which}": value for which, value in one["errors_per_run"].items()}} for one in found.values()]
-    over_models = {what: {"lowest": min(some), "median": median(some), "highest": max(some)} for what in flat[0] if what != "errors_per_run" and (some := [one[what] for one in flat])}
+    over_models = {what: {"lowest": min(some), "median": median(some), "highest": max(some)} for what in flat[0] if what not in ("errors_per_run", "filters") and (some := [one[what] for one in flat])}
     limits = {
         f"{pairs} pairs with {runs} runs each": {"of_the_runs_of_these_pairs": highest_chance(0, pairs * runs), "of_all_such_pairs": highest_chance(0, pairs)} for pairs, runs in DESIGNS
     }
