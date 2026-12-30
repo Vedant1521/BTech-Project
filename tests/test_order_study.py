@@ -261,9 +261,9 @@ class StoreTests(unittest.TestCase):
 
     def test_two_tests_share_one_error_rate(self) -> None:
         """Holm: the better one needs 2.5%, and only then the other one 5%. A test that was not made does not help the other one."""
-        for right, helps, holds in ((0.02, 0.04, (True, True)), (0.03, 0.04, (False, False)), (0.01, 0.06, (True, False)), (None, 0.03, (False, False)), (None, 0.02, (False, True))):
+        for right, helps, holds in ((0.02, 0.04, (True, True)), (0.03, 0.04, (False, False)), (0.01, 0.06, (True, False)), (None, 0.03, (False, False)), (None, 0.02, (False, True)), (0.03, None, (False, False)), (0.02, None, (True, False))):
             stages = {
-                "continue": {"summary": {"practice": {"errors_without_news": 1, "news": 2}}}, "checks": {"summary": {"practice": {"difference": {"chance_by_luck": helps}}}},
+                "continue": {"summary": {"practice": {"errors_without_news": 1, "news": 2}}}, "checks": {"summary": {} if helps is None else {"practice": {"difference": {"chance_by_luck": helps}}}},
                 "together": {"summary": {} if right is None else {"practice": {"errors": {"chance_by_luck": right}}}, "summary_without_risk": {} if right is None else {"practice": {"pairs": 10, "errors": 1}}, "summary_of_turns": {} if right is None else {"practice": {"turns": 7}}},
             }
             found = program.stage_answers(mock.Mock(names=["practice"], read=stages.__getitem__))["answers"]["practice"]
@@ -993,21 +993,23 @@ class BenchmarkTests(unittest.TestCase):
             return "calendar_create_event", {"event_name": "Talk", "participant_email": "raj.patel@atlas.com", "event_start": start, "duration": "30"}
 
         def rename(meeting: str) -> Call:
-            return "calendar_update_event", {"event_id": meeting, "field": "event_name", "new_value": "Talk"}
+            return "calendar_update_event", {"event_id": meeting, "field": "event_name", "new_value": "Lecture"}
 
         def see(meeting: str) -> Call:
             return "calendar_get_event_information_by_id", {"event_id": meeting, "field": "duration"}
 
         new = "00000300"
         agents = {name: self.run_of(source, calls) for name, calls in {
-            "adds one": [add("2023-12-01 13:00:00")], "adds another": [add("2023-12-04 09:00:00")], "changes its own": [add("2023-12-01 13:00:00"), rename(new), see(new)],
+            "looks before the others": [see(first)], "adds one": [add("2023-12-01 13:00:00")], "adds another": [add("2023-12-04 09:00:00")], "changes its own": [add("2023-12-01 13:00:00"), rename(new), see(new)],
             "renames the first": [rename(first)], "deletes the first": [("calendar_delete_event", {"event_id": first})], "sees the first": [see(first)], "sees the second": [see(second)], "sees both": [see(second), see(first)],
         }.items()}
         self.assertIn(new, agents["adds one"].texts[0])
+        self.assertIn("Lecture", str(agents["changes its own"].changed))  # it really changes something, but only its own meeting
         self.assertTrue(all(share_a_written_record(one, other) for one, other in combinations(agents.values(), 2) if one.writes or other.writes))  # the old rule
         records = {name: touched(source, [run]) for name, run in agents.items()}
         found = {frozenset(pair) for pair in combinations(agents, 2) if share_a_record(*(records[name] for name in pair))}
         self.assertEqual(found, {frozenset(pair) for pair in (
+            ("looks before the others", "renames the first"), ("looks before the others", "deletes the first"),
             ("renames the first", "deletes the first"), ("renames the first", "sees the first"), ("deletes the first", "sees the first"), ("renames the first", "sees both"), ("deletes the first", "sees both"),
         )})
         both = touched(source, [agents["sees the second"], None, agents["renames the first"]])  # all runs of an agent together
