@@ -202,6 +202,7 @@ Apart from the fourth one, the program does not follow these yet. If the team sa
 | 6 | Runs in which an agent is only told another *number* of a new record count as runs without news | 300 of these runs become a kind of their own and go on with new replies | About 700 requests, 1.5% more |
 | 12 | ±10 points | It stays, and we call it coarse. The result for ±5 points stands next to it, without a verdict | Nothing |
 | New | The customer in τ²-bench and the limits for replies are open | Codex and I agree: a scripted customer with one fixed "yes", and 20, 16 and 40 replies for WorkBench, AgentDojo and τ²-bench. The program counts where either of them mattered | Nothing |
+| 20 | The 20 pairs that share a record are drawn from all such pairs | In 10 of them, both agents change the same record. Then the study can also test a smarter filter, which is [harder to beat](order-study-program.md#what-testing-them-showed) | Nothing. For 23 of 24 recorded models there are enough. With ten pairs in L2, 94% of studies would give a clear answer if 1% of the filter's other runs go wrong, and 72% if 5% do |
 | 14 | L2 and L3 are the two main tests | The comparison with the filter stays an estimate. As a third test it would make all of them stricter | Nothing |
 
 ## What changed on 29 December

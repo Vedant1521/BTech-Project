@@ -287,7 +287,7 @@ The [decisions](team-decisions.md) are made. The jobs below cannot be done by Cl
 - [x] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup).** The team sees nothing in them against our project (31 December).
 - [x] **Ask the institute for a GPU.** We will not get one, so we stay with Kaggle ([what else is free](free-gpus.md)).
 - [ ] **Two teammates: open a Kaggle account of your own** and verify your phone number, by 17 January. If we need more hours, you get one `.py` file for [your part](free-gpus.md#when-teammates-run-a-part). Never share a token or a password.
-- [ ] **Say yes or no to five [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team),** 14 to 16 January. They came out of Codex’s review. Without an answer, the rules stay as they are.
+- [ ] **Say yes or no to six [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team),** 14 to 16 January. They came out of Codex’s review. Without an answer, the rules stay as they are.
 - [ ] **Answer two questions,** best with the supervisor, by 10 January. How large must a mistake of the forecast be to change what a tester does? And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
 - [ ] **Recount the ten pairs of the live trial** with other code, 14 to 16 January. Codex has done it and got the same errors. Use [our way to fill in a missing time](response-to-codex-decisions.md#how-we-fill-in-a-missing-wait).
 - [ ] **Look at the [made-up result tables](made-up-results.md),** answer the six questions there and say what would count as failure, 14 to 16 January. About 45 minutes.
@@ -396,6 +396,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then build the made-up result tables | Iteration 40: a page with seven invented studies and six questions, and the script that will print the real tables | Built and tested. The team needs about 45 minutes for it, between 14 and 16 January |
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
 | Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
-| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 and 44: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about five proposals |
+| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 and 44: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about six proposals |
 
 **What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs and 20 cases, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

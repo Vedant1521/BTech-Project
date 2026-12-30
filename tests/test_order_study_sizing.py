@@ -119,3 +119,21 @@ def test_what_the_page_says_about_the_forecast_and_the_filter() -> None:
     said = f"{min(times):.0f} to {max(times):.0f} times as many"
     assert f"{said} (median {statistics.median(times):.0f})" in page
     assert f"finds {said} errors, the median is {statistics.median(times):.0f}" in (root / "docs/response-to-codex-decisions.md").read_text(encoding="utf-8")
+
+    answer, models = (root / "docs/response-to-codex-decisions.md").read_text(encoding="utf-8"), list(stored["models"].values())
+    for name, words in {
+        "one changes what the other touches": "one agent changes what the other touches", "both change the same record": "both change the same record",
+        "both change exactly the same records": "both change exactly the same records",
+    }.items():
+        some = [model["filters"][name] for model in models]
+        assert all(round(one["errors_per_run"] * one["pairs"], 6) <= one["with_a_foretold_error"] for one in some)
+        times = [model["errors_per_run"]["of_the_forecast"] / one["errors_per_run"] for model, one in zip(models, some)]
+        share = [100 * one["share_of_the_foretold_errors"] for one in some]
+        pairs, errors = (statistics.median(values) for values in ([one["pairs"] for one in some], [1000 * one["errors_per_run"] for one in some]))
+        assert f"| {words} | {pairs:.0f} | {errors:.0f} | {statistics.median(times):.0f} times as many ({min(times):.0f} to {max(times):.0f}) | {statistics.median(share):.0f}% |" in page
+        if name == "both change the same record":
+            assert f"For {sum(one < 50 for one in share)} of the 24 models" in page and sum(one < 50 for one in share) == 10 and "most of them for ten models" in answer
+            assert min(share) == 100 * stored["models"]["gpt-5.5"]["filters"][name]["share_of_the_foretold_errors"] and f"For GPT-5.5 it is {min(share):.0f}%" in page
+            assert f"finds just {statistics.median(times):.0f} times as many errors in the median model" in answer
+        if name == "one changes what the other touches":
+            assert [one["errors_per_run"] for one in some] == [pytest.approx(model["errors_per_run"]["of_the_filter"]) for model in models]
