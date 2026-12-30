@@ -400,12 +400,15 @@ class ResultTests(StudyInSessions):
         trial = self.there / "trial"
         together, replies, forecast = ((trial / name).read_text() for name in ("together.jsonl", "replies.jsonl", "forecasts/session-2.json"))
         lines = together.splitlines(keepends=True)
+        chosen = json.loads((self.out / "choose.json").read_text())
+        runs = sum(row["runs"] // 2 for row in [*chosen["pairs"], *chosen["pairs_without_risk"]])  # one of two sessions
+        self.assertGreater(runs, 20)
         wrong: list[tuple[str, str, str]] = [
             ("replies.jsonl", replies[: replies.rindex("\n", 0, -1) + 1] + replies[replies.rindex("\n", 0, -1) + 1:].replace('"machine": 201', '"machine": 1'), "made on machine 1, and not on 201"),
-            ("together.jsonl", "".join(lines[:-1]), "1 of its 25 overlapping runs are missing, and 0 belong to other"),  # 4 pairs with 2 runs each, and 17 without risk with one
+            ("together.jsonl", "".join(lines[:-1]), f"1 of its {runs} overlapping runs are missing, and 0 belong to other"),
             ("together.jsonl", together + '{"ru', "partial line"),
             ("together.jsonl", "", "forecasts of session none"),
-            ("together.jsonl", together + lines[-1].replace(json.loads(lines[-1])["run"], "practice/x/y/9"), "0 of its 25 overlapping runs are missing, and 1 belong"),
+            ("together.jsonl", together + lines[-1].replace(json.loads(lines[-1])["run"], "practice/x/y/9"), f"0 of its {runs} overlapping runs are missing, and 1 belong"),
             ("forecasts/session-2.json", forecast + " ", "is not the forecast that was saved"),
             ("replies.jsonl", replies.replace('"ms": ', '"ms": 1', 1), "are not the same any more"),
         ]
