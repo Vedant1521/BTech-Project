@@ -64,7 +64,7 @@ STUDY = {**sender.SMALL, "live_runs": 40, "fresh_runs_alone": 40, "continued_run
 SESSIONS = (("server", "cut"), ("finish",), ("lost",), ("program",), ("server", "lost"), ("cut",), ("server", "finish"), ("program",), ("server",))
 # These say how a study was made, and not what came out.
 BY_THE_CLOCK = "random_starts"  # they shift the agents by any number of milliseconds, so these values depend on every millisecond of the clock
-HOW = {"revision", "sources", "python", "platform", "jsonschema", "log_sha256", "replies", "attempts", "tokens", "machines_of_each_session", "median_ms_by_round"}
+HOW = {"log_sha256_of_parts", "revision", "sources", "python", "platform", "jsonschema", "log_sha256", "replies", "attempts", "tokens", "machines_of_each_session", "median_ms_by_round"}
 
 
 # --- A server without a model
@@ -140,7 +140,15 @@ def kill(pids: list[int]) -> None:
             pass
 
 
-def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, port: int, stops: list[tuple[str, float]] | None = None) -> Path | None:
+def as_on_kaggle(port: int) -> dict[str, Any]:
+    """The rehearsal's trial without what only Kaggle's machine needs."""
+    return {
+        **sender.TRIALS["study-rehearsal"], "files": [], "try": None, "python": sys.executable, "port": port, "minutes_to_finish": 0,
+        "more": ["--rehearse", "--databases", "practice_checks", "--study", json.dumps(STUDY)],
+    }
+
+
+def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, port: int, stops: list[tuple[str, float]] | None = None, stages: tuple[str, ...] = STAGES, l2_sessions: tuple[int, ...] = ()) -> Path | None:
     """Returns the folder with what the session has left, or nothing if it was lost. Each stop comes so many seconds after the one before."""
     stops = stops or []
     code = top / "in" / "code"
@@ -148,10 +156,8 @@ def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, po
     (code / sender.CODE_FILE).write_bytes(packed)
     if earlier:
         shutil.copytree(earlier, top / "in" / "session-before" / "trial")
-    trial = {
-        **sender.TRIALS["study-rehearsal"], "files": [], "try": None, "python": sys.executable, "port": port, "minutes_to_finish": 0,
-        "more": [*STAGES, "--rehearse", "--databases", "practice_checks", "--study", json.dumps(STUDY)],
-    }
+    trial = as_on_kaggle(port)
+    trial["more"] = [*stages, *trial["more"], *(["--l2-sessions", *map(str, l2_sessions)] if l2_sessions else [])]
     time_is_up, last = sum(after for _how, after in stops), stops[-1][0] if stops else ""
     if last == "cut":  # the program believes that it has a minute more, as if it had begun something that takes too long
         trial |= {"most_hours": time_is_up / 3600, "minutes_to_finish": -1}
@@ -250,6 +256,19 @@ def requests_answered(out: Path) -> int:
     return (out / "server.log").read_text(encoding="utf-8").count('"POST /v1/chat/completions') if (out / "server.log").exists() else 0
 
 
+def without_a_stop(top: Path, packed: bytes, port: int, settings: Path, runs: list[dict[str, Any]]) -> tuple[Path, Counter[str]]:
+    """The same study in one piece. It knows only how often each run was cut off, so that it uses the same seeds."""
+    before = top / "before" / "trial"
+    before.mkdir(parents=True)
+    shutil.copy(settings, before)
+    cut_off = Counter(line["run"] for line in runs if "run" in line and "acts" not in line)
+    cut_off.subtract(line["run"] for line in runs if "acts" in line)
+    (before / "together.jsonl").write_text("".join(json.dumps({"run": name}) + "\n" for name, times in cut_off.items() for _ in range(times)), encoding="utf-8")
+    whole = one_session(top / "whole", packed, 2, before, port)
+    assert whole and finished(whole)
+    return whole, cut_off
+
+
 def rehearse(files: dict[str, bytes], top: Path, port: int, seed: int, shortest: float, longest: float) -> dict[str, Any]:
     packed, rng = sender.pack(files), random.Random(seed)
     stopped: list[dict[str, Any]] = []
@@ -271,17 +290,8 @@ def rehearse(files: dict[str, bytes], top: Path, port: int, seed: int, shortest:
     if not finished(kept):
         raise SystemExit(f"The study did not reach its end. {here}/said.txt says why")
 
-    # The same study without a stop. It knows only how often each run was cut off, so that it uses the same seeds.
-    before = top / "before" / "trial"
-    before.mkdir(parents=True)
-    shutil.copy(kept / "settings.json", before)
     runs = lines_of(kept / "together.jsonl")
-    cut_off = Counter(line["run"] for line in runs if "run" in line and "acts" not in line)
-    cut_off.subtract(line["run"] for line in runs if "acts" in line)
-    (before / "together.jsonl").write_text("".join(json.dumps({"run": name}) + "\n" for name, times in cut_off.items() for _ in range(times)), encoding="utf-8")
-    whole = one_session(top / "whole", packed, 2, before, port)
-    assert whole and finished(whole)
-
+    whole, cut_off = without_a_stop(top, packed, port, kept / "settings.json", runs)
     exact = [forecast_as_planned(trial, top / name) for name, trial in (("exact", kept), ("exact-whole", whole))]
     replies, again = ({line["key"]: line["message"] for line in lines_of(trial / "replies.jsonl") if "message" in line} for trial in (kept, whole))
     starts = Start.lines(kept)

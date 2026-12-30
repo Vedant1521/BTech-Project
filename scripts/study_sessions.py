@@ -39,6 +39,10 @@ class TimeIsUp(Exception):
     """The next machine goes on from here."""
 
 
+class MadeElsewhere(TimeIsUp):
+    """This folder has done its part. Other machines make the rest."""
+
+
 class OnThisMachine(SeededReplies):
     """Our own server. Every request has a seed that follows from its reply set."""
 

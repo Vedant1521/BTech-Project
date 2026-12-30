@@ -7,6 +7,9 @@ one of our programs ask that server, scripts/run_own_model.py unless SETTINGS na
 A session after the first one goes on from what the session before has left. If Kaggle ends a session by force, it keeps
 nothing of it. So this script ends by itself before that, and a session that was lost is sent again.
 
+A teammate's file (scripts/kaggle_parts.py) is this script, too. It has no folder with our code next to it, so it fetches
+the code from its public repository. The teammate gets one zip file, and the last lines of the log say what to do.
+
 It needs only Python's own library, because nothing of ours is there when it starts.
 """
 from __future__ import annotations
@@ -24,6 +27,7 @@ import threading
 import time
 import traceback
 import urllib.request
+import zipfile
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -74,6 +78,40 @@ def check(path: Path, sha256: str) -> None:
     with path.open("rb") as file:
         if (found := hashlib.file_digest(file, "sha256").hexdigest()) != sha256:
             raise ValueError(f"{path.name} is not the file that we expect. Its SHA-256 is {found}")
+
+
+def check_switches() -> None:
+    """A teammate sets them by hand, so look before any free hours are used."""
+    if "part" in SETTINGS and os.environ.get("KAGGLE_KERNEL_RUN_TYPE") == "Interactive":
+        raise RuntimeError("This is the editor's own session, which ends when nobody uses it. Stop it, then press `Save Version` and choose `Save & Run All`")
+    gpus = FACTS["machine"]["gpus"]
+    if SETTINGS["gpu"] and not (len(gpus) == 2 and all("T4" in gpu for gpu in gpus)):  # another GPU has other reply times
+        raise RuntimeError(f"This needs the accelerator `GPU T4 x2`, but the machine has {', '.join(gpus) or 'no GPU'}. Choose it in the settings")
+
+
+def from_github() -> Path:
+    """Our code and the files of the benchmarks that it runs, each from its public repository at a fixed commit. No other file is fetched."""
+    git = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    for source in SETTINGS["sources"]:
+        folder = WORK / source["folder"]
+        folder.mkdir(parents=True)
+
+        def run(*command: str, folder: Path = folder) -> bool:
+            return subprocess.run(["git", "-C", str(folder), *command], env=git).returncode == 0
+
+        ready = run("init", "-q") and run("remote", "add", "origin", source["url"]) and run("config", "core.sparseCheckout", "true") and run("config", "core.autocrlf", "false")
+        (folder / ".git" / "info").mkdir(exist_ok=True)
+        (folder / ".git" / "info" / "sparse-checkout").write_text("".join(f"/{name}\n" for name in source["files"]), encoding="utf-8")
+        for wait in (0, *SETTINGS.get("waits", (5, 30, 120))):
+            time.sleep(wait)
+            if ready and run("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", source["commit"]) and run("checkout", "-q", "FETCH_HEAD"):
+                break
+        else:
+            raise RuntimeError(f"{source['url']} could not be fetched. Is `Internet` turned on in the settings?")
+        shutil.rmtree(folder / ".git")
+        for name, sha256 in source["files"].items():
+            check(folder / name, sha256)
+    return WORK / SETTINGS["code"]["folder"]
 
 
 def unpack() -> Path:
@@ -154,7 +192,7 @@ def ask(places: dict[str, str]) -> None:
         "--model", SETTINGS["model"], "--options", json.dumps(SETTINGS["options"]), "--parallel", str(SETTINGS["parallel"]), *SETTINGS.get("more", []),
     ]
     if "minutes_to_finish" in SETTINGS:  # this program stops by itself, so nothing that it has begun gets lost
-        command += ["--machine", str(SETTINGS["session"]), "--until", f"{until - 60 * SETTINGS['minutes_to_finish']:.0f}"]
+        command += ["--machine", str(SETTINGS.get("machine", SETTINGS["session"])), "--until", f"{until - 60 * SETTINGS['minutes_to_finish']:.0f}"]
     for _attempt in range(SERVERS):
         with timed("start the server"):
             server = serve(places)
@@ -175,20 +213,45 @@ def ask(places: dict[str, str]) -> None:
     raise RuntimeError(f"the server broke down {SERVERS} times")
 
 
+def last_words(not_ours: set[Path]) -> None:
+    """All results in one zip file, and what the teammate has to do now. What was in the folder before stays there, and out of the zip file."""
+    ours = sorted(set(OUT.iterdir()) - not_ours)
+    name, begun = SETTINGS["part"]["results"], (OUT / "trial" / "starts.jsonl").exists()
+    with zipfile.ZipFile(WORK / name, "w", zipfile.ZIP_DEFLATED) as pack:
+        for path in (inner for path in ours for inner in (path, *sorted(path.rglob("*")))):
+            if path.is_file():
+                pack.write(path, path.relative_to(OUT))
+    for path in ours:
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    shutil.move(WORK / name, OUT / name)
+    print("\n" + "=" * 80)
+    if "problem" not in FACTS:
+        print(f"THIS PART IS FINISHED. Download {name} under `Output` and send it back. Please do not start it again.")
+    elif begun:
+        print(f"THIS PART DID NOT FINISH: {FACTS['problem']}\nPlease download {name} under `Output`, send it back all the same, and do not start it again.")
+    else:
+        print(f"THE MODEL WAS NOT ASKED YET: {FACTS['problem']}\nIf you can change that, do so and start it again. If not, send back {name}.")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
-    stop = threading.Event()
+    stop, before = threading.Event(), set(OUT.iterdir())
     try:
+        FACTS["part"] = SETTINGS.get("part")
         look()
+        check_switches()
         FACTS["our_commit"] = ENVIRONMENT["OUR_COMMIT"] = SETTINGS["code"]["commit"]
         FACTS["session"] = SETTINGS["session"]
-        code = unpack()
+        code = from_github() if "sources" in SETTINGS else unpack()
         earlier = sorted(IN.rglob("trial/settings.json"))
         if len(earlier) != (SETTINGS["session"] > 1):  # otherwise it would start from the beginning, or mix two studies
             raise FileNotFoundError(f"session {SETTINGS['session']} found the results of {len(earlier)} earlier sessions")
         for settings in earlier:
             shutil.copytree(settings.parent, OUT / "trial", dirs_exist_ok=True)
+        for name, text in SETTINGS.get("given", {}).items():  # what this part has to know of the stages before it
+            (OUT / "trial").mkdir(exist_ok=True)
+            (OUT / "trial" / name).write_text(text, encoding="utf-8")
         with timed("get everything ready"), ThreadPoolExecutor() as pool:
             python, files = pool.submit(environment, code), [pool.submit(fetch, file) for file in SETTINGS["files"]]
             places = {"python": python.result(), "code": str(code), "work": str(WORK), "port": str(SETTINGS["port"]), "model": SETTINGS["model"]}
@@ -200,6 +263,8 @@ def main() -> None:
             threading.Thread(target=watch_gpus, args=(stop,), daemon=True).start()
         with timed("ask the model"):
             ask(places)
+        if "part" in SETTINGS and (how := json.loads((OUT / "trial" / "starts.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("ended")) != SETTINGS["part"]["ends_with"]:
+            raise TimeoutError(f"the program ended early, because {how}")
     except Exception as problem:  # the results so far are kept only if this script ends normally
         traceback.print_exc()
         FACTS["problem"] = f"{type(problem).__name__}: {problem}"
@@ -207,6 +272,8 @@ def main() -> None:
     FACTS["seconds"]["everything"] = round(time.time() - STARTED, 1)
     (OUT / "facts.json").write_text(json.dumps(FACTS, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(FACTS, indent=1))
+    if "part" in SETTINGS:
+        last_words(before)
 
 
 if __name__ == "__main__":

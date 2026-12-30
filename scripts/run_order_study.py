@@ -55,7 +55,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-from live_agents.k1 import Limits, ReplyLog, reply_tokens
+from live_agents.files import in_parts
+from live_agents.k1 import Limits, reply_tokens
 from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
@@ -68,16 +69,17 @@ from run_live_pilot import collect
 from study_after_news import MEASURES, stage_continue, stage_forecast
 from study_checks import stage_checks
 from study_service import check_service, stage_service
-from study_sessions import OnThisMachine, Start, TimeIsUp, check_own_server, unless_late
+from study_sessions import MadeElsewhere, OnThisMachine, Start, TimeIsUp, check_own_server, unless_late
 from study_together import stage_choose, stage_together
 from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
-from study_pairs import ConfirmJob, PairJob, Stored, alone_job, confirm_orders, confirm_pair, measure_pair
+from study_pairs import ConfirmJob, PairJob, Stored, all_replies, alone_job, confirm_orders, confirm_pair, measure_pair
 from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
 STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "checks", "choose", "together", "answers")
 OFFLINE = ("pairs", "draw", "report", "forecast", "choose", "answers")  # these ask no model
 REHEARSAL = "scripted-rehearsal"  # the name of every stand-in
+PART_FINISHED = "its part is finished"
 ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
 Entry = dict[str, Any]  # a drawn pair
 
@@ -137,12 +139,13 @@ class Context:
         self.label, self.parallel, self.workers, self.allow_missing = label, parallel, workers, allow_missing
         self.machine: int | None = None  # our own server on a machine with this number (study_sessions.py)
         self.until, self.hours_for_a_session = math.inf, 0.0  # nothing new starts after this moment, and no session of question L2 without so much time
+        self.l2_sessions: tuple[int, ...] | None = None  # only these sessions of question L2 are made here. The others come from teammates
         self.client: httpx.Client | None = None
         self.limits: Limits | None = None
 
     @cached_property
     def model(self) -> OneReplyPerSet:
-        log = ReplyLog(self.out / "replies.jsonl")
+        log = all_replies(self.out / "replies.jsonl")
         if self.machine is None:
             return OneReplyPerSet(log, self.model_name, self.options, client=self.client, limits=self.limits)
         return OnThisMachine(log, self.model_name, self.options, client=self.client, limits=self.limits, machine=self.machine)
@@ -557,6 +560,7 @@ def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[st
         "model": at.model_name, "model_answering": log.model, "replies": len(log.replies), "attempts": log.attempts,
         "tokens": {"prompt": sum(u.get("prompt_tokens", 0) for u in usages), "reply": sum(map(reply_tokens, usages))},
         "log_sha256": hashlib.sha256(log.path.read_bytes()).hexdigest() if log.path.exists() else None,
+        **({"log_sha256_of_parts": {path.parent.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in parts}} if (parts := in_parts(log.path)) else {}),
     }
     at.write(stage, results)
     return results
@@ -575,6 +579,8 @@ def main() -> None:
     parser.add_argument("--machine", type=int, metavar="NUMBER", help="the model runs on this machine, which has this number, and we only have it for some hours (study_sessions.py)")
     parser.add_argument("--until", type=float, default=math.inf, metavar="SECONDS", help="start nothing new after this moment, in seconds since 1970")
     parser.add_argument("--hours-for-a-session", type=float, default=0.0, metavar="HOURS", help="begin a session of question L2 only if so much time is left")
+    parser.add_argument("--l2-sessions", type=int, nargs="+", metavar="NUMBER", help="for `together`: make only these sessions of question L2. Teammates make the others (kaggle_parts.py)")
+    parser.add_argument("--stored", action="store_true", help="for `together`, when all sessions are here: ask no model")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
@@ -584,7 +590,11 @@ def main() -> None:
     except TypeError as problem:
         raise SystemExit(f"--study: {problem}") from None
 
-    live = [stage for stage in args.stages if stage not in OFFLINE]
+    live = [stage for stage in args.stages if stage not in OFFLINE and not (args.stored and stage == "together")]
+    if args.stored and (live or args.l2_sessions):
+        raise SystemExit(f"--stored asks no model, so it is not for {', '.join(live) or '--l2-sessions'}")
+    if args.l2_sessions and not set(args.l2_sessions) <= set(range(1, study.sessions + 1)):
+        raise SystemExit(f"--l2-sessions: this study has sessions 1 to {study.sessions}")
     if args.rehearse:
         name, base_url, limits = REHEARSAL, args.base_url or "https://rehearsal.invalid/v1", Limits(float("inf"), 10**7, 0.0, 0.0)
         rules, provider = None, {}
@@ -609,8 +619,12 @@ def main() -> None:
         "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),
     })
     at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
+    at.l2_sessions = () if args.stored else args.l2_sessions and tuple(args.l2_sessions)
     if not live:
-        follow_stages(at, args.stages, args.sample)
+        try:
+            follow_stages(at, args.stages, args.sample)
+        except MadeElsewhere as reason:
+            raise SystemExit(str(reason)) from None
         return
     start = None
     if args.machine is not None:
@@ -621,6 +635,9 @@ def main() -> None:
         at.client, at.limits = client, limits
         try:
             follow_stages(at, args.stages, args.sample, needs_service=not args.rehearse)
+        except MadeElsewhere as reason:
+            print(f"This part is finished. {reason}")
+            how = PART_FINISHED
         except TimeIsUp as reason:
             print(f"The time is up. {reason}. The same command goes on from here")
             how = "time is up"

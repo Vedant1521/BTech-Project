@@ -16,6 +16,8 @@ next. If a session is lost, send the same one again. `study-rehearsal` does it w
 
     PYTHONPATH=src python scripts/send_to_kaggle.py send study --session 1 --stages service alone forecast choose --hours 11
 
+If teammates make some sessions of question L2 (scripts/kaggle_parts.py), say with --l2-sessions which ones are ours.
+
 Our code is taken from the last commit, so nothing else can get out. The
 token is KAGGLE_API_TOKEN in .env. Kaggle's own tool has a folder of its own, so our locked environment
 stays as it is:
@@ -116,6 +118,7 @@ TRIALS["live"] = {**TRIALS["qwen"], **LIVE}
 TRIALS["live-rehearsal"] = {**TRIALS["rehearsal"], **LIVE, "server": [["{python}", LIVE["program"], "--stand-in", "{port}", "--model", "{model}"]]}
 
 STUDY = {"program": "scripts/run_order_study.py", "rules": "docs/order-study-protocol.md", "most_hours": 11, "minutes_to_finish": 20}  # Kaggle ends a session after 12 hours
+L2_SESSIONS = range(1, 6)  # rule 8
 AGREED = {"by_group": False, "booking_apart": True, "most_requests": 100}  # the rest is in `Study`
 TRIALS["study"] = {
     **TRIALS["qwen"], **STUDY, "folder": "runs/order-study/qwen",
@@ -162,8 +165,8 @@ def files_here() -> dict[str, bytes]:
     return {path.relative_to(ROOT).as_posix(): path.read_bytes() for path in paths if path.is_file() and "__pycache__" not in path.parts}
 
 
-def pack(ours: dict[str, bytes]) -> bytes:
-    """Our code and the parts of the benchmarks that it runs, side by side as here. The same files always give the same bytes."""
+def files_for(ours: dict[str, bytes]) -> dict[str, bytes]:
+    """Our code and the parts of the benchmarks that it runs, side by side as here."""
     workbench, tau2, agentdojo = (BENCHMARKS / name for name in ("WorkBench", "tau2-bench", "agentdojo"))
     theirs = [
         *_workbench_files(workbench), *(path for domain in TAU2_FILES for path in _tau2_files(tau2, domain)), *(tau2 / name for name in TAU2_LOADS_TOO), *_agentdojo_files(agentdojo),
@@ -175,7 +178,12 @@ def pack(ours: dict[str, bytes]) -> bytes:
     }
     if private := [name for name, raw in files.items() if Path(name).name.startswith(".env") or name.endswith(".jsonl") or KEYS.search(raw)]:
         raise SystemExit(f"These files must not go out: {private}")
-    packed = io.BytesIO()
+    return files
+
+
+def pack(ours: dict[str, bytes]) -> bytes:
+    """The same files always give the same bytes."""
+    files, packed = files_for(ours), io.BytesIO()
     with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0) as zipped, tarfile.open(fileobj=zipped, mode="w") as tar:
         for name in sorted(files):
             entry = tarfile.TarInfo(name)
@@ -187,7 +195,11 @@ def pack(ours: dict[str, bytes]) -> bytes:
 def script_for(trial: dict[str, Any], packed: bytes, text: str, commit: str, session: int = 1) -> str:
     """scripts/on_kaggle.py with its settings filled in."""
     code = {"name": CODE_FILE, "folder": ROOT.name, "sha256": hashlib.sha256(packed).hexdigest(), "commit": commit}
-    settings = json.dumps({**COMMON, **trial, "code": code, "session": session}, sort_keys=True)
+    return with_settings(text, {**COMMON, **trial, "code": code, "session": session})
+
+
+def with_settings(text: str, some: dict[str, Any]) -> str:
+    settings = json.dumps(some, sort_keys=True)
     empty = "SETTINGS: dict[str, Any] = {}\n"
     if text.count(empty) != 1:
         raise ValueError("scripts/on_kaggle.py has no single place for its settings")
@@ -198,13 +210,33 @@ def page(name: str, session: int) -> str:
     return f"btech-trial-{name}" + (f"-{session}" if session > 1 else "")
 
 
-def this_time(name: str, stages: list[str], hours: float | None) -> dict[str, Any]:
+def with_teammates(out: Path) -> set[int]:
+    """The sessions of question L2 for which a teammate has a file, or which came back from one. A part that failed is free again."""
+    path = out / "parts.jsonl"
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    return {number for number, how in {line["l2_session"]: line["what"] for line in lines}.items() if how != "failed"}
+
+
+def l2_sessions_of(name: str, stages: list[str], chosen: list[int]) -> list[int]:
+    """Those that this session of ours may make. None of them can belong to a teammate."""
+    if chosen and "together" not in stages:
+        raise SystemExit("--l2-sessions is only for the stage `together`")
+    if "together" not in stages:
+        return []
+    ours, theirs = set(chosen or L2_SESSIONS), with_teammates(ROOT / TRIALS[name]["folder"])
+    if both := sorted(ours & theirs):
+        raise SystemExit(f"Teammates make session {', '.join(map(str, both))} of question L2. Name ours with --l2-sessions")
+    return sorted(chosen)
+
+
+def this_time(name: str, stages: list[str], hours: float | None, l2_sessions: list[int] | None = None) -> dict[str, Any]:
     """The trial with what we chose for this session."""
     trial = dict(TRIALS[name])
     if ("folder" in trial) != bool(stages):
         raise SystemExit("Say with --stages what this session of the study shall do" if "folder" in trial else "--stages is only for the study")
     if stages:
-        trial["more"] = [*stages, *trial["more"]]
+        ours = l2_sessions_of(name, stages, l2_sessions or [])
+        trial["more"] = [*stages, *trial["more"], *(["--l2-sessions", *map(str, ours)] if ours else [])]
     if hours is not None:
         if not 0 < hours <= trial.get("most_hours", COMMON["most_hours"]):
             raise SystemExit(f"--hours must be above 0, and at most {trial.get('most_hours', COMMON['most_hours'])}")
@@ -212,9 +244,9 @@ def this_time(name: str, stages: list[str], hours: float | None) -> dict[str, An
     return trial
 
 
-def write(name: str, folder: Path, user: str, session: int = 1, stages: list[str] | None = None, hours: float | None = None) -> None:
+def write(name: str, folder: Path, user: str, session: int = 1, stages: list[str] | None = None, hours: float | None = None, l2_sessions: list[int] | None = None) -> None:
     """Two folders in the form that Kaggle's tool wants: one with the code, one with the script."""
-    trial = this_time(name, stages or [], hours)
+    trial = this_time(name, stages or [], hours, l2_sessions)
     ours = committed(commit := last_commit())
     packed, code, script = pack(ours), folder / "code", folder / "script"
     code.mkdir(parents=True)
@@ -270,12 +302,12 @@ def is_private(user: str) -> bool:
     return bool((found.get("info") or found).get("isPrivate"))
 
 
-def send(name: str, session: int, stages: list[str] | None = None, hours: float | None = None) -> None:
+def send(name: str, session: int, stages: list[str] | None = None, hours: float | None = None, l2_sessions: list[int] | None = None) -> None:
     check_rules(TRIALS[name])
-    most_hours = this_time(name, stages or [], hours).get("most_hours", COMMON["most_hours"])
+    most_hours = this_time(name, stages or [], hours, l2_sessions).get("most_hours", COMMON["most_hours"])
     user = user_name()
     with tempfile.TemporaryDirectory() as folder:
-        write(name, Path(folder), user, session, stages, hours)
+        write(name, Path(folder), user, session, stages, hours, l2_sessions)
         before = version_of_our_code(user)
         print(kaggle("datasets", *(("version", "-m", last_commit()) if before else ("create",)), "-p", f"{folder}/code", "-q"))
         for _ in range(60):
@@ -294,7 +326,7 @@ def send(name: str, session: int, stages: list[str] | None = None, hours: float 
         note = ROOT / TRIALS[name]["folder"] / "sent.jsonl"
         note.parent.mkdir(parents=True, exist_ok=True)
         with note.open("a", encoding="utf-8") as out:
-            out.write(json.dumps({"session": session, "commit": last_commit(), "stages": stages, "hours": most_hours, "time": round(time.time())}, sort_keys=True) + "\n")
+            out.write(json.dumps({"session": session, "commit": last_commit(), "stages": stages, "l2_sessions": l2_sessions or None, "hours": most_hours, "time": round(time.time())}, sort_keys=True) + "\n")
 
 
 def take_over(there: Path, out: Path, session: int) -> list[str]:
@@ -347,16 +379,17 @@ def main() -> None:
     parser.add_argument("--session", type=int, default=1)
     parser.add_argument("--stages", nargs="+", default=[], help="for the study: what this session shall do. What is finished already is left out")
     parser.add_argument("--hours", type=float, help="end this session after so many hours, for example because the week has no more")
+    parser.add_argument("--l2-sessions", type=int, nargs="+", default=[], choices=L2_SESSIONS, help="for the stage `together`: make only these sessions of question L2")
     args = parser.parse_args()
     if args.what == "pack":
         if not args.to:
             raise SystemExit("Say with --to where the files shall go")
-        write(args.trial, args.to, "somebody", args.session, args.stages, args.hours)
+        write(args.trial, args.to, "somebody", args.session, args.stages, args.hours, args.l2_sessions)
         with tarfile.open(args.to / "code" / CODE_FILE) as tar:
             for member in tar:
                 print(f"{member.size:>10}  {member.name}")
     elif args.what == "send":
-        send(args.trial, args.session, args.stages, args.hours)
+        send(args.trial, args.session, args.stages, args.hours, args.l2_sessions)
     elif args.what == "state":
         print(kaggle("kernels", "status", f"{user_name()}/{page(args.trial, args.session)}"), kaggle("quota", may_fail=True))
     else:

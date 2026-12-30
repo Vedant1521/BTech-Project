@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
+from live_agents.files import in_parts
 from live_agents.k1 import NotRecorded, ReplyLog
 from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import ONE_AT_A_TIME, EveryOrder, _call
@@ -41,9 +42,23 @@ class Stored(NamedTuple):
     attempts: int  # so that a longer log is read again
 
 
+def all_replies(path: Path) -> ReplyLog:
+    """The replies of this folder and of the parts that teammates made. New ones go into this folder."""
+    log = ReplyLog(path)
+    for other in in_parts(path):
+        part = ReplyLog(other)
+        if twice := log.replies.keys() & part.replies.keys():
+            raise ValueError(f"{len(twice)} replies in {other} are stored already")
+        if log.model and part.model not in ("", log.model):
+            raise ValueError(f"The replies in {other} are from {part.model}, not {log.model}")
+        log.replies |= part.replies
+        log.attempts, log.usd, log.model = log.attempts + part.attempts, log.usd + part.usd, log.model or part.model
+    return log
+
+
 @lru_cache(maxsize=1)
 def replay(stored: Stored) -> OneReplyPerSet:
-    return OneReplyPerSet(ReplyLog(stored.log), stored.model, json.loads(stored.options))
+    return OneReplyPerSet(all_replies(stored.log), stored.model, json.loads(stored.options))
 
 
 class PairJob(NamedTuple):

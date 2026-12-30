@@ -18,6 +18,11 @@ def whole_lines(data: bytes) -> bytes:
     return data[: data.rfind(b"\n") + 1]
 
 
+def in_parts(path: Path) -> list[Path]:
+    """The same file in the parts of a study that other people made. Each part keeps its own folder, as it came."""
+    return sorted(path.parent.glob(f"parts/*/{path.name}"))
+
+
 def mend(path: Path) -> int:
     """Take a last line that was cut off out of a log. Returns how many bytes that were."""
     data = path.read_bytes() if path.exists() else b""

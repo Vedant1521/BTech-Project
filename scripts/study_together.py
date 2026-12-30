@@ -46,7 +46,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-from live_agents.files import write_whole
+from live_agents.files import in_parts, write_whole
 from live_agents.k1 import NotRecorded
 from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import ONE_AT_A_TIME
@@ -55,7 +55,7 @@ from order_study.measures import chance_by_luck, t_quantile
 from study_after_news import HAVE_A_JUDGE, OWN, agents_of, books_twice, foretell, highest_chance, judge_of, right_alone, timing_of
 from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, share_a_written_record, timed_steps
 from study_pairs import Stored, alone_job, replay
-from study_sessions import TimeIsUp
+from study_sessions import MadeElsewhere, TimeIsUp
 from workflow_specs.original_tools import AdapterFault, Changed
 
 if TYPE_CHECKING:
@@ -209,6 +209,7 @@ class RunLog:
     """One line when a run starts and one when it ends. A run that was cut off starts anew, with new requests.
 
     A session has a line of its own with the hash of its forecast. No run of the session can come before this line.
+    Sessions that a teammate made have their own log, in their own folder. It is read, too, but nothing is written there.
     """
 
     def __init__(self, path: Path) -> None:
@@ -216,18 +217,19 @@ class RunLog:
         self.starts: Counter[str] = Counter()
         self.done: dict[str, dict[str, Any]] = {}
         self.sessions: dict[int, dict[str, Any]] = {}
-        if path.exists():
-            text = path.read_text(encoding="utf-8")
+        self.made_in: dict[int, Path] = {}  # the folder of each session
+        for log in (path, *in_parts(path)):
+            text = log.read_text(encoding="utf-8") if log.exists() else ""
             if text and not text.endswith("\n"):
-                raise ValueError(f"{path} ends in a partial line. Check it, then remove that line by hand.")
+                raise ValueError(f"{log} ends in a partial line. Check it, then remove that line by hand.")
             for line in text.splitlines():
-                self._take(json.loads(line))
+                self._take(json.loads(line), log.parent)
 
-    def _take(self, entry: dict[str, Any]) -> None:
+    def _take(self, entry: dict[str, Any], folder: Path) -> None:
         if "forecast_sha256" in entry:
             if entry["session"] in self.sessions:
-                raise ValueError(f"{self.path}: session {entry['session']} has two forecasts")
-            self.sessions[entry["session"]] = entry
+                raise ValueError(f"{folder}: session {entry['session']} has two forecasts")
+            self.sessions[entry["session"]], self.made_in[entry["session"]] = entry, folder
         elif entry.get("session", None) not in (None, *self.sessions):
             raise ValueError(f"{self.path}: {entry['run']} has no saved forecast before it")
         elif "acts" in entry:
@@ -237,7 +239,7 @@ class RunLog:
 
     def add(self, entry: dict[str, Any]) -> None:
         with self._lock:
-            self._take(entry)  # first, because it refuses what must not be written
+            self._take(entry, self.path.parent)  # first, because it refuses what must not be written
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as out:
                 out.write(json.dumps(entry, sort_keys=True) + "\n")
@@ -330,9 +332,19 @@ def machines_of_each_session(at: Context, log: RunLog, every: list[dict[str, Any
     return [sorted(machines) for machines in found]
 
 
+def check_forecast(folder: Path, entry: dict[str, Any]) -> Path:
+    """The saved forecast of a session and the replies from before it are still those of its line in the log."""
+    path = folder / "forecasts" / f"session-{entry['session'] + 1}.json"
+    if not path.exists() or sha256(path.read_bytes()) != entry["forecast_sha256"]:
+        raise SystemExit(f"{path} is not the forecast that was saved before the runs of this session")
+    with (folder / "replies.jsonl").open("rb") as replies_then:
+        if sha256(replies_then.read(entry["replies_bytes"])) != entry["replies_sha256"]:
+            raise SystemExit(f"The replies from before session {entry['session'] + 1} are not the same any more")
+    return path
+
+
 def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJob], calm: list[dict[str, Any]]) -> dict[str, Any]:
     """Works out the forecast of a session, or checks the one that was saved. The first time, its hash goes into the log of the runs."""
-    path = at.out / "forecasts" / f"session-{session + 1}.json"
     with at.pool() as pool:
         rows = list(pool.map(foretell_pair, jobs))
     if None in rows:
@@ -340,15 +352,11 @@ def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJ
     no_error = [[row["database"], *row["tasks"]] for row in calm]
     text = json.dumps({"session": session + 1, "sets": [job.sets for job in jobs], "pairs": rows, "no_error_foretold": no_error}, indent=1, sort_keys=True) + "\n"
     if (entry := log.sessions.get(session)) is None:  # no agents of this session have met yet
-        write_whole(path, text)
+        write_whole(at.out / "forecasts" / f"session-{session + 1}.json", text)
         replies = at.model.log.path.read_bytes()
         log.add({"session": session, "forecast_sha256": sha256(text.encode()), "replies_bytes": len(replies), "replies_sha256": sha256(replies)})
     else:
-        if not path.exists() or sha256(path.read_bytes()) != entry["forecast_sha256"]:
-            raise SystemExit(f"{path} is not the forecast that was saved before the runs of this session")
-        with at.model.log.path.open("rb") as replies_then:
-            if sha256(replies_then.read(entry["replies_bytes"])) != entry["replies_sha256"]:
-                raise SystemExit(f"The replies from before session {session + 1} are not the same any more")
+        path = check_forecast(log.made_in[session], entry)
         if text != path.read_text(encoding="utf-8"):
             raise AdapterFault(f"{path}: the stored replies now give another forecast")
     return dict(json.loads(text))
@@ -580,9 +588,10 @@ def stage_together(at: Context) -> dict[str, Any]:
     every = [*pairs, *calm]  # those that are tested come first
     names, log = {row["database"] for row in pairs}, RunLog(at.out / "together.jsonl")
     runs_each, sets_each = [row["runs"] // study.sessions for row in every], [row["fresh_sets"] // study.sessions for row in pairs]
-    forecasts = []
+    forecasts: dict[int, dict[str, Any]] = {}
     check_runs_are_known(at, log, every)
     begun = sessions_begun(at, log, pairs, sets_each)
+    ours = range(study.sessions) if at.l2_sessions is None else sorted(number - 1 for number in at.l2_sessions)
 
     def at_home(n: int) -> Database:
         return database(every[n]["database"])
@@ -590,21 +599,32 @@ def stage_together(at: Context) -> dict[str, Any]:
     def tasks(n: int) -> tuple[str, str]:
         return tuple(every[n]["tasks"])  # type: ignore[return-value]
 
-    for session in range(study.sessions if pairs else 0):
-        sets = [tuple(range(FRESH + session * each, FRESH + (session + 1) * each)) for each in sets_each]
+    def sets_of(session: int) -> list[tuple[int, ...]]:
+        return [tuple(range(FRESH + session * each, FRESH + (session + 1) * each)) for each in sets_each]
+
+    def foretold(session: int) -> dict[str, Any]:
+        jobs = [SessionJob(at.stored(), row["database"], tasks(n), sets_of(session)[n], study.seed, study.forecast_timings) for n, row in enumerate(pairs)]
+        return foretell_session(at, log, session, jobs, calm)
+
+    for session in ours if pairs else ():
+        sets = sets_of(session)
         if session not in begun and time.time() + 3600 * at.hours_for_a_session > at.until:  # its forecast and its overlapping runs should come from the same machine
             raise TimeIsUp(f"Session {session + 1} would need up to {at.hours_for_a_session:g} hours")
         # The pairs take turns, so a change of the service over time reaches all of them. Both halves send as many requests at once.
         alone = sorted((reply_set, n, task) for n in range(len(pairs)) for reply_set in sets[n] for task in tasks(n))
         at.ask(lambda job: run_alone(at_home(job[1]), at_home(job[1]).agent(at.model, job[2], job[0])), alone, names)
-        forecasts.append(foretell_session(at, log, session, [SessionJob(at.stored(), row["database"], tasks(n), sets[n], study.seed, study.forecast_timings) for n, row in enumerate(pairs)], calm))
+        forecasts[session] = foretold(session)
         at.ask(lambda job: log.follow(at_home(job[0]), at.model, tasks(job[0]), job[1], session), spread(runs_each, session), names, parallel=max(1, at.parallel // 2))  # `ask` waits for all of them
         # The turns come last, because their times do not matter. So the two halves above keep the service equally busy.
         turns = sorted((reply_set, n) for n in range(len(pairs)) for reply_set in sets[n])
         at.ask(lambda job: both_turns(at_home(job[1]), at.model, tasks(job[1]), job[0]), turns, names)
 
     done = [[log.done.get(f"{row['database']}/{'/'.join(row['tasks'])}/{number}") for number in range(row["runs"])] for row in every]
+    elsewhere = {number // runs_each[n] for n, runs in enumerate(done) for number, run in enumerate(runs) if run is None} - set(ours)
+    if elsewhere:
+        raise MadeElsewhere(f"Not here yet: session {', '.join(str(session + 1) for session in sorted(elsewhere))} of question L2")
     at.missing("overlapping runs", sum(run is None for runs in done for run in runs))
+    saved_ones = [forecasts[session] if session in forecasts else foretold(session) for session in range(study.sessions if pairs else 0)]
     jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], tuple(range(FRESH, FRESH + row["fresh_sets"])), study.seed) for n, row in enumerate(pairs)]
     calm_jobs = [TogetherJob(at.stored(), row["database"], tasks(n), [run for run in done[n] if run], (), study.seed) for n, row in enumerate(calm, len(pairs))]
     turn_jobs = [TurnsJob(at.stored(), row["database"], tasks(n), jobs[n].sets) for n, row in enumerate(pairs)]
@@ -613,7 +633,7 @@ def stage_together(at: Context) -> dict[str, Any]:
     at.missing("pairs in turn", in_turn.count(None))
     at.missing("pairs", sum("unfinished" in one for one, _seen in found) + looked.count(None))
     no_error = [{**row, **({"unfinished": "an overlapping run misses a reply"} if seen is None else count(seen))} for row, seen in zip(calm, looked)]
-    rows = [{**row, **with_the_saved_forecast(one, seen, jobs[n].runs, [saved["pairs"][n] for saved in forecasts], runs_each[n])} for n, (row, (one, seen)) in enumerate(zip(pairs, found))]
+    rows = [{**row, **with_the_saved_forecast(one, seen, jobs[n].runs, [saved["pairs"][n] for saved in saved_ones], runs_each[n])} for n, (row, (one, seen)) in enumerate(zip(pairs, found))]
     whole = [row for row in rows if "errors" in row]
     both_ways = [
         {"database": row["database"], "tasks": row["tasks"], "in_turn": turns, "overlapping": ends_of(seen)}
