@@ -17,6 +17,8 @@
 | Which free GPUs can we use, and may we use NVIDIA's replies? | [free-gpus.md](free-gpus.md) | For now only Kaggle, with teammates' accounts if we need them. AMD's one-time credit is kept for later. NVIDIA's replies stay private until there is a written yes |
 | What should change before we freeze the live study? | [Independent study review](independent-study-review.md) | A second AI opinion on decisions A–G, a check using only solo timings, and questions for the supervisor |
 | Is that second opinion right? | [Response to the review](response-to-independent-review.md) | Mostly. Its numbers hold, and several of our own points were wrong. But its new design needs two repairs, and fresh risky pairs are scarce. The team follows this page |
+| Which decisions remain before the freeze? | [Codex review of the open decisions](codex-on-open-decisions.md) | Recommendations on twelve questions, a recount of the ten trial pairs and the checks the team still needs to make |
+| When can we trust replay and continuation? | [Codex proof check](codex-proof-check.md) | Proposed corrections to T5, T7 and T10, counterexamples and implications for the study rules |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents
