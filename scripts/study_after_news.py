@@ -24,10 +24,11 @@ import json
 import math
 import random
 import sys
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from functools import lru_cache, partial
-from itertools import combinations
+from itertools import accumulate, combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -294,22 +295,24 @@ def draw_runs(
 ) -> list[Draw]:
     """Runs with news, or of another kind in `Foretold`. Each one is drawn as often, on average, as it counts in the average over all pairs.
 
-    The places are equally far apart with a random start (systematic sampling), so every part of the list gets its share.
+    Every draw is independent of the others, so a run can come up twice, each time with replies of its own. Until
+    31 December the places in the list were equally far apart, with one random start. Then the chance of a result
+    depends on the order of the list, and the exact limits of `highest_chance` do not hold for every order.
     """
     units = [(row, a, b, count / row["ways"]) for row in rows for a, b, count in row[f"with_{which}"]]
-    total = sum(weight for *_unit, weight in units)
-    if not total:
+    ends = list(accumulate(weight for *_unit, weight in units))
+    if not ends or not ends[-1]:
         return []
-    start, drawn, passed, unit = rng.random(), [], 0.0, 0
-    for n in range(number):
-        place = (n + start) * total / number
-        while unit < len(units) - 1 and passed + units[unit][3] <= place:
-            passed += units[unit][3]
-            unit += 1
+    drawn, known = [], {}
+    for _ in range(number):
+        place = rng.random() * ends[-1]
+        unit = min(bisect_right(ends, place), len(units) - 1)
         row, a, b, weight = units[unit]
-        some = timings(row["database"], tuple(row["tasks"]), (a, b))
-        inside = min(len(some) - 1, int((place - passed) / weight * len(some)))
-        drawn.append(Draw(row["database"], tuple(row["tasks"]), (a, b), some[inside]))
+        if unit not in known:
+            known[unit] = timings(row["database"], tuple(row["tasks"]), (a, b))
+        some = known[unit]
+        inside = min(len(some) - 1, int((place - ends[unit] + weight) / weight * len(some)))
+        drawn.append(Draw(row["database"], tuple(row["tasks"]), (a, b), some[max(0, inside)]))
     return drawn
 
 

@@ -661,26 +661,35 @@ class DrawTests(unittest.TestCase):
     def news(_name: str, tasks: tuple[str, str], sets: tuple[int, int]) -> list[int]:
         return {("a", "b", 0, 0): [2, 5, 9], ("a", "b", 0, 1): [7], ("a", "c", 0, 0): [0, 1, 2, 3, 4], ("b", "c", 1, 0): [6, 8]}[*tasks, *sets]
 
-    class Start(random.Random):
-        def __init__(self, start: float) -> None:
+    class Places(random.Random):
+        """The places in the list are the ones that we give."""
+
+        def __init__(self, places: list[float]) -> None:
             super().__init__(0)
-            self.start = start
+            self.places = iter(places)
 
         def random(self) -> float:
-            return self.start
+            return next(self.places)
 
     def test_every_run_is_drawn_as_often_as_it_counts(self) -> None:
         """In the average over pairs, a run counts the less the more ways its pair has."""
-        grid, number = 2000, 7
-        often: Counter[Draw] = Counter()
-        for step in range(grid):
-            drawn = draw_runs(self.ROWS, number, self.Start((step + 0.5) / grid), self.news)
-            self.assertEqual(len(drawn), number)
-            often.update(drawn)
+        grid = 14_000
+        often = Counter(draw_runs(self.ROWS, grid, self.Places([(step + 0.5) / grid for step in range(grid)]), self.news))
         weights = {Draw(NAME, tuple(row["tasks"]), (a, b), timing): 1 / row["ways"] for row in self.ROWS for a, b, _n in row["with_news"] for timing in self.news(NAME, tuple(row["tasks"]), (a, b))}
         self.assertEqual(set(often), set(weights))
         for draw, weight in weights.items():
-            self.assertAlmostEqual(often[draw] / grid, number * weight / sum(weights.values()), delta=0.01)
+            self.assertAlmostEqual(often[draw] / grid, weight / sum(weights.values()), delta=0.0002)
+
+    def test_no_draw_depends_on_another_one(self) -> None:
+        """Every second run of the list goes wrong. So the number of wrong ones among 40 scatters like heads of 40 coins.
+
+        With places that are equally far apart, it would nearly always be 20 (the way we drew until 31 December).
+        """
+        rows = [{"database": NAME, "tasks": ["a", "b"], "ways": 1, "with_news": [(0, 0, 100)]}]
+        rng, samples = random.Random(5), 4000
+        wrong = [sum(draw.timing % 2 for draw in draw_runs(rows, 40, rng, lambda *_run: range(100))) for _ in range(samples)]
+        self.assertAlmostEqual(sum(wrong) / samples, 20, delta=0.2)
+        self.assertAlmostEqual(sum((number - 20) ** 2 for number in wrong) / samples, 10, delta=0.8)
 
     def test_nothing_to_draw(self) -> None:
         self.assertEqual(draw_runs([{**row, "with_news": []} for row in self.ROWS], 5, random.Random(1), self.news), [])
