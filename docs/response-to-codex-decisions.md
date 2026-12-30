@@ -168,13 +168,13 @@ Codex drew a new wait for each combination. That changes 18 of 6,000 cells and n
 
 | | What | Who | Done when | If not |
 | --- | --- | --- | --- | --- |
-| **Must** | Repairs 1 to 6 and the wording | Claude, now, offline | Tests with known answers pass | No freeze |
+| **Must** | Repairs 1 to 6 and the wording | Claude | **Done on 31 December** | – |
 | **Must** | Read the [corrected proofs](order-theory.md) | One person, by 10 January | They can explain each step | No claim of a theorem |
 | **Must** | 20 cases, two readers who do not talk | Two people, by 10 January | Both sheets are locked before anyone compares | No claim about harm |
 | **Must** | Recount of the ten pairs with own code | One person, by 10 January | 103, 96 and 105, and 2,213 with our rule for missing waits | Move the freeze |
-| **Decide** | Ten sessions? Comparison as a main claim? Kind of its own for numbers? The answers above | Team, 14 to 16 January | A yes or no for each | The rules stay as they are, and the paper names the weakness |
+| **Decide** | The [six proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team), among them ten sessions and a smarter filter in rule 20. And the answers above | Team, 14 to 16 January | A yes or no for each | The rules stay as they are, and the paper names the weakness |
 | **Decide** | ±10 points, and which journal | Supervisor, by 10 January | – | Keep both |
-| **Can wait** | The table of filters for all 24 models | Claude, offline | – | Three models in the paper |
+| **Can wait** | The table of filters for all 24 models | Claude | **Done on 31 December,** with [two smarter filters](order-study-program.md#what-testing-them-showed) | – |
 
 **If the comparison becomes a main claim,** Holm has to cover three tests and all get stricter. I would keep it as a secondary number with an interval, and say so in the paper.
 
