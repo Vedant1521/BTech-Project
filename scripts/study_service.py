@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
+from live_agents.files import write_whole
 from live_agents.k1 import SENT_BACK, reply_tokens
 from order_study.databases import database
 
@@ -85,7 +86,7 @@ def stage_service(at: Context) -> dict[str, Any]:
     begun = at.out / "service-first-round.json"  # so the wait is kept if the program is started again
     for number, reply_set in enumerate(ROUNDS):
         if number and not begun.exists():
-            begun.write_text(json.dumps({"ended": time.time()}) + "\n", encoding="utf-8")
+            write_whole(begun, json.dumps({"ended": time.time()}) + "\n")
         if number:
             time.sleep(max(0.0, json.loads(begun.read_text(encoding="utf-8"))["ended"] + 60 * at.study.service_minutes - time.time()))
         at.ask(lambda job, reply_set=reply_set: first_reply(*job, reply_set), some, at.names)  # type: ignore[misc]

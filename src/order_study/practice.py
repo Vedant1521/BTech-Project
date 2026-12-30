@@ -210,14 +210,18 @@ def in_turn(texts: Iterable[str], tools: PracticeTools) -> Changed:
 
 
 def stand_in(faults: float = 0.0) -> httpx.MockTransport:
-    """The stand-in model. It picks 1, 2 or 3 with equal chance. With `faults` it sometimes adds or sets one too many."""
+    """The stand-in model. It picks 1, 2 or 3 with equal chance. With `faults` it sometimes adds or sets one too many.
+
+    Asked again, it draws again, as a real model does. But if the request has a seed, the reply follows from it. A real model
+    does not keep to that (docs/kaggle-trial-protocol.md), and here it lets us compare two studies.
+    """
     asked: dict[str, int] = {}
 
     def answer(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         key = hashlib.sha256(request.content).hexdigest()
         asked[key] = asked.get(key, 0) + 1
-        rng = random.Random(f"{key}/{asked[key]}")  # another draw each time, as from a real model
+        rng = random.Random(f"{key}/{1 if 'seed' in body else asked[key]}")
         told = [message["content"] for message in body["messages"] if message["role"] == "tool"]
         call = next_call(body["messages"][1]["content"], told, rng.randint(1, 3))
         if call and call[0] == "put" and rng.random() < faults:

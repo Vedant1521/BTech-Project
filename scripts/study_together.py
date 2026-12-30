@@ -35,7 +35,7 @@ import random
 import sys
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from functools import lru_cache, partial
 from itertools import combinations
@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
+from live_agents.files import write_whole
 from live_agents.k1 import NotRecorded
 from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import ONE_AT_A_TIME
@@ -54,6 +55,7 @@ from order_study.measures import chance_by_luck, t_quantile
 from study_after_news import HAVE_A_JUDGE, OWN, agents_of, books_twice, foretell, highest_chance, judge_of, right_alone, timing_of
 from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, share_a_written_record, timed_steps
 from study_pairs import Stored, alone_job, replay
+from study_sessions import TimeIsUp
 from workflow_specs.original_tools import AdapterFault, Changed
 
 if TYPE_CHECKING:
@@ -305,6 +307,29 @@ def check_runs_are_known(at: Context, log: RunLog, pairs: list[dict[str, Any]]) 
             raise SystemExit(f"{at.model.log.path} has replies of the overlapping run {name}/{number}, but {log.path} does not know this run. Bring back the log that belongs to these replies")
 
 
+def sessions_begun(at: Context, log: RunLog, pairs: list[dict[str, Any]], sets_each: list[int]) -> set[int]:
+    """Those of which something is stored."""
+    each = {(row["database"], task): number for row, number in zip(pairs, sets_each) for task in row["tasks"]}
+    drawn = ((entry.get("draw", 0) - FRESH, each.get((entry.get("workflow"), entry.get("agent")), 0)) for entry in at.model.log.replies.values())
+    return {*log.sessions, *(number // sets for number, sets in drawn if sets and 0 <= number < TOGETHER - FRESH)}
+
+
+def machines_of_each_session(at: Context, log: RunLog, every: list[dict[str, Any]], sets_each: list[int], runs_each: list[int]) -> list[list[int]]:
+    """On which machines the runs were made that the test compares: those alone and those that overlapped. Another machine has other reply times."""
+    where: dict[tuple[str, str, int], set[int]] = defaultdict(set)
+    for entry in at.model.log.replies.values():
+        if "machine" in entry:
+            where[entry["workflow"], entry["agent"], entry["draw"]].add(entry["machine"])
+    found: list[set[int]] = [set() for _ in range(at.study.sessions)]
+    for n, row in enumerate(every):
+        names = [(row["database"], task) for task in row["tasks"]]
+        for session, machines in enumerate(found):
+            sets = [FRESH + session * sets_each[n] + number for number in range(sets_each[n])] if n < len(sets_each) else []
+            runs = [log.done.get(f"{row['database']}/{'/'.join(row['tasks'])}/{session * runs_each[n] + number}") for number in range(runs_each[n])]
+            machines |= {machine for name in names for one in [*sets, *(run["reply_set"] for run in runs if run)] for machine in where.get((*name, one), ())}
+    return [sorted(machines) for machines in found]
+
+
 def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJob], calm: list[dict[str, Any]]) -> dict[str, Any]:
     """Works out the forecast of a session, or checks the one that was saved. The first time, its hash goes into the log of the runs."""
     path = at.out / "forecasts" / f"session-{session + 1}.json"
@@ -315,8 +340,7 @@ def foretell_session(at: Context, log: RunLog, session: int, jobs: list[SessionJ
     no_error = [[row["database"], *row["tasks"]] for row in calm]
     text = json.dumps({"session": session + 1, "sets": [job.sets for job in jobs], "pairs": rows, "no_error_foretold": no_error}, indent=1, sort_keys=True) + "\n"
     if (entry := log.sessions.get(session)) is None:  # no agents of this session have met yet
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        write_whole(path, text)
         replies = at.model.log.path.read_bytes()
         log.add({"session": session, "forecast_sha256": sha256(text.encode()), "replies_bytes": len(replies), "replies_sha256": sha256(replies)})
     else:
@@ -558,6 +582,7 @@ def stage_together(at: Context) -> dict[str, Any]:
     runs_each, sets_each = [row["runs"] // study.sessions for row in every], [row["fresh_sets"] // study.sessions for row in pairs]
     forecasts = []
     check_runs_are_known(at, log, every)
+    begun = sessions_begun(at, log, pairs, sets_each)
 
     def at_home(n: int) -> Database:
         return database(every[n]["database"])
@@ -567,6 +592,8 @@ def stage_together(at: Context) -> dict[str, Any]:
 
     for session in range(study.sessions if pairs else 0):
         sets = [tuple(range(FRESH + session * each, FRESH + (session + 1) * each)) for each in sets_each]
+        if session not in begun and time.time() + 3600 * at.hours_for_a_session > at.until:  # its forecast and its overlapping runs should come from the same machine
+            raise TimeIsUp(f"Session {session + 1} would need up to {at.hours_for_a_session:g} hours")
         # The pairs take turns, so a change of the service over time reaches all of them. Both halves send as many requests at once.
         alone = sorted((reply_set, n, task) for n in range(len(pairs)) for reply_set in sets[n] for task in tasks(n))
         at.ask(lambda job: run_alone(at_home(job[1]), at_home(job[1]).agent(at.model, job[2], job[0])), alone, names)
@@ -594,7 +621,7 @@ def stage_together(at: Context) -> dict[str, Any]:
     ]
     return {
         "gate": chosen["gate"], "summary": {name: compare_all([row for row in whole if row["database"] == name]) for name in sorted(names)},
-        "runs_that_were_cut_off": sum(log.starts.values()) - len(log.done), "forecasts_sha256": [log.sessions[session]["forecast_sha256"] for session in sorted(log.sessions)], "pairs": rows,
+        "runs_that_were_cut_off": sum(log.starts.values()) - len(log.done), "machines_of_each_session": machines_of_each_session(at, log, every, sets_each, runs_each), "forecasts_sha256": [log.sessions[session]["forecast_sha256"] for session in sorted(log.sessions)], "pairs": rows,
         "summary_without_risk": {name: what_was_missed([row for row in no_error if row["database"] == name and "errors" in row]) for name in sorted(names)}, "pairs_without_risk": no_error,
         "summary_of_turns": {name: compare_with_turns([row for row in both_ways if row["database"] == name]) for name in sorted(names)}, "pairs_in_turn": both_ways,
     }

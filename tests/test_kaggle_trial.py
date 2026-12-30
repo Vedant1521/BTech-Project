@@ -188,6 +188,10 @@ class ReportTests(unittest.TestCase):
 class RuleTests(unittest.TestCase):
     def test_the_rules_name_everything_that_runs(self) -> None:
         for name, one in sender.TRIALS.items():
+            if one["gpu"] and not (ROOT / one.get("rules", sender.PROTOCOL)).exists():  # those of the study are not frozen yet
+                with self.assertRaisesRegex(SystemExit, "not frozen yet"):
+                    sender.check_rules(one)
+                continue
             sender.check_rules(one)
             if one["gpu"]:
                 url = next(file["url"] for file in one["files"] if file["name"] == "model.gguf")
@@ -237,7 +241,8 @@ class PackTests(unittest.TestCase):
             names = tar.getnames()
             self.assertEqual({(entry.uname, entry.uid, entry.mtime) for entry in tar}, {("", 0, 0)}, "nothing about this machine")
         self.assertEqual({name.split("/")[0] for name in names}, {ROOT.name, f"{ROOT.name}-benchmarks"})
-        self.assertIn(f"{ROOT.name}-benchmarks/WorkBench/LICENSE", names)
+        for benchmark in ("WorkBench", "tau2-bench", "agentdojo"):
+            self.assertIn(f"{ROOT.name}-benchmarks/{benchmark}/LICENSE", names)
         self.assertEqual([name for name in names if name.startswith(f"{ROOT.name}/")], [f"{ROOT.name}/scripts/b.py", f"{ROOT.name}/src/a.py"])
 
     def test_nothing_private_goes_out(self) -> None:
@@ -282,10 +287,7 @@ FAILS = ["{python}", "-c", "raise SystemExit(1)"]
 STAND_IN = sender.TRIALS["rehearsal"]["server"][0]
 
 
-def our_files() -> dict[str, bytes]:
-    """The files of this folder, also those that are not committed yet."""
-    paths = [path for name in sender.OURS for path in ([ROOT / name] if (ROOT / name).is_file() else (ROOT / name).rglob("*"))]
-    return {path.relative_to(ROOT).as_posix(): path.read_bytes() for path in paths if path.is_file() and "__pycache__" not in path.parts}
+our_files = sender.files_here
 
 
 def without_git() -> Any:
@@ -293,7 +295,7 @@ def without_git() -> Any:
     return mock.patch.multiple(sender, last_commit=lambda: "our commit", committed=lambda _commit: our_files())
 
 
-def on_kaggle(top: Path, packed: bytes, port: int, changes: dict[str, Any], *, damage: bool = False, earlier: Path | None = None) -> dict[str, Any]:
+def on_kaggle(top: Path, packed: bytes, port: int, changes: dict[str, Any], *, damage: bool = False, earlier: Path | None = None, session: int | None = None) -> dict[str, Any]:
     """Run scripts/on_kaggle.py in folders of its own. Returns its facts, and the report if there is one."""
     (top / "in" / "code-of-somebody").mkdir(parents=True)
     (top / "in" / "code-of-somebody" / sender.CODE_FILE).write_bytes(packed + (b"x" if damage else b""))
@@ -301,7 +303,7 @@ def on_kaggle(top: Path, packed: bytes, port: int, changes: dict[str, Any], *, d
         shutil.copytree(earlier, top / "in" / "notebooks" / "somebody" / "trial")
     settings = {**sender.TRIALS["rehearsal"], "files": [], "try": None, "python": sys.executable, "port": port, "more": ["--tasks", "3"], **changes}
     text = (ROOT / "scripts" / "on_kaggle.py").read_text(encoding="utf-8")
-    (top / "trial.py").write_text(sender.script_for(settings, packed, text, "our commit"), encoding="utf-8")
+    (top / "trial.py").write_text(sender.script_for(settings, packed, text, "our commit", session or (2 if earlier else 1)), encoding="utf-8")
     places = {"TRIAL_IN": str(top / "in"), "TRIAL_OUT": str(top / "out"), "TRIAL_WORK": str(top / "work")}
     done = subprocess.run(
         [sys.executable, "-I", str(top / "trial.py")], env={"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", ""), **places}, capture_output=True, text=True, timeout=300,

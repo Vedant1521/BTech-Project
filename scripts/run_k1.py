@@ -31,6 +31,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from exhaustive_ref.stateful import cached_decisions, search_states
+from live_agents.files import write_whole
 from live_agents.k1 import ChatModel, Limits, NotRecorded, ProviderError, ReplyLog, SpendingLimit, as_said, build_live, ratios, reply_tokens
 from live_agents.providers import load_dotenv_quietly
 from live_agents.upstream_texts import SOURCES, WorkflowText, fetch, upstream_texts
@@ -203,8 +204,7 @@ def check_settings(out: Path, settings: dict[str, Any]) -> None:
         if changed:
             raise SystemExit(f"{path} was written with other settings ({', '.join(changed)}). Use a new --out folder")
         return
-    out.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(settings, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    write_whole(path, json.dumps(settings, indent=1, sort_keys=True) + "\n")
 
 
 def add_provider_flags(parser: argparse.ArgumentParser) -> None:
@@ -221,6 +221,15 @@ def add_provider_flags(parser: argparse.ArgumentParser) -> None:
                         help="JSON with the other request settings; a live run needs the ones in the protocol")
 
 
+def check_named(model: str, options: dict[str, Any], protocol: Path) -> None:
+    """The protocol has to name the model and its settings before the first live call."""
+    if f"**Model: {model}**" not in protocol.read_text(encoding="utf-8"):
+        raise SystemExit(f'Write "**Model: {model}**" into {protocol.relative_to(ROOT)} and commit it before the first live call')
+    fixed = f"**Settings: `{json.dumps(options, sort_keys=True)}`**"
+    if fixed not in protocol.read_text(encoding="utf-8"):
+        raise SystemExit(f"--options must match the settings in {protocol.relative_to(ROOT)}. These would be {fixed}")
+
+
 def live_provider(args: argparse.Namespace, protocol: Path) -> tuple[dict[str, str], Limits]:
     """Headers and limits for a live run, once the protocol names it and the probe has passed. With --probe, probe and exit."""
     missing = [f"--{name.replace('_', '-')}" for name in ("model", "base_url", "usd_in", "usd_out", "max_usd") if getattr(args, name) is None]
@@ -228,11 +237,7 @@ def live_provider(args: argparse.Namespace, protocol: Path) -> tuple[dict[str, s
         raise SystemExit(f"A live run needs {', '.join(missing)}")
     if min(args.usd_in, args.usd_out, args.max_usd) < 0:
         raise SystemExit("Prices and limits cannot be negative")
-    if f"**Model: {args.model}**" not in protocol.read_text(encoding="utf-8"):
-        raise SystemExit(f'Write "**Model: {args.model}**" into {protocol.relative_to(ROOT)} and commit it before the first live call')
-    fixed = f"**Settings: `{json.dumps(args.options, sort_keys=True)}`**"
-    if fixed not in protocol.read_text(encoding="utf-8"):
-        raise SystemExit(f"--options must match the settings in {protocol.relative_to(ROOT)}. These would be {fixed}")
+    check_named(args.model, args.options, protocol)
     load_dotenv_quietly(ROOT / ".env")
     if args.key_env and not os.environ.get(args.key_env):
         raise SystemExit(f"{args.key_env} is not set")
@@ -247,8 +252,7 @@ def live_provider(args: argparse.Namespace, protocol: Path) -> tuple[dict[str, s
         with httpx.Client(base_url=args.base_url, headers=headers, timeout=REPLY_TIMEOUT_S) as client:
             problems = probe(args.out / "probe.jsonl", args.model, args.options, client, limits)
         passed = not any(problems.values())
-        args.out.mkdir(parents=True, exist_ok=True)
-        checked.write_text(json.dumps({**provider, "passed": passed, "problems": problems}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        write_whole(checked, json.dumps({**provider, "passed": passed, "problems": problems}, indent=1, sort_keys=True) + "\n")
         for name, problem in problems.items():
             print(f"{'ok  ' if not problem else 'FAIL'} {name}{': ' + problem if problem else ''}")
         print(f"${ReplyLog(args.out / 'probe.jsonl').usd:.4f}. {'Ready for the live run' if passed else 'Not ready'}")

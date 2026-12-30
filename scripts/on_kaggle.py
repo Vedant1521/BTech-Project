@@ -4,6 +4,9 @@ scripts/send_to_kaggle.py fills in SETTINGS and uploads this file as a private s
 code, sets up our locked environment, fetches the model and the program that serves it, and lets
 one of our programs ask that server, scripts/run_own_model.py unless SETTINGS names another one. What is worth keeping goes into OUT, also after a failure.
 
+A session after the first one goes on from what the session before has left. If Kaggle ends a session by force, it keeps
+nothing of it. So this script ends by itself before that, and a session that was lost is sent again.
+
 It needs only Python's own library, because nothing of ours is there when it starts.
 """
 from __future__ import annotations
@@ -13,6 +16,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -114,7 +118,7 @@ def serve(places: dict[str, str]) -> subprocess.Popen[bytes]:
     """Try the commands in their order. The later ones need less memory."""
     for number, command in enumerate(SETTINGS["server"]):
         with (OUT / "server.log").open("ab") as log:
-            server = subprocess.Popen([part.format(**places) for part in command], cwd=places["code"], stdout=log, stderr=log, env=ENVIRONMENT)
+            server = subprocess.Popen([part.format(**places) for part in command], cwd=places["code"], stdout=log, stderr=log, env=ENVIRONMENT, start_new_session=True)
         until = time.time() + 60 * SETTINGS["minutes_to_start"]
         while server.poll() is None and time.time() < until:
             with contextlib.suppress(OSError), urllib.request.urlopen(f"http://127.0.0.1:{places['port']}/health", timeout=5) as answer:
@@ -128,7 +132,9 @@ def serve(places: dict[str, str]) -> subprocess.Popen[bytes]:
 
 
 def end(program: subprocess.Popen[bytes]) -> None:
-    program.kill()
+    """Also its workers. They would go on without it."""
+    with contextlib.suppress(ProcessLookupError, PermissionError):  # macOS says the second one if all of them have ended already
+        os.killpg(program.pid, signal.SIGKILL)
     program.wait()
 
 
@@ -147,10 +153,12 @@ def ask(places: dict[str, str]) -> None:
         places["python"], program_name, "--base-url", f"http://127.0.0.1:{places['port']}/v1", "--out", str(OUT / "trial"),
         "--model", SETTINGS["model"], "--options", json.dumps(SETTINGS["options"]), "--parallel", str(SETTINGS["parallel"]), *SETTINGS.get("more", []),
     ]
+    if "minutes_to_finish" in SETTINGS:  # this program stops by itself, so nothing that it has begun gets lost
+        command += ["--machine", str(SETTINGS["session"]), "--until", f"{until - 60 * SETTINGS['minutes_to_finish']:.0f}"]
     for _attempt in range(SERVERS):
         with timed("start the server"):
             server = serve(places)
-        program = subprocess.Popen(command, cwd=places["code"], env=ENVIRONMENT)
+        program = subprocess.Popen(command, cwd=places["code"], env=ENVIRONMENT, start_new_session=True)
         try:
             while program.poll() is None and server.poll() is None and time.time() < until:
                 time.sleep(0.5)
@@ -173,10 +181,14 @@ def main() -> None:
     stop = threading.Event()
     try:
         look()
-        FACTS["our_commit"] = SETTINGS["code"]["commit"]
+        FACTS["our_commit"] = ENVIRONMENT["OUR_COMMIT"] = SETTINGS["code"]["commit"]
+        FACTS["session"] = SETTINGS["session"]
         code = unpack()
-        for earlier in sorted(IN.rglob("trial/settings.json")):  # go on from the replies of an earlier session
-            shutil.copytree(earlier.parent, OUT / "trial", dirs_exist_ok=True)
+        earlier = sorted(IN.rglob("trial/settings.json"))
+        if len(earlier) != (SETTINGS["session"] > 1):  # otherwise it would start from the beginning, or mix two studies
+            raise FileNotFoundError(f"session {SETTINGS['session']} found the results of {len(earlier)} earlier sessions")
+        for settings in earlier:
+            shutil.copytree(settings.parent, OUT / "trial", dirs_exist_ok=True)
         with timed("get everything ready"), ThreadPoolExecutor() as pool:
             python, files = pool.submit(environment, code), [pool.submit(fetch, file) for file in SETTINGS["files"]]
             places = {"python": python.result(), "code": str(code), "work": str(WORK), "port": str(SETTINGS["port"]), "model": SETTINGS["model"]}

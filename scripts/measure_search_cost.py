@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from dpor_explorer.explorer import ExplorerMode, explore_workflow
 from dpor_explorer.schema_cache import certify_workflow_all_pairs_cached
 from exhaustive_ref.stateful import cached_decisions, search_states
+from live_agents.files import write_whole
 from workflow_specs import unseen as u
 
 SOUND = (
@@ -147,12 +148,11 @@ def save(out: Path, script: Path, results: dict[str, Any]) -> None:
         "python": sys.version.split()[0],
         "platform": f"{platform.system()} {platform.machine()}",
         "jsonschema": getattr(jsonschema, "__version__", "local stand-in that checks required keys only"),
-        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "revision": os.environ.get("OUR_COMMIT") or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),  # Kaggle's machine has our files, but not git
         "sources": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sources},
         **results,
     }
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    write_whole(out, json.dumps(record, indent=1, sort_keys=True) + "\n")
 
 
 def main() -> None:

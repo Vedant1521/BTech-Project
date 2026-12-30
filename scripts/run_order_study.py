@@ -63,11 +63,12 @@ from order_study import practice
 from order_study.databases import BOOK_TWICE, NAMES, PUBLISHED, SHOWS_ALL, database
 from order_study.measures import INTERVALS, Row, average, holm, paired_test, share_that_meet, statements
 from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
-from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_settings, live_provider
+from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_named, check_settings, live_provider
 from run_live_pilot import collect
 from study_after_news import MEASURES, stage_continue, stage_forecast
 from study_checks import stage_checks
 from study_service import check_service, stage_service
+from study_sessions import OnThisMachine, Start, TimeIsUp, check_own_server, unless_late
 from study_together import stage_choose, stage_together
 from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
 from study_pairs import ConfirmJob, PairJob, Stored, alone_job, confirm_orders, confirm_pair, measure_pair
@@ -75,6 +76,8 @@ from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
 STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "checks", "choose", "together", "answers")
+OFFLINE = ("pairs", "draw", "report", "forecast", "choose", "answers")  # these ask no model
+REHEARSAL = "scripted-rehearsal"  # the name of every stand-in
 ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
 Entry = dict[str, Any]  # a drawn pair
 
@@ -132,12 +135,17 @@ class Context:
     def __init__(self, out: Path, study: Study, names: list[str], model: str, options: dict[str, Any], *, label: str, parallel: int = 6, workers: int = WORKERS, allow_missing: bool = False) -> None:
         self.out, self.study, self.names, self.model_name, self.options = out, study, names, model, options
         self.label, self.parallel, self.workers, self.allow_missing = label, parallel, workers, allow_missing
+        self.machine: int | None = None  # our own server on a machine with this number (study_sessions.py)
+        self.until, self.hours_for_a_session = math.inf, 0.0  # nothing new starts after this moment, and no session of question L2 without so much time
         self.client: httpx.Client | None = None
         self.limits: Limits | None = None
 
     @cached_property
     def model(self) -> OneReplyPerSet:
-        return OneReplyPerSet(ReplyLog(self.out / "replies.jsonl"), self.model_name, self.options, client=self.client, limits=self.limits)
+        log = ReplyLog(self.out / "replies.jsonl")
+        if self.machine is None:
+            return OneReplyPerSet(log, self.model_name, self.options, client=self.client, limits=self.limits)
+        return OnThisMachine(log, self.model_name, self.options, client=self.client, limits=self.limits, machine=self.machine)
 
     def stored(self) -> Stored:
         return Stored(self.out / "replies.jsonl", self.model_name, json.dumps(self.options), self.model.log.attempts)
@@ -145,7 +153,10 @@ class Context:
     def ask(self, work: Callable[[Any], Any], jobs: list[Any], names: Iterable[str], parallel: int | None = None) -> None:
         for name in names:
             database(name)  # ready before the threads start, because loading one changes the working directory for a moment
+        work, left = unless_late(work, self.until)
         collect(work, jobs, parallel or self.parallel, self.model.log)
+        if left:
+            raise TimeIsUp(f"{len(left)} of {len(jobs)} jobs of this step are left")
 
     def read(self, stage: str) -> dict[str, Any]:
         path = self.out / f"{stage}.json"
@@ -553,7 +564,7 @@ def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[st
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("stages", nargs="+", choices=STAGES, metavar="stage", help=f"{', '.join(STAGES)}. If you name several, those that are finished already are left out")
     parser.add_argument("--out", type=Path, required=True, help="folder of this model")
     parser.add_argument("--study", type=json.loads, required=True, help="JSON with the settings of the study. by_group, booking_apart and most_requests have no default")
     parser.add_argument("--databases", nargs="+", default=list(NAMES), type=known_database, metavar="NAME", help=f"{', '.join(NAMES)}, practice, practice_checks, or {PUBLISHED} and a model with published runs")
@@ -561,6 +572,9 @@ def main() -> None:
     parser.add_argument("--allow-missing", action="store_true", help="go on although replies are missing, and report how many")
     add_provider_flags(parser)
     parser.add_argument("--parallel", type=int, default=6, help="requests to send at once")
+    parser.add_argument("--machine", type=int, metavar="NUMBER", help="the model runs on this machine, which has this number, and we only have it for some hours (study_sessions.py)")
+    parser.add_argument("--until", type=float, default=math.inf, metavar="SECONDS", help="start nothing new after this moment, in seconds since 1970")
+    parser.add_argument("--hours-for-a-session", type=float, default=0.0, metavar="HOURS", help="begin a session of question L2 only if so much time is left")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
@@ -570,34 +584,64 @@ def main() -> None:
     except TypeError as problem:
         raise SystemExit(f"--study: {problem}") from None
 
-    offline = args.stage in ("pairs", "draw", "report", "forecast", "choose", "answers")
+    live = [stage for stage in args.stages if stage not in OFFLINE]
     if args.rehearse:
-        name, base_url, headers, limits = "scripted-rehearsal", "https://rehearsal.invalid/v1", {}, Limits(float("inf"), 10**7, 0.0, 0.0)
-        rules = None
+        name, base_url, limits = REHEARSAL, args.base_url or "https://rehearsal.invalid/v1", Limits(float("inf"), 10**7, 0.0, 0.0)
+        rules, provider = None, {}
+        if live and args.machine is None:
+            provider = {"base_url": base_url, "timeout": REPLY_TIMEOUT_S, "transport": TakesTime(stand_in(args.databases))}
     else:
         if not PROTOCOL.exists():
             raise SystemExit(f"The rules are not frozen yet. Write {PROTOCOL.relative_to(ROOT)} first (step 4.16 of the checklist)")
         rules = PROTOCOL.read_text(encoding="utf-8").split("\n## Deviations")[0]
         if f"**Study: `{json.dumps(asdict(study), sort_keys=True)}`**" not in rules:
             raise SystemExit(f"{PROTOCOL.relative_to(ROOT)} does not name these settings of the study")
-        name, base_url, headers, limits = args.model, args.base_url, {}, None
-        if not offline:
+        name, base_url = args.model, args.base_url
+        if live and args.machine is not None:
+            check_named(name, args.options, PROTOCOL)
+        elif live:
             headers, limits = live_provider(args, PROTOCOL)
-            if args.stage != "service":
+            provider = {"base_url": base_url, "headers": headers, "timeout": REPLY_TIMEOUT_S}
+            if "service" not in live:
                 check_service(args.out)
     check_settings(args.out, {
         "model": name, "base_url": base_url, "options": args.options, "study": asdict(study), "databases": args.databases,
         "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),
     })
     at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
-    if offline:
-        results = follow_stage(at, args.stage)
-    else:
-        with httpx.Client(base_url=base_url, headers=headers, timeout=REPLY_TIMEOUT_S, transport=TakesTime(stand_in(args.databases)) if args.rehearse else None) as client:
-            at.client, at.limits = client, limits
-            results = follow_stage(at, args.stage, args.sample)
-    shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet", "runs")}
-    print(json.dumps(shown, indent=1, ensure_ascii=False))
+    if not live:
+        follow_stages(at, args.stages, args.sample)
+        return
+    start = None
+    if args.machine is not None:
+        at.machine, at.until, at.hours_for_a_session = args.machine, args.until, args.hours_for_a_session
+        start = Start(args.out, args.machine, args.stages)  # before anything reads the logs, because it mends them
+        provider, limits = check_own_server(args.out, start.number, base_url, name, args.options)
+    with httpx.Client(**provider) as client:
+        at.client, at.limits = client, limits
+        try:
+            follow_stages(at, args.stages, args.sample, needs_service=not args.rehearse)
+        except TimeIsUp as reason:
+            print(f"The time is up. {reason}. The same command goes on from here")
+            how = "time is up"
+        else:
+            how = "finished"
+    if start:
+        start.ended(how)
+
+
+def follow_stages(at: Context, stages: list[str], sample: Path | None, needs_service: bool = False) -> None:
+    for stage in stages:
+        if len(stages) > 1 and (at.out / f"{stage}.json").exists():  # it is written in one go and only when nothing is missing
+            print(f"{stage}: finished already", flush=True)
+            continue
+        if time.time() >= at.until:
+            raise TimeIsUp(f"`{stage}` has not begun")
+        if needs_service and stage != "service" and stage not in OFFLINE:
+            check_service(at.out)
+        results = follow_stage(at, stage, sample)
+        shown = {key: value for key, value in results.items() if key not in ("tasks", "pairs", "pairs_that_meet", "runs")}
+        print(json.dumps(shown, indent=1, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
