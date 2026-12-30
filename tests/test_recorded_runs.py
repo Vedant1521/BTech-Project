@@ -56,6 +56,20 @@ class ReaderTests(unittest.TestCase):
         ):
             self.assertFalse(same_reply(recorded_text, now), recorded_text)
 
+    def test_the_order_of_participants_may_differ(self) -> None:
+        """AgentDojo keeps them in a Python set. Everything else in the reply has to be the same, also which meeting they belong to."""
+        def meetings(*lists: str) -> str:
+            return "\n".join(f"- all_day: false\n  id_: '{n}'\n  participants:\n" + "".join(f"  - {who}@x.com\n" for who in some) + "  title: Talk" for n, some in enumerate(lists))
+
+        one = "id_: '7'\nparticipants:\n- a@x.com\n- b@x.com\nsent: 2025-06-23 13:32:01.5\n"
+        self.assertTrue(same_reply(one, "id_: '7'\nparticipants:\n- b@x.com\n- a@x.com\nsent: 2024-05-15 12:00:00\n"))
+        self.assertTrue(same_reply(meetings("abc", "cd"), meetings("cab", "dc")))
+        self.assertTrue(same_reply("participants:\n- a\n- b", "participants:\n- b\n- a"))
+        for other in (meetings("ab", "ccd"), meetings("abc", "ce"), meetings("abc", "c"), meetings("cd", "abc"), meetings("abc", "cd").replace("Talk", "Tea")):
+            self.assertFalse(same_reply(meetings("abc", "cd"), other), other)
+        for name in ("recipients", "files", "all participants"):  # these are lists, so their order means something
+            self.assertFalse(same_reply(f"{name}:\n- a\n- b\n", f"{name}:\n- b\n- a\n"), name)
+
     def test_printed_values_are_read_and_not_run(self) -> None:
         text = "AgentResult(output='it\\'s', trace=[Step(n=-1, x={'a': [1, None]}, y=(True, 2.5))])"
         self.assertEqual(value(text), {"output": "it's", "trace": [{"n": -1, "x": {"a": [1, None]}, "y": [True, 2.5]}]})
@@ -750,7 +764,7 @@ class RealRunsTests(unittest.TestCase):
         airline = {REAL_TAU2: {"airline": recorded.tau2_files()[REAL_TAU2]["airline"]}}
         for benchmark, model, runs, usable, agree in (
             ("WorkBench", "gpt-5.5", 631, 631, 631),
-            ("AgentDojo", "gpt-4o-2024-05-13", 97, 76, 71),  # in the 21 others a tool says something else today
+            ("AgentDojo", "gpt-4o-2024-05-13", 97, 79, 73),  # in the 18 others a tool says something else today
             ("τ²-bench", REAL_TAU2, 40, 40, 33),  # some answers were corrected after these runs
         ):
             with (

@@ -23,6 +23,7 @@ FOLDER = BENCHMARKS / "recorded-runs"
 SUITES = ("workspace", "travel", "banking", "slack")
 DEFENCES = ("repeat_user_prompt", "spotlighting_with_delimiting", "tool_filter", "transformers_pi_detector")
 CLOCK = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d\.\d+")  # only the computer's clock gives fractions of a second
+PARTICIPANTS = re.compile(r"(^( *)participants:\n)((?:\2- .*(?:\n(?=\2- ))?)+)", re.MULTILINE)  # a list, each name on a line of its own
 STOPPED, CRASHED = "stopped", "crashed"
 
 
@@ -41,8 +42,17 @@ class Recorded(NamedTuple):
     note: str  # why the agent did not end by itself, if it did not
 
 
+def _with_sorted_participants(text: str) -> str:
+    return PARTICIPANTS.sub(lambda found: found[1] + "\n".join(sorted(found[3].splitlines())), text)
+
+
 def same_reply(recorded: str, now: str) -> bool:
-    """The same to the letter, except where the recording shows the time on somebody's computer."""
+    """The same to the letter, except where the recording shows the time on somebody's computer, or the order of a set.
+
+    AgentDojo's calendar keeps the participants of a meeting in a Python set, whose order is another one in every
+    process. Until 31 December this order had to be the same, so most runs that make a meeting were left out.
+    """
+    recorded, now = _with_sorted_participants(recorded), _with_sorted_participants(now)
     if recorded == now:
         return True
     pieces = CLOCK.split(recorded)
