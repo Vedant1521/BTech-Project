@@ -2301,7 +2301,7 @@ So what limits us is that no task may be used twice and that the forecast must b
 - **Rule 20.** It compares single records now, and all 40 pairs have foretold news (`f25e30d`). For 23 of 24 recorded models there are 40 such pairs, for gpt-3.5 only 21.
 - **Theory.** T5, the bounds of T7, T10 with A7, and the sentence about A1 and A3 are corrected, each with an example that a test repeats (`3bdba08`).
 
-**New: the forecast against a simple filter.** The filter keeps every pair in which one agent changes a record that the other one touches. For the [24 recorded models](../runs/order-study-sizing/without-risk.json), test runs chosen by the forecast should find 8 to 33 times as many errors, with a median of 20. The forecast is judged by itself here, so this is what we expect and no evidence. The study answers the question with the runs of rule 20, at no extra cost.
+**New: the forecast against a simple filter.** The filter keeps every pair in which one agent changes a record that the other one touches. For the [24 recorded models](../runs/order-study-sizing/without-risk.json), test runs chosen by the forecast should find 8 to 32 times as many errors, with a median of 20. The forecast is judged by itself here, so this is what we expect and no evidence. The study answers the question with the runs of rule 20, at no extra cost.
 
 **One choice differs from what I had written in the morning.** I had planned to take all 40 pairs from the filter. Now 20 share a record, and 20 only have foretold news. Otherwise nobody would see errors that the forecast misses in the second kind. The comparison loses almost nothing: in a simulation, 95% of studies give a clear answer either way, and in a harder case 78% instead of 81%.
 
