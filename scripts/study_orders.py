@@ -50,6 +50,7 @@ class Run(NamedTuple):
     said: str  # its last words
     thinks: list[bool]  # for each call: did it come with a new reply of the model?
     waits: list[float] | None = None  # for each call: how many seconds the replies before it took. Published runs do not say
+    needed_a_yes: bool = False  # did it make a call only after the scripted customer had said yes?
 
 
 def run_alone(database: Database, worker: TaskAgent) -> Run:
@@ -73,7 +74,7 @@ def run_alone(database: Database, worker: TaskAgent) -> Run:
         changed, refused = reply.changed, refused + reply.refused
         reads |= reply.reads
         writes |= reply.writes
-    return Run(calls, texts, told, frozenset(reads), frozenset(writes), changed, refused, step.replies, step.note, worker.last_words[tuple(texts)], thinks, None if None in waits else waits)  # type: ignore[arg-type]
+    return Run(calls, texts, told, frozenset(reads), frozenset(writes), changed, refused, step.replies, step.note, worker.last_words[tuple(texts)], thinks, None if None in waits else waits, tuple(texts) in worker.went_on)  # type: ignore[arg-type]
 
 
 # --- Do two tasks meet? Worked out from the two runs alone, without a model

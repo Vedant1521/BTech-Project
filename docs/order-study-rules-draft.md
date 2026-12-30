@@ -201,6 +201,7 @@ The program does not follow these yet. If the team says no, or nothing, the rule
 | 8 and 12 | Five sessions. The interval of L2 counts pairs only | Ten shorter sessions. "Right" needs both intervals, the one over pairs and the one over sessions | No request more, but twice as many starts on Kaggle |
 | 6 | Runs in which an agent is only told another *number* of a new record count as runs without news | 300 of these runs become a kind of their own and go on with new replies | About 700 requests, 1.5% more |
 | 12 | ±10 points | It stays, and we call it coarse. The result for ±5 points stands next to it, without a verdict | Nothing |
+| New | The customer in τ²-bench and the limits for replies are open | Codex and I agree: a scripted customer with one fixed "yes", and 20, 16 and 40 replies for WorkBench, AgentDojo and τ²-bench. The program counts where either of them mattered | Nothing |
 | 14 | L2 and L3 are the two main tests | The comparison with the filter stays an estimate. As a third test it would make all of them stricter | Nothing |
 
 ## What changed on 29 December

@@ -482,6 +482,8 @@ These are my proposals. The study plan leaves the first five open. Numbers 6 to 
 
 1. **The customer in τ²-bench.** The benchmark plays the customer with a second model. As in [K1](k1-protocol.md), the customer's notes would be the first message, and an agent that replies without a tool call gets one fixed confirmation.
 2. **When an agent is stopped.** WorkBench stops it after 20 replies. AgentDojo allows 15 rounds after the first reply, so 16 replies. τ²-bench counts the customer's messages too, so it needs a limit of its own, for example 40 replies. The program uses these three numbers.
+
+   [Codex](codex-on-open-decisions.md) agrees with 1 and 2 and asks how often they matter. The stage `alone` says so for each database: how many runs were cut off, and since 31 December in how many an agent made a call only after the scripted "yes" (`runs_that_needed_a_yes_of_the_customer`). If these are many, the paper has to give the results without them, too.
 3. **When a pair counts as meeting for the draw.** Proposal: in at least one of the three reply sets. RQ1 uses the average over the sets.
 4. **What "unusual" means in the confirmation.** Proposal: not seen when taking turns in the ten main sets. Comparing the 20 fresh sets with each other would make them depend on one another, and the exact test assumes that they do not.
 5. **The worst order** is the timing that was unusual in most of the main sets. A list of steps would not carry over, because an agent can make a different number of calls in a new set.

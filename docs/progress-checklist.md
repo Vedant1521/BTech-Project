@@ -157,7 +157,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About 45 minutes.
   - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code. Codex got the same errors. The foretold cells only agree if a missing time is [filled in as we do](response-to-codex-decisions.md#how-we-fill-in-a-missing-wait).
   - [x] Let Codex check the open decisions and the proofs, check its answers, and repair what was wrong (31 December, iterations 43 and 44, [answers](response-to-codex-decisions.md), [changes](order-study-rules-draft.md#what-changed-on-31-december)).
-  - [ ] **Team, 14 to 16 January:** say yes or no to four [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team). Without an answer, the rules stay as they are.
+  - [ ] **Team, 14 to 16 January:** say yes or no to five [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team). Without an answer, the rules stay as they are.
   - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
   - [x] The team chose this paper and Kaggle (step 4.11).

@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Forty-two iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
+Forty-four iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Forty-two iterations were finished between 23 and 31 December. Each one was test
 | 43 | Checked Codex's answers to our open questions and its check of the proofs ([page](response-to-codex-decisions.md)) | Mostly right. Six repairs are due before the freeze, among them one mistake that neither review had named. 17 January can still be kept | `03cb720` |
 | 44 | The six repairs, and four corrections in the theory ([rules](order-study-rules-draft.md#what-changed-on-31-december), [theory](order-theory.md#corrections-of-31-december)) | Done and tested. No result from recorded runs changes. New: the study also compares our forecast with a simple filter. If the forecast is right, it finds about 20 times as many errors in as many test runs | `24bf5e5` to `0d2fc41` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 and 44 use the published runs of 24. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -287,7 +287,7 @@ The [decisions](team-decisions.md) are made. The jobs below cannot be done by Cl
 - [x] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup).** The team sees nothing in them against our project (31 December).
 - [x] **Ask the institute for a GPU.** We will not get one, so we stay with Kaggle ([what else is free](free-gpus.md)).
 - [ ] **Two teammates: open a Kaggle account of your own** and verify your phone number, by 17 January. If we need more hours, you get one `.py` file for [your part](free-gpus.md#when-teammates-run-a-part). Never share a token or a password.
-- [ ] **Say yes or no to four [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team),** 14 to 16 January. They came out of Codex’s review. Without an answer, the rules stay as they are.
+- [ ] **Say yes or no to five [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team),** 14 to 16 January. They came out of Codex’s review. Without an answer, the rules stay as they are.
 - [ ] **Answer two questions,** best with the supervisor, by 10 January. How large must a mistake of the forecast be to change what a tester does? And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
 - [ ] **Recount the ten pairs of the live trial** with other code, 14 to 16 January. Codex has done it and got the same errors. Use [our way to fill in a missing time](response-to-codex-decisions.md#how-we-fill-in-a-missing-wait).
 - [ ] **Look at the [made-up result tables](made-up-results.md),** answer the six questions there and say what would count as failure, 14 to 16 January. About 45 minutes.
@@ -396,6 +396,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then build the made-up result tables | Iteration 40: a page with seven invented studies and six questions, and the script that will print the real tables | Built and tested. The team needs about 45 minutes for it, between 14 and 16 January |
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
 | Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
-| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 and 44: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about four proposals |
+| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 and 44: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about five proposals |
 
 **What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs and 20 cases, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

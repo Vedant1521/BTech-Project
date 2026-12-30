@@ -134,7 +134,7 @@ class RateTests(unittest.TestCase):
         self.assertEqual((found["intervals_that_hold_the_truth"], found["without_an_interval"]), (1, 0))  # six templates give wide intervals
         with mock.patch.object(after, "with_live_part", lambda *_all: {"all_errors": {"value": 0.0, "interval_95_to_report": [0.0, 0.0]}}):
             self.assertEqual(after.draws(after.DrawingJob("workbench", {"tasks": {"workbench": tasks}, "pairs": rows}, 31, 10))["intervals_that_hold_the_truth"], 0)
-        self.assertLess(found["standard_deviation"], 1.1 * found["standard_deviation_by_formula"])  # the draws are spread evenly, so it can be smaller
+        self.assertLess(found["standard_deviation"], 1.1 * found["standard_deviation_by_formula"])  # the draws are independent, so the formula fits
         with_the_first = [{**row, "error": 0.0, "wrong": row["wrong"] if tasks[0] in row["tasks"] else [False] * len(row["wrong"])} for row in rows]
         found = after.draws(after.DrawingJob("workbench", {"tasks": {"workbench": tasks}, "pairs": with_the_first}, 31, 40))
         self.assertEqual((found["intervals_that_hold_the_truth"], found["without_an_interval"]), (0, 1))  # one template is part of all errors

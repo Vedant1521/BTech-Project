@@ -202,7 +202,7 @@ def stage_alone(at: Context) -> dict[str, Any]:
             "database": name, "task": task,
             "sets": [{"unfinished": True} if run is None else {
                 "done": source.done(task, run.said, run.calls, run.changed), "note": run.note, "replies": run.replies,
-                "calls": len(run.calls), "refused": run.refused, "changes_something": bool(run.writes),
+                "calls": len(run.calls), "refused": run.refused, "changes_something": bool(run.writes), "needed_a_yes": run.needed_a_yes,
             } for run in runs],
         })
     summary = {}
@@ -212,7 +212,7 @@ def stage_alone(at: Context) -> dict[str, Any]:
         summary[name] = {
             "tasks": len(rows), "tasks_it_can_do": sum(can_do(row, at.study) for row in rows), "unfinished": sum("unfinished" in one for row in rows for one in row["sets"]),
             "runs_done": f"{sum(one['done'] for one in sets)} of {len(sets)}", "requests": sum(one["replies"] for one in sets),
-            "notes": dict(Counter(one["note"] for one in sets if one["note"])),
+            "notes": dict(Counter(one["note"] for one in sets if one["note"])), "runs_that_needed_a_yes_of_the_customer": sum(one["needed_a_yes"] for one in sets),
         }
     return {"summary": summary, "tasks": tasks}
 

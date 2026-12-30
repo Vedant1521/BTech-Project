@@ -55,6 +55,7 @@ class TaskAgent:
         self._names = [s["name"] for s in schemas]
         self.steps: dict[tuple[str, ...], Step] = {}
         self.last_words: dict[tuple[str, ...], str] = {}  # what it said when it ended after these tool replies
+        self.went_on: set[tuple[str, ...]] = set()  # after these tool replies it had made a call that followed one of the `later` messages
         self.asked: dict[str, dict[str, Any]] = {}  # every request so far and its reply
         self.news: dict[str, list[str]] = {}  # the tool replies that each request was the first to hold
 
@@ -65,7 +66,7 @@ class TaskAgent:
         return step
 
     def _work_out(self, told: list[str]) -> Step:
-        heard, talk, news, later = tuple(told), list(self._opening), [], list(self._later)
+        heard, talk, news, later, answered = tuple(told), list(self._opening), [], list(self._later), False
         seconds: float | None = 0.0
         for position in range(self._most_replies):
             entry = self._model.reply(talk, self._tools, {**self._label, "position": position}, self._reply_set)
@@ -78,11 +79,14 @@ class TaskAgent:
                 unreadable = not message or finish == "length" or "MALFORMED" in finish or (finish != "stop" and not message.get("content"))
                 if later and not unreadable:
                     talk += [as_said(message, [], position), {"role": "user", "content": later.pop(0)}]
+                    answered = True
                     continue
                 self.last_words[heard] = str(message.get("content") or "")
                 return Step(None, replies=position + 1, note="unreadable" if unreadable else "", seconds=seconds)
             talk.append(as_said(message, calls, position))
             thinks = True
+            if answered:
+                self.went_on.add(heard)
             for number, call in enumerate(calls):  # one after the other, and the other agent can act in between
                 text = call["fault"]
                 if not text:

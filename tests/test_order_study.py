@@ -468,6 +468,14 @@ class PairTests(unittest.TestCase):
         stopped = agent(2).step(["10 figs"])
         self.assertEqual((stopped.call, stopped.replies, stopped.note), (None, 2, "stopped"))
 
+        # Would it have done the same without the scripted "Yes."? Only the first of these agents may not have.
+        self.assertTrue(run_alone(database("practice"), agent(10)).needed_a_yes)
+        for number, plan in enumerate(({1: [("look", {"item": "figs"})], 3: None, 5: None}, {1: None, 3: None})):  # it asks only in the end, or it never acts
+            answers = {length: said(calls) if calls else said(content="Is that all right?") for length, calls in plan.items()}
+            model = self.of(httpx.MockTransport(answer), self.folder / f"other{number}.jsonl")
+            run = run_alone(database("practice"), TaskAgent(model, 0, {}, "Rules.", "I want figs.", practice.practice().tools.schemas(), later=("Yes.",)))
+            self.assertEqual((run.needed_a_yes, len(run.calls)), (False, 1 - number))
+
 
 class NumberTests(unittest.TestCase):
     """The number of a new record depends on the order of the agents. An agent passes on the number that it was told."""
