@@ -8,7 +8,7 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **4.41 Change the study's program to the agreed rules** ([Part 4](#part-4-the-study), last step) | Claude Code works on this now, until about 13 January |
+| 1 | **4.41 Change the study's program to the agreed rules** ([Part 4](#part-4-the-study), last step) | Everything is built. Only a rehearsal on a real Kaggle machine is missing, and it needs a yes |
 | 2 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, about 20 cases, two questions and Kaggle's terms by 10 January, the rest by 16 January |
 | 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
@@ -155,7 +155,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
   - [ ] **Team, by 10 January:** two people read about 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. Then they write down what counts as clear harm, as mild and as none (rule 18).
   - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
-  - [ ] **Team, 14 to 16 January:** look at made-up result tables and say what would count as failure.
+  - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About 45 minutes.
   - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code.
   - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
@@ -220,7 +220,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Make it work on Kaggle in sessions, and rehearse a forced stop (30 December, iteration 38, [how it works and what came out](order-study-program.md#on-kaggle-in-sessions)). The rehearsal ran on this Mac, with a made-up store. A run on a real Kaggle machine without a GPU is still missing, and it needs a yes first.
   - [x] One `.py` file for each part that a teammate runs on their own Kaggle account (31 December, iteration 39, [steps for the teammate](free-gpus.md#when-teammates-run-a-part) and [how it works](order-study-program.md#parts-that-teammates-make)). A part is one complete session of question L2. The rehearsal ran on this Mac, with a made-up store.
   - [ ] Rehearse one part on a real Kaggle machine without a GPU. It costs no GPU hours, but our code has to be on GitHub, and it needs a yes first.
-  - [ ] Made-up result tables for the team.
+  - [x] Made-up result tables for the team (31 December, iteration 40, [the tables and six questions](made-up-results.md)). The same script will print the real ones. Making them up showed [a gap in rule 12](made-up-results.md#what-making-them-up-showed), and the team decides what to do about it.
 
 ## Part 5: Paper and submission
 

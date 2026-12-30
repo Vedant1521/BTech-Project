@@ -160,6 +160,8 @@ Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on 
 | We cannot tell how exact the forecast is | The paper is mostly a measurement: how often it happens, in which pairs, and what the checks do. It says openly that the forecast stays unproven |
 | The checks do not help | The tools have to show more, not only refuse |
 
+**[Made-up result tables](made-up-results.md) show what such outcomes would look like.** With them come six questions, and these rules leave most of them open. One example: what may the paper say if the forecast is right on average but useless for single pairs? The team answers them before the freeze, and the answers then go into this text.
+
 [CoAgent](related-work.md) saw a recent model correct itself in most runs once a reply showed the other agent's change, and an older one rarely. So I expect the first outcome for good models and the second for weak ones.
 
 ## What the team decided

@@ -2,7 +2,7 @@
 
     PYTHONPATH=src .venv/bin/python scripts/result_tables.py runs/order-study/some-study [another-study ...]
 
-This script only prints. All totals, intervals and verdicts come from the study's program. The tables were laid out before
+This script only prints five tables. All totals, intervals and verdicts come from the study's program. The tables were laid out before
 there was any result, and scripts/made_up_results.py fills them with invented studies (docs/made-up-results.md).
 """
 
@@ -10,6 +10,10 @@ import json
 import sys
 from pathlib import Path
 from typing import Any, NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from study_after_news import highest_chance
 
 STAGES = ("continue", "checks", "together", "answers")
 MANY = 100_000  # errors are so rare over all pairs that a percentage would only show zeros
@@ -89,9 +93,9 @@ def checks_help(row: Row) -> str:
     return f"they help, but {ONLY_ALONE}" if found["interval_95"][1] < 0 else "no help shown"
 
 
-def against_one_guess(row: Row) -> str:
-    """Does the forecast know in *which* pairs it goes wrong? Its Brier score, compared with that of its own average for every pair."""
-    found = row.summary("together").get("brier_score", {}).get("one_guess_for_all_pairs")
+def compared_with(row: Row, other: str) -> str:
+    """The Brier score of the forecast next to another one. Compared with its own average for every pair, it says if the forecast knows *which* pairs go wrong."""
+    found = row.summary("together").get("brier_score", {}).get(other)
     if not found:
         return NONE
     low, high = found["interval_95"]
@@ -111,7 +115,10 @@ def how_often(rows: list[Row]) -> Table:
         main = "damage" if "damage" in found else "all_errors"  # only WorkBench can judge two tasks at once
         others = found["over_all_combinations"], found["over_kinds_of_pairs"]
         plain = found.get(f"{main}_without_double_bookings")
-        went_on = f"{found['damage_among_them' if main == 'damage' else 'errors_among_them']} of {found['runs_that_went_on']:,}" if "runs_that_went_on" in found else NONE
+        went_on = NONE
+        if "runs_that_went_on" in found:
+            wrong, runs = found["damage_among_them" if main == "damage" else "errors_among_them"], found["runs_that_went_on"]
+            went_on = f"{wrong} of {runs:,}" + ("" if wrong else f" (below {percent(highest_chance(0, runs))})")  # rule 17: a limit, not zero
         return [
             row.label, f"{found['pairs']:,}", f"{of_many(found[main]['value'])} ({between(found[main]['interval_95_to_report'], MANY)})" + ("" if main == "damage" else " *"),
             of_many(found["damage_after_news" if main == "damage" else "errors_after_news"]["value"]), went_on, of_many(plain["value"]) if plain else NONE,
@@ -134,7 +141,7 @@ def is_it_right(rows: list[Row]) -> Table:
         errors, other = found["errors"], found["counted_otherwise"]["without_double_bookings"]
         return [
             row.label, f"{found['pairs']} pairs, {found['runs']:,} runs", percent(errors["in_overlapping_runs"]), percent(errors["foretold"]), f"{signed(100 * errors['difference'])} ({between(errors['interval_95'], 100, sign=True)})",
-            f"{signed(100 * other['difference'])} ({between(other['interval_95'], 100, sign=True)})", forecast_is(row), against_one_guess(row),
+            f"{signed(100 * other['difference'])} ({between(other['interval_95'], 100, sign=True)})", forecast_is(row), compared_with(row, "one_guess_for_all_pairs"),
         ]
 
     return Table(
@@ -177,8 +184,32 @@ def beside(rows: list[Row]) -> Table:
     )
 
 
+def counted_otherwise(rows: list[Row]) -> Table:
+    """What the rules want next to the main numbers: other reply times (5 and 12), pairs of the live trial (7), double bookings (16) and the other denominator (22)."""
+    def points(found: dict[str, Any] | None, value: str = "difference") -> str:
+        return f"{signed(100 * found[value])} ({between(found['interval_95'], 100, sign=True)})" if found and value in found else NONE
+
+    def line(row: Row) -> list[str]:
+        often, together, checks = row.summary("continue"), row.summary("together"), row.summary("checks").get("without_double_bookings", {}).get("difference")
+        times = [often, *(often.get("with_other_times", {}).get(name) for name in ("general_times", "random_starts"))]
+        silent = [one["errors_without_news"] if one else None for one in times]
+        return [
+            row.label, " / ".join(of_many(one["value"] if isinstance(one, dict) else one) for one in silent), points(together.get("counted_otherwise", {}).get("where_both_do_their_task")),
+            *(points(together.get(which, {}).get("errors")) for which in ("pairs_of_the_trial", "other_pairs")),
+            compared_with(row, "with_general_times"), f"{signed(MANY * checks['value'])} ({between(checks['interval_95'], MANY, sign=True)})" if checks else NONE, points(row.summary("together", "summary_of_turns").get("wrong_without_double_bookings"), "more_by_the_overlap"),
+        ]
+
+    return Table(
+        "The same, counted in other ways.", f"The first and the sixth column are runs in {MANY:,}, the others points. L1 and L2 without double bookings stand in their own tables.",
+        (
+            "L1: errors without news, with own times / general times / random starts", "L2: difference if both agents do their task alone", "L2: only pairs of the live trial", "L2: only other pairs", "L2: compared with general times (Brier score)",
+            "L3: difference without double bookings", "Turns: more by the overlap, without double bookings",
+        ), [line(row) for row in rows],
+    )
+
+
 def tables(rows: list[Row]) -> list[Table]:
-    return [how_often(rows), is_it_right(rows), do_checks_help(rows), beside(rows)]
+    return [how_often(rows), is_it_right(rows), do_checks_help(rows), beside(rows), counted_otherwise(rows)]
 
 
 def read(folder: Path) -> list[Row]:

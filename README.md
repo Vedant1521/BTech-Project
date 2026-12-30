@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
+**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program now follows the [agreed rules](docs/order-study-rules-draft.md), apart from a rehearsal on a real Kaggle machine, and the study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -155,13 +155,15 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 - [x] How many runs the test of the forecast needs. The agreed number is enough, but with only about ten pairs the answer may still be "cannot tell"
 - [x] A rehearsal that is cut off by force and goes on. It ends with the same numbers as one that was not ([result](docs/order-study-program.md#on-kaggle-in-sessions))
 - [x] One `.py` file for each part that a teammate runs on their own Kaggle account ([steps](docs/free-gpus.md#when-teammates-run-a-part))
-- [ ] Made-up result tables for the team
+- [x] [Made-up result tables](docs/made-up-results.md) for the team, with six questions about what would count as a failure
+- [ ] A rehearsal of one part on a real Kaggle machine without a GPU. It needs a yes first
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 
 - [ ] The proofs of T5, T7 and T10 (5.3), about 20 cases of the pilots, and Kaggle's terms (4.17)
 - [ ] A recount of the live trial's ten pairs with other code
 - [ ] Two questions for the supervisor (4.16)
+- [ ] What would count as a failure? Six questions with [made-up result tables](docs/made-up-results.md) (4.16)
 - [ ] The other proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
 - [ ] The errors in the recorded runs (4.35) and in the live runs (4.6, only on the Mac that holds the replies). So far only Claude Code has read them
 - [ ] The two tables about real tool servers (3.9)

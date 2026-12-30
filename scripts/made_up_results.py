@@ -45,6 +45,7 @@ BOOKS_TWICE = (4, 11, 16)  # so many of them, by their place in this list, go wr
 STOPPED = 0.85  # of the errors, a check refuses a call
 WITH_NEWS, NEWS = 14, 0.93  # so many pairs of templates, and how often one of their pairs of tasks gets news
 NEEDLESS = 2, 0.75  # the same for calls that a check refuses needlessly
+OTHER_TIMES = {"general_times": 0.5, "random_starts": 0.25}
 
 
 class Outcome(NamedTuple):
@@ -101,7 +102,9 @@ def between_templates(start: int, number: int) -> Iterator[tuple[str, str]]:
 
 def forecast_of(outcome: Outcome) -> dict[str, Any]:
     def row(pair: tuple[str, str], **shares: float) -> dict[str, Any]:
-        return {"database": NAME, "tasks": list(pair), **dict.fromkeys(study_after_news.SHARES, 0.0), **shares}
+        """With general reply times, half as many runs go wrong, and with random starts a quarter."""
+        of_all = {**dict.fromkeys(study_after_news.SHARES, 0.0), **shares}
+        return {"database": NAME, "tasks": list(pair), **of_all, "beside": {times: {what: part * of_all[what] for what in study_after_news.BESIDE.values()} for times, part in OTHER_TIMES.items()}}
 
     rows = [
         row(pair, error=chance, refused_in_error=STOPPED * chance, **({"double_booking": chance} if place in BOOKS_TWICE else {"other_error": chance, "refused_other_error": STOPPED * chance}))
@@ -218,7 +221,7 @@ def every_study() -> list[Row]:
 
 def every_table(rows: list[Row]) -> dict[str, str]:
     """By a short name, which also marks its place on the page."""
-    return dict(zip(("L1", "L2", "L3", "beside"), (table.text("Invented outcome") for table in tables(rows)), strict=True))
+    return dict(zip(("L1", "L2", "L3", "beside", "otherwise"), (table.text("Invented outcome") for table in tables(rows)), strict=True))
 
 
 def with_tables(page: str, rows: list[Row]) -> str:

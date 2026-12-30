@@ -297,6 +297,7 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
   - **Needless refusals:** runs in which a check refuses a call although nothing goes wrong without the checks. A run with two refusals counts once. For one of the three kinds the runs alone already say this, so only the other two add doubt to the interval.
   - **Extra replies:** the replies of the whole run with checks minus those without, per run and per refused run. An agent that gives up after a refusal needs fewer replies, not more. So a small average can also mean that agents give up. The results therefore also say how many runs need how many more.
 - **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
+- **The tables of the paper** come from [result_tables.py](../scripts/result_tables.py), which reads the files of these stages and works out nothing itself. We laid them out before there was any result. Until then, [invented studies](made-up-results.md) fill them.
 
 ### What testing them showed
 

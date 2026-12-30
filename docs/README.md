@@ -2,7 +2,7 @@
 
 **New here?** Read the [README](../README.md) first, then the [team summary](team-summary.md) for the whole story. Every decision and every run is in the [research log](research-log.md), including the failed ones.
 
-**Which plan do we follow?** The [checklist](progress-checklist.md) has every step, and the next one always comes from there. Behind it stands the [study plan](order-study-plan.md), with [proposed changes](order-study-rules-draft.md) that the team still has to accept. All other plans are [older](team-summary.md#which-files-we-follow).
+**Which plan do we follow?** The [checklist](progress-checklist.md) has every step, and the next one always comes from there. Behind it stands the [study plan](order-study-plan.md), with [new rules](order-study-rules-draft.md) that the team has agreed to but not frozen yet. All other plans are [older](team-summary.md#which-files-we-follow).
 
 ## The paper that we are writing
 
@@ -13,6 +13,7 @@
 | What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. No sign that better models are safer |
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
 | What has the team decided about the main study? | [team-decisions.md](team-decisions.md) | Everything it needed, on 29 December: main paper, Kaggle, ICSE 2028. With the overview of the options from before |
+| What would count as a failure of the main study? | [made-up-results.md](made-up-results.md) | Open. Result tables with invented numbers for seven outcomes, and six questions that the team answers before the freeze |
 | Which free GPUs can we use, and may we use NVIDIA's replies? | [free-gpus.md](free-gpus.md) | For now only Kaggle, with teammates' accounts if we need them. AMD's one-time credit is kept for later. NVIDIA's replies stay private until there is a written yes |
 | What should change before we freeze the live study? | [Independent study review](independent-study-review.md) | A second AI opinion on decisions A–G, a check using only solo timings, and questions for the supervisor |
 | Is that second opinion right? | [Response to the review](response-to-independent-review.md) | Mostly. Its numbers hold, and several of our own points were wrong. But its new design needs two repairs, and fresh risky pairs are scarce. The team follows this page |

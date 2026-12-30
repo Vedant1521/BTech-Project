@@ -36,6 +36,7 @@ from order_study.measures import (
     INTERVALS, Row, average, excess_error, holm, never_in_turn, order_effect, paired_test, share_that_meet, statements, t_quantile,
 )
 from order_study.sample import ALL_PAIRS, CONTROL, Candidate, draw, grouped, weights
+from result_tables import read, tables
 from study_methods import DPOR, EVERY, FROM_ALONE, LATER_STARTS, NATURAL, ONE_SWITCH, PREDICT_FIRST, RANDOM
 from study_orders import Run, Unaware, meeting, new_numbers, run_alone, search, share_a_written_record
 from study_pairs import PairJob, Reader, measure_pair
@@ -248,6 +249,15 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(set(found["L1"]["with_other_times"]), {"general_times", "random_starts"})
         self.assertEqual(found.get("L2_counted_otherwise"), stages["together"]["summary"].get("practice", {}).get("counted_otherwise"))
         self.assertEqual(found["L2"], stages["together"]["summary"].get("practice", {}).get("errors", "not tested"))
+
+    def test_the_result_tables_read_these_files(self) -> None:
+        (row,) = read(self.run_.out)
+        self.assertEqual(row.label, f"{self.run_.out.name}, practice (test)")  # nobody can take a rehearsal for the study
+        often, right, *others = tables([row])
+        damage = self.stages["continue"]["summary"]["practice"]["damage"]["value"]
+        self.assertTrue(often.rows[0][2].startswith(f"{100_000 * damage:.1f} ("))
+        self.assertEqual({len(table.rows) for table in (often, right, *others)}, {1})
+        self.assertEqual(right.rows[0][6] == "not tested", self.stages["answers"]["answers"]["practice"]["L2"] == "not tested")
 
     def test_two_tests_share_one_error_rate(self) -> None:
         """Holm: the better one needs 2.5%, and only then the other one 5%. A test that was not made does not help the other one."""

@@ -65,6 +65,7 @@ RESULTS = {
     "sizing-forecast-test": Result("order-study-sizing/forecast-test.json", ["size_forecast_test.py"]),
     "sizing-forecast-again": Result("order-study-sizing/forecast-again.json", ["size_forecast_again.py"]),
     "sizing-forecast-own-times": Result("order-study-sizing/forecast-own-times.json", ["size_forecast_own_times.py"]),
+    "sizing-one-guess": Result("order-study-sizing/one-guess.json", ["size_one_guess.py"]),
     "sizing-check-test": Result("order-study-sizing/check-test.json", ["size_check_test.py"], "recorded runs"),
     "sizing-without-risk": Result("order-study-sizing/without-risk.json", ["size_without_risk.py"], "recorded runs"),
     "study-intervals": Result("order-study/intervals.json", ["check_intervals.py", "--out", "OUT"], "benchmarks"),

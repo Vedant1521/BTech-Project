@@ -2128,3 +2128,55 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** A rehearsal on a real Kaggle machine without a GPU. It needs our code on GitHub and a yes. From step 4.41, only the made-up result tables are left.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.
+
+## 2026-12-31 — Iteration 40: result tables with invented numbers, so that the team can say what a failure is (step 4.41)
+
+**Question.** What will the result tables of the main study look like, and would each possible outcome be easy to tell from the others? The team needs this before the rules are frozen, because it has to say beforehand what would count as a failure.
+
+**Result.** The tables are ready, and [a page for the team](made-up-results.md) shows them for seven invented studies. All seven can be told apart. But making them up showed three weak points of the rules:
+
+- **A forecast that knows nothing about single pairs can count as "right"** (rule 12, outcome C). Only the comparison with one guess for all pairs shows it, and the rules draw no conclusion from that comparison.
+- **Few pairs can cost us both claims at once** (outcome D). If the forecast ends in "cannot tell", the write checks have to pass a stricter level (rule 14).
+- **The rules have no word for checks that do harm** (rule 13).
+
+**Nothing in the rules has changed.** The page has six questions with proposals, and the team decides between 14 and 16 January.
+
+**Built**
+
+- [result_tables.py](../scripts/result_tables.py) prints five tables from the files that a study leaves. All numbers come from the study's program, so the same script will print the real results.
+- [made_up_results.py](../scripts/made_up_results.py) invents the runs of seven studies. The study's own program then adds them up, works out the intervals and gives the verdicts.
+- [size_one_guess.py](../scripts/size_one_guess.py) asks whether the team could demand that the forecast beats one guess for all pairs ([numbers](../runs/order-study-sizing/one-guess.json)). With pairs like those of the live trial, a forecast that is off by about 10 points for single pairs would do so in 97% of studies with 20 pairs and in 71% with ten. In the trial itself, the forecast had a squared error that was lower by 0.087 (95% interval −0.004 to +0.179). So the trial cannot tell.
+
+**Our own choices.** The team can still change them:
+
+- **Seven outcomes.** Five follow the [list in the rules](order-study-rules-draft.md#what-each-outcome-would-mean). We added C (right on average only) and G (hardly any risk).
+- **Rates are given per 100,000 runs,** because percentages would show almost only zeros.
+- **"Right" and "they help" also need the level of rule 14.** If a test holds alone but not together with the other one, the table says so in words.
+- **The tables read more than the program's last page of answers.** They also show how the forecast compares with one guess for all pairs, and how often agents go wrong with and without checks. The program had worked these out all along.
+
+**So that nobody takes them for results,** the page says at the top that all numbers in the tables are invented, the first column of every table is called "Invented outcome", and nothing of it is stored under `runs/`. A test watches over all three.
+
+**Checks**
+
+- **Known answers.** The expected rates, differences and intervals were worked out by hand from the assumptions, without the study's program.
+- **Every column has its own number.** A test fills all columns with different numbers, so two columns cannot be mixed up.
+- **The numbers in the page's text** are compared with their records, and its tables with what the script prints today.
+- **The simulation agrees with the older one.** Its shares of studies that say "right" lie within 2 points of the table in rule 12.
+- **40 planted mistakes.** The tests noticed 37 at once. Three got through: a statement judged by the other test's place in the shared error rate, another interval than the one to report, and a first column that does not say "invented". Each has a test now.
+- **On the files of a whole study.** A stand-in study went through all eight stages on the made-up store, and the script printed its tables. Each of them says "rehearsal with a stand-in model, not data".
+- **The full test suite** on two clean copies: 735 passed and 168 skipped without downloads, 902 passed and 1 skipped with them.
+
+**Mistakes on the way**
+
+- At first I compared the forecast with one guess on the wrong five runs alone of the trial. That gave a clear "better". The published 42.0% did not come out, which is how I noticed. With the right five, the answer is "cannot tell".
+- My first text said that outcome D is no failure of the paper. By my own proposal in question 2 it is as weak as F and G. The page now says so.
+- The first version left out five numbers that the rules ask for: other reply times (rules 5 and 12), the live trial's pairs on their own (7), the write checks and the turns without double bookings (16), the second way of counting L2 (22), and a limit instead of a zero after news (17). I noticed when I held the finished tables against the rules, after the first commit. They are in the tables now.
+- One expected number in a test was wrong: in outcome G the interval is wide because six pairs carry all errors, and not only because 1,000 runs allow a few more.
+
+**What this cannot say.** The invented rates have a realistic size, but the shapes are simple: every pair of templates counts alike, and pairs are off by a normal curve. Real results can look different from all seven.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**Not done.** The rules also want every pair of L2 shown on its own. That needs a long table or a figure, and we make it with the real results. The numbers are in the study's files already. From step 4.41, only the rehearsal of one part on a real Kaggle machine without a GPU is left. It needs a yes.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests, the page and this entry. No person has checked them yet.
