@@ -2338,7 +2338,7 @@ So what limits us is that no task may be used twice and that the forecast must b
 
 **Tests**
 
-- **The full suite** for `a36b1aa` on two clean copies: 760 passed and 179 skipped without downloads, 938 passed and 1 skipped with them. The first run had failed for the reason above, and for one outdated number in a test (`94aa05d`).
+- **The full suite** for `7a2e57f` on two clean copies: 760 passed and 179 skipped without downloads, 938 passed and 1 skipped with them. After that, only one test file and pages changed, and their tests passed again. The first run had failed for the reason above, and for one outdated number in a test (`94aa05d`).
 - **30 planted mistakes** in the code of iterations 44 and 45. At first the tests noticed 25. Three of the others showed holes in our tests, which are closed now (`06ca38b`): one made-up agent renamed its meeting to the name it already had, so it changed nothing, no pair stood in the reverse order, and nobody had tested a study without question L3. The program was right in all three. The last two mistakes change nothing: we compared them on 1,146 calls of the reference answers.
 
 **Costs.** None. No model was asked, and no Kaggle hours were used.
