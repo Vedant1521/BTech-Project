@@ -2314,3 +2314,30 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Costs.** None. No model was asked, and no Kaggle hours were used.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.
+
+## 2026-12-31 — Iteration 45: does the forecast also beat a smarter filter? (step 4.16)
+
+**Question.** Iteration 44 found that our forecast should find about 20 times as many errors as a simple filter. A strict reviewer will ask whether that filter was chosen because it is easy to beat. Is the lead still there with smarter ones?
+
+**Result.** Yes, but it is smaller. All numbers come from the runs of 24 models that WorkBench publishes ([table](order-study-program.md#what-testing-them-showed), [record](../runs/order-study-sizing/without-risk.json)).
+
+- **If both agents have to change the same record,** the forecast finds 5 to 13 times as many errors in as many test runs, with a median of 7. This filter loses a third of the foretold errors in the median model, and more than half in ten models. For GPT-5.5 it keeps only 12%.
+- **If both have to change exactly the same records,** it is 2 to 9 times, with a median of 4, and the filter keeps 52% of the errors.
+- **Why the smarter filters miss so much:** they cannot see an agent that only looks at what the other one changes, for example one that books a free slot while the other deletes meetings.
+- **So we may claim less than yesterday:** no simple filter that we tried is both as short and as complete as the forecast. "20 times" is true only for the first filter, and it must never stand alone.
+
+**This is no evidence for the forecast,** because it is judged by itself here. The live study can only test the first filter. A sixth [proposal](order-study-rules-draft.md#proposals-that-wait-for-the-team) would draw 10 of the 20 pairs that share a record from the smarter one. It costs no request. With ten pairs in L2, a simulation gives a clear answer in 94% of studies if 1% of the filter's other runs go wrong, and in 72% if 5% do.
+
+**Also done**
+
+- **The new random draws fit their formula.** We repeated the [check with 96 made-up cases](../runs/after-news-check/report.json) and 2,000 studies each. The real spread is 0.94 to 1.05 times what the formula says. With the old draw it was 0.69 to 1.08. The averages were right before and still are.
+- **Customer and limits.** The stage `alone` now counts the runs in which an agent acted only after the scripted customer's "yes" (`02209f4`). Codex had asked for it.
+- **New papers.** Three queries found none that makes our comparison for agents ([page](related-work.md#how-we-searched)). A paper of October says that only 36% of Snowboard's tests use the foretold memory. We could not open the original, so nobody may cite the number yet.
+
+**A mistake that we found by accident.** One test failed because our script for the full suite had not set `PYTHONHASHSEED=0`, as the [README](../README.md) tells everybody to do. The reason lies in AgentDojo: its calendar tool puts participants into a Python set, so their order in a reply is a matter of chance. In step 4.35 we compared replies word by word and so left out 68 of 880 runs in AgentDojo's Workspace. With them, the one model that is left out there would probably count, too. The results of WorkBench do not change. Counting again is an open point of step 4.35.
+
+**Tests.** The first run of the full suite failed only for the reason above. The second run, for `7a2e57f`, was still going when this entry was written.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.

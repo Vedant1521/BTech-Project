@@ -150,6 +150,8 @@ Not quite. 95% intervals should hold the truth in 95% of samples.
 
 *Right alone* means right by the published verdict and by our own check. A model is left out of a database if fewer than half of its runs there are usable. In AgentDojo this happens because older recordings word some replies differently.
 
+**Found on 31 December, not repaired:** in AgentDojo's Workspace, 68 more runs would be usable. Its calendar tool puts the participants of a meeting into a Python set, so their order in the reply is a matter of chance, and we compare replies word by word. The table and the results leave these runs out. WorkBench is not affected (step 4.35).
+
 ### 1. How often
 
 In percent, averaged over the models, with 95% intervals. *Order can matter* counts all pairs. The other columns count only pairs that were right alone. *Chance*, *news* and *upper bound* are shares of runs in which both agents start together.

@@ -6,7 +6,7 @@
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 44 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 45 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Forty-four iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
+Forty-five iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -117,8 +117,9 @@ Forty-four iterations were finished between 23 and 31 December. Each one was tes
 | 42 | A page with 20 cases of the live pilots for two readers, without our label (step 4.16) | Ready. The old tool printed our answer next to every run. A second command compares the two readers with each other and with our judge. Nobody has read the cases yet | `9ebeccf` |
 | 43 | Checked Codex's answers to our open questions and its check of the proofs ([page](response-to-codex-decisions.md)) | Mostly right. Six repairs are due before the freeze, among them one mistake that neither review had named. 17 January can still be kept | `03cb720` |
 | 44 | The six repairs, and four corrections in the theory ([rules](order-study-rules-draft.md#what-changed-on-31-december), [theory](order-theory.md#corrections-of-31-december)) | Done and tested. No result from recorded runs changes. New: the study also compares our forecast with a simple filter. If the forecast is right, it finds about 20 times as many errors in as many test runs | `24bf5e5` to `0d2fc41` |
+| 45 | A check of our own claim: does the forecast also beat smarter filters? And the check of the new random draws ([table](order-study-program.md#what-testing-them-showed)) | Yes, but by less. If both agents have to change the same record, the forecast finds about 7 times as many errors, not 20 times. That filter misses a third of the errors. A sixth proposal would test it with real agents. The new draws fit their formula: the real spread is 0.94 to 1.05 times what it says | `02209f4` to `7a2e57f` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 and 44 use the published runs of 24. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 to 45 use the published runs of 24. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -396,6 +397,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then build the made-up result tables | Iteration 40: a page with seven invented studies and six questions, and the script that will print the real tables | Built and tested. The team needs about 45 minutes for it, between 14 and 16 January |
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
 | Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
-| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 and 44: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about six proposals |
+| Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 to 45: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about six proposals |
 
 **What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs and 20 cases, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.
