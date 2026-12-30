@@ -170,6 +170,8 @@ Codex's wish to report new errors, needless refusals and extra replies next to t
 | 20 pairs, each off by about 10 points | 89% | 69% | 29% | 3% |
 | 20 pairs, off by about 5, **and a shift of about 5 that all pairs share** | 76% | 68% | 47% | **19%** |
 
+*Worked out again on 30 December* with the study's own code: [the new table](order-study-rules-draft.md#analysis). The two lines with "about 10 points" were too good, 54% instead of 43% and 89% instead of 83%. Probably the main reason: pairs near 0% or 100% can only be off in one direction, and our first calculation did not correct for that. Without this correction, the new program says 51% and 88%. The conclusions stay the same.
+
 1. **More pairs help more than more runs** as soon as single pairs are off.
 2. **±5 points are out of reach:** 61% at best with 20 pairs, and 6% if pairs are off by 10. Even ±7.5 falls from 97% to 53%. So the margin should stay at ±10, as a rough limit for the *average*, and the paper should mainly give the estimate and its interval.
 3. **The last line is a danger that Codex names but does not work out.** If all runs alone come from one session and all overlapping runs from another, everything that differs between the sessions hits all pairs alike. The interval cannot see it. A forecast that is off by 10 points then passes in 19% of studies instead of 2%.

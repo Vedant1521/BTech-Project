@@ -152,6 +152,7 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 - [x] Real turns of the same agents, to see how much of the damage is the overlap's fault
 - [x] A stricter count of damage, with the times that each agent really needed
 - [x] What the two write checks cost: new errors, needless refusals and extra replies
+- [x] How many runs the test of the forecast needs. The agreed number is enough, but with only about ten pairs the answer may still be "cannot tell"
 - [ ] A rehearsal that is cut off by force and goes on
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).

@@ -216,7 +216,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Real turns of the same agents, with and without double bookings (30 December, iteration 34, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings (30 December, iteration 35, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] What the write checks cost: new errors, needless refusals and extra replies (rule 9, 30 December, iteration 36, [how it works](order-study-program.md#how-the-new-parts-work)).
-  - [ ] Work out the size of L2 again, also for pairs that are off and for sessions that differ.
+  - [x] Work out the size of L2 again, also for pairs that are off and for sessions that differ (30 December, iteration 37, [what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)). The agreed numbers of runs are enough. But if single pairs are off by 10 points or more, ten pairs are too few to say "right".
   - [ ] Make it work on Kaggle in sessions, and rehearse a forced stop.
   - [ ] One `.py` file for each part that a teammate runs on their own Kaggle account ([how it should work](free-gpus.md#when-teammates-run-a-part)). Rehearse it without a GPU first.
   - [ ] Made-up result tables for the team.

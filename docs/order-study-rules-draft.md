@@ -65,14 +65,20 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 ### Analysis
 
 11. **The interval for L1** leaves out one template at a time (WorkBench) or one task (elsewhere), on a log scale, because the plain intervals turned out [too short](recorded-runs.md#are-the-intervals-wide-enough). If no run after news goes wrong, its upper end is at least the one we get when these runs go wrong as often as the draw still allows. **No interval** is given if one template (or task) is part of all errors or of all drawn runs, or if there is no error at all. Then the study says nothing about other tasks. In [made-up studies](order-study-program.md#is-the-rate-right) with 1,000 runs after news, the interval holds the truth in 94% of cases for the median kind of agents and in 85% for the worst one. For the plain interval it is 88% and 53%.
-12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" only if the whole interval lies beyond 10 points on one side. Otherwise we say that we cannot tell. We also say so if the forecast is below 5% on average, because then being close proves nothing. The ±10 points are a rough limit for the *average*, not for a single pair. So the paper gives the estimate and its interval first and the verdict second. How often the answer is "right", from [our check of the second opinion](response-to-independent-review.md#5-the-new-l2):
+12. **L2 counts as "right"** if the 95% interval of the difference lies within ±10 points, and as "wrong" only if the whole interval lies beyond 10 points on one side. Otherwise we say that we cannot tell. We also say so if the forecast is below 5% on average, because then being close proves nothing. The ±10 points are a rough limit for the *average*, not for a single pair. So the paper gives the estimate and its interval first and the verdict second. How often the answer is "right" ([program](../scripts/size_forecast_own_times.py), [numbers](../runs/order-study-sizing/forecast-own-times.json), [more](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)). The columns say how far the forecast is off on average, in points:
 
-    | | Right on average | Off by 3 | Off by 6 | Off by 10 |
-    | --- | --- | --- | --- | --- |
-    | 10 pairs, each exactly right | 100% | 94% | 50% | 2% |
-    | 10 pairs, each off by about 5 points | 94% | 77% | 33% | 2% |
-    | 10 pairs, each off by about 10 points | 54% | 41% | 18% | 2% |
-    | 20 pairs, each off by about 10 points | 89% | 69% | 29% | 3% |
+    | Pairs | How far single pairs are off | Right on average | Off by 3 | Off by 6 | Off by 10 |
+    | --- | --- | --- | --- | --- | --- |
+    | 10 | Not at all | over 99% | 94% | 55% | 3% |
+    | 10 | About 5 points | 92% | 75% | 33% | 3% |
+    | 10 | About 10 points | 43% | 33% | 15% | 2% |
+    | 10 | About 15 points | 10% | 9% | 6% | 2% |
+    | 20 | Not at all | over 99% | 96% | 58% | 2% |
+    | 20 | About 5 points | 99% | 89% | 44% | 3% |
+    | 20 | About 10 points | 83% | 64% | 27% | 3% |
+    | 20 | About 15 points | 44% | 33% | 16% | 3% |
+
+    In the live trial, single pairs were off by about 13 points at the best guess, but chance alone could also explain what we saw. **So with ten pairs we must expect "cannot tell",** even if the forecast is right on average.
 
     Next to the test we show every pair, and how good the forecast is for single runs (Brier score), compared with one constant guess for all pairs and with general times.
 13. **L3 counts as "the checks help"** if the 95% interval of the difference lies below 0. It takes the exact limits of every share ([Clopper and Pearson](https://doi.org/10.1093/biomet/26.4.404)) and puts them together as [Zou and Donner](https://doi.org/10.1002/sim.3095) propose. This interval covers only the draw of the runs, so the statement is about WorkBench's own pairs. An interval for other templates would say hardly anything, because a few templates hold most of the errors. So we also give the lowest and the highest result if any one template is left out. With the shares of the [24 recorded models](../runs/order-study-sizing/check-test.json):
@@ -161,9 +167,8 @@ All six decisions of [step 4.11](progress-checklist.md#part-4-the-study) were ma
 
 ## What is not built yet
 
-The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21), L1 with each run's own times (rules 5, 6, 16 and 22) and the costs of the write checks (rule 9) were built on 29 and 30 December.
+The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21), L1 with each run's own times (rules 5, 6, 16 and 22) and the costs of the write checks (rule 9) were built on 29 and 30 December. The size of L2 was worked out again on 30 December ([what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)).
 
-- **The size of L2** has to be worked out again with this program, also for pairs that are off and for sessions that differ.
 - **A print-out for the two readers** of rule 18. It needs no model, and it can wait until there are errors to read.
 - **The two details that are still open** (see above): the customer in τ²-bench and when an agent is stopped. The program already follows my proposals for them.
 

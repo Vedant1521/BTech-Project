@@ -312,7 +312,7 @@ Two of three is the realistic case: an error that a turn leaves, too, does not c
 
 - **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it became 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
 - **It needs more runs alone, too** (27 December, after the [live trial](live-trial-protocol.md#result)). A forecast from a few runs alone is itself a matter of luck. The pilots had shown little of that, but in the trial it was five times as much. With ten runs alone of each agent and few pairs, that would be too much. So it became 600 runs alone over all pairs, and with fewer pairs each agent gets more of them ([numbers](../runs/order-study-sizing/forecast-again.json), [program](../scripts/size_forecast_again.py)). We worked it out with a formula and with made-up studies that draw from the trial's runs. The table shows the lower of the two shares.
-- **Since 29 December it is 1,000 overlapping runs and 1,200 alone,** because the forecast no longer knows the times of the runs that test it. The table below is older and holds for the old forecast. We still have to work it out again (step 4.41).
+- **Since 29 December it is 1,000 overlapping runs and 1,200 alone,** because the forecast no longer knows the times of the runs that test it. The next table is older and holds for the old forecast. The numbers for the new one [come after it](#how-large-the-test-of-the-new-forecast-has-to-be).
 
 How often a right forecast was recognised by the old test, with 600 overlapping runs:
 
@@ -333,6 +333,26 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 - **Own times say something else than general ones** (30 December). We worked out the ten pairs of the live trial once more. With the times of its five fresh runs alone, the forecast is 42.0%, with general times 23.3%, and with random starts 39.3%. In the real overlapping runs, 42.9% went wrong. The general times come from another model on another service. We had worked out the 42.0% and the 23.3% before, with older code, and got the same. These pairs were picked because they are risky, so this says nothing about ordinary ones. And for published runs, general times are all we have.
 - **Some errors are not the fault of the overlap alone.** On the pilot's stored replies, one of the two turns leaves the same wrong records in 425 of 1,130 errors of Inkling's risky pairs. The agents did overlook each other there, but the damage is one that taking turns can cause as well. The program now reports the number without these errors next to L1, and L3 uses only that sense.
 - **Equal replies are not always old ones.** In the pilot, Inkling gave the same first reply again in 28 of 105 cases. The calls had new ids and the replies took 19 seconds in the median, so they were not stored ones. The model simply says little. So the test of the service only fails if *all* replies are equal, and shows how many came with their old ids.
+
+### How large the test of the new forecast has to be
+
+30 December, [program](../scripts/size_forecast_own_times.py), [numbers](../runs/order-study-sizing/forecast-own-times.json). We made up 10,000 studies for every case. Their runs are drawn from the ten pairs of the [live trial](live-trial-protocol.md#result), each with its own times, and the study's own code judges them. A formula gives nearly the same, at most 4 points apart.
+
+**The number of runs is enough. What decides now is the number of pairs, and how far single pairs are off.** "Off" means that a pair goes wrong more or less often than its forecast says, however often it runs. The table shows how often the test says "right" if the forecast is right on average:
+
+| Overlapping runs and runs alone | 10 pairs, none is off | 10 pairs, off by about 5 points | 10 pairs, off by about 10 | 10 pairs, off by about 15 | 20 pairs, off by about 10 |
+| --- | --- | --- | --- | --- | --- |
+| 400 and 480 | 78% | 61% | 26% | 7% | 57% |
+| 600 and 720 | 95% | 81% | 35% | 9% | 72% |
+| **1,000 and 1,200, as agreed** | over 99% | 92% | 43% | 10% | 83% |
+| 2,000 and 2,400 | over 99% | 98% | 52% | 12% | 92% |
+
+- **How far are single pairs really off?** Nobody knows yet. In the live trial, the gaps differ by 20.9 points from pair to pair, and chance alone would make it 16.6. The best guess is that pairs are off by about 13 points. But if no pair were off, 11% of such trials would still look like this or worse. And if pairs were off by 20 points, 28% would look like this or better.
+- **If something shifts both halves of a session alike,** it cancels out. That is why each session makes its own forecast.
+- **If something shifts only the overlapping runs, for all pairs alike,** the interval over the pairs cannot see it. We tried a shift of about 5 points. With one shift for the whole study, a forecast that is off by 10 points passes in 18% of studies with 10 pairs and in 21% with 20. With a new shift in each of five sessions it is 7% and 9%. Without any shift it would be 3%.
+- **A second condition over the five sessions is not worth it.** It would lower these 7% and 9% to 2% and 3%. But if sessions differ like this, a right forecast would pass in only 54% and 59% of studies instead of 85% and 94%. The results keep the numbers of every session, so the paper can show them without a second condition.
+
+All this rests on ten pairs of one model.
 
 ### Rehearsals
 

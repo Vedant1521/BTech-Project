@@ -1,0 +1,3697 @@
+{
+ "cases": {
+  "agreed size": [
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.9948920438085846
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.0076,
+    "says_right": 0.9924,
+    "says_right_and_the_sessions_agree": 0.965,
+    "says_right_if_the_other_test_shows_nothing": 0.9724,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.9198875926369897
+    },
+    "off_by": 0.03,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.0779,
+    "says_right": 0.9221,
+    "says_right_and_the_sessions_agree": 0.8102,
+    "says_right_if_the_other_test_shows_nothing": 0.8419,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.4929922733008812
+    },
+    "off_by": 0.06,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.4745,
+    "says_right": 0.5255,
+    "says_right_and_the_sessions_agree": 0.324,
+    "says_right_if_the_other_test_shows_nothing": 0.3826,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.02499999999978832
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9568,
+    "says_right": 0.0224,
+    "says_right_and_the_sessions_agree": 0.0074,
+    "says_right_if_the_other_test_shows_nothing": 0.0121,
+    "says_wrong": 0.0208,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.8525856445854078
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.143,
+    "says_right": 0.857,
+    "says_right_and_the_sessions_agree": 0.8235,
+    "says_right_if_the_other_test_shows_nothing": 0.7195,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.6634463905576958
+    },
+    "off_by": 0.03,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.3277,
+    "says_right": 0.6722,
+    "says_right_and_the_sessions_agree": 0.6132,
+    "says_right_if_the_other_test_shows_nothing": 0.5218,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.28145096554679117
+    },
+    "off_by": 0.06,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.7219,
+    "says_right": 0.2777,
+    "says_right_and_the_sessions_agree": 0.2252,
+    "says_right_if_the_other_test_shows_nothing": 0.1715,
+    "says_wrong": 0.0004,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.024999505403336102
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9468,
+    "says_right": 0.0285,
+    "says_right_and_the_sessions_agree": 0.0176,
+    "says_right_if_the_other_test_shows_nothing": 0.0126,
+    "says_wrong": 0.0247,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.27732625966893204
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.7021,
+    "says_right": 0.2978,
+    "says_right_and_the_sessions_agree": 0.2888,
+    "says_right_if_the_other_test_shows_nothing": 0.159,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.22172558204666626
+    },
+    "off_by": 0.03,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.7716,
+    "says_right": 0.2284,
+    "says_right_and_the_sessions_agree": 0.2208,
+    "says_right_if_the_other_test_shows_nothing": 0.1181,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.11338185586963581
+    },
+    "off_by": 0.06,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.8763,
+    "says_right": 0.1217,
+    "says_right_and_the_sessions_agree": 0.116,
+    "says_right_if_the_other_test_shows_nothing": 0.0597,
+    "says_wrong": 0.002,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.023168709642858915
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.952,
+    "says_right": 0.0227,
+    "says_right_and_the_sessions_agree": 0.0195,
+    "says_right_if_the_other_test_shows_nothing": 0.0109,
+    "says_wrong": 0.0253,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.05147648420388352
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9312,
+    "says_right": 0.0688,
+    "says_right_and_the_sessions_agree": 0.0675,
+    "says_right_if_the_other_test_shows_nothing": 0.0271,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.04517174946425818
+    },
+    "off_by": 0.03,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.944,
+    "says_right": 0.0553,
+    "says_right_and_the_sessions_agree": 0.0541,
+    "says_right_if_the_other_test_shows_nothing": 0.0228,
+    "says_wrong": 0.0007,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.030529134486399916
+    },
+    "off_by": 0.06,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9601,
+    "says_right": 0.0356,
+    "says_right_and_the_sessions_agree": 0.035,
+    "says_right_if_the_other_test_shows_nothing": 0.014,
+    "says_wrong": 0.0043,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.012073008560324056
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9643,
+    "says_right": 0.0146,
+    "says_right_and_the_sessions_agree": 0.0139,
+    "says_right_if_the_other_test_shows_nothing": 0.0059,
+    "says_wrong": 0.0211,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.9972514048217237
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.0042,
+    "says_right": 0.9958,
+    "says_right_and_the_sessions_agree": 0.9653,
+    "says_right_if_the_other_test_shows_nothing": 0.9845,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.9369009248756082
+    },
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.062,
+    "says_right": 0.938,
+    "says_right_and_the_sessions_agree": 0.8195,
+    "says_right_if_the_other_test_shows_nothing": 0.8749,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.5185737700475808
+    },
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.4476,
+    "says_right": 0.5524,
+    "says_right_and_the_sessions_agree": 0.3447,
+    "says_right_if_the_other_test_shows_nothing": 0.4216,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.024999999998674617
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9503,
+    "says_right": 0.0251,
+    "says_right_and_the_sessions_agree": 0.0076,
+    "says_right_if_the_other_test_shows_nothing": 0.0125,
+    "says_wrong": 0.0246,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.9220357636594797
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.0768,
+    "says_right": 0.9232,
+    "says_right_and_the_sessions_agree": 0.8822,
+    "says_right_if_the_other_test_shows_nothing": 0.8245,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.7425934588506423
+    },
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.2522,
+    "says_right": 0.7478,
+    "says_right_and_the_sessions_agree": 0.6783,
+    "says_right_if_the_other_test_shows_nothing": 0.6124,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.3238593595322247
+    },
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.6716,
+    "says_right": 0.3281,
+    "says_right_and_the_sessions_agree": 0.2559,
+    "says_right_if_the_other_test_shows_nothing": 0.2183,
+    "says_wrong": 0.0003,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.02499997087975529
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.949,
+    "says_right": 0.0261,
+    "says_right_and_the_sessions_agree": 0.0146,
+    "says_right_if_the_other_test_shows_nothing": 0.0133,
+    "says_wrong": 0.0249,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.41285145754646624
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.5654,
+    "says_right": 0.4346,
+    "says_right_and_the_sessions_agree": 0.4211,
+    "says_right_if_the_other_test_shows_nothing": 0.2546,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.3203987070537753
+    },
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.6724,
+    "says_right": 0.3276,
+    "says_right_and_the_sessions_agree": 0.3156,
+    "says_right_if_the_other_test_shows_nothing": 0.1919,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.1495087762286013
+    },
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.8443,
+    "says_right": 0.1544,
+    "says_right_and_the_sessions_agree": 0.1456,
+    "says_right_if_the_other_test_shows_nothing": 0.0833,
+    "says_wrong": 0.0013,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.024288909070906816
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9536,
+    "says_right": 0.0242,
+    "says_right_and_the_sessions_agree": 0.022,
+    "says_right_if_the_other_test_shows_nothing": 0.0121,
+    "says_wrong": 0.0222,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.08517281875950665
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9034,
+    "says_right": 0.0964,
+    "says_right_and_the_sessions_agree": 0.0942,
+    "says_right_if_the_other_test_shows_nothing": 0.0385,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.07269127605233869
+    },
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9093,
+    "says_right": 0.0899,
+    "says_right_and_the_sessions_agree": 0.0882,
+    "says_right_if_the_other_test_shows_nothing": 0.0364,
+    "says_wrong": 0.0008,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.045199064652613266
+    },
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9403,
+    "says_right": 0.057,
+    "says_right_and_the_sessions_agree": 0.0552,
+    "says_right_if_the_other_test_shows_nothing": 0.0245,
+    "says_wrong": 0.0027,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.014675344622326758
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9628,
+    "says_right": 0.0158,
+    "says_right_and_the_sessions_agree": 0.0153,
+    "says_right_if_the_other_test_shows_nothing": 0.0061,
+    "says_wrong": 0.0214,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.039065844462197394,
+     "says_right": 0.9982814772235856
+    },
+    "off_by": 0.0,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.0018,
+    "says_right": 0.9982,
+    "says_right_and_the_sessions_agree": 0.9718,
+    "says_right_if_the_other_test_shows_nothing": 0.9917,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.039065844462197394,
+     "says_right": 0.947532123213605
+    },
+    "off_by": 0.03,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.054,
+    "says_right": 0.946,
+    "says_right_and_the_sessions_agree": 0.8295,
+    "says_right_if_the_other_test_shows_nothing": 0.8978,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.039065844462197394,
+     "says_right": 0.5379755611625718
+    },
+    "off_by": 0.06,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.4335,
+    "says_right": 0.5665,
+    "says_right_and_the_sessions_agree": 0.3479,
+    "says_right_if_the_other_test_shows_nothing": 0.4343,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.039065844462197394,
+     "says_right": 0.024999999997898405
+    },
+    "off_by": 0.1,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.9484,
+    "says_right": 0.0262,
+    "says_right_and_the_sessions_agree": 0.0093,
+    "says_right_if_the_other_test_shows_nothing": 0.0121,
+    "says_wrong": 0.0254,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05035252528459028,
+     "says_right": 0.9550605453564658
+    },
+    "off_by": 0.0,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.045,
+    "says_right": 0.955,
+    "says_right_and_the_sessions_agree": 0.9155,
+    "says_right_if_the_other_test_shows_nothing": 0.8935,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05035252528459028,
+     "says_right": 0.7945278039645493
+    },
+    "off_by": 0.03,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.1937,
+    "says_right": 0.8063,
+    "says_right_and_the_sessions_agree": 0.7324,
+    "says_right_if_the_other_test_shows_nothing": 0.6915,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05035252528459028,
+     "says_right": 0.3581850083990176
+    },
+    "off_by": 0.06,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.6341,
+    "says_right": 0.3659,
+    "says_right_and_the_sessions_agree": 0.2847,
+    "says_right_if_the_other_test_shows_nothing": 0.2562,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05035252528459028,
+     "says_right": 0.02499999814272326
+    },
+    "off_by": 0.1,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.9498,
+    "says_right": 0.024,
+    "says_right_and_the_sessions_agree": 0.0142,
+    "says_right_if_the_other_test_shows_nothing": 0.0117,
+    "says_wrong": 0.0262,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.07458610191924106,
+     "says_right": 0.5406176619583983
+    },
+    "off_by": 0.0,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.4403,
+    "says_right": 0.5597,
+    "says_right_and_the_sessions_agree": 0.5446,
+    "says_right_if_the_other_test_shows_nothing": 0.371,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07458610191924106,
+     "says_right": 0.4120094710639817
+    },
+    "off_by": 0.03,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.58,
+    "says_right": 0.4199,
+    "says_right_and_the_sessions_agree": 0.4034,
+    "says_right_if_the_other_test_shows_nothing": 0.2687,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07458610191924106,
+     "says_right": 0.18099285267540066
+    },
+    "off_by": 0.06,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.8031,
+    "says_right": 0.1956,
+    "says_right_and_the_sessions_agree": 0.1811,
+    "says_right_if_the_other_test_shows_nothing": 0.113,
+    "says_wrong": 0.0013,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07458610191924106,
+     "says_right": 0.024770374773326848
+    },
+    "off_by": 0.1,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.9496,
+    "says_right": 0.0262,
+    "says_right_and_the_sessions_agree": 0.023,
+    "says_right_if_the_other_test_shows_nothing": 0.0127,
+    "says_wrong": 0.0242,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.10300130870266132,
+     "says_right": 0.13414530851897208
+    },
+    "off_by": 0.0,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.8437,
+    "says_right": 0.1561,
+    "says_right_and_the_sessions_agree": 0.1534,
+    "says_right_if_the_other_test_shows_nothing": 0.066,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.10300130870266132,
+     "says_right": 0.11161930593535509
+    },
+    "off_by": 0.03,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.8652,
+    "says_right": 0.1346,
+    "says_right_and_the_sessions_agree": 0.1325,
+    "says_right_if_the_other_test_shows_nothing": 0.0559,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.10300130870266132,
+     "says_right": 0.06432075384794421
+    },
+    "off_by": 0.06,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.9168,
+    "says_right": 0.0794,
+    "says_right_and_the_sessions_agree": 0.078,
+    "says_right_if_the_other_test_shows_nothing": 0.0319,
+    "says_wrong": 0.0038,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.10300130870266132,
+     "says_right": 0.01744151462172123
+    },
+    "off_by": 0.1,
+    "pairs": 12,
+    "runs": 85,
+    "says_cannot_tell": 0.9595,
+    "says_right": 0.0199,
+    "says_right_and_the_sessions_agree": 0.0194,
+    "says_right_if_the_other_test_shows_nothing": 0.0083,
+    "says_wrong": 0.0206,
+    "sessions": 5,
+    "sets": 50,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.03794107417909374,
+     "says_right": 0.9989406309012983
+    },
+    "off_by": 0.0,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.0014,
+    "says_right": 0.9986,
+    "says_right_and_the_sessions_agree": 0.9751,
+    "says_right_if_the_other_test_shows_nothing": 0.9951,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03794107417909374,
+     "says_right": 0.9567017520744574
+    },
+    "off_by": 0.03,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.0385,
+    "says_right": 0.9615,
+    "says_right_and_the_sessions_agree": 0.8394,
+    "says_right_if_the_other_test_shows_nothing": 0.9223,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03794107417909374,
+     "says_right": 0.5575943117661495
+    },
+    "off_by": 0.06,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.4231,
+    "says_right": 0.5769,
+    "says_right_and_the_sessions_agree": 0.351,
+    "says_right_if_the_other_test_shows_nothing": 0.4529,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03794107417909374,
+     "says_right": 0.024999999997199974
+    },
+    "off_by": 0.1,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.954,
+    "says_right": 0.0241,
+    "says_right_and_the_sessions_agree": 0.0102,
+    "says_right_if_the_other_test_shows_nothing": 0.0132,
+    "says_wrong": 0.0219,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.046970310828771504,
+     "says_right": 0.977104221583623
+    },
+    "off_by": 0.0,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.0216,
+    "says_right": 0.9784,
+    "says_right_and_the_sessions_agree": 0.9395,
+    "says_right_if_the_other_test_shows_nothing": 0.9458,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.046970310828771504,
+     "says_right": 0.8437890069655783
+    },
+    "off_by": 0.03,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.148,
+    "says_right": 0.852,
+    "says_right_and_the_sessions_agree": 0.7635,
+    "says_right_if_the_other_test_shows_nothing": 0.7587,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.046970310828771504,
+     "says_right": 0.3979831278382935
+    },
+    "off_by": 0.06,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.5932,
+    "says_right": 0.4067,
+    "says_right_and_the_sessions_agree": 0.2972,
+    "says_right_if_the_other_test_shows_nothing": 0.298,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.046970310828771504,
+     "says_right": 0.02499999994238812
+    },
+    "off_by": 0.1,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.9486,
+    "says_right": 0.0258,
+    "says_right_and_the_sessions_agree": 0.0151,
+    "says_right_if_the_other_test_shows_nothing": 0.0118,
+    "says_wrong": 0.0256,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06712872014134603,
+     "says_right": 0.6880158669700305
+    },
+    "off_by": 0.0,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.2959,
+    "says_right": 0.7041,
+    "says_right_and_the_sessions_agree": 0.6813,
+    "says_right_if_the_other_test_shows_nothing": 0.5336,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06712872014134603,
+     "says_right": 0.5198991928065574
+    },
+    "off_by": 0.03,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.4663,
+    "says_right": 0.5337,
+    "says_right_and_the_sessions_agree": 0.506,
+    "says_right_if_the_other_test_shows_nothing": 0.3834,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06712872014134603,
+     "says_right": 0.21847676715595396
+    },
+    "off_by": 0.06,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.7772,
+    "says_right": 0.2218,
+    "says_right_and_the_sessions_agree": 0.2023,
+    "says_right_if_the_other_test_shows_nothing": 0.1347,
+    "says_wrong": 0.001,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06712872014134603,
+     "says_right": 0.024965495339115264
+    },
+    "off_by": 0.1,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.9512,
+    "says_right": 0.0252,
+    "says_right_and_the_sessions_agree": 0.0213,
+    "says_right_if_the_other_test_shows_nothing": 0.0133,
+    "says_wrong": 0.0236,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09132190326123701,
+     "says_right": 0.23252811751350705
+    },
+    "off_by": 0.0,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.7364,
+    "says_right": 0.2636,
+    "says_right_and_the_sessions_agree": 0.259,
+    "says_right_if_the_other_test_shows_nothing": 0.1252,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.09132190326123701,
+     "says_right": 0.18723178860121578
+    },
+    "off_by": 0.03,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.7882,
+    "says_right": 0.2116,
+    "says_right_and_the_sessions_agree": 0.2075,
+    "says_right_if_the_other_test_shows_nothing": 0.1008,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.09132190326123701,
+     "says_right": 0.09775747901644381
+    },
+    "off_by": 0.06,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.8879,
+    "says_right": 0.1104,
+    "says_right_and_the_sessions_agree": 0.1071,
+    "says_right_if_the_other_test_shows_nothing": 0.0527,
+    "says_wrong": 0.0017,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.09132190326123701,
+     "says_right": 0.020961664356328312
+    },
+    "off_by": 0.1,
+    "pairs": 15,
+    "runs": 70,
+    "says_cannot_tell": 0.9529,
+    "says_right": 0.0238,
+    "says_right_and_the_sessions_agree": 0.0228,
+    "says_right_if_the_other_test_shows_nothing": 0.0099,
+    "says_wrong": 0.0233,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.9990482427094228
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0015,
+    "says_right": 0.9985,
+    "says_right_and_the_sessions_agree": 0.9707,
+    "says_right_if_the_other_test_shows_nothing": 0.9963,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.9582161938847751
+    },
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0381,
+    "says_right": 0.9619,
+    "says_right_and_the_sessions_agree": 0.8298,
+    "says_right_if_the_other_test_shows_nothing": 0.9262,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.5603403929471378
+    },
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.4219,
+    "says_right": 0.5781,
+    "says_right_and_the_sessions_agree": 0.3564,
+    "says_right_if_the_other_test_shows_nothing": 0.4557,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.02499999999657321
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9546,
+    "says_right": 0.0247,
+    "says_right_and_the_sessions_agree": 0.0089,
+    "says_right_if_the_other_test_shows_nothing": 0.0113,
+    "says_wrong": 0.0207,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.9880505456559174
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0122,
+    "says_right": 0.9878,
+    "says_right_and_the_sessions_agree": 0.9494,
+    "says_right_if_the_other_test_shows_nothing": 0.9699,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.8800169698971979
+    },
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.1095,
+    "says_right": 0.8905,
+    "says_right_and_the_sessions_agree": 0.7783,
+    "says_right_if_the_other_test_shows_nothing": 0.8186,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.4340205444045742
+    },
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.558,
+    "says_right": 0.442,
+    "says_right_and_the_sessions_agree": 0.3149,
+    "says_right_if_the_other_test_shows_nothing": 0.3252,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.024999999994774265
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9531,
+    "says_right": 0.0252,
+    "says_right_and_the_sessions_agree": 0.0122,
+    "says_right_if_the_other_test_shows_nothing": 0.0113,
+    "says_wrong": 0.0217,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.8212189815247644
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.1683,
+    "says_right": 0.8317,
+    "says_right_and_the_sessions_agree": 0.7979,
+    "says_right_if_the_other_test_shows_nothing": 0.7073,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.6289527528276792
+    },
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.3608,
+    "says_right": 0.6392,
+    "says_right_and_the_sessions_agree": 0.5974,
+    "says_right_if_the_other_test_shows_nothing": 0.5023,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.2620063201715392
+    },
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.7257,
+    "says_right": 0.2742,
+    "says_right_and_the_sessions_agree": 0.2429,
+    "says_right_if_the_other_test_shows_nothing": 0.1847,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.0249981761087851
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9484,
+    "says_right": 0.0278,
+    "says_right_and_the_sessions_agree": 0.0226,
+    "says_right_if_the_other_test_shows_nothing": 0.0134,
+    "says_wrong": 0.0238,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.4125626248447258
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.5623,
+    "says_right": 0.4377,
+    "says_right_and_the_sessions_agree": 0.4271,
+    "says_right_if_the_other_test_shows_nothing": 0.2537,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.3197710099989411
+    },
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.6654,
+    "says_right": 0.3346,
+    "says_right_and_the_sessions_agree": 0.3252,
+    "says_right_if_the_other_test_shows_nothing": 0.1879,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.1486345331903829
+    },
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.8428,
+    "says_right": 0.1559,
+    "says_right_and_the_sessions_agree": 0.1497,
+    "says_right_if_the_other_test_shows_nothing": 0.0837,
+    "says_wrong": 0.0013,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.023945640585565055
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9498,
+    "says_right": 0.0275,
+    "says_right_and_the_sessions_agree": 0.0262,
+    "says_right_if_the_other_test_shows_nothing": 0.0136,
+    "says_wrong": 0.0227,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   }
+  ],
+  "other sizes": [
+   {
+    "formula": {
+     "margin_95": 0.0672152620218172,
+     "says_right": 0.7125883749741554
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.2556,
+    "says_right": 0.7444,
+    "says_right_and_the_sessions_agree": 0.512,
+    "says_right_if_the_other_test_shows_nothing": 0.5754,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.0672152620218172,
+     "says_right": 0.02498694897690752
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.9503,
+    "says_right": 0.027,
+    "says_right_and_the_sessions_agree": 0.0087,
+    "says_right_if_the_other_test_shows_nothing": 0.0125,
+    "says_wrong": 0.0227,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.07915313576964039,
+     "says_right": 0.48837959441347695
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.4745,
+    "says_right": 0.5255,
+    "says_right_and_the_sessions_agree": 0.3681,
+    "says_right_if_the_other_test_shows_nothing": 0.3459,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.07915313576964039,
+     "says_right": 0.024744199455693266
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.9509,
+    "says_right": 0.0249,
+    "says_right_and_the_sessions_agree": 0.0103,
+    "says_right_if_the_other_test_shows_nothing": 0.013,
+    "says_wrong": 0.0242,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.10727162375336674,
+     "says_right": 0.15358165007766064
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.8248,
+    "says_right": 0.1751,
+    "says_right_and_the_sessions_agree": 0.1304,
+    "says_right_if_the_other_test_shows_nothing": 0.0864,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.10727162375336674,
+     "says_right": 0.01983163593974183
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.9556,
+    "says_right": 0.0216,
+    "says_right_and_the_sessions_agree": 0.0136,
+    "says_right_if_the_other_test_shows_nothing": 0.0091,
+    "says_wrong": 0.0228,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.1422808438624532,
+     "says_right": 0.03358113111162298
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.9593,
+    "says_right": 0.0404,
+    "says_right_and_the_sessions_agree": 0.0306,
+    "says_right_if_the_other_test_shows_nothing": 0.0157,
+    "says_wrong": 0.0003,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1422808438624532,
+     "says_right": 0.009394564296958306
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 50,
+    "says_cannot_tell": 0.9665,
+    "says_right": 0.0134,
+    "says_right_and_the_sessions_agree": 0.0092,
+    "says_right_if_the_other_test_shows_nothing": 0.0048,
+    "says_wrong": 0.0201,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.06384917686289555,
+     "says_right": 0.766088271349883
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.2163,
+    "says_right": 0.7837,
+    "says_right_and_the_sessions_agree": 0.546,
+    "says_right_if_the_other_test_shows_nothing": 0.6349,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.06384917686289555,
+     "says_right": 0.024993531576996113
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.9524,
+    "says_right": 0.0249,
+    "says_right_and_the_sessions_agree": 0.0064,
+    "says_right_if_the_other_test_shows_nothing": 0.0133,
+    "says_wrong": 0.0227,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.07318508142651547,
+     "says_right": 0.5804939740090528
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.3851,
+    "says_right": 0.6149,
+    "says_right_and_the_sessions_agree": 0.4329,
+    "says_right_if_the_other_test_shows_nothing": 0.431,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.07318508142651547,
+     "says_right": 0.024877622366291652
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.9515,
+    "says_right": 0.0247,
+    "says_right_and_the_sessions_agree": 0.0111,
+    "says_right_if_the_other_test_shows_nothing": 0.0127,
+    "says_wrong": 0.0238,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.0958857258168016,
+     "says_right": 0.22010400692477697
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.7419,
+    "says_right": 0.2581,
+    "says_right_and_the_sessions_agree": 0.187,
+    "says_right_if_the_other_test_shows_nothing": 0.134,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.0958857258168016,
+     "says_right": 0.021445560415924807
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.9547,
+    "says_right": 0.0219,
+    "says_right_and_the_sessions_agree": 0.0137,
+    "says_right_if_the_other_test_shows_nothing": 0.0107,
+    "says_wrong": 0.0234,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.12486298972112103,
+     "says_right": 0.04992913475785511
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.9304,
+    "says_right": 0.0691,
+    "says_right_and_the_sessions_agree": 0.0548,
+    "says_right_if_the_other_test_shows_nothing": 0.0288,
+    "says_wrong": 0.0005,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.12486298972112103,
+     "says_right": 0.010967915338504542
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 40,
+    "says_cannot_tell": 0.9636,
+    "says_right": 0.015,
+    "says_right_and_the_sessions_agree": 0.0104,
+    "says_right_if_the_other_test_shows_nothing": 0.007,
+    "says_wrong": 0.0214,
+    "sessions": 5,
+    "sets": 25,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.05716391082845467,
+     "says_right": 0.8691933718682814
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.1082,
+    "says_right": 0.8918,
+    "says_right_and_the_sessions_agree": 0.6311,
+    "says_right_if_the_other_test_shows_nothing": 0.8002,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05716391082845467,
+     "says_right": 0.024999648758999606
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.949,
+    "says_right": 0.0264,
+    "says_right_and_the_sessions_agree": 0.0097,
+    "says_right_if_the_other_test_shows_nothing": 0.0126,
+    "says_wrong": 0.0246,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.06176816666197281,
+     "says_right": 0.7897899720600131
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.1822,
+    "says_right": 0.8178,
+    "says_right_and_the_sessions_agree": 0.5808,
+    "says_right_if_the_other_test_shows_nothing": 0.6934,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06176816666197281,
+     "says_right": 0.024995691168429895
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.9504,
+    "says_right": 0.0255,
+    "says_right_and_the_sessions_agree": 0.0108,
+    "says_right_if_the_other_test_shows_nothing": 0.0122,
+    "says_wrong": 0.0241,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.07387887077855514,
+     "says_right": 0.5346646877651012
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.4269,
+    "says_right": 0.5731,
+    "says_right_and_the_sessions_agree": 0.4299,
+    "says_right_if_the_other_test_shows_nothing": 0.3888,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07387887077855514,
+     "says_right": 0.02469682769461328
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.9491,
+    "says_right": 0.0279,
+    "says_right_and_the_sessions_agree": 0.0158,
+    "says_right_if_the_other_test_shows_nothing": 0.0132,
+    "says_wrong": 0.023,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09053207224737049,
+     "says_right": 0.2223376731348646
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.7371,
+    "says_right": 0.2629,
+    "says_right_and_the_sessions_agree": 0.2098,
+    "says_right_if_the_other_test_shows_nothing": 0.1224,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.09053207224737049,
+     "says_right": 0.020194130444002104
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 20,
+    "says_cannot_tell": 0.9554,
+    "says_right": 0.0228,
+    "says_right_and_the_sessions_agree": 0.0168,
+    "says_right_if_the_other_test_shows_nothing": 0.0084,
+    "says_wrong": 0.0218,
+    "sessions": 5,
+    "sets": 15,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.054504723112646036,
+     "says_right": 0.917242867410292
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.0887,
+    "says_right": 0.9113,
+    "says_right_and_the_sessions_agree": 0.7783,
+    "says_right_if_the_other_test_shows_nothing": 0.8166,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.054504723112646036,
+     "says_right": 0.024999968793779533
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.9552,
+    "says_right": 0.0209,
+    "says_right_and_the_sessions_agree": 0.0056,
+    "says_right_if_the_other_test_shows_nothing": 0.0092,
+    "says_wrong": 0.0239,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.06868837088686697,
+     "says_right": 0.6844717217845796
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.2942,
+    "says_right": 0.7058,
+    "says_right_and_the_sessions_agree": 0.5957,
+    "says_right_if_the_other_test_shows_nothing": 0.5181,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06868837088686697,
+     "says_right": 0.02497915356053029
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.9517,
+    "says_right": 0.0251,
+    "says_right_and_the_sessions_agree": 0.0129,
+    "says_right_if_the_other_test_shows_nothing": 0.0119,
+    "says_wrong": 0.0232,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.09980017362514228,
+     "says_right": 0.2126176623031998
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.7635,
+    "says_right": 0.2365,
+    "says_right_and_the_sessions_agree": 0.2083,
+    "says_right_if_the_other_test_shows_nothing": 0.1223,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09980017362514228,
+     "says_right": 0.021845578749593003
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.9555,
+    "says_right": 0.0215,
+    "says_right_and_the_sessions_agree": 0.0158,
+    "says_right_if_the_other_test_shows_nothing": 0.0096,
+    "says_wrong": 0.023,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.13673592038354973,
+     "says_right": 0.042464413827397636
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.9463,
+    "says_right": 0.0535,
+    "says_right_and_the_sessions_agree": 0.0481,
+    "says_right_if_the_other_test_shows_nothing": 0.0226,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.13673592038354973,
+     "says_right": 0.010818406537102315
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 75,
+    "says_cannot_tell": 0.964,
+    "says_right": 0.0137,
+    "says_right_and_the_sessions_agree": 0.011,
+    "says_right_if_the_other_test_shows_nothing": 0.0053,
+    "says_wrong": 0.0223,
+    "sessions": 5,
+    "sets": 45,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.05079396641454934,
+     "says_right": 0.9525742927000038
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.0499,
+    "says_right": 0.9501,
+    "says_right_and_the_sessions_agree": 0.8257,
+    "says_right_if_the_other_test_shows_nothing": 0.8888,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05079396641454934,
+     "says_right": 0.024999997392777216
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.9487,
+    "says_right": 0.0276,
+    "says_right_and_the_sessions_agree": 0.0088,
+    "says_right_if_the_other_test_shows_nothing": 0.0138,
+    "says_wrong": 0.0237,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.06212379400405896,
+     "says_right": 0.7978509746431334
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.1914,
+    "says_right": 0.8086,
+    "says_right_and_the_sessions_agree": 0.6982,
+    "says_right_if_the_other_test_shows_nothing": 0.6642,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06212379400405896,
+     "says_right": 0.024996865286432107
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.9468,
+    "says_right": 0.0271,
+    "says_right_and_the_sessions_agree": 0.0125,
+    "says_right_if_the_other_test_shows_nothing": 0.0138,
+    "says_wrong": 0.0261,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.08773472547097817,
+     "says_right": 0.3228519151193594
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.6505,
+    "says_right": 0.3495,
+    "says_right_and_the_sessions_agree": 0.3123,
+    "says_right_if_the_other_test_shows_nothing": 0.1931,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08773472547097817,
+     "says_right": 0.02344188968638617
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.9519,
+    "says_right": 0.026,
+    "says_right_and_the_sessions_agree": 0.0212,
+    "says_right_if_the_other_test_shows_nothing": 0.0127,
+    "says_wrong": 0.0221,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.1187184730366333,
+     "says_right": 0.06875854224316949
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.9107,
+    "says_right": 0.0893,
+    "says_right_and_the_sessions_agree": 0.0826,
+    "says_right_if_the_other_test_shows_nothing": 0.0364,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1187184730366333,
+     "says_right": 0.013131988804483737
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 60,
+    "says_cannot_tell": 0.9622,
+    "says_right": 0.0169,
+    "says_right_and_the_sessions_agree": 0.0157,
+    "says_right_if_the_other_test_shows_nothing": 0.0065,
+    "says_wrong": 0.0209,
+    "sessions": 5,
+    "sets": 40,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.04768602929446242,
+     "says_right": 0.9720641761336791
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.0259,
+    "says_right": 0.9741,
+    "says_right_and_the_sessions_agree": 0.8355,
+    "says_right_if_the_other_test_shows_nothing": 0.9409,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04768602929446242,
+     "says_right": 0.024999999870635958
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.9507,
+    "says_right": 0.0251,
+    "says_right_and_the_sessions_agree": 0.0084,
+    "says_right_if_the_other_test_shows_nothing": 0.012,
+    "says_wrong": 0.0242,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.0531182746467735,
+     "says_right": 0.9240002478085143
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.0669,
+    "says_right": 0.9331,
+    "says_right_and_the_sessions_agree": 0.7901,
+    "says_right_if_the_other_test_shows_nothing": 0.868,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.0531182746467735,
+     "says_right": 0.02499997920511546
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.9554,
+    "says_right": 0.023,
+    "says_right_and_the_sessions_agree": 0.0113,
+    "says_right_if_the_other_test_shows_nothing": 0.0128,
+    "says_wrong": 0.0216,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06681565861520232,
+     "says_right": 0.6880648318824759
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.2841,
+    "says_right": 0.7159,
+    "says_right_and_the_sessions_agree": 0.6188,
+    "says_right_if_the_other_test_shows_nothing": 0.5489,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06681565861520232,
+     "says_right": 0.02496449620670593
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.9503,
+    "says_right": 0.0267,
+    "says_right_and_the_sessions_agree": 0.0185,
+    "says_right_if_the_other_test_shows_nothing": 0.0131,
+    "says_wrong": 0.023,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.0848663702185496,
+     "says_right": 0.3131238107102334
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.6541,
+    "says_right": 0.3459,
+    "says_right_and_the_sessions_agree": 0.3109,
+    "says_right_if_the_other_test_shows_nothing": 0.1829,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.0848663702185496,
+     "says_right": 0.022559670206267327
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 30,
+    "says_cannot_tell": 0.9519,
+    "says_right": 0.0245,
+    "says_right_and_the_sessions_agree": 0.0212,
+    "says_right_if_the_other_test_shows_nothing": 0.0109,
+    "says_wrong": 0.0236,
+    "sessions": 5,
+    "sets": 20,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.9948920438085846
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.0076,
+    "says_right": 0.9924,
+    "says_right_and_the_sessions_agree": 0.965,
+    "says_right_if_the_other_test_shows_nothing": 0.9724,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.041984530071699194,
+     "says_right": 0.02499999999978832
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9568,
+    "says_right": 0.0224,
+    "says_right_and_the_sessions_agree": 0.0074,
+    "says_right_if_the_other_test_shows_nothing": 0.0121,
+    "says_wrong": 0.0208,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.8525856445854078
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.143,
+    "says_right": 0.857,
+    "says_right_and_the_sessions_agree": 0.8235,
+    "says_right_if_the_other_test_shows_nothing": 0.7195,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.059245491126726224,
+     "says_right": 0.024999505403336102
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9468,
+    "says_right": 0.0285,
+    "says_right_and_the_sessions_agree": 0.0176,
+    "says_right_if_the_other_test_shows_nothing": 0.0126,
+    "says_wrong": 0.0247,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.27732625966893204
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.7021,
+    "says_right": 0.2978,
+    "says_right_and_the_sessions_agree": 0.2888,
+    "says_right_if_the_other_test_shows_nothing": 0.159,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.09355218105081112,
+     "says_right": 0.023168709642858915
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.952,
+    "says_right": 0.0227,
+    "says_right_and_the_sessions_agree": 0.0195,
+    "says_right_if_the_other_test_shows_nothing": 0.0109,
+    "says_wrong": 0.0253,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.05147648420388352
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9312,
+    "says_right": 0.0688,
+    "says_right_and_the_sessions_agree": 0.0675,
+    "says_right_if_the_other_test_shows_nothing": 0.0271,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.13224465148690004,
+     "says_right": 0.012073008560324056
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 125,
+    "says_cannot_tell": 0.9643,
+    "says_right": 0.0146,
+    "says_right_and_the_sessions_agree": 0.0139,
+    "says_right_if_the_other_test_shows_nothing": 0.0059,
+    "says_wrong": 0.0211,
+    "sessions": 5,
+    "sets": 75,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.9972514048217237
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.0042,
+    "says_right": 0.9958,
+    "says_right_and_the_sessions_agree": 0.9653,
+    "says_right_if_the_other_test_shows_nothing": 0.9845,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04024952605459016,
+     "says_right": 0.024999999998674617
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9503,
+    "says_right": 0.0251,
+    "says_right_and_the_sessions_agree": 0.0076,
+    "says_right_if_the_other_test_shows_nothing": 0.0125,
+    "says_wrong": 0.0246,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.9220357636594797
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.0768,
+    "says_right": 0.9232,
+    "says_right_and_the_sessions_agree": 0.8822,
+    "says_right_if_the_other_test_shows_nothing": 0.8245,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.02499997087975529
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.949,
+    "says_right": 0.0261,
+    "says_right_and_the_sessions_agree": 0.0146,
+    "says_right_if_the_other_test_shows_nothing": 0.0133,
+    "says_wrong": 0.0249,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.41285145754646624
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.5654,
+    "says_right": 0.4346,
+    "says_right_and_the_sessions_agree": 0.4211,
+    "says_right_if_the_other_test_shows_nothing": 0.2546,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08208154102454872,
+     "says_right": 0.024288909070906816
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9536,
+    "says_right": 0.0242,
+    "says_right_and_the_sessions_agree": 0.022,
+    "says_right_if_the_other_test_shows_nothing": 0.0121,
+    "says_wrong": 0.0222,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.08517281875950665
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9034,
+    "says_right": 0.0964,
+    "says_right_and_the_sessions_agree": 0.0942,
+    "says_right_if_the_other_test_shows_nothing": 0.0385,
+    "says_wrong": 0.0002,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.1146039840653308,
+     "says_right": 0.014675344622326758
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.9628,
+    "says_right": 0.0158,
+    "says_right_and_the_sessions_agree": 0.0153,
+    "says_right_if_the_other_test_shows_nothing": 0.0061,
+    "says_wrong": 0.0214,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.9990482427094228
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0015,
+    "says_right": 0.9985,
+    "says_right_and_the_sessions_agree": 0.9707,
+    "says_right_if_the_other_test_shows_nothing": 0.9963,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03762789918848811,
+     "says_right": 0.02499999999657321
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9546,
+    "says_right": 0.0247,
+    "says_right_and_the_sessions_agree": 0.0089,
+    "says_right_if_the_other_test_shows_nothing": 0.0113,
+    "says_wrong": 0.0207,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.9880505456559174
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0122,
+    "says_right": 0.9878,
+    "says_right_and_the_sessions_agree": 0.9494,
+    "says_right_if_the_other_test_shows_nothing": 0.9699,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.024999999994774265
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9531,
+    "says_right": 0.0252,
+    "says_right_and_the_sessions_agree": 0.0122,
+    "says_right_if_the_other_test_shows_nothing": 0.0113,
+    "says_wrong": 0.0217,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.8212189815247644
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.1683,
+    "says_right": 0.8317,
+    "says_right_and_the_sessions_agree": 0.7979,
+    "says_right_if_the_other_test_shows_nothing": 0.7073,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.06005192456241478,
+     "says_right": 0.0249981761087851
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9484,
+    "says_right": 0.0278,
+    "says_right_and_the_sessions_agree": 0.0226,
+    "says_right_if_the_other_test_shows_nothing": 0.0134,
+    "says_wrong": 0.0238,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.4125626248447258
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.5623,
+    "says_right": 0.4377,
+    "says_right_and_the_sessions_agree": 0.4271,
+    "says_right_if_the_other_test_shows_nothing": 0.2537,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.07965050032196043,
+     "says_right": 0.023945640585565055
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9498,
+    "says_right": 0.0275,
+    "says_right_and_the_sessions_agree": 0.0262,
+    "says_right_if_the_other_test_shows_nothing": 0.0136,
+    "says_wrong": 0.0227,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.0295624944873879,
+     "says_right": 0.9999976297548756
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.0001,
+    "says_right": 0.9999,
+    "says_right_and_the_sessions_agree": 0.9996,
+    "says_right_if_the_other_test_shows_nothing": 0.9997,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.0295624944873879,
+     "says_right": 0.024999999999864193
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.9536,
+    "says_right": 0.0232,
+    "says_right_and_the_sessions_agree": 0.007,
+    "says_right_if_the_other_test_shows_nothing": 0.0105,
+    "says_wrong": 0.0232,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.05119832549822721,
+     "says_right": 0.9507356059866391
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.053,
+    "says_right": 0.947,
+    "says_right_and_the_sessions_agree": 0.9455,
+    "says_right_if_the_other_test_shows_nothing": 0.8613,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05119832549822721,
+     "says_right": 0.02499999730662265
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.9522,
+    "says_right": 0.0242,
+    "says_right_and_the_sessions_agree": 0.0184,
+    "says_right_if_the_other_test_shows_nothing": 0.0109,
+    "says_wrong": 0.0236,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.08867497332584415,
+     "says_right": 0.33897477888330607
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.6483,
+    "says_right": 0.3517,
+    "says_right_and_the_sessions_agree": 0.3511,
+    "says_right_if_the_other_test_shows_nothing": 0.1893,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.08867497332584415,
+     "says_right": 0.023926865579809563
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.9519,
+    "says_right": 0.023,
+    "says_right_and_the_sessions_agree": 0.0223,
+    "says_right_if_the_other_test_shows_nothing": 0.0095,
+    "says_wrong": 0.0251,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.12884055325039195,
+     "says_right": 0.05963520877110918
+    },
+    "off_by": 0.0,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.9249,
+    "says_right": 0.0745,
+    "says_right_and_the_sessions_agree": 0.0745,
+    "says_right_if_the_other_test_shows_nothing": 0.0328,
+    "says_wrong": 0.0006,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.12884055325039195,
+     "says_right": 0.013077635521389953
+    },
+    "off_by": 0.1,
+    "pairs": 8,
+    "runs": 250,
+    "says_cannot_tell": 0.9623,
+    "says_right": 0.0147,
+    "says_right_and_the_sessions_agree": 0.0147,
+    "says_right_if_the_other_test_shows_nothing": 0.0051,
+    "says_wrong": 0.023,
+    "sessions": 5,
+    "sets": 150,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.028311408112163622,
+     "says_right": 0.9999995050922202
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.0,
+    "says_right": 1.0,
+    "says_right_and_the_sessions_agree": 0.9996,
+    "says_right_if_the_other_test_shows_nothing": 0.9998,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.028311408112163622,
+     "says_right": 0.024999999998677937
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.9495,
+    "says_right": 0.0256,
+    "says_right_and_the_sessions_agree": 0.009,
+    "says_right_if_the_other_test_shows_nothing": 0.0129,
+    "says_wrong": 0.0249,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.04561660428648617,
+     "says_right": 0.9845588411671609
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.0156,
+    "says_right": 0.9844,
+    "says_right_and_the_sessions_agree": 0.9816,
+    "says_right_if_the_other_test_shows_nothing": 0.9533,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04561660428648617,
+     "says_right": 0.024999999986748202
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.9539,
+    "says_right": 0.0229,
+    "says_right_and_the_sessions_agree": 0.0175,
+    "says_right_if_the_other_test_shows_nothing": 0.0116,
+    "says_wrong": 0.0232,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.07693432821984621,
+     "says_right": 0.5068177068921366
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.4755,
+    "says_right": 0.5245,
+    "says_right_and_the_sessions_agree": 0.5236,
+    "says_right_if_the_other_test_shows_nothing": 0.3325,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07693432821984621,
+     "says_right": 0.0247176325816679
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.949,
+    "says_right": 0.0276,
+    "says_right_and_the_sessions_agree": 0.0266,
+    "says_right_if_the_other_test_shows_nothing": 0.0132,
+    "says_wrong": 0.0234,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.11097560382949466,
+     "says_right": 0.10279562359152762
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.8807,
+    "says_right": 0.119,
+    "says_right_and_the_sessions_agree": 0.119,
+    "says_right_if_the_other_test_shows_nothing": 0.0498,
+    "says_wrong": 0.0003,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.11097560382949466,
+     "says_right": 0.01606872335632258
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 200,
+    "says_cannot_tell": 0.9585,
+    "says_right": 0.0189,
+    "says_right_and_the_sessions_agree": 0.0189,
+    "says_right_if_the_other_test_shows_nothing": 0.0082,
+    "says_wrong": 0.0226,
+    "sessions": 5,
+    "sets": 120,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.026332810780537758,
+     "says_right": 0.9999999710208256
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.0,
+    "says_right": 1.0,
+    "says_right_and_the_sessions_agree": 0.9997,
+    "says_right_if_the_other_test_shows_nothing": 1.0,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.026332810780537758,
+     "says_right": 0.02499999999657322
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.9491,
+    "says_right": 0.0261,
+    "says_right_and_the_sessions_agree": 0.0089,
+    "says_right_if_the_other_test_shows_nothing": 0.0114,
+    "says_wrong": 0.0248,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.0
+   },
+   {
+    "formula": {
+     "margin_95": 0.03522798085586709,
+     "says_right": 0.9997490089712265
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.0002,
+    "says_right": 0.9998,
+    "says_right_and_the_sessions_agree": 0.9983,
+    "says_right_if_the_other_test_shows_nothing": 0.9987,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.03522798085586709,
+     "says_right": 0.02499999999657322
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.9475,
+    "says_right": 0.0283,
+    "says_right_and_the_sessions_agree": 0.019,
+    "says_right_if_the_other_test_shows_nothing": 0.0139,
+    "says_wrong": 0.0242,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05370094756998741,
+     "says_right": 0.9170819783511116
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.0815,
+    "says_right": 0.9185,
+    "says_right_and_the_sessions_agree": 0.9156,
+    "says_right_if_the_other_test_shows_nothing": 0.8359,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.05370094756998741,
+     "says_right": 0.024999967368328043
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.9481,
+    "says_right": 0.0268,
+    "says_right_and_the_sessions_agree": 0.0246,
+    "says_right_if_the_other_test_shows_nothing": 0.013,
+    "says_wrong": 0.0251,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.1
+   },
+   {
+    "formula": {
+     "margin_95": 0.07497839907468817,
+     "says_right": 0.5108018040847179
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.4719,
+    "says_right": 0.5281,
+    "says_right_and_the_sessions_agree": 0.5278,
+    "says_right_if_the_other_test_shows_nothing": 0.3317,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   },
+   {
+    "formula": {
+     "margin_95": 0.07497839907468817,
+     "says_right": 0.024603765904045276
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 100,
+    "says_cannot_tell": 0.9486,
+    "says_right": 0.0305,
+    "says_right_and_the_sessions_agree": 0.0302,
+    "says_right_if_the_other_test_shows_nothing": 0.0139,
+    "says_wrong": 0.0209,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.15
+   }
+  ],
+  "something shifts all pairs": [
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.9220357636594797
+    },
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.0768,
+    "says_right": 0.9232,
+    "says_right_and_the_sessions_agree": 0.8822,
+    "says_right_if_the_other_test_shows_nothing": 0.8245,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.7425934588506423
+    },
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.2522,
+    "says_right": 0.7478,
+    "says_right_and_the_sessions_agree": 0.6783,
+    "says_right_if_the_other_test_shows_nothing": 0.6124,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.3238593595322247
+    },
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.6716,
+    "says_right": 0.3281,
+    "says_right_and_the_sessions_agree": 0.2559,
+    "says_right_if_the_other_test_shows_nothing": 0.2183,
+    "says_wrong": 0.0003,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.05384573432460102,
+     "says_right": 0.02499997087975529
+    },
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.949,
+    "says_right": 0.0261,
+    "says_right_and_the_sessions_agree": 0.0146,
+    "says_right_if_the_other_test_shows_nothing": 0.0133,
+    "says_wrong": 0.0249,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.3632,
+    "says_right": 0.6321,
+    "says_right_and_the_sessions_agree": 0.5746,
+    "says_right_if_the_other_test_shows_nothing": 0.5293,
+    "says_wrong": 0.0047,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.4343,
+    "says_right": 0.5531,
+    "says_right_and_the_sessions_agree": 0.4983,
+    "says_right_if_the_other_test_shows_nothing": 0.4576,
+    "says_wrong": 0.0126,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.5682,
+    "says_right": 0.389,
+    "says_right_and_the_sessions_agree": 0.3453,
+    "says_right_if_the_other_test_shows_nothing": 0.3099,
+    "says_wrong": 0.0428,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.6608,
+    "says_right": 0.1833,
+    "says_right_and_the_sessions_agree": 0.1555,
+    "says_right_if_the_other_test_shows_nothing": 0.1412,
+    "says_wrong": 0.1559,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.0,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.1537,
+    "says_right": 0.8463,
+    "says_right_and_the_sessions_agree": 0.5447,
+    "says_right_if_the_other_test_shows_nothing": 0.7387,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.03,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.3027,
+    "says_right": 0.6972,
+    "says_right_and_the_sessions_agree": 0.4015,
+    "says_right_if_the_other_test_shows_nothing": 0.58,
+    "says_wrong": 0.0001,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.06,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.6125,
+    "says_right": 0.384,
+    "says_right_and_the_sessions_agree": 0.1803,
+    "says_right_if_the_other_test_shows_nothing": 0.2801,
+    "says_wrong": 0.0035,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.1,
+    "pairs": 10,
+    "runs": 100,
+    "says_cannot_tell": 0.8761,
+    "says_right": 0.0719,
+    "says_right_and_the_sessions_agree": 0.0232,
+    "says_right_if_the_other_test_shows_nothing": 0.0446,
+    "says_wrong": 0.052,
+    "sessions": 5,
+    "sets": 60,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.9880505456559174
+    },
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0122,
+    "says_right": 0.9878,
+    "says_right_and_the_sessions_agree": 0.9494,
+    "says_right_if_the_other_test_shows_nothing": 0.9699,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.8800169698971979
+    },
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.1095,
+    "says_right": 0.8905,
+    "says_right_and_the_sessions_agree": 0.7783,
+    "says_right_if_the_other_test_shows_nothing": 0.8186,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.4340205444045742
+    },
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.558,
+    "says_right": 0.442,
+    "says_right_and_the_sessions_agree": 0.3149,
+    "says_right_if_the_other_test_shows_nothing": 0.3252,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": {
+     "margin_95": 0.04431086220010571,
+     "says_right": 0.024999999994774265
+    },
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.9531,
+    "says_right": 0.0252,
+    "says_right_and_the_sessions_agree": 0.0122,
+    "says_right_if_the_other_test_shows_nothing": 0.0113,
+    "says_wrong": 0.0217,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "no shift",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.2599,
+    "says_right": 0.7349,
+    "says_right_and_the_sessions_agree": 0.6488,
+    "says_right_if_the_other_test_shows_nothing": 0.6714,
+    "says_wrong": 0.0052,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.3271,
+    "says_right": 0.6572,
+    "says_right_and_the_sessions_agree": 0.573,
+    "says_right_if_the_other_test_shows_nothing": 0.5914,
+    "says_wrong": 0.0157,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.4883,
+    "says_right": 0.459,
+    "says_right_and_the_sessions_agree": 0.39,
+    "says_right_if_the_other_test_shows_nothing": 0.4007,
+    "says_wrong": 0.0527,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.595,
+    "says_right": 0.2138,
+    "says_right_and_the_sessions_agree": 0.1682,
+    "says_right_if_the_other_test_shows_nothing": 0.1748,
+    "says_wrong": 0.1912,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "one shift for the whole study",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.0,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.0645,
+    "says_right": 0.9355,
+    "says_right_and_the_sessions_agree": 0.5877,
+    "says_right_if_the_other_test_shows_nothing": 0.8946,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.03,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.196,
+    "says_right": 0.804,
+    "says_right_and_the_sessions_agree": 0.4383,
+    "says_right_if_the_other_test_shows_nothing": 0.731,
+    "says_wrong": 0.0,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.06,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.5261,
+    "says_right": 0.4715,
+    "says_right_and_the_sessions_agree": 0.1829,
+    "says_right_if_the_other_test_shows_nothing": 0.3857,
+    "says_wrong": 0.0024,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   },
+   {
+    "formula": null,
+    "off_by": 0.1,
+    "pairs": 20,
+    "runs": 50,
+    "says_cannot_tell": 0.8452,
+    "says_right": 0.0942,
+    "says_right_and_the_sessions_agree": 0.0276,
+    "says_right_if_the_other_test_shows_nothing": 0.0649,
+    "says_wrong": 0.0606,
+    "sessions": 5,
+    "sets": 30,
+    "shift": "a new shift in every session",
+    "single_pairs_off_by": 0.05
+   }
+  ]
+ },
+ "chance_in_the_trial": {
+  "alone": 0.09834183673469388,
+  "both": 0.047704081632653064,
+  "run": 0.14604591836734696
+ },
+ "counts_as_right_within": 0.1,
+ "jsonschema": "4.26.0",
+ "made_up_studies_per_case": 10000,
+ "platform": "Darwin arm64",
+ "python": "3.12.13",
+ "revision": "049ca235000d32ac51db59ad11974f9628cbfd01",
+ "shared_shift": 0.05,
+ "sources": {
+  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
+  "scripts/size_forecast_own_times.py": "8055ae338eff4deed7d136538b9487bbc2b87fff7461a92f0196619e20819711",
+  "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
+  "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
+  "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
+  "src/checkpoint_replay/snapshot.py": "decf589f1ecfb63c04df6e27280e9be83e930fa35f92b3395cb3bdde9c58ec5c",
+  "src/dpor_explorer/__init__.py": "d4bf1260319c6e8ac64383367f33b5c19749d5a2515b9778bed84d47b76d5324",
+  "src/dpor_explorer/bitmodel.py": "9ef4934f2cad09c35a883acd46dc81d2a455d9023f00717ac63e886b7e1a887b",
+  "src/dpor_explorer/certification.py": "e38aefce5dfc2f93e7e1eda3ea240cbeb90272e9a690f10fc215e0b6c29bd255",
+  "src/dpor_explorer/derived.py": "fd4fc16aa7ed1841c3de1b6ecb32b8434a0e4691b3ada46896715cb7aac7ecff",
+  "src/dpor_explorer/explorer.py": "254d2a64d649b01c951e049d5f1b3f172e1b7020fbe56bd5f5ef1755db51ba57",
+  "src/dpor_explorer/heldout_models.py": "8cbf86317bfde4b2d20b4c23a6b19146eb53cfb64293c84cd31062e12b806588",
+  "src/dpor_explorer/heldout_runner.py": "3cf78e07b627df652cfc4d75e8f4704acb4cec19216b695fc15f6b87837d6a04",
+  "src/dpor_explorer/lasting.py": "14240c1a8e4042d2a3d87c4ceb86fc7c83b4094ca07ba68e12dec68cd34445ce",
+  "src/dpor_explorer/models.py": "3df9cee617443516b2a4e585de63c40de3abfbed5a0774707c298db1503d5b6c",
+  "src/dpor_explorer/nidhugg_export.py": "88fdf64dd43be9cf058a0e8d6dde37056d8627218d8a45a76ca8adb47d913c4e",
+  "src/dpor_explorer/pilot_m10.py": "9c0de9faa0f3ff0d371da723a8c8b235a77804733f5e3245c7d9f623790c298f",
+  "src/dpor_explorer/product.py": "59b6be060b75edb7eb7add76f2baa53d926fb5a87e11532c40ab059539d95faa",
+  "src/dpor_explorer/ranking.py": "4408978571d82ab3cfe833c86434f09bd7471128f93080d80130ee73095178ac",
+  "src/dpor_explorer/reuse.py": "b15ebaf14ba3cd0f6a7f8e377fb9305417039355034bee931ab7ea71244508b2",
+  "src/dpor_explorer/schema_cache.py": "62699e19c27ccf8ac4fa1960c7625deabf6ead755618757cca25084113a3014b",
+  "src/dpor_explorer/tracer.py": "8947e0c9786d37772179b571cb7f6ee8e941edc1feb890077f07c36b16ea75fd",
+  "src/exhaustive_ref/__init__.py": "c46279f2b015fad691582dc21e6ca1b5144e37a4b2f3384dd7898416407e9d45",
+  "src/exhaustive_ref/engine.py": "86de0220238bc9a327c8b1b294d0b9a212a23bd4c25fc659b58e854548d27bb0",
+  "src/exhaustive_ref/heldout_workflows.py": "15fda974edd77727a957209c8b4d9dc2279ff66215041ac665667ceb3b44cba3",
+  "src/exhaustive_ref/incident.py": "6896acfb6a4aefde9f5831c028125c4b4b49e397eac661b23f311a3080bdaa9b",
+  "src/exhaustive_ref/stateful.py": "860bb86cca7f2ae1d87d3588f5522f51a1a2c635ff281691a32a8966a75fcd55",
+  "src/exhaustive_ref/unseen_workflows.py": "6a0b7a5f288819563046f366ed61879291077443fc41e31dadda7d54234e8f85",
+  "src/exhaustive_ref/workflows.py": "9d68fbf1190a7dce5620b834198340deac557e90320495199fe5eb6ac37ed883",
+  "src/external_cases/__init__.py": "35e77aa1d36337e301da3990f31001be5ae7f59877ce3d3f8bc506b1a89a17d3",
+  "src/external_cases/pasc_qualify.py": "3d4d865952ff07d2c6846ef65a4d05931cb89d8622a912e13ef8fc7a3e9782b6",
+  "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
+  "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
+  "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
+  "src/live_agents/k1.py": "3fb0b9d5351f41465f5f9fd3e93899a94be8b3a8fd83e240335903a1c2283991",
+  "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
+  "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
+  "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
+  "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
+  "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
+  "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
+  "src/live_agents/task_agent.py": "d9051ac62c4d236e0b3011602dff7ada732edfc8f62430fedf2ca77f3af53da8",
+  "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
+  "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
+  "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
+  "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
+  "src/order_study/practice.py": "67a95b927c93a1a6d8f6a38dd59bb7b319032c512a77c6f992d2452bbb628161",
+  "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
+  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
+  "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
+  "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
+  "src/real_systems/generic_backend.py": "2483be76823e2cd00a9f3596cee32c3fa264a75b484dd0581a337b52883e0179",
+  "src/real_systems/git_backend.py": "5b86a5c72182338c11fc3f89265ce077edfcffcfd0da79a632f8672118039a6a",
+  "src/real_systems/k8s_http_backend.py": "c01c1269fd5909c3c6e71d8a00f27adff5a7d9da9ae3a99396e820684e483aa5",
+  "src/real_systems/langgraph_adapter.py": "f19a348167e4af3d3a88ec0ff9d810ccf99b54cbc9c0a3755f9c1e25f2e18661",
+  "src/real_systems/peer_handoff.py": "d4dd1ca5a2d44b4dd7bd09ab383b9a4878348a8454963d848fda17014b5978eb",
+  "src/real_systems/policies.py": "bbb2f105e94ccf3f50309c4c6343fcf17580e480f0dab9baf98ec9dc06f6a6b6",
+  "src/real_systems/sqlite_backend.py": "6bd26e3477c802deeb5e37730028e8b677283d69d402f8136f3907e1d2938537",
+  "src/real_systems/staged.py": "d1d2ecd5b666aef0872bd9767f5491d656bb3b3883381d8fec685c6b9770b09b",
+  "src/real_systems/staged_backends.py": "fbc6d359becd4a11dab70d4179949cc27419e952ab2d25a49218145e705749cb",
+  "src/real_systems/stateless_dpor.py": "1ed229d5ea912a244057246b751b3cc4fc11e83b702dcbaf732b26c9f0a5d523",
+  "src/real_systems/tracing.py": "7a90393582a428232c62e3f948749a8e81afb3bee89db378b6c8f2e089226a47",
+  "src/workflow_specs/__init__.py": "c673c46fd2ce7e811888ec21716de2771f6369ab208632b49b1a8b9644089621",
+  "src/workflow_specs/heldout.py": "2582fed8f2b352c155f7542536b83086167e03f967ebc31fd1be15cecb7b4421",
+  "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
+  "src/workflow_specs/original_agentdojo.py": "31fac8e6d812ede930c40c6d38a52adb38405c6e594ed17a9d3c3e137cbe08e2",
+  "src/workflow_specs/original_tools.py": "6f0ec3297a6ca9b9574e53880e55a4ab43d22845196fadcf4957979739501027",
+  "src/workflow_specs/original_workbench.py": "7bd4003fc754494363c77f424988b6f90bd7796c90aea5b6c6f6211317ba2159",
+  "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
+  "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
+  "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",
+  "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b",
+  "src/workflow_specs/write_checks.py": "7b5621d60c179a6490f9547b9b86f4e280ddcb912ecec05f93f70732069bcc9e"
+ },
+ "the_trial": {
+  "average_distance_per_pair": 0.14983333333333332,
+  "best_guess_how_far_single_pairs_are_off": 0.12700775449828208,
+  "foretold": 0.42000000000000004,
+  "gap": 0.009166666666666667,
+  "gaps": [
+   0.15833333333333333,
+   -0.006666666666666599,
+   -0.41666666666666663,
+   0.006666666666666654,
+   -0.2,
+   0.235,
+   -0.08,
+   0.05333333333333329,
+   0.041666666666666664,
+   0.3
+  ],
+  "interval_95": [
+   -0.14053404597928776,
+   0.15886737931262107
+  ],
+  "made_up_trials_if_single_pairs_are_off_by": {
+   "0": {
+    "at_least_this_spread": 0.1086,
+    "at_most_this_spread": 0.8914
+   },
+   "10": {
+    "at_least_this_spread": 0.2812,
+    "at_most_this_spread": 0.7188
+   },
+   "15": {
+    "at_least_this_spread": 0.5052,
+    "at_most_this_spread": 0.4948
+   },
+   "20": {
+    "at_least_this_spread": 0.721,
+    "at_most_this_spread": 0.279
+   },
+   "5": {
+    "at_least_this_spread": 0.1482,
+    "at_most_this_spread": 0.8518
+   }
+  },
+  "spread_by_chance": 0.166318300889843,
+  "spread_seen": 0.2092671663533968,
+  "verdict": "cannot tell"
+ }
+}
