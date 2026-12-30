@@ -2254,3 +2254,13 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** The reading itself, which only people can do. A page for the up to 60 errors of the main study (rule 18) can wait until there are any.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-31 — The team has read Kaggle's terms, and Codex will be asked again (steps 4.16 and 4.17)
+
+**Kaggle's terms.** The team has read the terms and the rules of use and sees nothing in them against our project. So this check of step 4.17 is done. Claude Code only wrote it down and did not check it again.
+
+**A second round with Codex.** The user wants Codex to do four things while the team discusses: answer the open questions, read the 20 cases, recount the ten pairs of the live trial with code of its own, and check the proofs of T5, T7 and T10 in depth. The user allowed it to open every stored reply for that. Claude Code wrote the prompt. It asks for the cases and the recount first, before Codex sees our labels and our numbers.
+
+**What this does not change.** The rules still ask for two people for the cases and for a person who recounts, and somebody still has to go through the proofs. So these boxes stay open. If Codex takes the place of a person, the rules and the paper have to say so. The team decides that.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the prompt and this entry.

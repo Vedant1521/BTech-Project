@@ -148,7 +148,7 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 
-- [ ] The proofs of T5, T7 and T10 (5.3), [20 cases of the pilots](docs/order-study-program.md#cases-for-the-two-readers) for two readers, and Kaggle's terms (4.17)
+- [ ] The proofs of T5, T7 and T10 (5.3), and [20 cases of the pilots](docs/order-study-program.md#cases-for-the-two-readers) for two readers (4.16)
 - [ ] A recount of the live trial's ten pairs with other code
 - [ ] Two questions for the supervisor (4.16)
 - [ ] What would count as a failure? Six questions with [made-up result tables](docs/made-up-results.md) (4.16)

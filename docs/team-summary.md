@@ -12,7 +12,7 @@ The code and the claims built on it are repaired. The second live test did not p
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
 - **Backup paper:** it measures how often order really matters when live agents work at the same time. The study plan is drafted, and our checker already runs the original tools of all three planned benchmarks. WorkBench’s tools let one agent spoil another’s work without complaining, and live agents do run into this. τ²-bench’s tools complain.
 - **The paper asks one question:** can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR goes to the extra material and the BTech report. The supervisor agreed to that.
-- **What we need most from the team, by 10 January:** someone who checks three proofs, two people who read about 20 cases, and someone who reads Kaggle’s terms. After that the rules can be frozen on 17 January.
+- **What we need most from the team, by 10 January:** someone who checks three proofs, and two people who read 20 cases. After that the rules can be frozen on 17 January.
 
 ## Which files we follow
 
@@ -282,7 +282,7 @@ The [decisions](team-decisions.md) are made. The jobs below cannot be done by Cl
 - [x] **Decide where the final runs happen, and the other five points.** Done on 29 December: Kaggle’s free GPUs.
 - [ ] **Check the proofs of T5, T7 and T10** in the [theory](order-theory.md), by 10 January. The design of the study rests on them.
 - [ ] **Read 20 cases of the live pilots** without seeing our label, by 10 January. Two people, on the Mac that holds the replies. The page is ready, and it takes [five steps](order-study-program.md#cases-for-the-two-readers). Then they write down what counts as clear harm, as mild and as none.
-- [ ] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup),** by 10 January. Is a university project all right?
+- [x] **Read Kaggle’s [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup).** The team sees nothing in them against our project (31 December).
 - [x] **Ask the institute for a GPU.** We will not get one, so we stay with Kaggle ([what else is free](free-gpus.md)).
 - [ ] **Two teammates: open a Kaggle account of your own** and verify your phone number, by 17 January. If we need more hours, you get one `.py` file for [your part](free-gpus.md#when-teammates-run-a-part). Never share a token or a password.
 - [ ] **Answer two questions,** best with the supervisor, by 10 January. How large must a mistake of the forecast be to change what a tester does? And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
@@ -394,4 +394,4 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
 | Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
 
-**What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs, about 20 cases and Kaggle’s terms, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.
+**What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs and 20 cases, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.

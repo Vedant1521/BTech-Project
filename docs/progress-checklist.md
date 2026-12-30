@@ -8,7 +8,7 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), two questions and Kaggle's terms by 10 January, the rest by 16 January |
+| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), and two questions by 10 January, the rest by 16 January |
 | 2 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
@@ -161,7 +161,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] The team chose this paper and Kaggle (step 4.11).
   - [ ] The rules are frozen, tagged and pushed (step 4.16).
   - [x] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41). [Shown on real Kaggle machines](order-study-program.md#on-real-kaggle-machines) on 31 December, with sessions of up to eight minutes and a stand-in for the model.
-  - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
+  - [x] **Team:** read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. The team has read them and sees nothing against our project (31 December).
   - [x] **Team:** ask the institute for a GPU. We will not get one (30 December), so we stay with Kaggle. Its free hours are enough, but it promises neither them nor its speed. What else is free: [free-gpus.md](free-gpus.md).
   - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours. Best try it once with a rehearsal file, because nobody has pasted one into Kaggle's editor by hand yet. That takes a few minutes and no GPU hours.
 
