@@ -2336,7 +2336,10 @@ So what limits us is that no task may be used twice and that the forecast must b
 
 **A mistake that we found by accident.** One test failed because our script for the full suite had not set `PYTHONHASHSEED=0`, as the [README](../README.md) tells everybody to do. The reason lies in AgentDojo: its calendar tool puts participants into a Python set, so their order in a reply is a matter of chance. In step 4.35 we compared replies word by word and so left out 68 of 880 runs in AgentDojo's Workspace. With them, the one model that is left out there would probably count, too. The results of WorkBench do not change. Counting again is an open point of step 4.35.
 
-**Tests.** The first run of the full suite failed only for the reason above. The second run, for `7a2e57f`, was still going when this entry was written.
+**Tests**
+
+- **The full suite** for `a36b1aa` on two clean copies: 760 passed and 179 skipped without downloads, 938 passed and 1 skipped with them. The first run had failed for the reason above, and for one outdated number in a test (`94aa05d`).
+- **30 planted mistakes** in the code of iterations 44 and 45. At first the tests noticed 25. Three of the others showed holes in our tests, which are closed now (`06ca38b`): one made-up agent renamed its meeting to the name it already had, so it changed nothing, no pair stood in the reverse order, and nobody had tested a study without question L3. The program was right in all three. The last two mistakes change nothing: we compared them on 1,146 calls of the reference answers.
 
 **Costs.** None. No model was asked, and no Kaggle hours were used.
 
