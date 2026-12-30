@@ -205,7 +205,7 @@ class MakeTests(WithFolder):
         self.assertEqual(path, self.out / "for-teammates" / "study-rehearsal-l2-session-3-attempt-1.py")
         tree = ast.parse(text)
         says = ast.get_docstring(tree) or ""
-        for words in ("Session 3 of question L2", "no key and no password", "File > Editor Type > Script", "`Internet`", "`Save & Run All`", "results-l2-session-3-attempt-1.zip", "start it once only", "THE MODEL WAS NOT ASKED YET", "uses no GPU hours"):
+        for words in ("Session 3 of question L2", "no key and no password", "keep it private", "File > Editor Type > Script", "`Internet`", "`Save & Run All`", "results-l2-session-3-attempt-1.zip", "start it once only", "THE MODEL WAS NOT ASKED YET", "uses no GPU hours"):
             self.assertIn(words, says)
         there: dict[str, Any] = {"__name__": "a part"}
         exec(compile(text, str(path), "exec"), there)  # it starts only as a program

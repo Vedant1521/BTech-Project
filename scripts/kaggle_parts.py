@@ -49,14 +49,14 @@ SAYS = '''"""Session {session} of question L2, for one teammate. {costs}
 
 Only you can start this, on your own Kaggle account. It needs no key and no password, so please give none to anybody.
 
- 1. On kaggle.com, create a new notebook. Then choose File > Editor Type > Script.
+ 1. On kaggle.com, create a new notebook, and keep it private. Then choose File > Editor Type > Script.
  2. Delete everything in the editor, and paste this whole file.
  3. In the settings, turn on `Internet`, and choose the accelerator `{accelerator}`. Without a verified phone number, Kaggle
     gives you neither.
  4. Do not press Run. Press `Save Version`, and choose `Save & Run All`. Now you can close the page.
  5. When it has ended, open the version. The last lines of its log say whether it finished.
  6. Under `Output`, download {results}.
-    Send it back to the person who gave you this file. Please do not put it anywhere public.
+    Send it back to the person who gave you this file. Please do not put it anywhere public. It holds the model's replies.
 
 Please start it once only, also if it fails. Then send back what it left. We repeat a part that failed as a whole, and
 nobody may choose between two results. The one exception: if the last lines say THE MODEL WAS NOT ASKED YET, change what
