@@ -2264,3 +2264,27 @@ So what limits us is that no task may be used twice and that the forecast must b
 **What this does not change.** The rules still ask for two people for the cases and for a person who recounts, and somebody still has to go through the proofs. So these boxes stay open. If Codex takes the place of a person, the rules and the paper have to say so. The team decides that.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the prompt and this entry.
+
+## 2026-12-31 — Iteration 43: is Codex right about the open decisions? (steps 4.16 and 4.17)
+
+**Question.** The user let Codex (GPT-6) decide our open questions, recount the ten pairs of the live trial and check the proofs ([decisions](codex-on-open-decisions.md), [proofs](codex-proof-check.md), commit `fc3d0d5`). Which of its points hold, and what has to change before the freeze?
+
+**Result.** Most of them hold ([my answer](response-to-codex-decisions.md)). The rules should not be frozen as they are. Six repairs are due, and none needs a model. 17 January can still be kept.
+
+- **Where I had been wrong:** the way in which runs are drawn, the interval and the levels of question L3, the limit of five errors in pairs without risk, one word in T5, the lower bound for damage in T7, the time of a reply in T10, and the sentence that A1 and A3 are tested on every pair.
+- **What neither review had named:** rule 20 compared whole tables of WorkBench instead of records. For three recorded models, every pair that shares a record also has news. So half of the 40 pairs would have been agents that touch nothing in common.
+- **Where I disagree with Codex:** a filter without our theory has to be compared over all pairs, not within the pairs of L2. Two intervals for L2 need ten sessions instead of five. Runs in which only a number changed should be a kind of their own.
+
+**How it was done.** I wrote down my own view before I opened Codex's pages. Then I checked each disagreement with a derivation, a count on recorded runs or a simulation. The programs are only on this Mac. Those that a rule relies on move into the repository with the repair.
+
+**Mistakes on the way.** My first filter compared tables, as rule 20 did, and made the forecast look 1,000 times better. The second one still counted new records. The numbers on the page come from the third. My first count of changed numbers read the wrong part of the stored state and found them everywhere.
+
+**What this cannot say.** The comparison with the filter uses the forecast's own numbers. Only live runs can confirm it. The simulations of sessions rest on ten pairs of one model.
+
+**Two instructions that did not fit together.** The text from Codex said to change nothing yet. The user's own message said to start coding. So the repairs follow in separate commits, nothing is frozen, and what is a matter of judgment waits for the team.
+
+**The reading of the 20 cases stays closed.** I did not open Codex's answers.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the checks, the page and this entry. Codex (GPT-6) wrote the two pages that it answers. No person has checked them yet.

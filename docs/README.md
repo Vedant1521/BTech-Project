@@ -19,6 +19,7 @@
 | Is that second opinion right? | [Response to the review](response-to-independent-review.md) | Mostly. Its numbers hold, and several of our own points were wrong. But its new design needs two repairs, and fresh risky pairs are scarce. The team follows this page |
 | Which decisions remain before the freeze? | [Codex review of the open decisions](codex-on-open-decisions.md) | Recommendations on twelve questions, a recount of the ten trial pairs and the checks the team still needs to make |
 | When can we trust replay and continuation? | [Codex proof check](codex-proof-check.md) | Proposed corrections to T5, T7 and T10, counterexamples and implications for the study rules |
+| Is Codex right about the open decisions and the proofs? | [Response to the decisions](response-to-codex-decisions.md) | Mostly. Six repairs are due before the freeze. One of them neither review had named. The team decides the rest |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents
