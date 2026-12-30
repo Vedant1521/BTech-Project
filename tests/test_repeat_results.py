@@ -19,6 +19,7 @@ import repeat_results as program  # noqa: E402
 NOT_REPEATED = {
     r"confirmatory-v2\.[12]/manifest\.json": "a frozen run, repeated in step 2.12 and checked by reproduce_from_manifests.py",
     r"(k1|k2)-\w+/report\.json|live-(pilot|checks)/[\w-]+/report\.json": "a live run, worked out from replies that may not be published",
+    r"pilot-reading/.+": "drawn from replies that may not be published, or answers of people",
     r"kaggle-trial/\w+/report\.json": "a live run on Kaggle",
     r"live-trial/.+": "a live run on Kaggle, and the list of pairs that its own test makes again",
     r"after-news-check/.+|corrections-2026-12-23/.+|recorded-runs/draft-checks\.json": "has a script or test of its own that repeats it",
