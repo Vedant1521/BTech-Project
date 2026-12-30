@@ -859,7 +859,7 @@ class StageTests(unittest.TestCase):
         """The two stages as the study runs them, against the chances worked out by hand. Every reply takes the time that `SetTimes` gives it."""
         with (
             tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client,
-            mock.patch.object(run_order_study, "ReplyLog", SetTimes),
+            mock.patch.object(run_order_study, "all_replies", SetTimes),
         ):
             at = Context(Path(folder), STUDY, [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=4, workers=2)
             at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)

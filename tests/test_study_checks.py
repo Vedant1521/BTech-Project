@@ -324,7 +324,7 @@ class StageTests(unittest.TestCase):
     def test_what_the_checks_change_over_all_pairs(self) -> None:
         with (
             tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in()) as client,
-            mock.patch.object(run_order_study, "ReplyLog", SetTimes),
+            mock.patch.object(run_order_study, "all_replies", SetTimes),
         ):
             study = Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=SETS, continued_runs_with_checks=400, refused_in_error=140, refused_needlessly=160)
             at = Context(Path(folder), study, [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=4, workers=2)
