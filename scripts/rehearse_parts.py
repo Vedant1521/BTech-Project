@@ -12,6 +12,12 @@ stand-ins for the four public repositories. On the way,
 
 The first two are made again as a whole. Then the answers are worked out here, from what is stored, and compared with the
 same study made in one piece. All numbers have to be the same. See rehearse_sessions.py for the server and the clock.
+
+With --made-on-kaggle, the pieces were made on real machines of Kaggle (`study-rehearsal` in send_to_kaggle.py), and only
+the study in one piece is made here:
+
+    PYTHONHASHSEED=0 PYTHONPATH=src python scripts/rehearse_parts.py --made-on-kaggle runs/order-study/rehearsal-on-kaggle \\
+        --out runs/order-study-rehearsal/on-kaggle.json
 """
 from __future__ import annotations
 
@@ -122,8 +128,11 @@ def rehearse(ours: dict[str, bytes], top: Path, port: int) -> dict[str, Any]:
         parts.finish(NAME)
         said = parts.state(NAME)
     print(said)
+    return {"study": rehearsal.STUDY, "parts": story, "state": said.splitlines(), **next_to_one_piece(out, top, packed, port)}
 
-    # Everything in one folder, as in a study that was made in one piece.
+
+def next_to_one_piece(out: Path, top: Path, packed: bytes, port: int) -> dict[str, Any]:
+    """Put everything into one folder, make the same study in one piece, and compare the two."""
     folders, together = [out, *sorted((out / "parts").iterdir())], top / "together"
     shutil.copytree(out, together, ignore=shutil.ignore_patterns("parts", "failed-parts", "for-teammates", "machines"))
     for folder in folders[1:]:
@@ -134,7 +143,7 @@ def rehearse(ours: dict[str, bytes], top: Path, port: int) -> dict[str, Any]:
     again_there = {line["key"]: line["message"] for line in rehearsal.lines_of(whole / "replies.jsonl") if "message" in line}
     exact = [rehearsal.forecast_as_planned(folder, top / name) for name, folder in (("exact", out), ("exact-whole", whole))]
     return {
-        "study": rehearsal.STUDY, "parts": story, "state": said.splitlines(), "steps_that_an_agent_fell_behind_at_most": [max(map(rehearsal.furthest_behind, folders)), rehearsal.furthest_behind(whole)],
+        "steps_that_an_agent_fell_behind_at_most": [max(map(rehearsal.furthest_behind, folders)), rehearsal.furthest_behind(whole)],
         "overlapping_runs": sum("acts" in line for line in runs), "overlapping_runs_cut_off": sum(cut_off.values()),
         "machines_of_each_session": json.loads((out / "together.json").read_text(encoding="utf-8"))["machines_of_each_session"],
         "replies": len(replies), "replies_of_the_study_in_one_piece": len(again_there), "of_these_different": sum(replies.get(key) != message for key, message in again_there.items()),
@@ -142,19 +151,33 @@ def rehearse(ours: dict[str, bytes], top: Path, port: int) -> dict[str, Any]:
     }
 
 
+def made_on_kaggle(out: Path, top: Path, packed: bytes) -> dict[str, Any]:
+    settings = json.loads((out / "settings.json").read_text(encoding="utf-8"))
+    machines = {**{path.name: path / "facts.json" for path in (out / "machines").iterdir()}, **{path.name: path / "machine" / "facts.json" for path in (out / "parts").iterdir()}}
+    with mock.patch.object(rehearsal, "STUDY", settings["study"]):
+        found = next_to_one_piece(out, top, packed, int(settings["base_url"].split(":")[-1].split("/")[0]))  # the port belongs to the settings, which have to be the same
+    return {
+        "study": settings["study"], "sent": [{key: line[key] for key in ("session", "stages", "l2_sessions", "hours", "commit")} for line in rehearsal.lines_of(out / "sent.jsonl")],
+        "machines": {name: {key: facts.get(key) for key in ("seconds", "problem", "our_commit", "servers_that_broke_down")} | {"processors": facts["machine"]["processors"]} for name, path in sorted(machines.items()) for facts in [json.loads(path.read_text(encoding="utf-8"))]},
+        "starts": [{key: value for key, value in line.items() if key != "time"} for line in rehearsal.lines_of(out / "starts.jsonl")], **found,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, help="write what came out into this file")
     parser.add_argument("--port", type=int, default=18400)
+    parser.add_argument("--made-on-kaggle", type=Path, metavar="FOLDER", help="a finished study whose pieces were made there")
     parser.add_argument("--not-committed", action="store_true", help="use the files of this folder as they are now")
     parser.add_argument("--keep", type=Path, help="an empty folder for everything that the machines leave")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
     with tempfile.TemporaryDirectory() as folder:
-        found = rehearse(sender.files_here() if args.not_committed else sender.committed(sender.last_commit()), (args.keep or Path(folder)).resolve(), args.port)
+        ours, top = sender.files_here() if args.not_committed else sender.committed(sender.last_commit()), (args.keep or Path(folder)).resolve()
+        found = made_on_kaggle(args.made_on_kaggle.resolve(), top, sender.pack(ours)) if args.made_on_kaggle else rehearse(ours, top, args.port)
     different = sum(len(one["different"]) for one in (*found["compared"].values(), found["forecast_as_planned"])) + found["of_these_different"]
-    print(json.dumps({key: value for key, value in found.items() if key not in ("compared", "study", "parts", "state")}, indent=1))
+    print(json.dumps({key: value for key, value in found.items() if key not in ("compared", "study", "parts", "state", "sent", "machines", "starts")}, indent=1))
     print(json.dumps({name: [one["values"], one["by_the_clock_and_different"], one["different"][:5]] for name, one in found["compared"].items()}))
     if args.out:
         save(args.out, Path(__file__), found)

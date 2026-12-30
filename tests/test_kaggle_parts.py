@@ -510,6 +510,38 @@ class CommandTests(WithFolder):
         self.assertFalse((self.folder / "x").exists())
 
 
+class MadeOnKaggleTests(WithFolder):
+    def test_what_is_compared_and_what_the_record_says(self) -> None:
+        """The study in one piece needs the settings and the port of the one that Kaggle made. Nobody's name gets into the record."""
+        study, seen = {"sessions": 2, "live_runs": 60}, {}
+        facts = {"seconds": {"everything": 47.5}, "our_commit": "c", "machine": {"processors": 4, "gpus": []}, "session": 1}
+        for path, content in {
+            "settings.json": json.dumps({"study": study, "base_url": "http://127.0.0.1:8080/v1"}), "machines/session-1/facts.json": json.dumps(facts), "machines/session-1/somebody.log": "",
+            "parts/l2-session-2/machine/facts.json": json.dumps({**facts, "problem": "too late"}), "starts.jsonl": '{"start": 1, "time": 5}\n{"ended": "time is up", "start": 1, "time": 6}\n',
+            "sent.jsonl": "".join(json.dumps({"session": 1, "stages": ["alone"], "l2_sessions": None, "hours": 1, "commit": "c", "time": time}) + "\n" for time in (1, 2)),
+        }.items():
+            (self.folder / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / path).write_text(content)
+
+        def compared(out: Path, top: Path, packed: bytes, port: int) -> dict[str, Any]:
+            seen.update(study=rehearse_sessions.STUDY, port=port, out=out, packed=packed)
+            return {"compared": {}}
+
+        before = rehearse_sessions.STUDY
+        with mock.patch.object(rehearsal, "next_to_one_piece", compared):
+            found = rehearsal.made_on_kaggle(self.folder, self.folder / "top", b"code")
+        self.assertEqual(seen, {"study": study, "port": 8080, "out": self.folder, "packed": b"code"})
+        self.assertIs(rehearse_sessions.STUDY, before)
+        self.assertEqual([line["session"] for line in found["sent"]], [1, 1], "the first one was lost")
+        self.assertEqual({name: (one["problem"], one["processors"], one["seconds"]["everything"]) for name, one in found["machines"].items()}, {"session-1": (None, 4, 47.5), "l2-session-2": ("too late", 4, 47.5)})
+        self.assertEqual(found["starts"], [{"start": 1}, {"ended": "time is up", "start": 1}])
+        self.assertNotIn("somebody", json.dumps(found))
+
+    def test_a_teammate_knows_what_to_do_if_there_is_no_zip_file(self) -> None:
+        """Kaggle leaves none if it ends the run by force, because our script packs it last."""
+        self.assertIn("If it is not there, Kaggle ended the run by force. Then just say so.", parts.SAYS)
+
+
 class WholeTests(WithFolder):
     @NEEDS_BENCHMARKS
     def test_a_real_file_on_a_machine_of_its_own(self) -> None:

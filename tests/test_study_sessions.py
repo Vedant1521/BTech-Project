@@ -8,6 +8,7 @@ import math
 import os
 import random
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -409,6 +410,32 @@ class TakeOverTests(WithFolder):
         self.assertEqual(((here / "replies.jsonl").read_text(), (here / "machines/session-1/facts.json").read_text()), ('{"a": 1}\n{"c": 2}\n', "1"))
         self.assertEqual(sender.take_over(second, here, 2), [], "once more changes nothing")
 
+    def test_a_session_that_kaggle_ended_by_force_is_not_fetched(self) -> None:
+        """Kaggle keeps its files, but lets no other session go on from them. So the same session comes again, and it would not fit to these files."""
+        first = {"trial__replies_jsonl": '{"a": 1}\n', "trial__starts_jsonl": '{"start": 1}\n'}
+        cut_off = {"trial__replies_jsonl": '{"a": 1}\n{"b": 2}\n', "trial__starts_jsonl": '{"start": 1}\n{"start": 2}\n'}
+        again = {"trial__replies_jsonl": '{"a": 1}\n{"c": 3}\n', "trial__starts_jsonl": '{"start": 1}\n{"start": 2}\n{"ended": "finished"}\n', "facts_json": "2"}
+        there = {1: self.session("first", **first, facts_json="1"), 2: self.session("cut-off", **cut_off)}
+
+        def kaggle(*command: str, **_more: Any) -> str:
+            if command[:2] == ("kernels", "output"):
+                shutil.copytree(there[int(command[2][-1])], command[4], dirs_exist_ok=True)
+            return "username: somebody\n"
+
+        out = self.folder / "here"
+        with mock.patch.dict(sender.TRIALS, {"study": {**sender.TRIALS["study"], "folder": str(out)}}), mock.patch.object(sender, "page", side_effect=lambda _name, session: f"page-{session}"), \
+                mock.patch.object(sender, "kaggle", side_effect=kaggle), contextlib.redirect_stdout(io.StringIO()):
+            sender.fetch("study", 1)
+            before = {path: path.read_bytes() for path in out.rglob("*") if path.is_file()}
+            with self.assertRaisesRegex(SystemExit, "ended by force.*send it again"):
+                sender.fetch("study", 2)
+            self.assertEqual({path: path.read_bytes() for path in out.rglob("*") if path.is_file()}, before)
+            sender.check_folder(out, 2)
+            there[2] = self.session("again", **again)
+            sender.fetch("study", 2)
+            sender.check_folder(out, 3)
+        self.assertEqual((out / "replies.jsonl").read_text(), again["trial__replies_jsonl"])
+
     def test_anything_else_is_refused_as_a_whole(self) -> None:
         good = {"trial__replies_jsonl": '{"a": 1}\n', "trial__together_jsonl": '{"run": 1}\n', "trial__starts_jsonl": "{}\n", "trial__forecasts__one_json": "7"}
         here = self.folder / "here"
@@ -478,12 +505,37 @@ class SendTests(WithFolder):
         self.assertAlmostEqual(hours, 4.9, 1)
         self.assertLess(hours, float(sender.TRIALS["study"]["more"][-1]))
 
+    def test_no_session_is_left_out_or_made_twice(self) -> None:
+        for session in (1, 2, 3):
+            for other in {1, 2, 3, 4} - {session}:
+                with self.assertRaisesRegex(SystemExit, f"The next session is {session}. "):
+                    sender.check_folder(self.folder, other)
+            sender.check_folder(self.folder, session)
+            sender.check_folder(self.folder, session)  # if it was lost
+            (self.folder / f"machines/session-{session}").mkdir(parents=True)
+
+    def test_a_folder_with_another_study_is_refused(self) -> None:
+        """The rehearsal on Kaggle once had the folder of an older one, and nobody noticed before its results came back."""
+        for file in ("settings.json", "replies.jsonl", "starts.jsonl"):
+            out = self.folder / file.partition(".")[0]
+            out.mkdir()
+            (out / file).write_text("{}\n")
+            with self.subTest(file), self.assertRaisesRegex(SystemExit, f"holds {file} of another study"):
+                sender.check_folder(out, 1)
+        ours = subprocess.check_output(["git", "ls-files", *(trial["folder"] for trial in sender.TRIALS.values() if "folder" in trial)], cwd=ROOT, text=True)
+        self.assertEqual(ours, "", "no study on Kaggle may go into a folder of which Git already keeps files")
+        with mock.patch.object(sender, "check_folder", side_effect=SystemExit("stop")) as check, mock.patch.object(sender, "check_rules"), mock.patch.object(sender, "kaggle") as kaggle, self.assertRaisesRegex(SystemExit, "stop"):
+            sender.send("study", 3, ["alone"])
+        check.assert_called_once_with(ROOT / "runs/order-study/qwen", 3)
+        kaggle.assert_not_called()
+
     def test_every_session_that_was_sent_is_noted(self) -> None:
         said = {"config": "username: somebody\n", "kernels": "Kernel version 1 successfully pushed."}
         with mock.patch.object(sender, "ROOT", self.folder), mock.patch.object(sender, "check_rules"), mock.patch.object(sender, "write"), mock.patch.object(sender, "last_commit", return_value="c"), \
                 mock.patch.object(sender, "is_private", return_value=True), mock.patch.object(sender, "version_of_our_code", side_effect=[0, 1] * 2), mock.patch.object(sender.time, "sleep"), \
                 mock.patch.object(sender, "kaggle", side_effect=lambda *command, **_more: said.get(command[0], "")) as kaggle, contextlib.redirect_stdout(io.StringIO()):
-            for hours in (None, 2.5):
+            (self.folder / "runs/order-study/qwen/machines/session-1").mkdir(parents=True)
+            for hours in (None, 2.5):  # the first one was lost
                 sender.send("study", 2, ["together"], hours)
         pushed = [call.args[-1] for call in kaggle.call_args_list if call.args[:2] == ("kernels", "push")]
         self.assertEqual(pushed, [str(12 * 3600), str(int(3.5 * 3600))])

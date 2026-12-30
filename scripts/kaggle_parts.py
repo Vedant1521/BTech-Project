@@ -55,7 +55,7 @@ Only you can start this, on your own Kaggle account. It needs no key and no pass
     gives you neither.
  4. Do not press Run. Press `Save Version`, and choose `Save & Run All`. Now you can close the page.
  5. When it has ended, open the version. The last lines of its log say whether it finished.
- 6. Under `Output`, download {results}.
+ 6. Under `Output`, download {results}. If it is not there, Kaggle ended the run by force. Then just say so.
     Send it back to the person who gave you this file. Please do not put it anywhere public. It holds the model's replies.
 
 Please start it once only, also if it fails. Then send back what it left. We repeat a part that failed as a whole, and

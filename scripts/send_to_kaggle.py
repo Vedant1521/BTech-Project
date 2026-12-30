@@ -12,7 +12,7 @@ its first session has stored.
 
 `study` is the order study, which takes several sessions. It says with --stages what it shall do, and with
 --hours how long it may take. A session goes on from the one before, so fetch each one before you send the
-next. If a session is lost, send the same one again. `study-rehearsal` does it with a stand-in and no GPU:
+next. If a session is lost, or if Kaggle ended it by force, send the same one again. `study-rehearsal` does it with a stand-in and no GPU:
 
     PYTHONPATH=src python scripts/send_to_kaggle.py send study --session 1 --stages service alone forecast choose --hours 11
 
@@ -126,7 +126,7 @@ TRIALS["study"] = {
 }
 SMALL = {"by_group": True, "booking_apart": True, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3, "live_runs": 60, "fresh_runs_alone": 60}
 TRIALS["study-rehearsal"] = {
-    **TRIALS["rehearsal"], **STUDY, "folder": "runs/order-study/rehearsal", "model": "scripted-rehearsal", "most_hours": 1,
+    **TRIALS["rehearsal"], **STUDY, "folder": "runs/order-study/rehearsal-on-kaggle", "model": "scripted-rehearsal", "most_hours": 1,
     "server": [["{python}", "scripts/rehearse_sessions.py", "--stand-in", "{port}", "--databases", "practice_checks"]],
     "more": ["--rehearse", "--databases", "practice_checks", "--study", json.dumps(SMALL), "--hours-for-a-session", "0.05"],
 }
@@ -302,8 +302,19 @@ def is_private(user: str) -> bool:
     return bool((found.get("info") or found).get("isPrivate"))
 
 
+def check_folder(out: Path, session: int) -> None:
+    """Results of another study must not get mixed with these. And a session goes on from the one before, so none may be left out or made twice."""
+    kept = {int(folder.name.removeprefix("session-")) for folder in (out / "machines").glob("session-*")}
+    if not kept and (there := [file for file in ("settings.json", *LOGS) if (out / file).exists()]):
+        raise SystemExit(f"{out} holds {there[0]} of another study. Put that somewhere else first")
+    if session != (following := max(kept, default=0) + 1):
+        raise SystemExit(f"The next session is {following}. The last one that is here is {following - 1}, so fetch the others first")
+
+
 def send(name: str, session: int, stages: list[str] | None = None, hours: float | None = None, l2_sessions: list[int] | None = None) -> None:
     check_rules(TRIALS[name])
+    if "folder" in TRIALS[name]:
+        check_folder(ROOT / TRIALS[name]["folder"], session)
     most_hours = this_time(name, stages or [], hours, l2_sessions).get("most_hours", COMMON["most_hours"])
     user = user_name()
     with tempfile.TemporaryDirectory() as folder:
@@ -359,6 +370,8 @@ def fetch(name: str, session: int) -> None:
     if "folder" in TRIALS[name]:
         with tempfile.TemporaryDirectory() as folder:
             kaggle("kernels", "output", f"{user_name()}/{page(name, session)}", "-p", folder, "-q")
+            if not (Path(folder) / "facts.json").exists():  # our script on Kaggle writes it last
+                raise SystemExit(f"Session {session} is still running, or it was ended by force. Kaggle lets no other session go on from such a one, so nothing was copied. If it was ended, send it again")
             print("\n".join(take_over(Path(folder), ROOT / TRIALS[name]["folder"], session)))
         return
     out = ROOT / TRIALS[name].get("results", RESULTS) / name.removeprefix("live-")
