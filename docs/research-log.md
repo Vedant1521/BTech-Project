@@ -1981,3 +1981,57 @@ The team requested an independent AI assessment of the design, prior work, venue
 **Not done.** The other points of step 4.41: the size of L2, Kaggle in sessions, the file for teammates and the made-up tables. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the program, the tests and this entry. No person has checked them yet.
+
+## 2026-12-30 — Iteration 37: how large the test of the new forecast has to be (step 4.41)
+
+**Question.** L2 asks whether the forecast is right in fresh overlapping runs. Since 29 December each session saves its forecast before its agents overlap. Are 1,000 overlapping runs and 1,200 runs alone still enough? And what if single pairs are off, or sessions differ?
+
+**Result.** The number of runs is enough. The number of pairs may not be ([table and details](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)).
+
+- If the forecast is right for every pair, the test says so in over 99% of studies, with 8 pairs as well as with 20.
+- **If single pairs are off by about 10 points and the average is right, it says so in only 43% of studies with ten pairs** and in 83% with 20. At 15 points it is 10% and 44%. Otherwise it says "cannot tell". Twice as many runs change little: 52% instead of 43%.
+- **The live trial hints that this is the realistic case.** Its best guess is 13 points. But no deviation at all would also fit, and so would 20 points.
+- Five sessions protect against something that shifts only the overlapping runs. A forecast that is off by 10 points then passes in 7% to 9% of studies, and with a single shift in 18% to 21%.
+- A wrong answer stays rare. Without such a shift, a forecast that is off by 10 points passes in at most 3% of studies.
+
+**Can we get more pairs? Hardly, with the rules as they are.** Rule 7 takes at most two pairs of the same kind. We counted once for the 24 recorded models what happens without this limit:
+
+| At most so many pairs of a kind | Median model | Models with at least 8 pairs | Models with 20 |
+| --- | --- | --- | --- |
+| 2, as agreed | 11.5 | 15 | 4 |
+| 3, or no limit at all | 12 | 15 | 4 |
+
+So what limits us is that no task may be used twice and that the forecast must be at least 5%. Both have good reasons. In the live trial, the study's model had 10 pairs from only 28 tasks, and the study looks at all of them. How many it finds shows at the check on 8 February. This count is no stored result. It uses `forecasts` of [check_after_news.py](../scripts/check_after_news.py) and `choose` of the study, and its first line equals the [stored numbers](../runs/after-news-check/report.json).
+
+**What we propose:** change nothing, and do not promise a "right" in the paper. Rule 12 already puts the estimate and its interval first and the verdict second.
+
+**Built**
+
+- [measure_own_times.py](../scripts/measure_own_times.py) works out which of the 64 combinations of runs alone go wrong in each pair of the live trial, now with each run's own times. It needs the replies, which stay on one Mac. Its [result](../runs/live-trial/live/own-times.json) holds only zeros and ones.
+- [size_forecast_own_times.py](../scripts/size_forecast_own_times.py) makes up 10,000 studies for each case from these combinations. The study's own code judges them. A formula works out the same sizes.
+
+**Our own choices**
+
+- "Off by about 10 points" is a standard deviation around the average. No share can leave 0% to 100%, so we correct for that. Without the correction, pairs near the ends would be off by less than we say.
+- A shift of 5 points is an example. Nobody has measured one.
+- We did not change any rule. A second condition over the five sessions would cost more than it brings, so we do not propose one.
+
+**A correction.** The table of 29 December in [our response](response-to-independent-review.md#5-the-new-l2) was too good where single pairs are off by 10 points: 54% instead of 43%, and 89% instead of 83%. Probably that calculation lacked the correction from above. We cannot check it, because we did not keep its program. Without the correction, the new one says 51% and 88%.
+
+**Checks**
+
+- **Known answers:** every possible draw of a small example, agents of which only one decides, no chance at all, and the trial's numbers by hand. The new times give the forecast of 42.0% that iteration 35 had found with other code.
+- **Formula and made-up studies** differ by at most 4 points.
+- **A second program** without our code, in eight cases. Three differed at first by more than chance allows. The mistake was in the second program: it drew the deviations of single pairs from too few random numbers. After the repair all eight agree within one point.
+- **27 planted mistakes.** Two went unnoticed or were noticed only by the comparison with the stored record: chance and deviations simply added up, and the same deviation for all pairs of a study. Both have a test now, and all 27 are noticed.
+- **Every number on the pages** is compared with the record by a test.
+- The stored result came out the same when we worked it out again.
+- **The full test suite** on two clean copies: 663 passed and 164 skipped without downloads, 826 passed and 1 skipped with them. After that only the log and the team summary changed, and the tests that read them passed again.
+
+**What this cannot say.** All made-up studies rest on ten pairs of one model, picked because they are risky. How far single pairs are off is a guess until the main study. And made-up agents only ever do what the eight stored runs of each task show, so chance is a little too small. The formula corrects for that, and its shares are up to 4 points lower.
+
+**Costs.** None. The study's size stays the same.
+
+**Not done.** The other points of step 4.41: Kaggle in sessions, the file for teammates and the made-up tables. No model was asked, and nothing was paid.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.

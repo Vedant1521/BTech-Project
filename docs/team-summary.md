@@ -6,7 +6,7 @@
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 36 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 37 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Thirty-six iterations were finished between 23 and 30 December. Each one was tested, written up in the research log and committed on its own.
+Thirty-seven iterations were finished between 23 and 30 December. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -109,8 +109,9 @@ Thirty-six iterations were finished between 23 and 30 December. Each one was tes
 | 34 | Real turns: the same agents, one after the other, to see how much of the damage is the overlap’s fault | Built and tested. On the pilots’ replies, all 228 turns end as in their own report. If both agents book a meeting, it goes wrong in turn, too, because the tool hides new meetings. So every number is given with and without double bookings | `a71d04d` |
 | 35 | The main number, how often overlapping agents do damage, with the reply times that each agent really had (step 4.41, rules 5, 6, 16 and 22) | Built and tested. On the live trial’s ten pairs, the forecast with real times says 42% and the one with general times 23%. In the real overlapping runs it was 43%. So real times matter a lot, at least in these risky pairs | `355da19` |
 | 36 | What the two write checks cost: new errors, needless refusals and extra replies (step 4.41, rule 9) | Built and tested. On stored live replies it counts exactly what the older program counts: a refused run needs about 2.2 more replies. If an agent gives up, it needs fewer, so the program also shows how the runs spread | `62bfa77` |
+| 37 | How large the test of the new forecast has to be (step 4.41) | The agreed number of runs is enough. But if the forecast is off by about 10 points for single pairs, ten pairs can say "right" in only 43% of studies, and 20 pairs in 83%. The live trial hints that this may be so. More runs hardly help | `f8e4f4e` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 replays the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -303,7 +304,7 @@ uv sync --locked --all-extras
 PYTHONHASHSEED=0 .venv/bin/python -m pytest -p no:cacheprovider -q -rs
 ```
 
-Without downloads, 640 tests pass and 164 are skipped. With all downloads, 803 pass and 1 is skipped.
+Without downloads, 663 tests pass and 164 are skipped. With all downloads, 826 pass and 1 is skipped.
 
 | File | What it holds |
 | --- | --- |
@@ -381,5 +382,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 28 
 | Push, then build the real turns | Iteration 34: rule 21 in the study’s program | Built and tested. No model was asked |
 | Push, then build the main number (L1) | Iteration 35: rules 5, 6, 16 and 22 in the study’s program | Built and tested. No model was asked |
 | Push, then count what the write checks cost | Iteration 36: rule 9 in the study’s program | Built and tested. No model was asked |
+| Push, then work out the size of the forecast test again | Iteration 37: made-up studies from the live trial’s runs, also for pairs that are off and sessions that differ | The number of runs stays. With only about ten pairs we must expect “cannot tell” |
 
 **What comes next:** Claude changes the study’s program to the agreed rules (step 4.41 of the checklist). Meanwhile people check three proofs, about 20 cases and Kaggle’s terms. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.
