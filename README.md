@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 30 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
+**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program is being changed to the [agreed rules](docs/order-study-rules-draft.md), and the study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -154,7 +154,8 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 - [x] What the two write checks cost: new errors, needless refusals and extra replies
 - [x] How many runs the test of the forecast needs. The agreed number is enough, but with only about ten pairs the answer may still be "cannot tell"
 - [x] A rehearsal that is cut off by force and goes on. It ends with the same numbers as one that was not ([result](docs/order-study-program.md#on-kaggle-in-sessions))
-- [ ] One `.py` file for each part that a teammate runs on Kaggle, and made-up result tables for the team
+- [x] One `.py` file for each part that a teammate runs on their own Kaggle account ([steps](docs/free-gpus.md#when-teammates-run-a-part))
+- [ ] Made-up result tables for the team
 
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 

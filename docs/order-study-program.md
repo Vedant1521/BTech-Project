@@ -401,6 +401,34 @@ All this rests on ten pairs of one model.
 - **The Mac has to be quick enough.** All pauses are whole steps of 30 milliseconds, and two agents of a pair never act in the same step. So their order can only change if one of them falls behind by a whole step. The program measures this. In these three rehearsals an agent was up to 2.9 steps late, and still no number was different. But the clock alone can change numbers: with steps of 2 milliseconds, two studies that nobody stopped differed in 89 numbers. So if numbers differ, the program says whether the clock can be the reason.
 - **A small doubt stays.** A long run is more likely to be cut off than a short one, and its replacement may be shorter. This only happens after a stop by force, to at most two runs each time. The result says how many there were.
 
+### Parts that teammates make
+
+*30 December, rule 24.* A teammate can make a complete session of question L2 on their own Kaggle account. They get one `.py` file and send back one zip file. [Their steps](free-gpus.md#when-teammates-run-a-part) are on the page about free GPUs. This is the way of the data:
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| 1 | Our account | All stages up to `choose`. Its own sessions of L2 are named, for example `--stages together --l2-sessions 1 2` |
+| 2 | We | `make` writes the file for one session. It holds our settings, the chosen pairs and the test of the service, but no reply and no key |
+| 3 | The teammate's machine | It fetches our code, the benchmarks and the model, checks every file, and makes this one session |
+| 4 | We | `take-in` checks what came back, and puts it next to our own results |
+| 5 | Our Mac | `finish` works out the result of L2 and the answers from what is stored. No model is asked |
+
+- **[kaggle_parts.py](../scripts/kaggle_parts.py) does steps 2, 4 and 5.** The teammate's file is our script for Kaggle with other settings, so both machines work alike.
+- **Two people cannot make the same session.** `make` refuses a session that we have begun, that may be running on our own account, or that a teammate has. `send_to_kaggle.py` refuses it the other way round.
+- **`take-in` refuses what does not belong here:** results without a file from us, of other code, with other settings or pairs, or a second result for the same session.
+- **It keeps what is not complete, but does not use it.** That is the case if a run is missing, a log is cut off, the saved forecast was changed, or the machine is not the one we expect. These results go to `failed-parts/`, and the reason is noted.
+- **A part does not go on after a stop,** unlike our own sessions. It is repeated as a whole with new requests. Otherwise a teammate would have to hand its replies back and forth. A breakdown of the model's server does not end it, because the file starts the server again.
+- **Nothing is mixed.** Every part keeps its own folder, byte for byte. The program reads its logs next to ours, and it checks each saved forecast against the replies of its own folder. The results name the hash of every log.
+- **The machine has to be the same kind.** Without two T4 GPUs, the file stops before it downloads anything, because another GPU has other reply times.
+
+**The rehearsal.** [rehearse_parts.py](../scripts/rehearse_parts.py) plays the whole way on our Mac, with the made-up store and a server without a model ([record](../runs/order-study-rehearsal/parts.json)). Our own machine did every stage up to session 1 of L2. The other four sessions were files for teammates, which fetched everything from copies of the four repositories on this Mac:
+
+- One file ended without any results, as if Kaggle had stopped it by force. We made it again.
+- One ran out of time. `take-in` did not accept it, and we made it again.
+- In one, the model's server broke down. The file started it again and finished by itself.
+
+**All 5,523 numbers were the same as in a study that was made in one piece,** among them all pairs, saved forecasts and answers. 10 of them only once single milliseconds were taken out (see above). The two studies also got the same reply to every request that both made. 2 of 60 overlapping runs were cut off and started again. As above, this says that the program works, and nothing about a real model. No Kaggle machine has run such a file yet.
+
 ### Rehearsals
 
 - **On the made-up store,** all numbers are known and come out right.

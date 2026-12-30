@@ -1,6 +1,6 @@
 # Project checklist: what is done and what comes next
 
-**As of 30 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 31 December 2026.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **This is the only progress list that we follow.** Older plans, such as [milestones.md](milestones.md), are kept for reference. The [research paper checklist](research-paper-checklist.md) is something else: points to check while editing the paper.
 
@@ -218,7 +218,8 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] What the write checks cost: new errors, needless refusals and extra replies (rule 9, 30 December, iteration 36, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] Work out the size of L2 again, also for pairs that are off and for sessions that differ (30 December, iteration 37, [what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)). The agreed numbers of runs are enough. But if single pairs are off by 10 points or more, ten pairs are too few to say "right".
   - [x] Make it work on Kaggle in sessions, and rehearse a forced stop (30 December, iteration 38, [how it works and what came out](order-study-program.md#on-kaggle-in-sessions)). The rehearsal ran on this Mac, with a made-up store. A run on a real Kaggle machine without a GPU is still missing, and it needs a yes first.
-  - [ ] One `.py` file for each part that a teammate runs on their own Kaggle account ([how it should work](free-gpus.md#when-teammates-run-a-part)). Rehearse it without a GPU first.
+  - [x] One `.py` file for each part that a teammate runs on their own Kaggle account (31 December, iteration 39, [steps for the teammate](free-gpus.md#when-teammates-run-a-part) and [how it works](order-study-program.md#parts-that-teammates-make)). A part is one complete session of question L2. The rehearsal ran on this Mac, with a made-up store.
+  - [ ] Rehearse one part on a real Kaggle machine without a GPU. It costs no GPU hours, but our code has to be on GitHub, and it needs a yes first.
   - [ ] Made-up result tables for the team.
 
 ## Part 5: Paper and submission

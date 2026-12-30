@@ -2085,3 +2085,46 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** A run on a real Kaggle machine without a GPU. It costs no GPU hours, but it uploads our code again, so we ask first. From step 4.41, the file for teammates and the made-up tables are left.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.
+
+## 2026-12-31 — Iteration 39: one file for each part that a teammate makes (step 4.41)
+
+**Question.** Can a teammate make a part of the study on their own Kaggle account, with one `.py` file, no key and no knowledge of our code? And do the numbers stay the same when several people make them?
+
+**Result.** Yes, on this Mac and with made-up agents. One study was made in pieces: our machine did the first stages and one session of question L2, and files for teammates did the other four. One of these files was lost, one ran out of time, and in one the model's server broke down. The first two were repeated as a whole. **All 5,523 numbers were the same as in a study made in one piece**, 10 of them once single milliseconds were taken out ([details](order-study-program.md#parts-that-teammates-make)).
+
+**Built**
+
+- [kaggle_parts.py](../scripts/kaggle_parts.py) writes the file, checks what comes back, says who makes which session, and works out the answers at the end.
+- [on_kaggle.py](../scripts/on_kaggle.py) can now fetch our code and the benchmarks from their public repositories. It tells the teammate in its last lines what to do.
+- The study's program can make single sessions of L2 (`--l2-sessions`), reads the logs of the parts next to ours, and can finish from stored replies alone (`--stored`).
+- [rehearse_parts.py](../scripts/rehearse_parts.py) plays the whole way on this Mac.
+- [Steps for the teammate](free-gpus.md#when-teammates-run-a-part), and rule 24 in the [draft](order-study-rules-draft.md).
+
+**Our own choices.** The team can still change them before the freeze:
+
+- **A part is always one complete session of L2.** The page of 30 December also allowed a share of the tasks alone. We dropped that, because every later stage needs all their replies, so we would have to hand replies around. They need about 22 hours, which fits into one week of one account.
+- **A part that stopped does not go on.** It is repeated as a whole. Our own sessions do go on (rule 23).
+- **Only the newest file for a session counts,** and only its first result. If an older one turns up after all, it is refused.
+- **What comes back is kept as it came,** in a folder of its own. Results that are not complete are kept, too, but the program does not read them.
+
+**Checks**
+
+- **Known answers.** Stand-ins for the four public repositories, each with a file that nobody needs. Results with a missing run, a run too many, a cut log, a changed forecast, changed replies, or replies of another machine are all rejected.
+- **42 planted mistakes.** The tests noticed 40 at once. Two got through: a part that ended early counted as finished, and a part started without our settings. We added a test that notices both.
+- **Found while reading the code again:** at its end, the file would have packed and deleted everything in Kaggle's output folder, also what is not ours. Now it touches only its own files.
+- **One wrong expectation of mine.** The test said 10 runs per session, and the program said 25. The program was right: 4 pairs with 2 runs each, and 17 pairs without risk with one.
+- **The full test suite** on two clean copies: 716 passed and 168 skipped without downloads, 883 passed and 1 skipped with them. In the first run, two older tests failed. They replace the class of the log in a place where it is no longer opened. We changed that name in both, no expected number, and repeated them.
+
+**What this cannot say.**
+
+- **No Kaggle machine and no real download took part.** The rehearsal fetched from copies on this Mac. The benchmarks and our code are public, but nobody has fetched them this way yet.
+- On Kaggle's help page we did not find today's names of the accelerator and of the button for the download, so these names in the steps may differ. We also did not find how long a script may be. Ours has 85 KB in the rehearsal, and the program refuses more than 900 KB.
+- We believe that Kaggle tells a script whether it runs in the editor. If that is wrong, the file only loses the warning not to press Run.
+
+**A download that was not planned.** While I compared the benchmarks with their public versions on 30 December, git fetched older files of the three repositories, about 134 MB in all. They come from the same repositories and commits that the user had approved, and the files that we use did not change.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**Not done.** A rehearsal on a real Kaggle machine without a GPU. It needs our code on GitHub and a yes. From step 4.41, only the made-up result tables are left.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.

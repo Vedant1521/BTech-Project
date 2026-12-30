@@ -36,14 +36,43 @@ AMD also promised [100,000 free hours](https://www.amd.com/en/blogs/2025/100k-ho
 
 ### When teammates run a part
 
-Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **It is planned, not built** (step 4.41), and before the freeze nobody has to run anything.
+Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **The program for it is built and rehearsed on our Mac** (step 4.41), but no Kaggle machine has run it yet. Before the freeze nobody has to run anything.
 
-- **They get one `.py` file for each part.** They put it into a new private script on Kaggle, turn on the two T4 GPUs and the internet, start it, and send back the files that it leaves. Exact steps come with the file.
-- **The file fetches the rest itself:** our code from this public repository at one fixed commit, and the model. It checks every file against its hash. It contains no key and asks for none.
-- **Nobody shares a token or a password.** Each person logs in to their own account and starts their own part.
-- **One part goes to one person as a whole.** A part is a share of the tasks alone, or a complete session of question L2, because its forecast and its overlapping runs have to come from the same machine. We never split a session between two accounts.
-- **The rules name the parts before the freeze.** A part that failed gets repeated as a whole, and we report it. Nobody picks the better one of two runs.
+- **One part is one complete session of question L2,** about five hours of GPU time. Its forecast and its overlapping runs have to come from the same machine, so we never split a session between two accounts.
+- **All other stages stay on one account.** Each of them needs the replies of the stages before, so we would have to hand replies around. The tasks alone need about 22 hours, and that fits into one week.
+- **Each part is one `.py` file.** It fetches our code and the three benchmarks from their public repositories at fixed commits, and the model from its public page. It checks every file against its hash.
+- **Nobody shares a token or a password.** The file contains no key and no reply, and it asks for none.
+- **The rules name the parts before the freeze.** A part that failed gets repeated as a whole, and we report it. Nobody picks the better one of two runs, and the program refuses a second result.
 - **What each teammate needs by 17 January:** a Kaggle account with a verified phone number. Without it, Kaggle gives neither GPU nor internet. Also, somebody has to have read the terms (step 4.17).
+
+**For the teammate.** These steps are also at the top of the file:
+
+1. On kaggle.com, create a new notebook, and keep it private. Then choose **File > Editor Type > Script.**
+2. Delete everything in the editor, and paste the whole file.
+3. In the settings, turn on **Internet**, and choose the accelerator **GPU T4 x2.**
+4. Do not press Run. Press **Save Version**, and choose **Save & Run All.** Now you can close the page.
+5. When it has ended, open the version. The last lines of its log say whether it finished.
+6. Download the one zip file under **Output**, and send it back directly. Please do not put it anywhere public, because it holds the model's replies. That is also why the notebook has to stay private.
+
+Start it once only, also if it fails, and then send back what it left. The one exception: if the last lines say `THE MODEL WAS NOT ASKED YET`, change what they name, for example a missing GPU, and start it again.
+
+*Steps 1, 3 and 4 follow [Kaggle's help page](https://www.kaggle.com/docs/notebooks), read on 30 December. We did not find there what the accelerator and the button for the download are called today, so these names may differ a little.*
+
+**For us,** on the Mac where the study's results are. The last commit has to be on GitHub, because the file fetches it from there:
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/kaggle_parts.py make study --l2-session 3
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/kaggle_parts.py take-in study results-l2-session-3-attempt-1.zip
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/kaggle_parts.py state study
+```
+
+The first command writes the file for the teammate, the second one checks what came back, and the third one says who makes which session. [How it works](order-study-program.md#parts-that-teammates-make) has the details.
 
 ### AMD: what to know first
 
