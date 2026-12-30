@@ -150,7 +150,7 @@ Not quite. 95% intervals should hold the truth in 95% of samples.
 
 *Right alone* means right by the published verdict and by our own check. A model is left out of a database if fewer than half of its runs there are usable. In AgentDojo this happens because older recordings word some replies differently.
 
-**Found on 31 December, not repaired:** in AgentDojo's Workspace, 68 more runs would be usable. Its calendar tool puts the participants of a meeting into a Python set, so their order in the reply is a matter of chance, and we compare replies word by word. The table and the results leave these runs out. WorkBench is not affected (step 4.35).
+**Found on 31 December, not repaired:** in AgentDojo's Workspace, 68 more runs would be usable. Its calendar tool puts the participants of a meeting into a Python set, so their order in the reply is a matter of chance, and we compare replies word by word. The table and the results leave these runs out. **This makes the numbers for Workspace too low,** because the lost runs are those that make meetings: with them, 2.1% of the pairs are at risk instead of 0.63%, and 17 of 22 models have such pairs instead of 8 of 21. WorkBench and the other databases are not affected (step 4.35).
 
 ### 1. How often
 
