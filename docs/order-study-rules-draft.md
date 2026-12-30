@@ -158,10 +158,10 @@ Averages of [step 4.35](recorded-runs.md#1-how-often), with 200 runs that go on 
 | Outcome | The paper says |
 | --- | --- |
 | Few errors after news, forecast right | Agents overlook each other only where the tools hide the change. Runs alone then tell nearly everything, and that for free |
-| Many errors after news | Showing the change is not enough. Runs alone give only a lower bound, and the live part gives the rest |
+| Many errors after news | Showing the change is not enough. Runs alone only tell the errors without news, and the live part gives the rest |
 | Forecast wrong | Agents or reply times differ when two agents run at once. We find out which, and the results of step 4.35 get a warning |
 | We cannot tell how exact the forecast is | The paper is mostly a measurement: how often it happens, in which pairs, and what the checks do. It says openly that the forecast stays unproven |
-| The checks do not help | The tools have to show more, not only refuse |
+| The checks do harm | The tools have to show more, not only refuse. If we just cannot tell, the paper says that and no more |
 
 **[Made-up result tables](made-up-results.md) show what such outcomes would look like.** With them come six questions, and these rules leave most of them open. One example: what may the paper say if the forecast is right on average but useless for single pairs? The team answers them before the freeze, and the answers then go into this text.
 

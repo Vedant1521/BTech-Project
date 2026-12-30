@@ -30,7 +30,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it. The team has decided how it is done |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 30 June 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the page with 20 cases for two readers (part of 4.16) and the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the repairs after Codex's review (part of 4.16) on 31 December. Before that, the page with 20 cases for two readers (part of 4.16) and the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the [checks before the freeze](#part-4-the-study) in step 4.16. After that the readings by hand (4.6 and 4.35), the checks of our code and our tables (2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -155,7 +155,9 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] **Team, by 10 January:** two people read 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. The page for it is ready ([five steps](order-study-program.md#cases-for-the-two-readers)). Then they write down what counts as clear harm, as mild and as none (rule 18).
   - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
   - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About 45 minutes.
-  - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code.
+  - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code. Codex got the same errors. The foretold cells only agree if a missing time is [filled in as we do](response-to-codex-decisions.md#how-we-fill-in-a-missing-wait).
+  - [x] Let Codex check the open decisions and the proofs, check its answers, and repair what was wrong (31 December, iterations 43 and 44, [answers](response-to-codex-decisions.md), [changes](order-study-rules-draft.md#what-changed-on-31-december)).
+  - [ ] **Team, 14 to 16 January:** say yes or no to four [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team). Without an answer, the rules stay as they are.
   - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
   - [x] The team chose this paper and Kaggle (step 4.11).
@@ -177,7 +179,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [ ] **4.22 Main runs with the main model,** about 31,000 requests.
   - [ ] Runs with news go on, with and without the two write checks (questions L1 and L3).
   - [ ] Five sessions, each with runs alone, then a saved forecast, then overlapping runs (question L2).
-  - [ ] 40 pairs without risk, and 1,200 real turns.
+  - [ ] 40 pairs without a foretold error, which also show whether the forecast beats a simple filter, and 1,200 real turns.
 - [ ] **4.23 Go or no-go: nothing may happen in the 20 control pairs,** whose agents share no record. If anything does, find the fault before any other run.
 - [ ] **4.24 Repeat a smaller part with the second model,** Nemotron 3.5 Lightning (step 4.13).
 
@@ -313,3 +315,4 @@ Not planned at the moment, so these have no box.
 | 30 December | 40 pairs without risk with 5 runs each instead of ten with 20. Half of them are pairs whose agents affect each other | Ten pairs say little about the thousands of others. The number of runs stays the same | Yes, by the user |
 | 30 December | No GPU from the institute. Kaggle stays, and [free-gpus.md](free-gpus.md) lists what else is free | The user expects none. Kaggle's free hours are enough for the plan | Yes, by the user |
 | 30 December | Only Kaggle for now. AMD's credit is kept for later. Two teammates can run parts on their own accounts, each with one `.py` file | It is free, tested and enough. More accounts give time for breakdowns | Yes, by the user |
+| 31 December | [Repairs](order-study-rules-draft.md#what-changed-on-31-december) in rules 6, 9, 11, 13 and 20, and in four statements of the theory. The study also compares the forecast with a simple filter | Codex's review and our check of it found the mistakes. The number of requests stays the same | The user let Claude Code decide and start. The team can object until the freeze |

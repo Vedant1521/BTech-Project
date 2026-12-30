@@ -2288,3 +2288,29 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Costs.** None. No model was asked, and no Kaggle hours were used.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the checks, the page and this entry. Codex (GPT-6) wrote the two pages that it answers. No person has checked them yet.
+
+## 2026-12-31 — Iteration 44: the repairs after Codex's review (steps 4.16 and 5.3)
+
+**Question.** Iteration 43 found six mistakes in the program and four statements in the theory that say too much. Can they be repaired without changing what the team agreed to?
+
+**Result.** Yes, all of them, and no result from recorded runs changes. [What changed in the rules](order-study-rules-draft.md#what-changed-on-31-december) and [in the theory](order-theory.md#corrections-of-31-december) stands on the two pages.
+
+- **Draws.** Every run with news is now drawn independently (commit `24bf5e5`). Before, the program took every n-th run of a list after one random start, but its intervals took independent draws for granted.
+- **Write checks (L3).** The interval counts that a run cannot get better and worse at the same time. The test has two sides, so it can also say that the checks do harm. Both rates are about damage, as in L1 (`ce445d1`). The [sizes](../runs/order-study-sizing/check-test.json) hardly change: if two of three refused agents recover, the median study recognises it in 83% of cases.
+- **A template that holds all drawn runs.** Nobody then knows how the others end. L1 gives no interval any more, and L3 assumes the worst and the best that is possible (`ce445d1`, `4a1ef39`).
+- **Rule 20.** It compares single records now, and all 40 pairs have foretold news (`f25e30d`). For 23 of 24 recorded models there are 40 such pairs, for gpt-3.5 only 21.
+- **Theory.** T5, the bounds of T7, T10 with A7, and the sentence about A1 and A3 are corrected, each with an example that a test repeats (`3bdba08`).
+
+**New: the forecast against a simple filter.** The filter keeps every pair in which one agent changes a record that the other one touches. For the [24 recorded models](../runs/order-study-sizing/without-risk.json), test runs chosen by the forecast should find 8 to 33 times as many errors, with a median of 20. The forecast is judged by itself here, so this is what we expect and no evidence. The study answers the question with the runs of rule 20, at no extra cost.
+
+**One choice differs from what I had written in the morning.** I had planned to take all 40 pairs from the filter. Now 20 share a record, and 20 only have foretold news. Otherwise nobody would see errors that the forecast misses in the second kind. The comparison loses almost nothing: in a simulation, 95% of studies give a clear answer either way, and in a harder case 78% instead of 81%.
+
+**What waits for the team.** Four [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team): ten sessions with two intervals, a kind of its own for runs in which only a number changed, ±5 points next to ±10, and whether the comparison with the filter becomes a main claim.
+
+**Mistakes on the way.** My first example for T7 was wrong: if a search hides new meetings, the turn has no news either, so the error is not silent at all. My first example for T10 had no news before the second reply. Writing both as tests showed it.
+
+**What this cannot say.** The interval of the comparison with the filter is a little too short if none of the filter's other pairs goes wrong. That matters only if both numbers are close, and then the forecast is not worth much anyway.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.
