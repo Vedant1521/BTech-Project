@@ -1,6 +1,6 @@
 # The study's program (step 4.15)
 
-**Status, 27 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
+**Status, 30 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
 
 The main program is [run_order_study.py](../scripts/run_order_study.py). Four parts matter most to a reader in a hurry:
 
@@ -41,6 +41,7 @@ The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these
 - **The second and third model** use the sample drawn for the main model.
 - **Controls come first.** If order changes something in a control pair, the program stops before it asks for anything else.
 - **A missing reply stops the stage.** With `--allow-missing` it goes on and reports how many are missing.
+- **You can name several stages.** Then the program follows them in this order and leaves out those that are finished already.
 
 This rehearses a stage on the made-up store. It sends nothing and needs no benchmark:
 
@@ -354,6 +355,52 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 
 All this rests on ten pairs of one model.
 
+### On Kaggle, in sessions
+
+*30 December, rule 23.* Kaggle ends a session after 12 hours, and the study needs about 60. So the study has to stop and go on many times, and nothing may get lost or change on the way.
+
+**One session.** After the freeze, three commands on our Mac do one session. The second one says how far it is:
+
+```bash
+.venv/bin/python scripts/send_to_kaggle.py send study --session 1 --stages service alone
+.venv/bin/python scripts/send_to_kaggle.py state study --session 1
+.venv/bin/python scripts/send_to_kaggle.py fetch study --session 1
+```
+
+- **`send`** uploads our code at the last commit and the parts of the three benchmarks that it runs, into a private folder. No key and no reply goes out. It refuses to start as long as the rules are not frozen. `--hours 6` makes a session shorter, for example if the week has no more free hours.
+- **There,** [on_kaggle.py](../scripts/on_kaggle.py) takes the results of the session before, starts the model, and starts the study's program with the number of the session. Session 2 without the results of session 1 stops at once. Otherwise it would start from the beginning.
+- **`fetch`** brings the results back. The logs may only have grown, and a saved forecast may not have changed. Otherwise nothing is copied.
+
+**What happens when something stops:**
+
+| What stops | What the program does | What is lost |
+| --- | --- | --- |
+| The time is nearly up, after 10 hours and 40 minutes | It starts nothing new, finishes what it has begun, and ends by itself | Nothing |
+| That takes longer than 20 minutes | Our script on Kaggle ends it | The replies that had not arrived. Overlapping runs that were going on start again |
+| The model's server | Our script starts it again, and the program goes on. After the third breakdown the session ends, because then something is wrong | The same |
+| The program itself | The session ends, and we send the next one | The same |
+| Kaggle ends the session by force | We send the same session again | Everything since that session began. That is why we stop earlier by ourselves |
+
+- **A line that was cut off** when the program was killed is taken out of the logs at the next start. The file `starts.jsonl` has one line for every start: the session, our commit, and how many bytes were cut off.
+- **Other result files are written in one go.** So a file is there completely or not at all.
+- **A session of question L2 only begins if six hours are left.** Its forecast and its overlapping runs should come from the same machine. At the speed of our trial it takes about five hours, so there will be one per session on Kaggle. If it is stopped all the same, it goes on in the next one. The result names the machines of every session.
+- **Every reply says in which session it was made.**
+
+**The rehearsal.** [rehearse_sessions.py](../scripts/rehearse_sessions.py) plays all this on our Mac, with the made-up store and a server without a model. Every session runs our script for Kaggle in new folders. We did it three times ([records](../runs/order-study-rehearsal)), and chance picked the moments of the stops:
+
+- 6 times the time was nearly up, and the program finished what it had begun.
+- 6 times our script had to end it, because that took too long.
+- 12 times the server broke down.
+- 6 times the program broke down.
+- 6 times the whole session was lost with everything in it.
+
+**Each study ended with the same numbers as one without any stop.** We compared 5,523 numbers per study: all rates, intervals, pairs, saved forecasts and answers. 5,445 were the same at once, and the other 78 once single milliseconds were taken out (see below). 16 of 180 overlapping runs were cut off and started again.
+
+- **What "the same" means here.** A run that starts again gets new replies, so it may end differently. We therefore told the undisturbed study which runs had been cut off, and it used the same new seeds. The real model does not repeat itself even with the same seed, so only a stand-in can show this at all.
+- **78 numbers depend on single milliseconds,** because they belong to the side analysis with random start times. Up to ten of these were different at first. If every reply takes exactly as long as the server had planned, that analysis comes out the same, too.
+- **The Mac has to be quick enough.** All pauses are whole steps of 30 milliseconds, and two agents of a pair never act in the same step. So their order can only change if one of them falls behind by a whole step. The program measures this. In these three rehearsals an agent was up to 2.9 steps late, and still no number was different. But the clock alone can change numbers: with steps of 2 milliseconds, two studies that nobody stopped differed in 89 numbers. So if numbers differ, the program says whether the clock can be the reason.
+- **A small doubt stays.** A long run is more likely to be cut off than a short one, and its replacement may be shorter. This only happens after a stop by force, to at most two runs each time. The result says how many there were.
+
 ### Rehearsals
 
 - **On the made-up store,** all numbers are known and come out right.
@@ -365,6 +412,7 @@ All this rests on ten pairs of one model.
 - **Own times on the made-up store** (30 December), all eight stages. With three sets, four pairs were chosen. Their forecasts said 14.3% on average, and 117 of 1,000 overlapping runs went wrong (11.7%).
 - **Own times on WorkBench's real tools** (30 December), with replies of about 60 ms and two sets. Seven pairs could go wrong with own times and 12 with general ones. In the three pairs that were chosen, the forecasts said 30% on average, and 33 of 105 overlapping runs went wrong (31%). The stage `forecast` took six minutes for 198,765 pairs, once per model.
 - **The costs of the checks on the made-up store** (30 December), all eight stages. A check refused something in 7.6% of all runs, and in 5.0% needlessly. 1.0% of all runs went wrong only because of the checks. A refused run needed only 0.15 replies more on average, because this stand-in gives up after every third refusal. On WorkBench's real tools, the stand-in repeats fixed answers, and no check refused anything. So that rehearsal says nothing about the costs.
+- **All seven databases from the package for Kaggle** (30 December). The stand-in did all 890 tasks alone, three times each. Then `forecast` and `choose` took about eight minutes on this Mac, with other work going on at the same time. On Kaggle the two GPUs wait during that time, so it costs some free minutes.
 - **On retail and AgentDojo's workspace,** the stages for WorkBench alone stay empty, as they should.
 - **On the stored live replies of [step 4.9](live-checks-protocol.md),** the new program for write checks and the old one end the same in all 13,800 runs. They also count the same extra replies. In the 69,000 timed runs of step 4.9, a check refused something in 16,948, and these needed 36,958 more replies, 2.2 each.
 

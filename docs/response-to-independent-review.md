@@ -189,7 +189,7 @@ Codex's wish to report new errors, needless refusals and extra replies next to t
 
 **Feasible? Yes, for one full model.** The whole study would need about 49,300 requests instead of 38,000. That is 60 GPU hours with Qwen, or two weeks of free hours, at the speed of the [Kaggle trial](kaggle-trial-protocol.md#result). With Nemotron 3.5 Lightning it is 96 hours. Both in full take 5.2 weeks, and a third model as slow as Lightning makes it 8.4. The plan has 8. Kaggle promises neither hours nor speed, so the second model should be smaller from the start.
 
-**A restart must be tested first.** L2 alone takes more than one session. A rehearsal has to be cut off by force and must then go on with the same numbers.
+**A restart must be tested first.** L2 alone takes more than one session. A rehearsal has to be cut off by force and must then go on with the same numbers. (Done on this Mac on 30 December, [result](order-study-program.md#on-kaggle-in-sessions).)
 
 ## 6. Sources
 

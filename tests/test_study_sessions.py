@@ -538,6 +538,13 @@ class RehearsalTests(WithFolder):
                 (self.folder / "replies.jsonl").write_text("".join(json.dumps(line) + "\n" for line in [*lines, *more, {"probe": 1}]))
                 self.assertEqual(rehearsal.furthest_behind(self.folder), behind)
 
+    def test_the_verdict(self) -> None:
+        self.assertIsNone(rehearsal.verdict(0, 0.2))
+        self.assertIsNone(rehearsal.verdict(0, 3.0), "the same numbers are the same numbers")
+        self.assertIn("may be the clock's fault", str(rehearsal.verdict(5, 1.0)))
+        self.assertIn("the clock is not the reason", str(rehearsal.verdict(5, 0.9)))
+        self.assertIn("1 numbers are different", str(rehearsal.verdict(1, 0.9)), "one is enough")
+
     def test_it_would_see_a_difference(self) -> None:
         for name in ("one", "other"):
             for stage in rehearsal.STAGES:
@@ -546,6 +553,46 @@ class RehearsalTests(WithFolder):
         self.assertEqual(rehearsal.compare(one, other)["alone.json"], {"values": 2, "different": [], "of_these_by_the_clock": 0, "by_the_clock_and_different": 0})
         files.write_whole(other / "checks.json", json.dumps({"pairs": [{"errors": 1}, {"errors": 3}, {"errors": 0}], "random_starts": {"news": 1}}))
         self.assertEqual(rehearsal.compare(one, other)["checks.json"], {"values": 4, "different": ["/pairs/1/errors", "/pairs/2/errors"], "of_these_by_the_clock": 1, "by_the_clock_and_different": 1})
+
+
+class PageTests(unittest.TestCase):
+    """The page about sessions says what the records and the settings say."""
+
+    PAGE = (ROOT / "docs/order-study-program.md").read_text(encoding="utf-8").partition("\n### On Kaggle, in sessions\n")[2].partition("\n### ")[0]
+    RECORDS = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "runs/order-study-rehearsal").glob("forced-stops-*.json"))]
+
+    def test_no_number_was_different(self) -> None:
+        self.assertEqual([record["seed"] for record in self.RECORDS], [1, 2, 3])
+        stops, compared, by_the_clock = Counter[str](), set(), set()
+        for record in self.RECORDS:
+            stages = [*record["compared"].values(), record["forecast_as_planned"]]
+            self.assertEqual((record["study"], record["of_these_different"], [one["different"] for one in stages]), (rehearsal.STUDY, 0, [[]] * len(stages)))
+            self.assertEqual(set(record["compared"]), {*(f"{stage}.json" for stage in rehearsal.STAGES), *(f"forecasts/session-{n}.json" for n in range(1, 6))})
+            compared.add(sum(one["values"] for one in record["compared"].values()))
+            by_the_clock.add(sum(one["of_these_by_the_clock"] for one in record["compared"].values()))
+            stops.update(how for session in record["sessions"] for how, _after in session["stops"])
+            self.assertLessEqual(record["starts_of_the_program"], sum(len(session["stops"]) for session in record["sessions"]) + 1)
+        words = {"finish": "nearly up", "cut": "had to end it", "server": "server broke down", "program": "program broke down", "lost": "whole session was lost"}
+        for how, what in words.items():
+            self.assertIn(f"{stops[how]} times", next(line for line in self.PAGE.splitlines() if what in line and line.startswith("- ")), how)
+        behind = max(steps for record in self.RECORDS for steps in record["steps_that_an_agent_fell_behind_at_most"])
+        self.assertIn(f"up to {behind:.1f} steps", self.PAGE)
+        cut, runs = (sum(record[what] for record in self.RECORDS) for what in ("overlapping_runs_cut_off", "overlapping_runs"))
+        self.assertIn(f"{cut} of {runs} overlapping runs", self.PAGE)
+        self.assertEqual((len(compared), len(by_the_clock)), (1, 1))
+        numbers, clock = compared.pop(), by_the_clock.pop()
+        self.assertIn(f"We compared {numbers:,} numbers per study", self.PAGE)
+        self.assertIn(f"{numbers - clock:,} were the same at once, and the other {clock} once", self.PAGE)
+        most = max(sum(one["by_the_clock_and_different"] for one in record["compared"].values()) for record in self.RECORDS)
+        self.assertEqual(most, 10)
+        self.assertIn(f"**{clock} numbers depend on single milliseconds,**", self.PAGE)
+        self.assertIn("Up to ten of these were different at first", self.PAGE)
+
+    def test_the_settings(self) -> None:
+        study = sender.TRIALS["study"]
+        self.assertEqual((study["most_hours"] * 60 - study["minutes_to_finish"], study["more"][-1], machine.SERVERS), (10 * 60 + 40, "6", 3))
+        for words in ("after 10 hours and 40 minutes", "longer than 20 minutes", "if six hours are left", "After the third breakdown"):
+            self.assertIn(words, self.PAGE)
 
 
 if __name__ == "__main__":

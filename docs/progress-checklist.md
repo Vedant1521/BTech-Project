@@ -161,7 +161,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
   - [x] The team chose this paper and Kaggle (step 4.11).
   - [ ] The rules are frozen, tagged and pushed (step 4.16).
-  - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41).
+  - [ ] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41). It does so on this Mac. Still missing: the same on a real Kaggle machine.
   - [ ] **Team, by 10 January:** someone read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. Is a university project all right?
   - [x] **Team:** ask the institute for a GPU. We will not get one (30 December), so we stay with Kaggle. Its free hours are enough, but it promises neither them nor its speed. What else is free: [free-gpus.md](free-gpus.md).
   - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours.
@@ -217,7 +217,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] L1 with each run's own times, damage as the main number, both denominators, and totals with and without double bookings (30 December, iteration 35, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] What the write checks cost: new errors, needless refusals and extra replies (rule 9, 30 December, iteration 36, [how it works](order-study-program.md#how-the-new-parts-work)).
   - [x] Work out the size of L2 again, also for pairs that are off and for sessions that differ (30 December, iteration 37, [what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)). The agreed numbers of runs are enough. But if single pairs are off by 10 points or more, ten pairs are too few to say "right".
-  - [ ] Make it work on Kaggle in sessions, and rehearse a forced stop.
+  - [x] Make it work on Kaggle in sessions, and rehearse a forced stop (30 December, iteration 38, [how it works and what came out](order-study-program.md#on-kaggle-in-sessions)). The rehearsal ran on this Mac, with a made-up store. A run on a real Kaggle machine without a GPU is still missing, and it needs a yes first.
   - [ ] One `.py` file for each part that a teammate runs on their own Kaggle account ([how it should work](free-gpus.md#when-teammates-run-a-part)). Rehearse it without a GPU first.
   - [ ] Made-up result tables for the team.
 

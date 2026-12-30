@@ -10,6 +10,7 @@ Everything here was read on 30 December 2026. Offers change, so open the page ag
 - **Second model:** Nemotron 3.5 Lightning. In full it would take 96 hours.
 - **Together that is 156 hours, or a little over five weeks of free hours.** From 18 January to 14 March there are eight. So even both models in full would fit, but with little room for breakdowns. That is why the second study stays smaller.
 - **At least 24 GB of GPU memory,** better 32. The two model files have 22.0 and 19.8 GB, and the text that the model reads needs room, too.
+- **Sessions of at most 12 hours.** The study stops and goes on by itself ([how](order-study-program.md#on-kaggle-in-sessions)).
 - **The same machine for all timed runs of a model.** Another GPU has other reply times, and the forecast depends on them. So we cannot move a model to another host after the freeze.
 
 ## The offers

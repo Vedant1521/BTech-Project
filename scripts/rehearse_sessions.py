@@ -18,7 +18,8 @@ the second study is told how often each run was cut off, and uses the same seeds
 
 Who acts first depends on the clock of this machine, so it should have nothing else to do. Every pause is a whole number
 of steps, and two agents of a pair never act in the same step. So the order can only change if an agent falls behind by a
-whole step. The server says how many steps each reply takes, and the program measures how far any agent fell behind. Only
+whole step. The server says how many steps each reply takes, and the program measures how far any agent fell behind. If
+numbers are different, this says whether the clock can be the reason. Only
 the side analysis with random start times depends on single milliseconds. It is compared after both studies got the times
 that the server had planned.
 
@@ -286,12 +287,21 @@ def rehearse(files: dict[str, bytes], top: Path, port: int, seed: int, shortest:
     starts = Start.lines(kept)
     behind = [furthest_behind(trial) for trial in (kept, whole)]
     return {
-        "steps_that_an_agent_fell_behind_at_most": behind, "the_clock_kept_the_order": max(behind) < 1,
+        "steps_that_an_agent_fell_behind_at_most": behind,
         "study": STUDY, "seed": seed, "sessions": stopped, "sessions_that_were_kept": session - 1, "starts_of_the_program": sum("ended" not in line for line in starts),
         "bytes_cut_off": [line["bytes_cut_off"] for line in starts if line.get("bytes_cut_off")], "overlapping_runs": sum("acts" in line for line in runs), "overlapping_runs_cut_off": sum(cut_off.values()),
         "replies": len(replies), "requests_answered_in_the_sessions_that_were_kept": answered, "replies_of_the_study_without_a_stop": len(again), "of_these_different": sum(replies.get(key) != message for key, message in again.items()),
         "compared": compare(kept, whole), "forecast_as_planned": {"values": len(exact[0]), "different": sorted(where for where in exact[0].keys() | exact[1].keys() if exact[0].get(where, "none") != exact[1].get(where, "none"))},
     }
+
+
+def verdict(different: int, behind: float) -> str | None:
+    """If all numbers are the same, it does not matter how late anybody was."""
+    if not different:
+        return None
+    if behind >= 1:
+        return f"{different} numbers are different, but an agent fell behind by {behind} steps, so this may be the clock's fault. Give this machine nothing else to do and start again"
+    return f"{different} numbers are different, and the clock is not the reason"
 
 
 def main() -> None:
@@ -318,10 +328,8 @@ def main() -> None:
     print(json.dumps({name: [one["values"], one["by_the_clock_and_different"], one["different"][:5]] for name, one in found["compared"].items()}))
     if args.out:
         save(args.out, Path(__file__), found)
-    if not found["the_clock_kept_the_order"]:
-        raise SystemExit(f"An agent fell behind by a whole step, so this comparison says nothing ({different} numbers are different). Give this machine nothing else to do and start again")
-    if different:
-        raise SystemExit(f"{different} numbers are different")
+    if problem := verdict(different, max(found["steps_that_an_agent_fell_behind_at_most"])):
+        raise SystemExit(problem)
 
 
 if __name__ == "__main__":

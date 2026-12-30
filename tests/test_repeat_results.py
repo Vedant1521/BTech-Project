@@ -23,6 +23,7 @@ NOT_REPEATED = {
     r"live-trial/.+": "a live run on Kaggle, and the list of pairs that its own test makes again",
     r"after-news-check/.+|corrections-2026-12-23/.+|recorded-runs/draft-checks\.json": "has a script or test of its own that repeats it",
     r"order-study/rehearsal.*": "a rehearsal with stand-in models, repeated by the tests of the study",
+    r"order-study-rehearsal/.+": "it is cut off at other moments each time, and compares two studies by itself",
     r"p1-reply-metadata/records-200s\.json": "a longer version of reply-metadata",
     r"soundness-2026-12-24/original-explorer\.json": "shows the faults of the old explorer, so today's code must differ",
 }

@@ -167,7 +167,7 @@ All six decisions of [step 4.11](progress-checklist.md#part-4-the-study) were ma
 
 ## What is not built yet
 
-The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21), L1 with each run's own times (rules 5, 6, 16 and 22) and the costs of the write checks (rule 9) were built on 29 and 30 December. The size of L2 was worked out again on 30 December ([what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)).
+The program follows these rules, apart from the points below (step 4.41). The forecast that is saved first (rules 7, 8, 12 and 23), the pairs without risk (rule 20), the real turns (rule 21), L1 with each run's own times (rules 5, 6, 16 and 22) and the costs of the write checks (rule 9) were built on 29 and 30 December. So was the way in which the study stops and goes on, on Kaggle and after a forced stop (rule 23, [how it works](order-study-program.md#on-kaggle-in-sessions)). The size of L2 was worked out again on 30 December ([what we found](order-study-program.md#how-large-the-test-of-the-new-forecast-has-to-be)).
 
 - **A print-out for the two readers** of rule 18. It needs no model, and it can wait until there are errors to read.
 - **The two details that are still open** (see above): the customer in τ²-bench and when an agent is stopped. The program already follows my proposals for them.

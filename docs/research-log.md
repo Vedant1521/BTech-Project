@@ -2035,3 +2035,53 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Not done.** The other points of step 4.41: Kaggle in sessions, the file for teammates and the made-up tables. No model was asked, and nothing was paid.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.
+
+## 2026-12-30 — Iteration 38: the study in sessions on Kaggle, and a rehearsal that is stopped by force (step 4.41)
+
+**Question.** Kaggle ends a session after 12 hours, and the study needs about 60. Can it stop and go on many times without losing anything or changing a number? Rule 23 asks for a rehearsal that is cut off by force.
+
+**Result.** Yes, with made-up agents on this Mac. Three rehearsals were stopped 36 times in all, in five ways, among them 6 sessions that were lost completely. **Each one ended with the same numbers as a study without a stop:** 5,445 of 5,523 at once, and the other 78 once single milliseconds were taken out. 16 of 180 overlapping runs were cut off and started again ([details](order-study-program.md#on-kaggle-in-sessions)).
+
+**Built**
+
+- [study_sessions.py](../scripts/study_sessions.py) and [files.py](../src/live_agents/files.py): the program starts nothing new when the time is nearly up, takes a line that was cut off out of its logs, and notes every start. Result files are written in one go.
+- [send_to_kaggle.py](../scripts/send_to_kaggle.py) and [on_kaggle.py](../scripts/on_kaggle.py) know the study now. `fetch` refuses results that do not go on from ours.
+- [rehearse_sessions.py](../scripts/rehearse_sessions.py) plays Kaggle on this Mac and compares the numbers.
+- [How it works](order-study-program.md#on-kaggle-in-sessions), with the commands.
+
+**What would have gone wrong on Kaggle.** We found all of this before the first session:
+
+1. The package that we upload held only WorkBench. The study also needs τ²-bench and AgentDojo. Our own list of τ²-bench's files lacked three small ones.
+2. After a kill in the middle of a line, every later start would have refused the log, until somebody removed that line by hand.
+3. Kaggle's copy of our code has no git, but the program asked git for its version when it wrote a result.
+4. If the program was killed, its worker processes went on.
+5. `fetch` put all files into one folder, so the next session would not have found its saved forecasts.
+6. A later session that found no earlier results would have started from the beginning without a word.
+
+**Our own choices**
+
+- A session stops starting new things after 10 hours and 40 minutes, and our script ends it after 11 hours. In the live trial, an overlapping run took 263 seconds at most, so 20 minutes are plenty.
+- A session of question L2 begins only if six hours are left. At the speed of the trial it takes about five, so each one gets a session on Kaggle of its own.
+- A cut line is removed without asking. The log says how many bytes that were.
+- Every request has a seed that follows from its number, as in the trials.
+
+**Checks**
+
+- **Known answers.** A log is cut at every possible byte. A study goes on from the files as they were at 16 different moments, with the last line cut off, and keeps every stored reply. Three sessions run through our real script for Kaggle, one of them without any time at all.
+- **All seven databases** load from the package for Kaggle, and a stand-in did their 890 tasks.
+- **46 planted mistakes.** The tests noticed 45 at once. One in the rehearsal's verdict got through, so we added a test that notices it.
+- **The rehearsal itself had three faults at first.** After a breakdown of the server, the session went on to the end, so nothing else was tried. And where our script should have killed the program, the program had stopped by itself a moment before.
+- **The third fault first looked like one of the study.** We ran three rehearsals at the same time on this Mac, and one of them differed in 81 numbers. Most likely the clock was the reason: some replies came too late, so agents acted in another order. We had not kept these runs, so we could not look into them. But with steps of 2 milliseconds, two studies that nobody stopped differ as well, in 89 numbers. We made the pauses more exact, and the program now measures how far any agent falls behind. If numbers differ, it says whether the clock can be the reason. The three rehearsals of the result are the first three after that, one at a time. An agent was up to 2.9 steps late in them. At that moment the program still rejected any comparison with such a delay, so the records say `the_clock_kept_the_order: false`. That was too strict: if all numbers are the same, a delay does not matter. Only this verdict has changed since.
+- **The full test suite** on two clean copies: 693 passed and 166 skipped without downloads, 858 passed and 1 skipped with them.
+
+**What this cannot say.**
+
+- The agents are made up, and no Kaggle machine took part. A real model gives new replies each time, so the same comparison would not work with it.
+- "The same numbers" needs the same seeds. A run that was cut off starts again with new ones, so we told the undisturbed study which runs these were.
+- A long run is more likely to be cut off than a short one. This can shift the result a little, but only after stops by force and for at most two runs each time. The result reports their number.
+
+**Costs.** None. No model was asked, and no Kaggle hours were used.
+
+**Not done.** A run on a real Kaggle machine without a GPU. It costs no GPU hours, but it uploads our code again, so we ask first. From step 4.41, the file for teammates and the made-up tables are left.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the programs, the tests and this entry. No person has checked them yet.
