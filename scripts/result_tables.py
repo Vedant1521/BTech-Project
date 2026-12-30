@@ -171,7 +171,7 @@ def beside(rows: list[Row]) -> Table:
         missed, turns = row.summary("together", "summary_without_risk"), row.summary("together", "summary_of_turns").get("wrong")
         calm = [NONE] * 3
         if "runs" in missed:
-            kinds = [missed["by_kind"].get(kind) for kind in ("news_foretold", "no_news_foretold")]
+            kinds = [missed["by_kind"].get(kind) for kind in ("share_a_record", "only_news")]
             calm = [f"{missed['errors']} of {missed['runs']}", f"below {percent(missed['highest_chance_in_these_pairs'])}", " and ".join(f"{kind['pairs_with_errors']} of {kind['pairs']}" if kind else NONE for kind in kinds)]
         if not turns:
             return [row.label, *calm, *[NONE] * 3]
@@ -179,7 +179,24 @@ def beside(rows: list[Row]) -> Table:
 
     return Table(
         "Next to L2. What does the forecast miss, and is the overlap to blame?", "The first three columns are about pairs without a foretold error, the last three about the pairs of L2. They count every wrong end, also if an agent fails alone.",
-        ("Errors in pairs without risk", "Their chance of an error", "Pairs with an error, with and without foretold news", "Wrong in turn", "Wrong when overlapping", "More by the overlap, in points"), [line(row) for row in rows],
+        ("Errors in pairs without risk", "Their chance of an error", "Pairs with an error, with and without a shared record", "Wrong in turn", "Wrong when overlapping", "More by the overlap, in points"), [line(row) for row in rows],
+    )
+
+
+def against_a_filter(rows: list[Row]) -> Table:
+    def line(row: Row) -> list[str]:
+        found = row.summary("together", "summary_against_a_filter")
+        if "ahead_by" not in found:
+            return [row.label, *[NONE] * 5]
+        ours, theirs = (100 * found["errors_per_run"][which] for which in ("forecast", "filter"))
+        return [
+            row.label, f"{ours:.1f}", f"{theirs:.1f}", f"{signed(100 * found['ahead_by'])} ({between(found['interval_95'], 100, sign=True)})", found["the_forecast_is"],
+            percent(found["share_of_the_filter_with_a_foretold_error"]),
+        ]
+
+    return Table(
+        "Next to L2. Does the forecast beat a simple filter?", "Errors in 100 test runs. The filter keeps every pair in which one agent changes a record that the other one touches. It needs no theory.",
+        ("Pairs chosen by the forecast", "Pairs chosen by the filter", "The forecast finds more", "The forecast is", "Pairs of the filter with a foretold error"), [line(row) for row in rows],
     )
 
 
@@ -208,7 +225,7 @@ def counted_otherwise(rows: list[Row]) -> Table:
 
 
 def tables(rows: list[Row]) -> list[Table]:
-    return [how_often(rows), is_it_right(rows), do_checks_help(rows), beside(rows), counted_otherwise(rows)]
+    return [how_often(rows), is_it_right(rows), do_checks_help(rows), beside(rows), against_a_filter(rows), counted_otherwise(rows)]
 
 
 def read(folder: Path) -> list[Row]:

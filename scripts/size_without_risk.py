@@ -1,14 +1,14 @@
-"""How much can the pairs without risk tell? (rule 20 in docs/order-study-rules-draft.md)
+"""What can the pairs without a foretold error tell? (rule 20 in docs/order-study-rules-draft.md)
 
-In these pairs one agent changes a record that the other one touches, but the runs alone foretell no error. Real
-agents then overlap in a few of them, to see whether the forecast misses errors. This program counts such pairs for
-the models whose WorkBench runs are published (step 4.35), and draws some of them to see how often one agent would
-be told something new because of the other. If nobody ever is, the agents do not affect each other, and a run of
-that pair can hardly show anything.
+The runs alone foretell no error in these pairs, although the agents do affect each other. Real agents then overlap in
+40 of them, to see whether the forecast misses errors. Twenty should be pairs in which one agent changes a record that
+the other one touches, and twenty pairs that only have foretold news. No task may come twice, also not among the pairs
+of L2. This program looks at the 24 models whose WorkBench runs are published (step 4.35): does each of them have enough
+such pairs? And it gives the limits for several designs that need the same number of runs.
 
-It also gives the limits for several designs that need the same number of runs. The first limit is about the drawn
-pairs. The second one is about all pairs like them, so there only the number of pairs counts. And it checks whether each
-model has the 20 pairs with foretold news that the rule wants, none with a task that is already taken.
+It also compares two ways to choose pairs for a test, both from the runs alone. The filter keeps every pair in which one
+agent changes a record that the other one touches. The forecast keeps those with a foretold error. How often would a
+test run then go wrong, if the forecast is right? The study asks the same with real agents.
 
     BENCHMARKS_DIR=... PYTHONHASHSEED=0 PYTHONPATH=src python scripts/size_without_risk.py
 """
@@ -18,8 +18,9 @@ import json
 import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from itertools import combinations
 from pathlib import Path
-from statistics import median
+from statistics import fmean, median
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,11 +31,12 @@ from order_study.databases import database
 from run_order_study import Study
 from study_after_news import foretell, highest_chance, timing_of
 from study_recorded_runs import WORKBENCH, read_model, recorded
+from study_orders import share_a_written_record
+from study_pairs import share_a_record, touched
 from study_together import choose, draw_apart, without_risk
 
 AT_RISK = ROOT / "runs/recorded-runs/pairs-at-risk.json"
-LOOKED_AT, TIMINGS, SEED = 400, 40, "size-without-risk"
-MOST = 6000  # so many pairs are looked at to find those with news
+TIMINGS, SEED = 40, "size-without-risk"
 DESIGNS = ((10, 20), (20, 10), (40, 5))  # pairs, and runs of each
 
 
@@ -47,28 +49,35 @@ def look(model: str) -> dict[str, Any]:
         {"database": "workbench", "tasks": row["tasks"], "error": row["chance"][model]} for row in json.loads(AT_RISK.read_text(encoding="utf-8"))
         if row["database"] == "workbench" and row["chance"].get(model)
     ]
-    some = without_risk(source, runs, {(row["tasks"][0], row["tasks"][1]) for row in risky})  # type: ignore[arg-type]
-    drawn = rng.sample(some, min(LOOKED_AT, len(some)))
+    chance = {(row["tasks"][0], row["tasks"][1]): row["error"] for row in risky}
+    share, _none, at_risk = without_risk(source, runs, set(chance), {})
 
-    def told(pair: tuple[str, str]) -> float:
+    def told(pair: tuple[str, str]) -> bool:
         one, other = runs[pair[0]][0], runs[pair[1]][0]
         assert one and other
         # Only the news counts here, so nobody has to judge the records.
-        return len(foretell(source, one, other, [timing_of(SEED, source, pair, n) for n in range(TIMINGS)], lambda: lambda *_end: True).news) / TIMINGS
+        return bool(foretell(source, one, other, [timing_of(SEED, source, pair, n) for n in range(TIMINGS)], lambda: lambda *_end: True).news)
 
-    news = [told(pair) for pair in drawn]
     tested = {task for row in choose(risky, source.kind, 20, 2, 0.05, rng) for task in row["tasks"]}
-    taken, found, looked = set(tested), 0, 0
-    for pair in rng.sample(some, min(MOST, len(some))):  # the same draw as in the study, where chance puts the pairs in order
-        if found == Study.pairs_without_risk_with_news:
+    first = draw_apart(share, Study.pairs_that_share_a_record, tested, rng)
+    taken = tested | {task for pair in first for task in pair}
+    known, done = {*share, *chance}, [task for task in source.tasks if any(runs[task])]
+    pairs = [pair for pair in combinations(done, 2) if frozenset(pair) not in source.same_job]
+    # Nobody can be told anything new if no table that one agent uses was changed by the other one.
+    others = [pair for pair in pairs if pair not in known and share_a_written_record(*(runs[task][0] for task in pair))]  # type: ignore[arg-type]
+    found = looked = 0
+    for pair in rng.sample(others, len(others)):  # the same draw as in the study, where chance puts the pairs in order
+        if len(first) + found == Study.pairs_without_risk:
             break
         looked += 1
-        if not taken & set(pair) and told(pair) > 0:
+        if not taken & set(pair) and told(pair):
             found, taken = found + 1, taken | set(pair)
+    records = {task: touched(source, runs[task]) for pair in chance for task in pair}
     return {
-        "tasks_done": sum(run is not None for (run,) in runs.values()), "pairs_with_a_foretold_error": len(risky), "pairs_without": len(some), "looked_at": len(drawn),
-        "share_in_which_nobody_is_ever_told_anything_new": news.count(0) / len(news), "pairs_that_can_be_drawn": len(draw_apart(some, len(some), tested, rng)),
-        "found_with_news": found, "looked_at_for_them": looked,
+        "tasks_done": len(done), "pairs": len(pairs), "share_a_record_without_a_foretold_error": len(share), "share_a_record_and_an_error_is_foretold": at_risk,
+        "only_an_error_is_foretold": sum(not share_a_record(*(records[task] for task in pair)) for pair in chance), "of_which_have_news": sum(map(told, share)) / len(share),
+        "drawn_that_share_a_record": len(first), "drawn_with_news_only": found, "looked_at_for_them": looked, "all_drawn": len(first) + found,
+        "errors_per_run": {"of_the_filter": sum(value for pair, value in chance.items() if share_a_record(*(records[task] for task in pair))) / (len(share) + at_risk), "of_the_forecast": fmean(chance.values()) if chance else 0.0},
     }
 
 
@@ -76,12 +85,13 @@ def main() -> None:
     models = list(recorded.workbench_models())
     with ProcessPoolExecutor(6) as pool:
         found = dict(zip(models, pool.map(look, models)))
-    over_models = {what: {"lowest": min(some), "median": median(some), "highest": max(some)} for what in next(iter(found.values())) if (some := [one[what] for one in found.values()])}
+    flat = [{**one, **{f"errors_per_run_{which}": value for which, value in one["errors_per_run"].items()}} for one in found.values()]
+    over_models = {what: {"lowest": min(some), "median": median(some), "highest": max(some)} for what in flat[0] if what != "errors_per_run" and (some := [one[what] for one in flat])}
     limits = {
         f"{pairs} pairs with {runs} runs each": {"of_the_runs_of_these_pairs": highest_chance(0, pairs * runs), "of_all_such_pairs": highest_chance(0, pairs)} for pairs, runs in DESIGNS
     }
     save(ROOT / "runs/order-study-sizing/without-risk.json", Path(__file__), {
-        "settings": {"looked_at": LOOKED_AT, "timings": TIMINGS, "seed": SEED}, "models": found, "over_models": over_models, "highest_share_with_an_error_if_none_is_seen": limits,
+        "settings": {"timings": TIMINGS, "seed": SEED}, "models": found, "over_models": over_models, "highest_share_with_an_error_if_none_is_seen": limits,
     })
     print(json.dumps({"over_models": over_models, "limits": limits}, indent=1))
 

@@ -15,7 +15,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 import made_up_results as made_up
 import size_one_guess as one_guess
-from result_tables import ONLY_ALONE, Row, beside, checks_help, counted_otherwise, do_checks_help, forecast_is, how_often, is_it_right, tables
+from result_tables import ONLY_ALONE, Row, against_a_filter, beside, checks_help, counted_otherwise, do_checks_help, forecast_is, how_often, is_it_right, tables
 from study_together import gap
 
 ROWS = made_up.every_study()
@@ -81,6 +81,12 @@ class InventedStudyTests(unittest.TestCase):
         self.assertAlmostEqual(turns["when_overlapping"], of("A", "together")["errors"]["in_overlapping_runs"] + 2 / 50)
         self.assertEqual([of(name, "together", "summary_without_risk")["errors"] for name in "ABCDEF"], [0, 4, 0, 0, 9, 0])
 
+    def test_against_a_filter(self) -> None:
+        found = {name: of(name, "together", "summary_against_a_filter") for name in "ABCDEF"}
+        self.assertEqual({one["the_forecast_is"] for one in found.values()}, {"ahead"})  # as soon as pairs without a foretold error hardly go wrong
+        rest, together = 450 / 470, of("E", "together")
+        self.assertAlmostEqual(found["E"]["ahead_by"], rest * (together["errors"]["in_overlapping_runs"] - 9 / 100))
+
     def test_no_task_twice(self) -> None:
         pairs = made_up.pairs_at_risk(20)
         self.assertEqual(len({task for pair in pairs for task in pair}), 40)
@@ -133,7 +139,8 @@ class TableTests(unittest.TestCase):
                     "pairs_of_the_trial": {"errors": {"difference": 0.49, "interval_95": [-0.50, 0.51]}, "news": {"difference": 0.95}}, "other_pairs": {"errors": {"difference": 0.52, "interval_95": [-0.53, 0.54]}},
                     "brier_score": {"one_guess_for_all_pairs": {"ours_is_lower_by": 0.19, "interval_95": [0.02, 0.21]}, "with_general_times": {"ours_is_lower_by": -0.61, "interval_95": [-0.62, -0.63]}},
                 }},
-                "summary_without_risk": {"x": {"runs": 200, "errors": 22, "highest_chance_in_these_pairs": 0.23, "by_kind": {"news_foretold": {"pairs": 24, "pairs_with_errors": 25}, "no_news_foretold": {"pairs": 26, "pairs_with_errors": 27}}}},
+                "summary_without_risk": {"x": {"runs": 200, "errors": 22, "highest_chance_in_these_pairs": 0.23, "by_kind": {"share_a_record": {"pairs": 24, "pairs_with_errors": 25}, "only_news": {"pairs": 26, "pairs_with_errors": 27}}}},
+                "summary_against_a_filter": {"x": {"errors_per_run": {"forecast": 0.62, "filter": 0.63}, "ahead_by": -0.64, "interval_95": [-0.65, 0.66], "the_forecast_is": "cannot tell", "share_of_the_filter_with_a_foretold_error": 0.67}},
                 "summary_of_turns": {"x": {"wrong": {"in_turn": 0.28, "when_overlapping": 0.29, "more_by_the_overlap": 0.30, "interval_95": [0.31, 0.32]}, "wrong_without_double_bookings": {"in_turn": 0.99, "more_by_the_overlap": 0.55, "interval_95": [-0.56, 0.57]}}},
             },
             "checks": {"summary": {"x": {
@@ -147,6 +154,7 @@ class TableTests(unittest.TestCase):
             [["X", "11 pairs, 1,001 runs", "12.0%", "13.0%", "−1.0 (−14.0 to +15.0)", "+16.0 (−17.0 to +18.0)", "cannot tell", "better (+0.190, +0.020 to +0.210)"]],
             [["X", "33.0", "34.0", "−35.0 (−36.0 to +37.0)", "cannot tell", "−38.0 to +39.0", "40.0", "41.0", "−0.4"]],
             [["X", "22 of 200", "below 23.0%", "25 of 24 and 27 of 26", "28.0%", "29.0%", "+30.0 (+31.0 to +32.0)"]],
+            [["X", "62.0", "63.0", "−64.0 (−65.0 to +66.0)", "cannot tell", "67.0%"]],
             [["X", "43.0 / 44.0 / 45.0", "+46.0 (−47.0 to +48.0)", "+49.0 (−50.0 to +51.0)", "+52.0 (−53.0 to +54.0)", "worse (−0.610, −0.620 to −0.630)", "−58.0 (−59.0 to +60.0)", "+55.0 (−56.0 to +57.0)"]],
         ])
 
@@ -163,7 +171,7 @@ class TableTests(unittest.TestCase):
 
     def test_a_test_that_was_not_made(self) -> None:
         self.assertEqual(is_it_right(self.ROWS).rows[-1][1], "not passed: only 6 pairs, and 8 are needed")
-        self.assertEqual(beside(self.ROWS).rows[-1][1:], ["–"] * 6)
+        self.assertEqual((beside(self.ROWS).rows[-1][1:], against_a_filter(self.ROWS).rows[-1][1:]), (["–"] * 6, ["–"] * 5))
         self.assertEqual([cell == "–" for cell in counted_otherwise(self.ROWS).rows[-1][1:]], [False, True, True, True, True, False, True])
 
 
@@ -176,7 +184,7 @@ class PageTests(unittest.TestCase):
     def test_nobody_can_take_them_for_results(self) -> None:
         self.assertIn("Every number in the tables on this page is invented", self.TEXT.split("\n## ")[0])
         inside = re.findall(r"<!-- invented: \w+ -->\n(.*?)<!-- end -->", self.TEXT, re.DOTALL)
-        self.assertEqual(len(inside), 5)
+        self.assertEqual(len(inside), 6)
         for table in (*inside, *made_up.every_table(ROWS).values()):
             self.assertRegex(table, r"\n\| Invented outcome \|")
         self.assertFalse([path for path in (ROOT / "runs").rglob("*invented*")])

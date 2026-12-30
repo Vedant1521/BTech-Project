@@ -32,7 +32,7 @@ import study_checks
 from order_study.databases import Database
 from result_tables import Row, tables
 from run_order_study import Study, stage_answers
-from study_together import compare_all, compare_with_turns, what_was_missed
+from study_together import against_a_filter, compare_all, compare_with_turns, what_was_missed
 
 PAGE = ROOT / "docs/made-up-results.md"
 NAME, STUDY = "invented", Study(by_group=False, booking_apart=True, most_requests=300)  # these three belong to the old study plan
@@ -179,20 +179,21 @@ def in_turn(row: dict[str, Any], turns: int) -> dict[str, Any]:
 
 
 def pairs_without_risk(outcome: Outcome) -> list[dict[str, Any]]:
-    """Forty pairs. In the first twenty, news was foretold, and the errors are among them."""
+    """Forty pairs. In the first twenty, one agent changes a record that the other one touches, and the errors are among them."""
     return [
-        {"first_forecast_of_news": 0.3 if n < STUDY.pairs_without_risk_with_news else 0.0, "runs": STUDY.runs_without_risk, "errors": int(n < outcome.missed), "errors_by_double_booking": 0, "runs_with_news": 1, "runs_without_news_in_which_an_agent_failed": 0, "requests": 45}
+        {"shares_a_record": n < STUDY.pairs_that_share_a_record, "runs": STUDY.runs_without_risk, "errors": int(n < outcome.missed), "errors_by_double_booking": 0, "runs_with_news": 1, "runs_without_news_in_which_an_agent_failed": 0, "requests": 45}
         for n in range(STUDY.pairs_without_risk)
     ]
 
 
 def together(outcome: Outcome) -> dict[str, Any]:
     if outcome.pairs < FEWEST_PAIRS:  # the study then leaves out all that belongs to L2
-        return {"gate": {NAME: f"not passed: only {outcome.pairs} pairs, and {FEWEST_PAIRS} are needed"}, "summary": {}, "summary_without_risk": {}, "summary_of_turns": {}}
+        return {"gate": {NAME: f"not passed: only {outcome.pairs} pairs, and {FEWEST_PAIRS} are needed"}, "summary": {}, "summary_without_risk": {}, "summary_against_a_filter": {}, "summary_of_turns": {}}
     rows = overlapping(outcome)
-    turns = [in_turn(row, STUDY.fresh_runs_alone // len(rows)) for row in rows]
+    turns, calm = [in_turn(row, STUDY.fresh_runs_alone // len(rows)) for row in rows], pairs_without_risk(outcome)
+    filtered = {"share_a_record": 450, "share_a_record_and_an_error_is_foretold": outcome.pairs}  # about as in the recorded runs of a good model
     return {
-        "gate": {NAME: "passed"}, "summary": {NAME: compare_all(rows)}, "pairs": rows, "summary_without_risk": {NAME: what_was_missed(pairs_without_risk(outcome))}, "summary_of_turns": {NAME: compare_with_turns(turns)},
+        "gate": {NAME: "passed"}, "summary": {NAME: compare_all(rows)}, "pairs": rows, "summary_without_risk": {NAME: what_was_missed(calm)}, "summary_against_a_filter": {NAME: against_a_filter(rows, calm, filtered)}, "summary_of_turns": {NAME: compare_with_turns(turns)},
     }
 
 
@@ -222,7 +223,7 @@ def every_study() -> list[Row]:
 
 def every_table(rows: list[Row]) -> dict[str, str]:
     """By a short name, which also marks its place on the page."""
-    return dict(zip(("L1", "L2", "L3", "beside", "otherwise"), (table.text("Invented outcome") for table in tables(rows)), strict=True))
+    return dict(zip(("L1", "L2", "L3", "beside", "filter", "otherwise"), (table.text("Invented outcome") for table in tables(rows)), strict=True))
 
 
 def with_tables(page: str, rows: list[Row]) -> str:

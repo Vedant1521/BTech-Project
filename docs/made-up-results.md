@@ -79,7 +79,7 @@ These are the tables that the paper would have, with one row for each invented s
 <!-- invented: beside -->
 **Next to L2. What does the forecast miss, and is the overlap to blame?** The first three columns are about pairs without a foretold error, the last three about the pairs of L2. They count every wrong end, also if an agent fails alone.
 
-| Invented outcome | Errors in pairs without risk | Their chance of an error | Pairs with an error, with and without foretold news | Wrong in turn | Wrong when overlapping | More by the overlap, in points |
+| Invented outcome | Errors in pairs without risk | Their chance of an error | Pairs with an error, with and without a shared record | Wrong in turn | Wrong when overlapping | More by the overlap, in points |
 | --- | --- | --- | --- | --- | --- | --- |
 | A. All goes well | 0 of 200 | below 1.5% | 0 of 20 and 0 of 20 | 12.5% | 33.5% | +21.0 (+9.8 to +32.2) |
 | B. Many errors after news | 4 of 200 | below 4.5% | 4 of 20 and 0 of 20 | 12.5% | 33.5% | +21.0 (+9.8 to +32.2) |
@@ -91,6 +91,22 @@ These are the tables that the paper would have, with one row for each invented s
 <!-- end -->
 
 **Look at** "Wrong in turn": agents also fail when they do not overlap. Only the last column is the overlap's fault.
+
+<!-- invented: filter -->
+**Next to L2. Does the forecast beat a simple filter?** Errors in 100 test runs. The filter keeps every pair in which one agent changes a record that the other one touches. It needs no theory.
+
+| Invented outcome | Pairs chosen by the forecast | Pairs chosen by the filter | The forecast finds more | The forecast is | Pairs of the filter with a foretold error |
+| --- | --- | --- | --- | --- | --- |
+| A. All goes well | 29.5 | 1.3 | +28.2 (+21.6 to +34.8) | ahead | 4.3% |
+| B. Many errors after news | 29.5 | 5.1 | +24.4 (+17.0 to +31.8) | ahead | 4.3% |
+| C. Right on average, but not about single pairs | 28.0 | 1.2 | +26.8 (+26.8 to +26.8) | ahead | 4.3% |
+| D. Few pairs, so we cannot tell | 45.9 | 1.0 | +44.9 (+36.1 to +53.7) | ahead | 2.2% |
+| E. The forecast is wrong | 46.5 | 10.6 | +35.9 (+28.3 to +43.6) | ahead | 4.3% |
+| F. The checks do as much harm as good | 34.2 | 1.5 | +32.7 (+26.4 to +39.1) | ahead | 4.3% |
+| G. Hardly any risk | – | – | – | – | – |
+<!-- end -->
+
+**Look at** E: even a wrong forecast beats the filter by far. So this table cannot say that the forecast is right, only that it saves test runs.
 
 <!-- invented: otherwise -->
 **The same, counted in other ways.** The first and the sixth column are runs in 100,000, the others points. L1 and L2 without double bookings stand in their own tables.

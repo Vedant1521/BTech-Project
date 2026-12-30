@@ -9,7 +9,7 @@ import json
 import random
 import sys
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from functools import lru_cache
 from pathlib import Path
 from statistics import fmean
@@ -221,6 +221,35 @@ def effect_by_record(reads: frozenset[str], writes: frozenset[str]) -> Effect:
         seen=frozenset(touched | looked), changed=frozenset(written | ({WHOLE_CALENDAR} if in_calendar else set())),
         must_be_current={RECORD: frozenset(written - new), CALENDAR: frozenset({WHOLE_CALENDAR} if any(r[0] == "calendar.events" for r in new) else ())},
     )
+
+
+class Touched(NamedTuple):
+    """The records of an agent alone that were there before it began. Records that it made itself are left out, because the other agent never made the same."""
+
+    changed: frozenset[tuple[str, str]]
+    looked_up_or_changed: frozenset[tuple[str, str]]
+
+
+def touched(source: Database, runs: Iterable[Run | None]) -> Touched:
+    """Of all its runs together. The logs of WorkBench's tools only name whole tables, so the calls are made once more."""
+    changed: set[tuple[str, str]] = set()
+    every: set[tuple[str, str]] = set()
+    for run in filter(None, runs):
+        now: Changed = {}
+        made: set[tuple[str, str]] = {WHOLE_CALENDAR}
+        for call in run.calls:
+            with ONE_AT_A_TIME:
+                reply = source.tools.call(now, *call)
+            meaning = effect_of(source, now, reply.changed, call, reply.text)
+            now, made = reply.changed, made | (meaning.changed - meaning.must_be_current[RECORD])
+            changed |= (meaning.changed & meaning.must_be_current[RECORD]) - made
+            every |= meaning.seen - made
+    return Touched(frozenset(changed), frozenset(every | changed))
+
+
+def share_a_record(one: Touched, other: Touched) -> bool:
+    """One agent changes a record that the other one looks up or changes. Whoever knows only the runs alone can check this without our theory."""
+    return bool(one.changed & other.looked_up_or_changed or other.changed & one.looked_up_or_changed)
 
 
 # --- One pair in the main runs

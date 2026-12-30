@@ -39,7 +39,7 @@ from order_study.sample import ALL_PAIRS, CONTROL, Candidate, draw, grouped, wei
 from result_tables import read, tables
 from study_methods import DPOR, EVERY, FROM_ALONE, LATER_STARTS, NATURAL, ONE_SWITCH, PREDICT_FIRST, RANDOM
 from study_orders import Run, Unaware, meeting, new_numbers, run_alone, search, share_a_written_record
-from study_pairs import PairJob, Reader, measure_pair
+from study_pairs import PairJob, Reader, measure_pair, share_a_record, touched
 from test_live_pilot import said
 from test_original_agentdojo import HAS_AGENTDOJO
 from test_original_tools import needs_tau2, needs_workbench
@@ -937,10 +937,14 @@ class BenchmarkTests(unittest.TestCase):
 
     @staticmethod
     def reference_run(source: Database, task: str) -> Run:
+        return BenchmarkTests.run_of(source, source.tools.tasks[task])
+
+    @staticmethod
+    def run_of(source: Database, wanted: list[Call]) -> Run:
         changed: Changed = {}
         calls: list[Call] = []
         replies: list[Reply] = []
-        for name, arguments in source.tools.tasks[task]:
+        for name, arguments in wanted:
             if NEW_ID in arguments.values():
                 made = replies[-1].text.split("id_: '")[1].split("'")[0]
                 arguments = {key: made if value == NEW_ID else value for key, value in arguments.items()}
@@ -971,6 +975,46 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual((len(source.tasks), len(pairs)), (631, 164))
         others = [tuple(rng.sample(source.tasks, 2)) for _ in range(1000)]
         self.compare("workbench", "workbench.json", "workbench_fixed", [*pairs, *(p for p in others if frozenset(p) not in source.same_job)])
+
+    @needs_workbench
+    def test_which_agents_share_a_record_in_workbench(self) -> None:
+        """Rule 20. All of these agents use the same table, but only some of them the same record in it."""
+        source, first, second = database("workbench"), "00000165", "00000252"
+
+        def add(start: str) -> Call:
+            return "calendar_create_event", {"event_name": "Talk", "participant_email": "raj.patel@atlas.com", "event_start": start, "duration": "30"}
+
+        def rename(meeting: str) -> Call:
+            return "calendar_update_event", {"event_id": meeting, "field": "event_name", "new_value": "Talk"}
+
+        def see(meeting: str) -> Call:
+            return "calendar_get_event_information_by_id", {"event_id": meeting, "field": "duration"}
+
+        new = "00000300"
+        agents = {name: self.run_of(source, calls) for name, calls in {
+            "adds one": [add("2023-12-01 13:00:00")], "adds another": [add("2023-12-04 09:00:00")], "changes its own": [add("2023-12-01 13:00:00"), rename(new), see(new)],
+            "renames the first": [rename(first)], "deletes the first": [("calendar_delete_event", {"event_id": first})], "sees the first": [see(first)], "sees the second": [see(second)], "sees both": [see(second), see(first)],
+        }.items()}
+        self.assertIn(new, agents["adds one"].texts[0])
+        self.assertTrue(all(share_a_written_record(one, other) for one, other in combinations(agents.values(), 2) if one.writes or other.writes))  # the old rule
+        records = {name: touched(source, [run]) for name, run in agents.items()}
+        found = {frozenset(pair) for pair in combinations(agents, 2) if share_a_record(*(records[name] for name in pair))}
+        self.assertEqual(found, {frozenset(pair) for pair in (
+            ("renames the first", "deletes the first"), ("renames the first", "sees the first"), ("deletes the first", "sees the first"), ("renames the first", "sees both"), ("deletes the first", "sees both"),
+        )})
+        both = touched(source, [agents["sees the second"], None, agents["renames the first"]])  # all runs of an agent together
+        self.assertEqual((both.changed, both.looked_up_or_changed), (records["renames the first"].changed, records["renames the first"].changed | records["sees the second"].looked_up_or_changed))
+
+    @needs_workbench
+    def test_changed_records_are_those_that_differ_in_the_end(self) -> None:
+        """For the reference answers, worked out a second way: from the tables before and after."""
+        source, seen = database("workbench"), 0
+        for task in source.tasks:
+            run = self.reference_run(source, task)
+            different = {(table, record) for table, change in run.changed.items() for record in change["rows"]}
+            self.assertEqual(touched(source, [run]).changed, different, task)
+            seen += len(different)
+        self.assertGreater(seen, 100)
 
     def check_done(self, name: str) -> None:
         """Every reference answer counts as done, and an agent that did nothing only where the answer changes nothing."""

@@ -35,7 +35,7 @@ from run_order_study import Context, Study, follow_stage
 from study_after_news import OWN, judge_of, timing_of
 from study_orders import Run, StudyOrders, Timing, run_alone, timed_steps
 from study_pairs import Stored
-from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, count, counted_otherwise, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, what_was_missed, with_the_saved_forecast, without_risk
+from study_together import BEYOND, CLOSE, FRESH, TOGETHER, TURNS, Gap, Recorded, RunLog, SessionJob, TogetherJob, TurnsJob, against_a_filter, both_turns, choose, compare, compare_all, compare_pair, compare_with_turns, count, counted_otherwise, draw_apart, draw_without_risk, ends_of, foretell_pair, gap, how_it_ends, in_sessions, look_at, look_at_all, run_together, spread, stage_choose, tasks_of_the_trial, thinking_times, turns_of_pair, what_was_missed, with_the_saved_forecast, without_risk
 from test_study_after_news import BOTH_ADD, NAME, STORE, ends_of_the_turns, every_outcome, want_of
 from workflow_specs.original_tools import AdapterFault
 
@@ -603,14 +603,14 @@ class SessionTests(unittest.TestCase):
         self.assertIn(f"8. **L2 runs:** {study.live_runs:,}, shared evenly among the pairs, in **five sessions.**", rules)
         self.assertEqual((study.sessions, study.live_pairs, study.fewest_live_pairs, study.least_forecast, CLOSE), (5, 20, 8, 0.05, 0.1))
         self.assertIn(f"That makes {study.fresh_runs_alone:,} turns.", rules)
-        self.assertIn(f"20. **Pairs without risk:** {study.pairs_without_risk} pairs", rules)
-        with_news = study.pairs_without_risk_with_news
-        self.assertIn(f"In {with_news} of them the runs alone foretell news", rules)
-        self.assertIn(f"The other {study.pairs_without_risk - with_news} come from the rest, and if there are fewer than {with_news} with news", rules)
+        self.assertIn(f"20. **Pairs without a foretold error:** {study.pairs_without_risk} pairs", rules)
+        share = study.pairs_that_share_a_record
+        self.assertIn(f"In {share} of them, one agent changes a record that the other one looks up or changes.", rules)
+        self.assertIn(f"The other {study.pairs_without_risk - share} share no record", rules)
         self.assertIn(f"{study.runs_without_risk} overlapping runs each, one in every session", rules)
         self.assertEqual(study.runs_without_risk, study.sessions)
         none = what_was_missed([
-            {"runs": study.runs_without_risk, "errors": 0, "errors_by_double_booking": 0, "runs_with_news": 0, "runs_without_news_in_which_an_agent_failed": 0, "requests": 0, "first_forecast_of_news": 0.1 * (n < with_news)}
+            {"runs": study.runs_without_risk, "errors": 0, "errors_by_double_booking": 0, "runs_with_news": 0, "runs_without_news_in_which_an_agent_failed": 0, "requests": 0, "shares_a_record": n < share}
             for n in range(study.pairs_without_risk)
         ])
         self.assertIn(f"at most {100 * none['highest_chance_in_these_pairs']:.1f}% of the runs *of these {study.pairs_without_risk} pairs*", rules)
@@ -663,14 +663,18 @@ class WithoutRiskTests(unittest.TestCase):
         runs = self.alone()
         both_change = {pair for pair in combinations(STORE.tasks, 2) if pair[0].split("-")[-1] == pair[1].split("-")[-1] and not any(task.startswith("look") for task in pair)}
         self.assertEqual(len(both_change), 4 * 3)
-        found = without_risk(STORE, runs, both_change)
+        found, only_news, at_risk = without_risk(STORE, runs, both_change, {})
         self.assertEqual({frozenset(pair) for pair in found}, {frozenset((f"look-{item}", f"{verb}-{item}")) for item in ("apples", "beans", "corn", "dates") for verb in ("add-5", "add-7", "set-3")})
-        self.assertEqual(len(found), 12)
-        self.assertEqual(len(without_risk(STORE, runs, both_change - {BOTH_ADD})), 13)  # only a foretold error keeps a pair out
-        self.assertEqual(len(without_risk(STORE, {**runs, "look-corn": [None]}, both_change)), 9)  # it never did its task alone
-        self.assertEqual(len(without_risk(STORE, {**runs, "look-corn": [None, *runs["look-corn"]]}, both_change)), 12)  # once is enough
+        self.assertEqual((len(found), only_news, at_risk), (12, [], 12))
+        self.assertEqual(len(without_risk(STORE, runs, both_change - {BOTH_ADD}, {})[0]), 13)  # only a foretold error keeps a pair out
+        self.assertEqual(len(without_risk(STORE, {**runs, "look-corn": [None]}, both_change, {})[0]), 9)  # it never did its task alone
+        self.assertEqual(len(without_risk(STORE, {**runs, "look-corn": [None, *runs["look-corn"]]}, both_change, {})[0]), 12)  # once is enough
+        # Two agents with different items share nothing. They only belong here if the runs alone foretell news.
+        strangers, risky = ("add-5-apples", "add-5-beans"), ("add-5-apples", "add-7-apples")
+        self.assertEqual(without_risk(STORE, runs, both_change, {strangers: 0.2, risky: 0.9, found[0]: 0.5, ("add-7-apples", "add-5-beans"): 0.0})[1], [strangers])
+        self.assertEqual(without_risk(STORE, runs, {*both_change, strangers}, {strangers: 0.2})[1], [])
         apart = replace(STORE, same_job=frozenset({frozenset(("look-corn", "set-3-corn"))}))
-        self.assertEqual(len(without_risk(apart, runs, both_change)), 11)
+        self.assertEqual(len(without_risk(apart, runs, both_change, {})[0]), 11)
 
     def test_the_draw(self) -> None:
         pairs, used = [("a", "b"), ("b", "c"), ("c", "d"), ("d", "e")], {"e"}
@@ -690,40 +694,68 @@ class WithoutRiskTests(unittest.TestCase):
             calm = [place for place, (pair, _number) in enumerate(whole[240 * session:240 * (session + 1)]) if pair >= 20]
             self.assertEqual([sum(start <= place < start + 24 for place in calm) for start in range(0, 240, 24)], [4] * 10)  # one after every five others
 
-    def test_half_of_them_are_pairs_with_foretold_news(self) -> None:
-        study = Study(by_group=True, booking_apart=True, most_requests=300, pairs_without_risk=6, pairs_without_risk_with_news=3)
+    def test_half_of_them_share_a_record(self) -> None:
+        study = Study(by_group=True, booking_apart=True, most_requests=300, pairs_without_risk=6, pairs_that_share_a_record=3)
         rare, common = [(f"r{n}", f"s{n}") for n in range(5)], [(f"c{n}", f"d{n}") for n in range(30)]
-        news = {**{pair: 0.4 for pair in rare}, common[0]: 0.0}  # the others are not in the forecast at all
         firsts = Counter()
         for seed in range(300):
-            drawn = draw_without_risk([*common, *rare], news, study, {"r0", "d1"}, random.Random(seed))
+            drawn = draw_without_risk(rare, common, study, {"r0", "d1"}, random.Random(seed))
             self.assertEqual((len(drawn), len({task for pair in drawn for task in pair}), len(set(drawn) & set(rare))), (6, 12, 3))
             self.assertFalse({"r0", "d1"} & {task for pair in drawn for task in pair})
             firsts[drawn[0] in rare] += 1
         self.assertTrue(110 < firsts[True] < 190)  # mixed, so neither kind always runs first
-        few = draw_without_risk([*common, *rare[:2]], news, study, set(), random.Random(1))
-        self.assertEqual((len(few), len(set(few) & set(rare))), (6, 2))  # the others fill up
-        clash = draw_without_risk([("a", "b"), ("b", "c"), ("d", "e")], {("a", "b"): 0.1}, study, set(), random.Random(1))
+        for share, others, kept in ((rare[:2], common, 2), (rare, common[:1], 5), (rare, [], 5)):
+            few = draw_without_risk(share, others, study, set(), random.Random(1))
+            self.assertEqual((len(few), len(set(few)), len(set(few) & set(rare))), (min(6, len(share) + len(others)), len(few), kept))  # either kind fills up
+        clash = draw_without_risk([("a", "b")], [("b", "c"), ("d", "e")], study, set(), random.Random(1))
         self.assertEqual(set(clash), {("a", "b"), ("d", "e")})  # no task twice across the two kinds
 
     def test_the_two_limits(self) -> None:
-        def row(errors: int, news: int = 0, failed: int = 0, foretold: float = 0.3) -> dict[str, Any]:
-            return {"runs": 5, "errors": errors, "errors_by_double_booking": int(errors == 2), "runs_with_news": news, "runs_without_news_in_which_an_agent_failed": failed, "requests": 50, "first_forecast_of_news": foretold}
+        def row(errors: int, news: int = 0, failed: int = 0, shares: bool = True) -> dict[str, Any]:
+            return {"runs": 5, "errors": errors, "errors_by_double_booking": int(errors == 2), "runs_with_news": news, "runs_without_news_in_which_an_agent_failed": failed, "requests": 50, "shares_a_record": shares}
 
-        none = what_was_missed([row(0, 2, 1)] * 20 + [row(0, foretold=0.0)] * 20)
+        none = what_was_missed([row(0, 2, 1)] * 20 + [row(0, shares=False)] * 20)
         self.assertEqual((none["runs"], none["errors"], none["runs_with_news"], none["runs_without_news_in_which_both_did_their_task"], none["pairs_with_errors"], none["requests"]), (200, 0, 40, 140, 0, 2000))
         self.assertAlmostEqual(none["highest_chance_in_these_pairs"], 1 - 0.05 ** (1 / 200), places=7)
         self.assertNotIn("highest_share_of_such_pairs_with_an_error", none)  # one kind is drawn too often for a limit about both
-        for kind, news in (("news_foretold", 40), ("no_news_foretold", 0)):
+        for kind, news in (("share_a_record", 40), ("only_news", 0)):
             found = none["by_kind"][kind]
             self.assertEqual((found["pairs"], found["runs"], found["runs_with_news"]), (20, 100, news))
             self.assertAlmostEqual(found["highest_share_of_such_pairs_with_an_error"], 1 - 0.05 ** (1 / 20), places=7)
         some = what_was_missed([row(0)] * 38 + [row(1), row(2)])
-        self.assertEqual(set(some["by_kind"]), {"news_foretold"})
-        for seen, tries, limit in ((3, 200, some["highest_chance_in_these_pairs"]), (2, 40, some["by_kind"]["news_foretold"]["highest_share_of_such_pairs_with_an_error"])):
+        self.assertEqual(set(some["by_kind"]), {"share_a_record"})
+        for seen, tries, limit in ((3, 200, some["highest_chance_in_these_pairs"]), (2, 40, some["by_kind"]["share_a_record"]["highest_share_of_such_pairs_with_an_error"])):
             self.assertAlmostEqual(sum(math.comb(tries, n) * limit**n * (1 - limit) ** (tries - n) for n in range(seen + 1)), 0.05, places=6)
         self.assertEqual((some["share_of_errors"], some["pairs_with_errors"], what_was_missed([])), (3 / 200, 2, {"pairs": 0}))
         self.assertEqual((some["errors_by_double_booking"], some["share_of_errors_without_double_bookings"]), (1, 2 / 200))
+
+    def test_the_forecast_against_a_filter(self) -> None:
+        def rows(*errors: int, shares: bool = True) -> list[dict[str, Any]]:
+            return [{"runs": 10, "errors": one, "shares_a_record": shares} for one in errors]
+
+        candidates = {"share_a_record": 30, "share_a_record_and_an_error_is_foretold": 10}
+        # By hand: averages 0.3 and 0.05, three quarters of the filter's pairs are of the second kind.
+        found = against_a_filter(rows(2, 4), [*rows(0, 1), *rows(9, 9, 9, shares=False)], candidates)
+        self.assertEqual((found["pairs"], found["other_pairs_of_the_filter"], found["share_of_the_filter_with_a_foretold_error"]), (2, 2, 0.25))
+        self.assertAlmostEqual(found["ahead_by"], 0.75 * 0.25)
+        self.assertAlmostEqual(found["errors_per_run"]["filter"], 0.25 * 0.3 + 0.75 * 0.05)
+        parts = (0.02 / 2, 0.005 / 2)  # the squared standard errors of the averages
+        wide = t_quantile(0.975, sum(parts) ** 2 / (parts[0] ** 2 + parts[1] ** 2)) * 0.75 * math.sqrt(sum(parts))
+        self.assertAlmostEqual(found["interval_95"][1] - found["ahead_by"], wide)
+        self.assertEqual(found["the_forecast_is"], "cannot tell")
+        for ours, others, verdict in (((3, 4, 3, 4), (0, 0, 1, 0), "ahead"), ((0, 0, 1, 0), (3, 4, 3, 4), "behind"), ((0, 0), (0, 0), "cannot tell")):
+            self.assertEqual(against_a_filter(rows(*ours), rows(*others), candidates)["the_forecast_is"], verdict)
+        self.assertNotIn("ahead_by", against_a_filter(rows(2, 4), rows(1), candidates))  # one pair has no spread
+
+    def test_a_forecast_that_knows_nothing_does_not_win(self) -> None:
+        """Every pair has its own chance, and the forecast picks its pairs at random. Then it may be "ahead" in 2.5% of studies at most, apart from luck."""
+        rng, ahead, behind, studies = random.Random(5), 0, 0, 2000
+        for _ in range(studies):
+            ours, others = ([{"runs": runs, "errors": sum(rng.random() < chance for _run in range(runs)), "shares_a_record": True} for chance in (rng.betavariate(1, 4) for _pair in range(20))] for runs in (50, 5))
+            verdict = against_a_filter(ours, others, {"share_a_record": 450, "share_a_record_and_an_error_is_foretold": 20})["the_forecast_is"]
+            ahead, behind = ahead + (verdict == "ahead"), behind + (verdict == "behind")
+        self.assertLess(max(ahead, behind) / studies, 0.04)
+        self.assertGreater(min(ahead, behind) / studies, 0.01)
 
     def test_the_first_limit_also_holds_if_the_pairs_differ(self) -> None:
         """No error in 200 runs is less likely if the pairs have different chances than if all had their average."""
@@ -744,17 +776,15 @@ class WithoutRiskTests(unittest.TestCase):
         for row in chosen["pairs"]:
             left[row["tasks"][0].split("-")[-1]] -= set(row["tasks"])
         self.assertEqual({frozenset(row["tasks"]) for row in chosen["pairs_without_risk"]}, set(map(frozenset, left.values())))
-        self.assertEqual((chosen["candidates_without_risk"][NAME]["pairs"], {row["runs"] for row in chosen["pairs_without_risk"]}), (12, {6}))
-        # All pairs here have foretold news. So if only two of that kind are wanted, there is nothing to fill up with.
-        at.study = replace(at.study, pairs_without_risk_with_news=2)
-        self.assertEqual(len(stage_choose(at)["pairs_without_risk"]), 2)
-        at.study = replace(at.study, pairs_without_risk_with_news=20)
+        self.assertEqual((chosen["candidates_without_risk"][NAME], {row["runs"] for row in chosen["pairs_without_risk"]}), ({"share_a_record": 12, "only_news": 0, "share_a_record_and_an_error_is_foretold": 12}, {6}))
+        self.assertTrue(all(row["shares_a_record"] and row["first_forecast_of_news"] > 0 for row in chosen["pairs_without_risk"]))  # whoever only looks can always be told the new number
         found = follow_stage(at, "together")
         summary = found["summary_without_risk"][NAME]
         self.assertEqual((summary["pairs"], summary["runs"], summary["errors"], summary["runs_without_news_in_which_an_agent_failed"], summary["requests"]), (4, 24, 0, 0, 24 * 6))
-        with_news = [row for row in chosen["pairs_without_risk"] if row["first_forecast_of_news"] > 0]
-        self.assertEqual({kind: (some["pairs"], some["runs"]) for kind, some in summary["by_kind"].items()}, {"news_foretold": (len(with_news), 6 * len(with_news))})
-        self.assertEqual(len(with_news), 4)  # whoever only looks can always be told the new number
+        self.assertEqual({kind: (some["pairs"], some["runs"]) for kind, some in summary["by_kind"].items()}, {"share_a_record": (4, 24)})
+        against, ours = found["summary_against_a_filter"][NAME], fmean(row["errors"] / row["runs"] for row in found["pairs"])
+        self.assertEqual((against["pairs"], against["other_pairs_of_the_filter"], against["share_of_the_filter_with_a_foretold_error"]), (4, 4, 0.5))
+        self.assertAlmostEqual(against["ahead_by"], ours / 2)  # half of the filter's pairs never go wrong
         self.assertEqual((found["summary"][NAME]["pairs"], found["summary"][NAME]["runs"]), (4, 32))  # they are no part of the test
         # They are named in every forecast, so nobody can take other pairs afterwards.
         for session in ("session-1", "session-2"):

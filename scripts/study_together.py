@@ -53,8 +53,8 @@ from measure_original_tasks import ONE_AT_A_TIME
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck, t_quantile
 from study_after_news import HAVE_A_JUDGE, OWN, agents_of, books_twice, foretell, highest_chance, judge_of, right_alone, timing_of
-from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, share_a_written_record, timed_steps
-from study_pairs import Stored, alone_job, replay
+from study_orders import Run, StudyOrders, Timing, Unaware, new_numbers, run_alone, timed_steps
+from study_pairs import Stored, alone_job, replay, share_a_record, touched
 from study_sessions import MadeElsewhere, TimeIsUp
 from workflow_specs.original_tools import AdapterFault, Changed
 
@@ -90,13 +90,24 @@ def choose(rows: list[dict[str, Any]], kind: Callable[[tuple[str, str]], tuple[s
     return chosen
 
 
-def without_risk(source: Database, runs: dict[str, list[Run | None]], at_risk: set[tuple[str, str]]) -> list[tuple[str, str]]:
-    """Rule 20: the pairs in which one agent changes a record that the other one touches, but no error is foretold. `runs` are those alone that did their task."""
-    able = [task for task in source.tasks if any(runs[task])]
-    return [
-        pair for pair in combinations(able, 2)
-        if pair not in at_risk and frozenset(pair) not in source.same_job and any(share_a_written_record(one, other) for one in runs[pair[0]] if one for other in runs[pair[1]] if other)
-    ]
+Pairs = list[tuple[str, str]]
+
+
+def without_risk(source: Database, runs: dict[str, list[Run | None]], at_risk: set[tuple[str, str]], news: dict[tuple[str, str], float]) -> tuple[Pairs, Pairs, int]:
+    """Rule 20: pairs for which no error is foretold, although the agents do affect each other. `runs` are those alone that did their task.
+
+    In the first ones, one agent changes a record that the other one touches. In the second ones they share no record,
+    but the runs alone foretell news, for example because a search shows a new meeting. The number says in how many
+    pairs of the first kind an error is foretold.
+
+    Until 31 December the first kind compared the logs of the tools, and those of WorkBench only name whole tables. So
+    most of these pairs had nothing in common.
+    """
+    records = {task: touched(source, runs[task]) for task in source.tasks if any(runs[task])}
+    pairs = [pair for pair in combinations(records, 2) if frozenset(pair) not in source.same_job]
+    share = [pair for pair in pairs if share_a_record(*(records[task] for task in pair))]
+    calm, known = [pair for pair in share if pair not in at_risk], set(share)
+    return calm, [pair for pair in pairs if news.get(pair, 0) > 0 and pair not in at_risk and pair not in known], len(share) - len(calm)
 
 
 def draw_apart(pairs: list[tuple[str, str]], number: int, used: set[str], rng: random.Random) -> list[tuple[str, str]]:
@@ -110,11 +121,11 @@ def draw_apart(pairs: list[tuple[str, str]], number: int, used: set[str], rng: r
     return drawn
 
 
-def draw_without_risk(pairs: list[tuple[str, str]], news: dict[tuple[str, str], float], study: Any, used: set[str], rng: random.Random) -> list[tuple[str, str]]:
-    """Rule 20: first those in which the runs alone foretell news, because they are rare, and then the others. Mixed, so that both kinds run all over a session."""
-    some = draw_apart([pair for pair in pairs if news.get(pair, 0) > 0], study.pairs_without_risk_with_news, used, rng)
-    used = used | {task for pair in some for task in pair}
-    some += draw_apart([pair for pair in pairs if not news.get(pair, 0) > 0], study.pairs_without_risk - len(some), used, rng)
+def draw_without_risk(share: Pairs, only_news: Pairs, study: Any, used: set[str], rng: random.Random) -> Pairs:
+    """Rule 20: some of either kind. If one has too few, the other one fills up. Mixed, so that both kinds run all over a session."""
+    some = draw_apart(share, study.pairs_that_share_a_record, used, rng)
+    some += draw_apart(only_news, study.pairs_without_risk - len(some), used | {task for pair in some for task in pair}, rng)
+    some += draw_apart([pair for pair in share if pair not in some], study.pairs_without_risk - len(some), used | {task for pair in some for task in pair}, rng)
     return rng.sample(some, len(some))
 
 
@@ -154,12 +165,13 @@ def stage_choose(at: Context) -> dict[str, Any]:
             "runs": in_sessions(math.ceil(study.live_runs / len(chosen)), study.sessions), "fresh_sets": in_sessions(math.ceil(study.fresh_runs_alone / (2 * len(chosen))), study.sessions),
         } for row in chosen]
         gates[name] = "passed" if len(chosen) >= study.fewest_live_pairs else f"not passed: only {len(chosen)} pairs, and {study.fewest_live_pairs} are needed"
-        some = without_risk(database(name), {task: runs[name, task] for task in database(name).tasks}, {tuple(row["tasks"]) for row in rows if row["error"]})
-        candidates[name] = {"pairs": len(some), "pairs_with_news": sum(news.get(pair, 0) > 0 for pair in some)}
+        share, only_news, at_risk = without_risk(database(name), {task: runs[name, task] for task in database(name).tasks}, {tuple(row["tasks"]) for row in rows if row["error"]}, news)
+        candidates[name] = {"share_a_record": len(share), "only_news": len(only_news), "share_a_record_and_an_error_is_foretold": at_risk}
+        known = set(share)
         calm += [{
             "database": name, "tasks": list(pair), "kind": list(database(name).kind(pair)), "first_forecast": 0.0, "first_forecast_of_news": news.get(pair, 0.0), "first_forecast_with_general_times": general.get(pair, 0.0),
-            "in_the_trial": any((name, task) in seen for task in pair), "runs": in_sessions(study.runs_without_risk, study.sessions),
-        } for pair in draw_without_risk(some, news, study, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
+            "in_the_trial": any((name, task) in seen for task in pair), "shares_a_record": pair in known, "runs": in_sessions(study.runs_without_risk, study.sessions),
+        } for pair in draw_without_risk(share, only_news, study, {task for row in chosen for task in row["tasks"]}, random.Random(f"{study.seed}/without risk/{name}"))]
     return {"gate": gates, "pairs": pairs, "candidates_without_risk": candidates, "pairs_without_risk": calm}
 
 
@@ -634,7 +646,7 @@ def stage_together(at: Context) -> dict[str, Any]:
     at.missing("pairs", sum("unfinished" in one for one, _seen in found) + looked.count(None))
     no_error = [{**row, **({"unfinished": "an overlapping run misses a reply"} if seen is None else count(seen))} for row, seen in zip(calm, looked)]
     rows = [{**row, **with_the_saved_forecast(one, seen, jobs[n].runs, [saved["pairs"][n] for saved in saved_ones], runs_each[n])} for n, (row, (one, seen)) in enumerate(zip(pairs, found))]
-    whole = [row for row in rows if "errors" in row]
+    whole, whole_calm = ([row for row in some if "errors" in row] for some in (rows, no_error))
     both_ways = [
         {"database": row["database"], "tasks": row["tasks"], "in_turn": turns, "overlapping": ends_of(seen)}
         for row, (_one, seen), turns in zip(pairs, found, in_turn) if seen and turns
@@ -642,7 +654,10 @@ def stage_together(at: Context) -> dict[str, Any]:
     return {
         "gate": chosen["gate"], "summary": {name: compare_all([row for row in whole if row["database"] == name]) for name in sorted(names)},
         "runs_that_were_cut_off": sum(log.starts.values()) - len(log.done), "machines_of_each_session": machines_of_each_session(at, log, every, sets_each, runs_each), "forecasts_sha256": [log.sessions[session]["forecast_sha256"] for session in sorted(log.sessions)], "pairs": rows,
-        "summary_without_risk": {name: what_was_missed([row for row in no_error if row["database"] == name and "errors" in row]) for name in sorted(names)}, "pairs_without_risk": no_error,
+        "summary_without_risk": {name: what_was_missed([row for row in whole_calm if row["database"] == name]) for name in sorted(names)}, "pairs_without_risk": no_error,
+        "summary_against_a_filter": {
+            name: against_a_filter(*([row for row in some if row["database"] == name] for some in (whole, whole_calm)), chosen["candidates_without_risk"][name]) for name in sorted(names)
+        },
         "summary_of_turns": {name: compare_with_turns([row for row in both_ways if row["database"] == name]) for name in sorted(names)}, "pairs_in_turn": both_ways,
     }
 
@@ -652,14 +667,40 @@ def what_was_missed(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     The first limit is about these pairs only: if each went wrong with its own chance, the average of these chances is
     below it. The other two are about all pairs from which they were drawn: so many of them could show an error in as many
-    runs. They count pairs and not runs, because more runs of the same few pairs say little about the others. Pairs with
-    foretold news are drawn far more often than they occur, so each kind has its own limit, and there is none for both.
+    runs. They count pairs and not runs, because more runs of the same few pairs say little about the others. The two
+    kinds are not drawn as often as they occur, so each one has its own limit, and there is none for both.
     """
     if not sum(row["runs"] for row in rows):
         return {"pairs": len(rows)}
-    kinds = {"news_foretold": [row for row in rows if row["first_forecast_of_news"] > 0], "no_news_foretold": [row for row in rows if not row["first_forecast_of_news"] > 0]}
+    kinds = {"share_a_record": [row for row in rows if row["shares_a_record"]], "only_news": [row for row in rows if not row["shares_a_record"]]}
     found = {name: {**add_up(some), "highest_share_of_such_pairs_with_an_error": highest_chance(sum(row["errors"] > 0 for row in some), len(some))} for name, some in kinds.items() if some}
     return {**add_up(rows), "by_kind": found}
+
+
+def against_a_filter(rows: list[dict[str, Any]], calm: list[dict[str, Any]], candidates: dict[str, int]) -> dict[str, Any]:
+    """Does the forecast find more errors in as many test runs than a simple filter that needs no theory?
+
+    Both know only the runs alone. The filter keeps every pair in which one agent changes a record that the other one
+    touches, and a tester then takes any of them. `rows` are the pairs of the test, `calm` those of rule 20. The runs
+    of the filter's pairs with a foretold error count as if they went wrong as often as those of the test. That favours
+    the filter, because the test has the pairs with the highest forecast. So if a share w of the filter's pairs is of
+    this kind, the forecast is ahead by (1 - w) times the difference of the two averages. The interval is Welch's.
+    """
+    ours, others = ([row["errors"] / row["runs"] for row in some] for some in (rows, [row for row in calm if row["shares_a_record"]]))
+    if min(len(ours), len(others)) < 2:
+        return {"pairs": len(ours), "other_pairs_of_the_filter": len(others)}
+    at_risk = candidates["share_a_record_and_an_error_is_foretold"]
+    rest = candidates["share_a_record"] / (candidates["share_a_record"] + at_risk)
+    parts = [stdev(some) ** 2 / len(some) for some in (ours, others)]
+    ahead, error, wide = rest * (fmean(ours) - fmean(others)), rest * math.sqrt(sum(parts)), 0.0
+    if error:
+        free = sum(parts) ** 2 / sum(part**2 / (len(some) - 1) for part, some in zip(parts, (ours, others)))
+        wide = t_quantile(0.975, free) * error
+    return {
+        "pairs": len(ours), "other_pairs_of_the_filter": len(others), "share_of_the_filter_with_a_foretold_error": 1 - rest,
+        "errors_per_run": {"forecast": fmean(ours), "filter": fmean(ours) - ahead}, "ahead_by": ahead, "interval_95": [ahead - wide, ahead + wide],
+        "the_forecast_is": "ahead" if ahead - wide > 0 else "behind" if ahead + wide < 0 else "cannot tell",
+    }
 
 
 def add_up(rows: list[dict[str, Any]]) -> dict[str, Any]:
