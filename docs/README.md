@@ -22,6 +22,7 @@
 | Is Codex right about the open decisions and the proofs? | [Response to the decisions](response-to-codex-decisions.md) | Mostly. Six repairs followed from it, and they are finished. One of them neither review had named. The team decides the rest |
 | What should the team decide in January? | [January decision memo](codex-january-review.md) | Six proposals, claims for seven possible outcomes, and checks for the session budget and filter comparison |
 | What still needs a human proof check? | [January proof review](codex-january-proofs.md) | Comments on the revised T5, T7 and T10 and the assumptions behind the damage estimate |
+| Is the January review right? | [Response to the January review](response-to-codex-january-review.md) | Mostly. I recommend a second main number and a later freeze. The team has not decided. Not for the two readers or the recount programmer before their answers are locked |
 | How should the independent programmer fill missing times? | [Trial timing instructions](live-trial-recount-timing.md) | The December timing convention without the answers. Give the programmer this page separately |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 

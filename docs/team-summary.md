@@ -13,6 +13,7 @@ The code and the claims built on it are repaired. The second live test did not p
 - **Backup paper:** it measures how often order really matters when live agents work at the same time. The study plan is drafted, and our checker already runs the original tools of all three planned benchmarks. WorkBench’s tools let one agent spoil another’s work without complaining, and live agents do run into this. τ²-bench’s tools complain.
 - **The paper asks one question:** can runs of each agent alone foretell what goes wrong when two agents overlap? DPOR goes to the extra material and the BTech report. The supervisor agreed to that.
 - **What we need most from the team, by 10 January:** someone who checks three proofs, and two people who read 20 cases. After that the rules can be frozen on 17 January.
+- **New on 1 January, for the team to decide:** Claude answered Codex's January review ([page](response-to-codex-january-review.md)). It recommends a second main number, the difference between overlapping and working in turn, and a freeze on 31 January. Nothing is changed yet. The two readers and the person who recounts the trial should not open that page before their answers are locked.
 
 ## Which files we follow
 

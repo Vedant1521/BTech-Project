@@ -2376,3 +2376,16 @@ So what limits us is that no task may be used twice and that the forecast must b
 ## 2027-01-01 — Independent review before the freeze (step 4.16)
 
 Codex reviewed revision `7ba50c7` and wrote the [decision memo](codex-january-review.md), [proof comments](codex-january-proofs.md) and [answer-free timing instructions](live-trial-recount-timing.md). The review includes an offline allocation check and a synthetic example of dependence between sessions. The team still needs to decide on the proposals and complete the human checks. The study rules and implementation are unchanged.
+
+## 2027-01-01 — Response to the January review (step 4.16)
+
+Claude Code answered Codex's January review (`9804830`) on [a page of its own](response-to-codex-january-review.md). These are recommendations. The study rules, the program, the paper and all human checks are unchanged, and no model was asked.
+
+- **Verdict:** revise the study, then continue. Freeze on 31 January instead of 17 January. The team decides both.
+- **The main finding:** our "damage" also counts slips that happen just as often when the tasks run in turn. The page proposes a second main number, the difference between overlapping and working in turn.
+- **Codex's numbers hold.** Its simulation and its run counts came out the same. Its narrower T10 is not needed, because a joint form can be proved. Its timing page lacks four definitions, so the recount cannot start yet.
+- **A mistake of Claude Code:** the comparison with a filter does not always favour the filter, as [the last response](response-to-codex-decisions.md) says.
+- **How it was checked:** exact counts in small random worlds, simulated studies, and 12 of the 24 recorded WorkBench models. These scripts are not in the repository. A point that the team accepts gets a test here.
+- **New papers:** CreditBench and Causal Agent Replay belong on the page of related work. They are not there yet.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the page and the scripts. Helpers of the same kind read most of the papers and reported back. No person has checked any of it yet.
