@@ -1,0 +1,12 @@
+# Timing specification for the independent trial programmer
+
+For the December trial only. Work independently with the trial rules up to the heading “What we will say”, WorkBench's own tools, and the local files `replies.jsonl` and `together.jsonl` under `runs/live-trial/live/`. Keep the five fresh solo draws 1000–1004 and the concurrent draws starting at 10000. Exclude screening draws. Do not open the report, existing analysis code or discussions until you have saved your counts.
+
+## How to reconstruct the waits
+
+1. Use the two task names in logged order. Within each pair sort the completed runs by numeric run index, taken from the final component of `run`. Preserve the original order of `acts` inside each run. The matching draw in the replies file is `reply_set`.
+2. Start each agent's previous time at zero for every run. At every action compute current time minus that agent's previous time and update that agent's previous time. For actions flagged as beginning a reply append this delay to a common ordered pool for the pair and to the per-agent reply waits for this run. Separately keep the delay at each within-agent **call** position when the flag is false, and zero there when it is true.
+3. For each run and side use a separate Python `random.Random` stream. The trial reported Python 3.12.13. Seed with the literal string formed as `live-trial/{run}/measured/0/{side}/reply` where `{run}` is the full logged run identifier including the database, both task names and run index, and `{side}` is 0 or 1. No braces remain. Use `choice` with replacement over the ordered pool. If the pool is empty, use a single zero.
+4. At zero-based reply position n use that agent's measured n-th wait when present, otherwise the n-th choice of this stream, counting from choice zero even for earlier positions that had real waits. Reuse the indexed choice across every solo combination for that run and agent.
+5. Each replay starts both agents at zero. Add the relevant reply delay when a new model reply issues calls. Also add the stored within-reply delay by that agent's call position if available, otherwise zero. The two indices advance separately. A batch may contain several calls. Merge the agents' actions chronologically with lower agent index first on a tie, preserving local order.
+6. Save the assumptions, program version, per-pair counts, denominators and interval before opening any report. Explain all differences, including any in timing or task interpretation.

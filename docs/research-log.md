@@ -2372,3 +2372,7 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Costs.** None. No model was asked.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.
+
+## 2027-01-01 — Independent review before the freeze (step 4.16)
+
+Codex reviewed revision `7ba50c7` and wrote the [decision memo](codex-january-review.md), [proof comments](codex-january-proofs.md) and [answer-free timing instructions](live-trial-recount-timing.md). The review includes an offline allocation check and a synthetic example of dependence between sessions. The team still needs to decide on the proposals and complete the human checks. The study rules and implementation are unchanged.

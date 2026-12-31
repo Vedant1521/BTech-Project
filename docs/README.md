@@ -20,6 +20,9 @@
 | Which decisions remain before the freeze? | [Codex review of the open decisions](codex-on-open-decisions.md) | Recommendations on twelve questions, a recount of the ten trial pairs and the checks the team still needs to make |
 | When can we trust replay and continuation? | [Codex proof check](codex-proof-check.md) | Proposed corrections to T5, T7 and T10, counterexamples and implications for the study rules |
 | Is Codex right about the open decisions and the proofs? | [Response to the decisions](response-to-codex-decisions.md) | Mostly. Six repairs followed from it, and they are finished. One of them neither review had named. The team decides the rest |
+| What should the team decide in January? | [January decision memo](codex-january-review.md) | Six proposals, claims for seven possible outcomes, and checks for the session budget and filter comparison |
+| What still needs a human proof check? | [January proof review](codex-january-proofs.md) | Comments on the revised T5, T7 and T10 and the assumptions behind the damage estimate |
+| How should the independent programmer fill missing times? | [Trial timing instructions](live-trial-recount-timing.md) | The December timing convention without the answers. Give the programmer this page separately |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents
