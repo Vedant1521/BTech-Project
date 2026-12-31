@@ -2344,3 +2344,31 @@ So what limits us is that no task may be used twice and that the forecast must b
 **Costs.** None. No model was asked, and no Kaggle hours were used.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.
+
+## 2027-01-01 — Iteration 46: the recorded runs counted again (steps 4.35 and 2.17)
+
+**Question.** We had left out 68 of the 880 runs in AgentDojo's Workspace, only because the participants of a meeting came in another order ([iteration 45](#2026-12-31--iteration-45-does-the-forecast-also-beat-a-smarter-filter-step-416)). What changes if they count?
+
+**Result.** Only Workspace changes, and there the first count was clearly too low ([deviation 10](recorded-runs.md#deviations)).
+
+- **The main result stays.** We compared every stored number with the one before. In the report, 602 of about 4,900 differ, and all belong to Workspace. WorkBench, τ²-bench and the rest of AgentDojo are the same to the last digit.
+- **Workspace:** all 22 models count now. No turn explains some order in 2.1% of the pairs instead of 0.63%, and 17 models have such pairs instead of 8.
+- **Most of it is harmless.** The three new pairs of tasks book a lunch at 12:00 and a meeting at 16:00. But in pair 12 + 21, both agents book 16:00, and that now happens with 12 models instead of one. The two tasks ask for nearly the same meeting. Claude Code read this, and a second person has to repeat it.
+- **A sentence of ours was wrong.** We had said that DPOR needs fewer calls than a search that joins equal states, and that only WorkBench comes close. In Workspace it needs more: 477 against 362 calls with four agents, and 2,066 against 1,264 with five. The results page is corrected. The paper draft still says it. That part is to be taken out anyway, so we only noted it under step 5.4.
+- **The textbook DPOR search** still misses nothing, now in 4,267 groups.
+
+**The audit is finished** (step 2.17). The random workflows give the same 44 values as before. The textbook search was run again for this count, and outside Workspace it gives the old values. So all seven long results are repeated.
+
+**Order of work, and a mistake.** The rule was changed in `5abc77f`, and the count ran from commit `9ea5ac1`. Between the two, the user had everything pushed. So for a few hours, one test on GitHub failed for anybody who had the recorded runs, because the stored numbers were still the old ones. Claude Code should have run that test before the push.
+
+**How we checked it**
+
+- A second program read every reply of AgentDojo as data instead of text and let only the participants stand in another order. On all 2,105 runs that ended by themselves, it finds the same ones usable.
+- A new test with replies written by hand: the order of participants may differ, but not that of any other list, nor who takes part in which meeting.
+- **The full suite** on two clean copies: 761 passed and 179 skipped without downloads, 939 passed and 1 skipped with them. None failed.
+
+**New papers.** Six more queries on 31 December found nothing that changes our claims ([page](related-work.md#how-we-searched), step 4.20).
+
+**Costs.** None. No model was asked.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked them yet.

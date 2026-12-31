@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 31 December 2026.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study is to start on 18 January. Nothing has been submitted.
+**State on 1 January 2027.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study is to start on 18 January. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -47,7 +47,7 @@ We want to publish the answers at a top conference. The target is ICSE 2028, wit
 | Do agents that are right alone go wrong together? | **Rarely, but every model has such pairs.** In 0.03% of the pairs of WorkBench tasks, some order ends wrong although both agents were right alone and neither was told anything new. In such a pair, 29% of the overlapping runs end wrong. We see no sign that better models are safer | [Public recorded runs](docs/recorded-runs.md#result) |
 | Does it happen with live agents? | **Yes.** In 6 of the 7 risky pairs that finished, one agent could undo the other's work. With a weaker model it was 4 of 5. We picked these pairs because they are risky, so this is not a rate | [Live pilots](docs/live-pilot-protocol.md#result) with two models |
 | Can we foretell it without running the agents together? | **Mostly.** Runs of single agents foretell 88% to 89% of what went wrong in the risky pairs of the pilots. Finding an error that way takes 10 or 11 model requests in the median, runs alone included, instead of 33 or 20 if both agents simply run together. But it finds errors in only 14 of the 16 pairs that have one. We can prove what runs alone can say and what they cannot | [Proofs](docs/order-theory.md), [comparison with the pilots](docs/order-study-program.md#testing-methods-rq4) |
-| Is it enough to look at two agents at a time? | **Nearly.** In 1,064 of the 4,493 groups of three to five agents that we searched, some order ends as taking turns never would. In all but 2 of them, two of the agents already show it | [Public recorded runs](docs/recorded-runs.md#result) |
+| Is it enough to look at two agents at a time? | **Nearly.** In 1,162 of the 4,495 groups of three to five agents that we searched, some order ends as taking turns never would. In all but 2 of them, two of the agents already show it | [Public recorded runs](docs/recorded-runs.md#result) |
 | Do simple checks in the tools stop it? | **Mostly.** One check refuses a change to a record that has changed since the agent saw it. The other refuses a booking if the calendar has changed. Live, they removed 76% of the damage in the risky pairs, and every refused agent looked again. They fail if a search hides records from the agent | [Live test](docs/live-checks-protocol.md#result) with one model |
 | Do real tool servers have such checks? | **Rarely.** 7 of 20 servers do, for 38 of their 571 tools that write | [Their source code](docs/server-checks.md#result) |
 
@@ -56,7 +56,7 @@ We want to publish the answers at a top conference. The target is ICSE 2028, wit
 - **Dynamic partial-order reduction (DPOR) saves no model requests** if every reply is stored. We expected the opposite at first, and can now [prove it](docs/order-theory.md#t1-dpor-saves-no-model-requests). It does save tool calls, above all for groups of three or more agents.
 - **Our first idea,** to treat two replies as equal if they lead to the same decision, [did not pass its tests](docs/updated_plan.md#how-k1-and-k2-decide-together). We set it aside by a rule that was fixed beforehand.
 - **The claim of December that DPOR is faster** is [withdrawn](docs/m19-claim-decision.md).
-- **The textbook version of DPOR can miss errors** if one tool call touches several records. Our own explorer could too. Both are [repaired, with a proof](docs/dpor-for-tool-calls.md). On 4,226 groups of recorded agents the textbook version missed nothing, so the repair is a guarantee and not a gain.
+- **The textbook version of DPOR can miss errors** if one tool call touches several records. Our own explorer could too. Both are [repaired, with a proof](docs/dpor-for-tool-calls.md). On 4,267 groups of recorded agents the textbook version missed nothing, so the repair is a guarantee and not a gain.
 
 ## How it works
 
@@ -83,7 +83,7 @@ A benchmark is a set of test tasks for agents. It brings the tasks, the tools, m
 - **Tasks that we did not write.** We wrote the test cases of our first version ourselves, so a reviewer could say that we picked what suits us.
 - **Tools with data.** Our checker lets two agents work on the benchmark's own tools at the same time. We do this with [scripted agents](docs/order-study-plan.md#4-what-we-already-know), with [recorded ones](docs/recorded-runs.md) and with [live ones](docs/live-pilot-protocol.md).
 - **A judge that is not us.** The benchmark says whether the final records are right. Only WorkBench can judge two tasks at once, so it carries the main result.
-- **Public runs of about 50 models.** The authors recorded what each model did when it worked alone. From 19,165 of these runs we work out [what would have gone wrong](docs/recorded-runs.md) if two agents had overlapped. That costs nothing, because no model is asked.
+- **Public runs of about 50 models.** The authors recorded what each model did when it worked alone. From 19,252 of these runs we work out [what would have gone wrong](docs/recorded-runs.md) if two agents had overlapped. That costs nothing, because no model is asked.
 
 ### How to get them
 
@@ -189,7 +189,6 @@ These steps follow the [agreed rules](docs/order-study-rules-draft.md).
 **Open, but this paper does not need it**
 
 - For the BTech report: settle its old live numbers and correct [several tables](docs/btech-report-check.md) (2.10), and build the PDF of the old draft again (2.14).
-- Finish the audit of the finished steps: two of the long results are still to be repeated (2.17).
 - For the first idea, which we set aside: an official result of K1 (3.6), and a comparison of our last copied workflow with its original (3.10).
 
 ## Set up and test

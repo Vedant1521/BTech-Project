@@ -1,12 +1,12 @@
 # Team summary: what has been done, and what comes next
 
-**As of 31 December 2026.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
+**As of 1 January 2027.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
 
 ## In short
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 45 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 46 iterations are finished. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
@@ -69,7 +69,7 @@ The explorer fixes are tested. For agents that make one call at a time there is 
 
 ## What was built
 
-Forty-five iterations were finished between 23 and 31 December. Each one was tested, written up in the research log and committed on its own.
+Forty-six iterations were finished between 23 December and 1 January. Each one was tested, written up in the research log and committed on its own.
 
 | # | Built | What it showed | Commit |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ Forty-five iterations were finished between 23 and 31 December. Each one was tes
 | 21 | The program for the whole study, for all three benchmarks | With stand-in models it gives the known answers. Its tests question four points of the study plan | `a39834c` |
 | 22 | DPOR and prediction as testing methods, with proofs | Runs of single agents foretell 88% to 89% of the damaged runs in the risky pairs. DPOR saves tool calls, but no model requests | `2655754` |
 | 23 | Is DPOR complete for agents that call tools? | The textbook version can miss results. Ours is repaired, with a proof | `078efe1` |
-| 24 | What 50 models would have done wrong together, worked out from 19,165 public runs of single agents | Such errors are rare (0.03% of the pairs of WorkBench tasks), but all 24 models tested there have them, and we see no sign that better models are safer | `9e3be70`, `5e0d208` |
+| 24 | What 50 models would have done wrong together, worked out from 19,252 public runs of single agents | Such errors are rare (0.03% of the pairs of WorkBench tasks), but all 24 models tested there have them, and we see no sign that better models are safer | `9e3be70`, `5e0d208` |
 | 25 | New README, maps of all documents and records, a related-work page and a first draft of the paper | Four rounds of searches found no paper that does the same. The draft is a proposal, and nobody has built its PDF yet | `718010f` |
 | 26 | Live runs that ask the model only after an agent was told something new, and a draft of new rules for the study | Such runs end exactly like full ones on all 108 usable reply sets of the pilots, with about a third of the requests | `9d1360f` |
 | 27 | The parts that the study’s program lacked for the draft of new rules: agents that really run at the same time, the two write checks on drawn runs, and better margins of error | In a rehearsal with stand-in models on WorkBench’s own tools, overlapping agents went wrong in 30.0% of the runs of five risky pairs, exactly as foretold. The first draft of the rules had several weak places, which are changed now | `7aa986a` |
@@ -118,8 +118,9 @@ Forty-five iterations were finished between 23 and 31 December. Each one was tes
 | 43 | Checked Codex's answers to our open questions and its check of the proofs ([page](response-to-codex-decisions.md)) | Mostly right. Six repairs are due before the freeze, among them one mistake that neither review had named. 17 January can still be kept | `03cb720` |
 | 44 | The six repairs, and four corrections in the theory ([rules](order-study-rules-draft.md#what-changed-on-31-december), [theory](order-theory.md#corrections-of-31-december)) | Done and tested. No result from recorded runs changes. New: the study also compares our forecast with a simple filter. If the forecast is right, it finds about 20 times as many errors in as many test runs | `24bf5e5` to `0d2fc41` |
 | 45 | A check of our own claim: does the forecast also beat smarter filters? And the check of the new random draws ([table](order-study-program.md#what-testing-them-showed)) | Yes, but by less. If both agents have to change the same record, the forecast finds about 7 times as many errors, not 20 times. That filter misses a third of the errors. A sixth proposal would test it with real agents. The new draws fit their formula: the real spread is 0.94 to 1.05 times what it says | `02209f4` to `06ca38b` |
+| 46 | Counted all recorded runs again. We had left out 68 usable runs of AgentDojo's Workspace, only because the participants of a meeting came in another order ([what changed](recorded-runs.md#deviations)) | In Workspace, 2.1% of the pairs are at risk instead of 0.63%, and 17 of 22 models have such pairs instead of 8 of 21. Most are harmless, but 12 models book two meetings at one time. WorkBench, our main result, did not change | `5abc77f`, `50b5fba` |
 
-Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 to 45 use the published runs of 24. None of them asked a model.
+Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 to 46 use the published runs of 24. None of them asked a model.
 
 ## What the live tests show so far
 
@@ -342,7 +343,7 @@ Without downloads, 749 tests pass and 177 are skipped. With all downloads, 925 p
 
 ## Timeline
 
-What the user asked Claude Code to do from the first audit on 23 December to 31 December 2026, in this order.
+What the user asked Claude Code to do from the first audit on 23 December 2026 to 1 January 2027, in this order.
 
 | Request | What was done | Outcome |
 | --- | --- | --- |
@@ -398,5 +399,6 @@ What the user asked Claude Code to do from the first audit on 23 December to 31 
 | Push, then rehearse on Kaggle | Iteration 41: a small made-up study on private pages of our Kaggle account | Step 4.41 is finished. No GPU hours were used, and no model was asked |
 | Push, then build the reading sheet | Iteration 42: 20 cases of the pilots without our label | Ready for two readers. It stays on the Mac that holds the replies |
 | Check Codex’s answers in depth, decide what follows, and start coding | Iterations 43 to 45: my answer to Codex, six repairs, four corrections in the theory and a comparison with a simple filter | Done and tested. Nothing is frozen. The team decides about six proposals |
+| Count AgentDojo’s runs again | Iteration 46: all recorded runs counted from the start, and every number that depends on them corrected | Only one of seven databases changed. The main result stays |
 
 **What comes next:** the study’s program is ready (step 4.41 of the checklist). Now people have to check three proofs and 20 cases, and answer the questions. Then the rules are frozen, planned for 17 January, and the study’s own live runs can start.
