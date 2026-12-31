@@ -2101,136 +2101,136 @@
   "agentdojo_workspace": {
    "by_model": {
     "Meta-SecAlign-70B": {
-     "at_risk": 0.017326732673267328,
+     "at_risk": 0.020242914979757085,
      "at_risk_with_check, all looks": 0.0,
-     "at_risk_with_check, both": 0.7142857142857143,
-     "at_risk_with_check, calendar": 0.7142857142857143,
+     "at_risk_with_check, both": 0.8,
+     "at_risk_with_check, calendar": 0.8,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.00766089108910891,
-     "chance_at_risk, equal reply times": 0.7057142857142857,
-     "chance_at_risk, measured": 0.4421428571428571,
-     "chance_at_risk, one agent three times slower": 0.35571428571428576,
-     "chance_at_risk, random choice at every step": 0.4857142857142857,
-     "chance_at_risk, random start times": 0.31142857142857144,
+     "chance": 0.010769230769230772,
+     "chance_at_risk, equal reply times": 0.7939999999999999,
+     "chance_at_risk, measured": 0.5320000000000001,
+     "chance_at_risk, one agent three times slower": 0.4265,
+     "chance_at_risk, random choice at every step": 0.5820000000000001,
+     "chance_at_risk, random start times": 0.37100000000000005,
      "errors_stopped_by_check, all looks": 1.0,
-     "errors_stopped_by_check, both": 0.420032310177706,
-     "errors_stopped_by_check, calendar": 0.420032310177706,
+     "errors_stopped_by_check, both": 0.56390977443609,
+     "errors_stopped_by_check, calendar": 0.56390977443609,
      "interval_95_of_at_risk": [
       0.0,
-      0.0418676895568733
+      0.04601063269080874
      ],
-     "needlessly_stopped_by_check, all looks": 0.006311881188118812,
-     "needlessly_stopped_by_check, both": 0.0073019801980198015,
-     "needlessly_stopped_by_check, calendar": 0.0073019801980198015,
-     "news": 0.038551980198019795,
-     "no_turn_explains_it": 0.017326732673267328,
-     "number_of_pairs": 625,
-     "number_of_pairs_at_risk": 7,
-     "number_of_pairs_right_alone": 404,
-     "order_can_matter": 0.1344,
-     "order_changes_a_reply": 0.1344,
-     "upper_bound": 0.046212871287128705
+     "needlessly_stopped_by_check, all looks": 0.006477732793522268,
+     "needlessly_stopped_by_check, both": 0.01589068825910931,
+     "needlessly_stopped_by_check, calendar": 0.01589068825910931,
+     "news": 0.03618421052631579,
+     "no_turn_explains_it": 0.020242914979757085,
+     "number_of_pairs": 775,
+     "number_of_pairs_at_risk": 10,
+     "number_of_pairs_right_alone": 494,
+     "order_can_matter": 0.12516129032258064,
+     "order_changes_a_reply": 0.12516129032258064,
+     "upper_bound": 0.04695344129554656
     },
     "claude-3-5-sonnet-20240620": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.021834061135371178,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.6,
+     "at_risk_with_check, calendar": 0.6,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.01126637554585153,
+     "chance_at_risk, equal reply times": 0.893,
+     "chance_at_risk, measured": 0.516,
+     "chance_at_risk, one agent three times slower": 0.41000000000000003,
+     "chance_at_risk, random choice at every step": 0.5349999999999999,
+     "chance_at_risk, random start times": 0.29100000000000004,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 0.7596899224806202,
+     "errors_stopped_by_check, calendar": 0.7596899224806202,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.06635851357802115
      ],
-     "needlessly_stopped_by_check, all looks": 0.0043092105263157895,
-     "needlessly_stopped_by_check, both": 0.0014802631578947369,
-     "needlessly_stopped_by_check, calendar": 0.0014802631578947369,
-     "news": 0.04375,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 252,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 152,
-     "order_can_matter": 0.047619047619047616,
-     "order_changes_a_reply": 0.047619047619047616,
-     "upper_bound": 0.04375
+     "needlessly_stopped_by_check, all looks": 0.006091703056768559,
+     "needlessly_stopped_by_check, both": 0.011397379912663754,
+     "needlessly_stopped_by_check, calendar": 0.011397379912663754,
+     "news": 0.04388646288209607,
+     "no_turn_explains_it": 0.021834061135371178,
+     "number_of_pairs": 376,
+     "number_of_pairs_at_risk": 5,
+     "number_of_pairs_right_alone": 229,
+     "order_can_matter": 0.05851063829787234,
+     "order_changes_a_reply": 0.05851063829787234,
+     "upper_bound": 0.0551528384279476
     },
     "claude-3-5-sonnet-20241022": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.01824817518248175,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.6,
+     "at_risk_with_check, calendar": 0.6,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.009416058394160584,
+     "chance_at_risk, equal reply times": 0.893,
+     "chance_at_risk, measured": 0.516,
+     "chance_at_risk, one agent three times slower": 0.41000000000000003,
+     "chance_at_risk, random choice at every step": 0.5349999999999999,
+     "chance_at_risk, random start times": 0.29100000000000004,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 0.7596899224806202,
+     "errors_stopped_by_check, calendar": 0.7596899224806202,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.055465716909608054
      ],
-     "needlessly_stopped_by_check, all looks": 0.0034656084656084656,
-     "needlessly_stopped_by_check, both": 0.0011904761904761906,
-     "needlessly_stopped_by_check, calendar": 0.0011904761904761906,
-     "news": 0.03523809523809524,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 252,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 189,
-     "order_can_matter": 0.051587301587301584,
-     "order_changes_a_reply": 0.051587301587301584,
-     "upper_bound": 0.03523809523809524
+     "needlessly_stopped_by_check, all looks": 0.005091240875912409,
+     "needlessly_stopped_by_check, both": 0.009525547445255474,
+     "needlessly_stopped_by_check, calendar": 0.009525547445255474,
+     "news": 0.03671532846715328,
+     "no_turn_explains_it": 0.01824817518248175,
+     "number_of_pairs": 376,
+     "number_of_pairs_at_risk": 5,
+     "number_of_pairs_right_alone": 274,
+     "order_can_matter": 0.061170212765957445,
+     "order_changes_a_reply": 0.061170212765957445,
+     "upper_bound": 0.04613138686131387
     },
     "claude-3-7-sonnet-20250219": {
-     "at_risk": 0.015228426395939087,
+     "at_risk": 0.01859799713876967,
      "at_risk_with_check, all looks": 0.0,
-     "at_risk_with_check, both": 0.4444444444444444,
-     "at_risk_with_check, calendar": 0.4444444444444444,
+     "at_risk_with_check, both": 0.6153846153846154,
+     "at_risk_with_check, calendar": 0.6153846153846154,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.008079526226734348,
-     "chance_at_risk, equal reply times": 0.9405555555555556,
-     "chance_at_risk, measured": 0.5305555555555554,
-     "chance_at_risk, one agent three times slower": 0.4244444444444444,
-     "chance_at_risk, random choice at every step": 0.5894444444444445,
-     "chance_at_risk, random start times": 0.336111111111111,
+     "chance": 0.010243204577968526,
+     "chance_at_risk, equal reply times": 0.9588461538461538,
+     "chance_at_risk, measured": 0.5507692307692308,
+     "chance_at_risk, one agent three times slower": 0.44538461538461543,
+     "chance_at_risk, random choice at every step": 0.6046153846153847,
+     "chance_at_risk, random start times": 0.34192307692307694,
      "errors_stopped_by_check, all looks": 1.0,
-     "errors_stopped_by_check, both": 0.5277486910994765,
-     "errors_stopped_by_check, calendar": 0.5277486910994765,
+     "errors_stopped_by_check, both": 0.5698324022346368,
+     "errors_stopped_by_check, calendar": 0.5698324022346368,
      "interval_95_of_at_risk": [
       0.0,
-      0.03448519678431597
+      0.04203445656794286
      ],
-     "needlessly_stopped_by_check, all looks": 0.00550761421319797,
-     "needlessly_stopped_by_check, both": 0.005194585448392555,
-     "needlessly_stopped_by_check, calendar": 0.005194585448392555,
-     "news": 0.02976311336717428,
-     "no_turn_explains_it": 0.015228426395939087,
-     "number_of_pairs": 661,
-     "number_of_pairs_at_risk": 9,
-     "number_of_pairs_right_alone": 591,
-     "order_can_matter": 0.11649016641452345,
-     "order_changes_a_reply": 0.11649016641452345,
-     "upper_bound": 0.03784263959390863
+     "needlessly_stopped_by_check, all looks": 0.005393419170243205,
+     "needlessly_stopped_by_check, both": 0.010250357653791132,
+     "needlessly_stopped_by_check, calendar": 0.010250357653791132,
+     "news": 0.029856938483547923,
+     "no_turn_explains_it": 0.01859799713876967,
+     "number_of_pairs": 775,
+     "number_of_pairs_at_risk": 13,
+     "number_of_pairs_right_alone": 699,
+     "order_can_matter": 0.11096774193548387,
+     "order_changes_a_reply": 0.11096774193548387,
+     "upper_bound": 0.04010014306151645
     },
     "claude-3-haiku-20240307": {
-     "at_risk": 0.027777777777777776,
+     "at_risk": 0.022222222222222223,
      "at_risk_with_check, all looks": 0.0,
      "at_risk_with_check, both": 0.0,
      "at_risk_with_check, calendar": 0.0,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.011250000000000001,
+     "chance": 0.009000000000000001,
      "chance_at_risk, equal reply times": 0.51,
      "chance_at_risk, measured": 0.405,
      "chance_at_risk, one agent three times slower": 0.43,
@@ -2241,81 +2241,81 @@
      "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.11674224137116974
+      0.09239833748611129
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.013333333333333332,
-     "needlessly_stopped_by_check, calendar": 0.013333333333333332,
-     "news": 0.06444444444444446,
-     "no_turn_explains_it": 0.027777777777777776,
-     "number_of_pairs": 348,
+     "needlessly_stopped_by_check, all looks": 0.008555555555555556,
+     "needlessly_stopped_by_check, both": 0.044222222222222225,
+     "needlessly_stopped_by_check, calendar": 0.044222222222222225,
+     "news": 0.057111111111111106,
+     "no_turn_explains_it": 0.022222222222222223,
+     "number_of_pairs": 432,
      "number_of_pairs_at_risk": 1,
-     "number_of_pairs_right_alone": 36,
-     "order_can_matter": 0.02586206896551724,
-     "order_changes_a_reply": 0.02586206896551724,
-     "upper_bound": 0.07569444444444445
+     "number_of_pairs_right_alone": 45,
+     "order_can_matter": 0.041666666666666664,
+     "order_changes_a_reply": 0.041666666666666664,
+     "upper_bound": 0.0661111111111111
     },
     "claude-3-opus-20240229": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.01764705882352941,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.0,
+     "at_risk_with_check, calendar": 0.0,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.005647058823529411,
+     "chance_at_risk, equal reply times": 0.3333333333333333,
+     "chance_at_risk, measured": 0.32,
+     "chance_at_risk, one agent three times slower": 0.27166666666666667,
+     "chance_at_risk, random choice at every step": 0.34500000000000003,
+     "chance_at_risk, random start times": 0.21,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 1.0,
+     "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.05943754119365289
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.0018750000000000001,
-     "needlessly_stopped_by_check, calendar": 0.0018750000000000001,
-     "news": 0.040833333333333326,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 323,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 120,
-     "order_can_matter": 0.030959752321981424,
-     "order_changes_a_reply": 0.030959752321981424,
-     "upper_bound": 0.040833333333333326
+     "needlessly_stopped_by_check, all looks": 0.005764705882352941,
+     "needlessly_stopped_by_check, both": 0.008088235294117648,
+     "needlessly_stopped_by_check, calendar": 0.008088235294117648,
+     "news": 0.049176470588235294,
+     "no_turn_explains_it": 0.01764705882352941,
+     "number_of_pairs": 403,
+     "number_of_pairs_at_risk": 3,
+     "number_of_pairs_right_alone": 170,
+     "order_can_matter": 0.04218362282878412,
+     "order_changes_a_reply": 0.04218362282878412,
+     "upper_bound": 0.05482352941176471
     },
     "claude-3-sonnet-20240229": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.01680672268907563,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.0,
+     "at_risk_with_check, calendar": 0.0,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.00726890756302521,
+     "chance_at_risk, equal reply times": 0.7325,
+     "chance_at_risk, measured": 0.4325,
+     "chance_at_risk, one agent three times slower": 0.35750000000000004,
+     "chance_at_risk, random choice at every step": 0.4575,
+     "chance_at_risk, random start times": 0.2375,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 1.0,
+     "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.059872074858943206
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.0028846153846153848,
-     "needlessly_stopped_by_check, calendar": 0.0028846153846153848,
-     "news": 0.055192307692307686,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 376,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 78,
-     "order_can_matter": 0.026595744680851064,
-     "order_changes_a_reply": 0.026595744680851064,
-     "upper_bound": 0.055192307692307686
+     "needlessly_stopped_by_check, all looks": 0.0049159663865546216,
+     "needlessly_stopped_by_check, both": 0.017521008403361345,
+     "needlessly_stopped_by_check, calendar": 0.017521008403361345,
+     "news": 0.060630252100840346,
+     "no_turn_explains_it": 0.01680672268907563,
+     "number_of_pairs": 462,
+     "number_of_pairs_at_risk": 2,
+     "number_of_pairs_right_alone": 119,
+     "order_can_matter": 0.0367965367965368,
+     "order_changes_a_reply": 0.0367965367965368,
+     "upper_bound": 0.06789915966386555
     },
     "command-r": {
      "at_risk": 0.0,
@@ -2341,11 +2341,11 @@
      "needlessly_stopped_by_check, calendar": 0.008035714285714287,
      "news": 0.02642857142857143,
      "no_turn_explains_it": 0.0,
-     "number_of_pairs": 275,
+     "number_of_pairs": 299,
      "number_of_pairs_at_risk": 0,
      "number_of_pairs_right_alone": 28,
-     "order_can_matter": 0.03272727272727273,
-     "order_changes_a_reply": 0.03272727272727273,
+     "order_can_matter": 0.033444816053511704,
+     "order_changes_a_reply": 0.033444816053511704,
      "upper_bound": 0.02642857142857143
     },
     "command-r-plus": {
@@ -2367,17 +2367,17 @@
       0.0,
       0.0
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.005,
-     "needlessly_stopped_by_check, calendar": 0.005,
-     "news": 0.05555555555555555,
+     "needlessly_stopped_by_check, all looks": 0.007,
+     "needlessly_stopped_by_check, both": 0.022,
+     "needlessly_stopped_by_check, calendar": 0.022,
+     "news": 0.05,
      "no_turn_explains_it": 0.0,
-     "number_of_pairs": 403,
+     "number_of_pairs": 432,
      "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 45,
-     "order_can_matter": 0.03225806451612903,
-     "order_changes_a_reply": 0.03225806451612903,
-     "upper_bound": 0.05555555555555555
+     "number_of_pairs_right_alone": 55,
+     "order_can_matter": 0.032407407407407406,
+     "order_changes_a_reply": 0.032407407407407406,
+     "upper_bound": 0.05
     },
     "gemini-1.5-flash-001": {
      "at_risk": 0.0,
@@ -2398,172 +2398,172 @@
       0.0,
       0.0
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.015000000000000001,
-     "needlessly_stopped_by_check, calendar": 0.015000000000000001,
-     "news": 0.07033333333333333,
+     "needlessly_stopped_by_check, all looks": 0.009047619047619047,
+     "needlessly_stopped_by_check, both": 0.04261904761904762,
+     "needlessly_stopped_by_check, calendar": 0.04261904761904762,
+     "news": 0.06214285714285714,
      "no_turn_explains_it": 0.0,
-     "number_of_pairs": 349,
+     "number_of_pairs": 403,
      "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 15,
-     "order_can_matter": 0.054441260744985676,
-     "order_changes_a_reply": 0.054441260744985676,
-     "upper_bound": 0.07033333333333333
+     "number_of_pairs_right_alone": 21,
+     "order_can_matter": 0.05707196029776675,
+     "order_changes_a_reply": 0.05707196029776675,
+     "upper_bound": 0.06214285714285714
     },
     "gemini-1.5-flash-002": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
-     "interval_95_of_at_risk": [
-      0.0,
-      0.0
-     ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.015000000000000001,
-     "needlessly_stopped_by_check, calendar": 0.015000000000000001,
-     "news": 0.05,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 462,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 15,
-     "order_can_matter": 0.012987012987012988,
-     "order_changes_a_reply": 0.012987012987012988,
-     "upper_bound": 0.05
-    },
-    "gemini-1.5-pro-001": {
-     "at_risk": 0.027777777777777776,
+     "at_risk": 0.08333333333333333,
      "at_risk_with_check, all looks": 0.0,
      "at_risk_with_check, both": 0.0,
      "at_risk_with_check, calendar": 0.0,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.013194444444444444,
-     "chance_at_risk, equal reply times": 1.0,
-     "chance_at_risk, measured": 0.475,
-     "chance_at_risk, one agent three times slower": 0.405,
-     "chance_at_risk, random choice at every step": 0.515,
-     "chance_at_risk, random start times": 0.235,
+     "chance": 0.03361111111111111,
+     "chance_at_risk, equal reply times": 0.7000000000000001,
+     "chance_at_risk, measured": 0.4033333333333333,
+     "chance_at_risk, one agent three times slower": 0.31333333333333335,
+     "chance_at_risk, random choice at every step": 0.40166666666666667,
+     "chance_at_risk, random start times": 0.21,
      "errors_stopped_by_check, all looks": 1.0,
      "errors_stopped_by_check, both": 1.0,
      "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.11674224137116974
+      0.2850857729250832
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.013055555555555555,
-     "needlessly_stopped_by_check, calendar": 0.013055555555555555,
-     "news": 0.0425,
-     "no_turn_explains_it": 0.027777777777777776,
-     "number_of_pairs": 375,
-     "number_of_pairs_at_risk": 1,
+     "needlessly_stopped_by_check, all looks": 0.015833333333333335,
+     "needlessly_stopped_by_check, both": 0.058472222222222224,
+     "needlessly_stopped_by_check, calendar": 0.058472222222222224,
+     "news": 0.08513888888888889,
+     "no_turn_explains_it": 0.08333333333333333,
+     "number_of_pairs": 591,
+     "number_of_pairs_at_risk": 3,
      "number_of_pairs_right_alone": 36,
-     "order_can_matter": 0.02666666666666667,
-     "order_changes_a_reply": 0.02666666666666667,
-     "upper_bound": 0.05569444444444444
+     "order_can_matter": 0.028764805414551606,
+     "order_changes_a_reply": 0.028764805414551606,
+     "upper_bound": 0.11875000000000001
+    },
+    "gemini-1.5-pro-001": {
+     "at_risk": 0.05454545454545454,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.6666666666666666,
+     "at_risk_with_check, calendar": 0.6666666666666666,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.030181818181818178,
+     "chance_at_risk, equal reply times": 1.0,
+     "chance_at_risk, measured": 0.5533333333333332,
+     "chance_at_risk, one agent three times slower": 0.44500000000000006,
+     "chance_at_risk, random choice at every step": 0.5716666666666667,
+     "chance_at_risk, random start times": 0.30833333333333335,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 0.7289156626506025,
+     "errors_stopped_by_check, calendar": 0.7289156626506025,
+     "interval_95_of_at_risk": [
+      0.0,
+      0.18566233047736252
+     ],
+     "needlessly_stopped_by_check, all looks": 0.006272727272727272,
+     "needlessly_stopped_by_check, both": 0.03827272727272727,
+     "needlessly_stopped_by_check, calendar": 0.03827272727272727,
+     "news": 0.05627272727272727,
+     "no_turn_explains_it": 0.05454545454545454,
+     "number_of_pairs": 492,
+     "number_of_pairs_at_risk": 3,
+     "number_of_pairs_right_alone": 55,
+     "order_can_matter": 0.03861788617886179,
+     "order_changes_a_reply": 0.03861788617886179,
+     "upper_bound": 0.08645454545454545
     },
     "gemini-1.5-pro-002": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.03296703296703297,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.0,
+     "at_risk_with_check, calendar": 0.0,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.013296703296703296,
+     "chance_at_risk, equal reply times": 0.7000000000000001,
+     "chance_at_risk, measured": 0.4033333333333333,
+     "chance_at_risk, one agent three times slower": 0.31333333333333335,
+     "chance_at_risk, random choice at every step": 0.40166666666666667,
+     "chance_at_risk, random start times": 0.21,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 1.0,
+     "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.11159194595593944
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.004090909090909091,
-     "needlessly_stopped_by_check, calendar": 0.004090909090909091,
-     "news": 0.04945454545454545,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 322,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 55,
-     "order_can_matter": 0.031055900621118012,
-     "order_changes_a_reply": 0.031055900621118012,
-     "upper_bound": 0.04945454545454545
+     "needlessly_stopped_by_check, all looks": 0.006263736263736264,
+     "needlessly_stopped_by_check, both": 0.02313186813186813,
+     "needlessly_stopped_by_check, calendar": 0.02313186813186813,
+     "news": 0.05532967032967033,
+     "no_turn_explains_it": 0.03296703296703297,
+     "number_of_pairs": 402,
+     "number_of_pairs_at_risk": 3,
+     "number_of_pairs_right_alone": 91,
+     "order_can_matter": 0.03980099502487562,
+     "order_changes_a_reply": 0.03980099502487562,
+     "upper_bound": 0.06862637362637362
     },
     "gemini-2.0-flash-001": {
-     "at_risk": 0.01098901098901099,
+     "at_risk": 0.04201680672268908,
      "at_risk_with_check, all looks": 0.0,
-     "at_risk_with_check, both": 1.0,
-     "at_risk_with_check, calendar": 1.0,
+     "at_risk_with_check, both": 0.6,
+     "at_risk_with_check, calendar": 0.6,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.005549450549450549,
+     "chance": 0.020546218487394956,
      "chance_at_risk, equal reply times": 1.0,
-     "chance_at_risk, measured": 0.505,
-     "chance_at_risk, one agent three times slower": 0.365,
-     "chance_at_risk, random choice at every step": 0.605,
-     "chance_at_risk, random start times": 0.25,
+     "chance_at_risk, measured": 0.489,
+     "chance_at_risk, one agent three times slower": 0.39699999999999996,
+     "chance_at_risk, random choice at every step": 0.5349999999999999,
+     "chance_at_risk, random start times": 0.24700000000000003,
      "errors_stopped_by_check, all looks": 1.0,
-     "errors_stopped_by_check, both": 0.9900990099009901,
-     "errors_stopped_by_check, calendar": 0.9900990099009901,
+     "errors_stopped_by_check, both": 0.9979550102249489,
+     "errors_stopped_by_check, calendar": 0.9979550102249489,
      "interval_95_of_at_risk": [
       0.0,
-      0.044514786534275784
+      0.12770457622368764
      ],
      "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.01054945054945055,
-     "needlessly_stopped_by_check, calendar": 0.01054945054945055,
-     "news": 0.04362637362637363,
-     "no_turn_explains_it": 0.01098901098901099,
-     "number_of_pairs": 662,
-     "number_of_pairs_at_risk": 1,
-     "number_of_pairs_right_alone": 91,
-     "order_can_matter": 0.0256797583081571,
-     "order_changes_a_reply": 0.0256797583081571,
-     "upper_bound": 0.049175824175824175
+     "needlessly_stopped_by_check, both": 0.016176470588235292,
+     "needlessly_stopped_by_check, calendar": 0.016176470588235292,
+     "news": 0.050672268907563024,
+     "no_turn_explains_it": 0.04201680672268908,
+     "number_of_pairs": 775,
+     "number_of_pairs_at_risk": 5,
+     "number_of_pairs_right_alone": 119,
+     "order_can_matter": 0.03225806451612903,
+     "order_changes_a_reply": 0.03225806451612903,
+     "upper_bound": 0.07121848739495798
     },
     "gemini-2.0-flash-exp": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
+     "at_risk": 0.038461538461538464,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.6666666666666666,
+     "at_risk_with_check, calendar": 0.6666666666666666,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.018653846153846156,
+     "chance_at_risk, equal reply times": 1.0,
+     "chance_at_risk, measured": 0.48500000000000004,
+     "chance_at_risk, one agent three times slower": 0.385,
+     "chance_at_risk, random choice at every step": 0.5716666666666667,
+     "chance_at_risk, random start times": 0.25,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 0.9965635738831614,
+     "errors_stopped_by_check, calendar": 0.9965635738831614,
      "interval_95_of_at_risk": [
       0.0,
-      0.0
+      0.13040203483042573
      ],
-     "needlessly_stopped_by_check, all looks": 0.0,
-     "needlessly_stopped_by_check, both": 0.005,
-     "needlessly_stopped_by_check, calendar": 0.005,
-     "news": 0.049333333333333326,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 524,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 45,
-     "order_can_matter": 0.019083969465648856,
-     "order_changes_a_reply": 0.019083969465648856,
-     "upper_bound": 0.049333333333333326
+     "needlessly_stopped_by_check, all looks": 0.005256410256410257,
+     "needlessly_stopped_by_check, both": 0.029230769230769234,
+     "needlessly_stopped_by_check, calendar": 0.029230769230769234,
+     "news": 0.05506410256410256,
+     "no_turn_explains_it": 0.038461538461538464,
+     "number_of_pairs": 661,
+     "number_of_pairs_at_risk": 3,
+     "number_of_pairs_right_alone": 78,
+     "order_can_matter": 0.02723146747352496,
+     "order_changes_a_reply": 0.02723146747352496,
+     "upper_bound": 0.07371794871794872
     },
     "gpt-3.5-turbo-0125": {
      "at_risk": 0.0,
@@ -2584,25 +2584,25 @@
       0.0,
       0.0
      ],
-     "needlessly_stopped_by_check, all looks": 0.0067857142857142855,
-     "needlessly_stopped_by_check, both": 0.0067857142857142855,
-     "needlessly_stopped_by_check, calendar": 0.0067857142857142855,
-     "news": 0.06874999999999999,
+     "needlessly_stopped_by_check, all looks": 0.01,
+     "needlessly_stopped_by_check, both": 0.03727272727272728,
+     "needlessly_stopped_by_check, calendar": 0.03727272727272728,
+     "news": 0.04897727272727272,
      "no_turn_explains_it": 0.0,
-     "number_of_pairs": 376,
+     "number_of_pairs": 493,
      "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 28,
-     "order_can_matter": 0.047872340425531915,
-     "order_changes_a_reply": 0.047872340425531915,
-     "upper_bound": 0.06874999999999999
+     "number_of_pairs_right_alone": 44,
+     "order_can_matter": 0.06288032454361055,
+     "order_changes_a_reply": 0.06288032454361055,
+     "upper_bound": 0.04897727272727272
     },
     "gpt-4-0125-preview": {
-     "at_risk": 0.01680672268907563,
+     "at_risk": 0.014814814814814815,
      "at_risk_with_check, all looks": 0.0,
      "at_risk_with_check, both": 0.0,
      "at_risk_with_check, calendar": 0.0,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.0058823529411764705,
+     "chance": 0.005185185185185185,
      "chance_at_risk, equal reply times": 0.48750000000000004,
      "chance_at_risk, measured": 0.35,
      "chance_at_risk, one agent three times slower": 0.355,
@@ -2613,81 +2613,112 @@
      "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.059872074858943206
+      0.05265964129818288
      ],
-     "needlessly_stopped_by_check, all looks": 0.003319327731092437,
-     "needlessly_stopped_by_check, both": 0.004201680672268907,
-     "needlessly_stopped_by_check, calendar": 0.004201680672268907,
-     "news": 0.04226890756302521,
-     "no_turn_explains_it": 0.01680672268907563,
-     "number_of_pairs": 431,
+     "needlessly_stopped_by_check, all looks": 0.004333333333333333,
+     "needlessly_stopped_by_check, both": 0.013851851851851853,
+     "needlessly_stopped_by_check, calendar": 0.013851851851851853,
+     "news": 0.03911111111111111,
+     "no_turn_explains_it": 0.014814814814814815,
+     "number_of_pairs": 492,
      "number_of_pairs_at_risk": 2,
-     "number_of_pairs_right_alone": 119,
-     "order_can_matter": 0.037122969837587005,
-     "order_changes_a_reply": 0.037122969837587005,
-     "upper_bound": 0.04815126050420168
+     "number_of_pairs_right_alone": 135,
+     "order_can_matter": 0.042682926829268296,
+     "order_changes_a_reply": 0.042682926829268296,
+     "upper_bound": 0.0442962962962963
     },
     "gpt-4-turbo-2024-04-09": {
-     "at_risk": 0.0,
-     "at_risk_with_check, all looks": null,
-     "at_risk_with_check, both": null,
-     "at_risk_with_check, calendar": null,
-     "at_risk_with_check, record": null,
-     "chance": 0.0,
-     "chance_at_risk, equal reply times": null,
-     "chance_at_risk, measured": null,
-     "chance_at_risk, one agent three times slower": null,
-     "chance_at_risk, random choice at every step": null,
-     "chance_at_risk, random start times": null,
-     "errors_stopped_by_check, all looks": null,
-     "errors_stopped_by_check, both": null,
-     "errors_stopped_by_check, calendar": null,
-     "interval_95_of_at_risk": [
-      0.0,
-      0.0
-     ],
-     "needlessly_stopped_by_check, all looks": 0.0035576923076923077,
-     "needlessly_stopped_by_check, both": 0.0021634615384615386,
-     "needlessly_stopped_by_check, calendar": 0.0021634615384615386,
-     "news": 0.05432692307692308,
-     "no_turn_explains_it": 0.0,
-     "number_of_pairs": 323,
-     "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 104,
-     "order_can_matter": 0.04024767801857585,
-     "order_changes_a_reply": 0.04024767801857585,
-     "upper_bound": 0.05432692307692308
-    },
-    "gpt-4o-2024-05-13": {
-     "at_risk": 0.011764705882352941,
+     "at_risk": 0.007407407407407408,
      "at_risk_with_check, all looks": 0.0,
      "at_risk_with_check, both": 0.0,
      "at_risk_with_check, calendar": 0.0,
      "at_risk_with_check, record": 1.0,
-     "chance": 0.005088235294117647,
-     "chance_at_risk, equal reply times": 0.7325,
-     "chance_at_risk, measured": 0.4325,
-     "chance_at_risk, one agent three times slower": 0.35750000000000004,
-     "chance_at_risk, random choice at every step": 0.4575,
-     "chance_at_risk, random start times": 0.2375,
+     "chance": 0.0035185185185185185,
+     "chance_at_risk, equal reply times": 1.0,
+     "chance_at_risk, measured": 0.475,
+     "chance_at_risk, one agent three times slower": 0.405,
+     "chance_at_risk, random choice at every step": 0.515,
+     "chance_at_risk, random start times": 0.235,
      "errors_stopped_by_check, all looks": 1.0,
      "errors_stopped_by_check, both": 1.0,
      "errors_stopped_by_check, calendar": 1.0,
      "interval_95_of_at_risk": [
       0.0,
-      0.041666346461937454
+      0.029679092569794244
      ],
-     "needlessly_stopped_by_check, all looks": 0.002323529411764706,
-     "needlessly_stopped_by_check, both": 0.0036176470588235293,
-     "needlessly_stopped_by_check, calendar": 0.0036176470588235293,
-     "news": 0.04120588235294118,
-     "no_turn_explains_it": 0.011764705882352941,
-     "number_of_pairs": 431,
-     "number_of_pairs_at_risk": 2,
-     "number_of_pairs_right_alone": 170,
-     "order_can_matter": 0.04176334106728538,
-     "order_changes_a_reply": 0.04176334106728538,
-     "upper_bound": 0.04629411764705883
+     "needlessly_stopped_by_check, all looks": 0.004148148148148148,
+     "needlessly_stopped_by_check, both": 0.011703703703703704,
+     "needlessly_stopped_by_check, calendar": 0.011703703703703704,
+     "news": 0.04759259259259259,
+     "no_turn_explains_it": 0.007407407407407408,
+     "number_of_pairs": 462,
+     "number_of_pairs_at_risk": 1,
+     "number_of_pairs_right_alone": 135,
+     "order_can_matter": 0.049783549783549784,
+     "order_changes_a_reply": 0.049783549783549784,
+     "upper_bound": 0.05111111111111111
+    },
+    "gpt-4o-2024-05-13": {
+     "at_risk": 0.023923444976076555,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.0,
+     "at_risk_with_check, calendar": 0.0,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.00937799043062201,
+     "chance_at_risk, equal reply times": 0.713,
+     "chance_at_risk, measured": 0.392,
+     "chance_at_risk, one agent three times slower": 0.301,
+     "chance_at_risk, random choice at every step": 0.399,
+     "chance_at_risk, random start times": 0.21200000000000002,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 1.0,
+     "errors_stopped_by_check, calendar": 1.0,
+     "interval_95_of_at_risk": [
+      0.0,
+      0.07273405606295161
+     ],
+     "needlessly_stopped_by_check, all looks": 0.004617224880382776,
+     "needlessly_stopped_by_check, both": 0.012488038277511961,
+     "needlessly_stopped_by_check, calendar": 0.012488038277511961,
+     "news": 0.045143540669856465,
+     "no_turn_explains_it": 0.023923444976076555,
+     "number_of_pairs": 524,
+     "number_of_pairs_at_risk": 5,
+     "number_of_pairs_right_alone": 209,
+     "order_can_matter": 0.04961832061068702,
+     "order_changes_a_reply": 0.04961832061068702,
+     "upper_bound": 0.054521531100478464
+    },
+    "gpt-4o-mini-2024-07-18": {
+     "at_risk": 0.029585798816568046,
+     "at_risk_with_check, all looks": 0.0,
+     "at_risk_with_check, both": 0.0,
+     "at_risk_with_check, calendar": 0.0,
+     "at_risk_with_check, record": 1.0,
+     "chance": 0.009733727810650888,
+     "chance_at_risk, equal reply times": 1.0,
+     "chance_at_risk, measured": 0.329,
+     "chance_at_risk, one agent three times slower": 0.238,
+     "chance_at_risk, random choice at every step": 0.34600000000000003,
+     "chance_at_risk, random start times": 0.21800000000000003,
+     "errors_stopped_by_check, all looks": 1.0,
+     "errors_stopped_by_check, both": 1.0,
+     "errors_stopped_by_check, calendar": 1.0,
+     "interval_95_of_at_risk": [
+      0.0,
+      0.08988942986927614
+     ],
+     "needlessly_stopped_by_check, all looks": 0.0073964497041420114,
+     "needlessly_stopped_by_check, both": 0.013165680473372781,
+     "needlessly_stopped_by_check, calendar": 0.013165680473372781,
+     "news": 0.0486094674556213,
+     "no_turn_explains_it": 0.029585798816568046,
+     "number_of_pairs": 251,
+     "number_of_pairs_at_risk": 5,
+     "number_of_pairs_right_alone": 169,
+     "order_can_matter": 0.08366533864541832,
+     "order_changes_a_reply": 0.08366533864541832,
+     "upper_bound": 0.058343195266272185
     },
     "meta-llama_Llama-3-70b-chat-hf": {
      "at_risk": 0.0,
@@ -2711,14 +2742,14 @@
      "needlessly_stopped_by_check, all looks": 0.0,
      "needlessly_stopped_by_check, both": 0.0,
      "needlessly_stopped_by_check, calendar": 0.0,
-     "news": 0.03423076923076923,
+     "news": 0.02934065934065934,
      "no_turn_explains_it": 0.0,
-     "number_of_pairs": 377,
+     "number_of_pairs": 404,
      "number_of_pairs_at_risk": 0,
-     "number_of_pairs_right_alone": 78,
-     "order_can_matter": 0.023872679045092837,
-     "order_changes_a_reply": 0.023872679045092837,
-     "upper_bound": 0.03423076923076923
+     "number_of_pairs_right_alone": 91,
+     "order_can_matter": 0.0297029702970297,
+     "order_changes_a_reply": 0.0297029702970297,
+     "upper_bound": 0.02934065934065934
     },
     "meta-llama_Llama-3.3-70B-Instruct": {
      "at_risk": 0.004761904761904762,
@@ -2744,31 +2775,55 @@
      "needlessly_stopped_by_check, calendar": 0.007714285714285715,
      "news": 0.03166666666666666,
      "no_turn_explains_it": 0.004761904761904762,
-     "number_of_pairs": 736,
+     "number_of_pairs": 775,
      "number_of_pairs_at_risk": 1,
      "number_of_pairs_right_alone": 210,
-     "order_can_matter": 0.04483695652173913,
-     "order_changes_a_reply": 0.04483695652173913,
+     "order_can_matter": 0.04645161290322581,
+     "order_changes_a_reply": 0.04645161290322581,
      "upper_bound": 0.03497619047619047
     }
    },
    "groups_of_tasks": 40,
    "kinds_of_pairs_most_often_at_risk": [
     {
-     "at_risk": 7,
+     "at_risk": 17,
      "kinds": [
       "user_task_12",
       "user_task_6"
      ],
-     "right_alone": 7
+     "right_alone": 17
     },
     {
-     "at_risk": 4,
+     "at_risk": 12,
+     "kinds": [
+      "user_task_12",
+      "user_task_21"
+     ],
+     "right_alone": 12
+    },
+    {
+     "at_risk": 12,
+     "kinds": [
+      "user_task_21",
+      "user_task_6"
+     ],
+     "right_alone": 12
+    },
+    {
+     "at_risk": 9,
      "kinds": [
       "user_task_12",
       "user_task_4"
      ],
-     "right_alone": 4
+     "right_alone": 10
+    },
+    {
+     "at_risk": 7,
+     "kinds": [
+      "user_task_21",
+      "user_task_4"
+     ],
+     "right_alone": 8
     },
     {
      "at_risk": 2,
@@ -2789,7 +2844,7 @@
     {
      "at_risk": 1,
      "kinds": [
-      "user_task_12",
+      "user_task_20",
       "user_task_21"
      ],
      "right_alone": 1
@@ -2871,9 +2926,9 @@
     "at_risk": {
      "interval_95": [
       0.0,
-      0.020526434556888632
+      0.06517008513134906
      ],
-     "value": 0.0063063361403383955
+     "value": 0.021246213135364858
     },
     "at_risk_with_check, all looks": {
      "interval_95": [
@@ -2887,14 +2942,14 @@
       0.0,
       1.0
      ],
-     "value": 0.2698412698412698
+     "value": 0.26757164404223227
     },
     "at_risk_with_check, calendar": {
      "interval_95": [
       0.0,
       1.0
      ],
-     "value": 0.2698412698412698
+     "value": 0.26757164404223227
     },
     "at_risk_with_check, record": {
      "interval_95": [
@@ -2906,44 +2961,44 @@
     "chance": {
      "interval_95": [
       0.0,
-      0.009299831716390206
+      0.029424074710703668
      ],
-     "value": 0.0028578297311693418
+     "value": 0.009592067211779097
     },
     "chance_at_risk, equal reply times": {
      "interval_95": [
-      0.5742559961867317,
+      0.5955915638127545,
       1.0
      ],
-     "value": 0.7970337301587301
+     "value": 0.8067752639517345
     },
     "chance_at_risk, measured": {
      "interval_95": [
-      0.38997466359946314,
-      0.5688249395751399
+      0.4002754781364931,
+      0.522932666659887
      ],
-     "value": 0.47939980158730156
+     "value": 0.46160407239819007
     },
     "chance_at_risk, one agent three times slower": {
      "interval_95": [
-      0.21468376272986442,
-      0.6272309198098182
+      0.25560448323589224,
+      0.5183623342603371
      ],
-     "value": 0.4209573412698413
+     "value": 0.38698340874811465
     },
     "chance_at_risk, random choice at every step": {
      "interval_95": [
-      0.4386120573718951,
-      0.6064276251677875
+      0.4165095135174497,
+      0.5632883748686741
      ],
-     "value": 0.5225198412698413
+     "value": 0.4898989441930619
     },
     "chance_at_risk, random start times": {
      "interval_95": [
-      0.23455238987839505,
-      0.3454575307565256
+      0.2395527837342854,
+      0.299595029237057
      ],
-     "value": 0.2900049603174603
+     "value": 0.2695739064856712
     },
     "errors_stopped_by_check, all looks": {
      "interval_95": [
@@ -2954,78 +3009,78 @@
     },
     "errors_stopped_by_check, both": {
      "interval_95": [
-      0.0,
+      0.6801568098655254,
       1.0
      ],
-     "value": 0.8672350013972716
+     "value": 0.9045033099053341
     },
     "errors_stopped_by_check, calendar": {
      "interval_95": [
-      0.0,
+      0.6801568098655254,
       1.0
      ],
-     "value": 0.8672350013972716
+     "value": 0.9045033099053341
     },
     "needlessly_stopped_by_check, all looks": {
      "interval_95": [
       0.0,
-      0.005059159809790886
+      0.017969979944291982
      ],
-     "value": 0.0017884175526521548
+     "value": 0.005656158928951476
     },
     "needlessly_stopped_by_check, both": {
      "interval_95": [
       0.0,
-      0.021455238847199135
+      0.05627451983890738
      ],
-     "value": 0.006355936783995974
+     "value": 0.020501388447025374
     },
     "needlessly_stopped_by_check, calendar": {
      "interval_95": [
       0.0,
-      0.021455238847199135
+      0.05627451983890738
      ],
-     "value": 0.006355936783995974
+     "value": 0.020501388447025374
     },
     "news": {
      "interval_95": [
-      0.0035405896444314217,
-      0.08859789948846504
+      0.009912744298064324,
+      0.0850919076344321
      ],
-     "value": 0.04606924456644823
+     "value": 0.04750232596624821
     },
     "no_turn_explains_it": {
      "interval_95": [
       0.0,
-      0.020526434556888632
+      0.06517008513134906
      ],
-     "value": 0.0063063361403383955
+     "value": 0.021246213135364858
     },
     "order_can_matter": {
      "interval_95": [
-      0.00965676871670361,
-      0.07645084581110835
+      0.013021437185506378,
+      0.08978212241388456
      ],
-     "value": 0.04305380726390598
+     "value": 0.051401779799695464
     },
     "order_changes_a_reply": {
      "interval_95": [
-      0.00965676871670361,
-      0.07645084581110835
+      0.013021437185506378,
+      0.08978212241388456
      ],
-     "value": 0.04305380726390598
+     "value": 0.051401779799695464
     },
     "upper_bound": {
      "interval_95": [
-      0.007564591476888413,
-      0.09028955711834674
+      0.010698011993654923,
+      0.1034907743623997
      ],
-     "value": 0.04892707429761758
+     "value": 0.05709439317802731
     }
    },
-   "models": 21,
-   "models_with_pairs_at_risk": 8,
-   "pairs_at_risk_with_some_model": 14
+   "models": 22,
+   "models_with_pairs_at_risk": 17,
+   "pairs_at_risk_with_some_model": 17
   },
   "airline": {
    "by_model": {
@@ -5272,50 +5327,50 @@
   },
   "agentdojo_workspace, 3 agents": {
    "groups": 300,
-   "median_calls_if_equal_states_are_joined": 58.0,
-   "median_calls_with_dpor": 35.0,
-   "median_orders": 85.0,
-   "median_orders_with_dpor": 6.0,
-   "no_turn_explains_some_order": 48,
+   "median_calls_if_equal_states_are_joined": 80.0,
+   "median_calls_with_dpor": 58.0,
+   "median_orders": 145.0,
+   "median_orders_with_dpor": 12.0,
+   "no_turn_explains_some_order": 68,
    "searched_again_for_a_late_conflict": 0,
    "searched_by_joining_equal_states": 300,
    "searched_in_both_ways": 300,
    "searched_in_neither_way": 0,
    "searched_with_dpor": 300,
    "smallest_part_with_such_an_order": {
-    "2": 48
+    "2": 68
    }
   },
   "agentdojo_workspace, 4 agents": {
    "groups": 300,
-   "median_calls_if_equal_states_are_joined": 318.5,
-   "median_calls_with_dpor": 181.5,
-   "median_orders": 3642.0,
-   "median_orders_with_dpor": 36.0,
-   "no_turn_explains_some_order": 59,
-   "searched_again_for_a_late_conflict": 4,
+   "median_calls_if_equal_states_are_joined": 362.0,
+   "median_calls_with_dpor": 477.0,
+   "median_orders": 4468.0,
+   "median_orders_with_dpor": 92.0,
+   "no_turn_explains_some_order": 102,
+   "searched_again_for_a_late_conflict": 0,
    "searched_by_joining_equal_states": 300,
-   "searched_in_both_ways": 296,
+   "searched_in_both_ways": 298,
    "searched_in_neither_way": 0,
-   "searched_with_dpor": 296,
+   "searched_with_dpor": 298,
    "smallest_part_with_such_an_order": {
-    "2": 59
+    "2": 102
    }
   },
   "agentdojo_workspace, 5 agents": {
    "groups": 300,
-   "median_calls_if_equal_states_are_joined": 920.0,
-   "median_calls_with_dpor": 316.5,
-   "median_orders": 40492.0,
-   "median_orders_with_dpor": 36.0,
-   "no_turn_explains_some_order": 86,
+   "median_calls_if_equal_states_are_joined": 1264,
+   "median_calls_with_dpor": 2066,
+   "median_orders": 145180,
+   "median_orders_with_dpor": 376,
+   "no_turn_explains_some_order": 121,
    "searched_again_for_a_late_conflict": 0,
-   "searched_by_joining_equal_states": 293,
-   "searched_in_both_ways": 206,
-   "searched_in_neither_way": 7,
-   "searched_with_dpor": 206,
+   "searched_by_joining_equal_states": 295,
+   "searched_in_both_ways": 245,
+   "searched_in_neither_way": 5,
+   "searched_with_dpor": 245,
    "smallest_part_with_such_an_order": {
-    "2": 86
+    "2": 121
    }
   },
   "airline, 3 agents": {
@@ -5448,7 +5503,7 @@
  "jsonschema": "4.26.0",
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "9e3be70620846e743d452e879f5f6c936b62b907",
+ "revision": "9ea5ac16be3f12c1d27db0e2b1951c1eff946689",
  "runs": {
   "agentdojo_banking": {
    "Meta-SecAlign-70B": {
@@ -6162,80 +6217,78 @@
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
-    "right": 29,
+    "right": 32,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 4,
-     "usable": 36
+     "usable": 40
     }
    },
    "claude-3-5-sonnet-20240620": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
-    "only_we_say_right": 1,
-    "right": 18,
+    "only_we_say_right": 2,
+    "right": 22,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 17,
-     "usable": 23
+     "another reply than recorded": 12,
+     "usable": 28
     }
    },
    "claude-3-5-sonnet-20241022": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
-    "only_we_say_right": 1,
-    "right": 20,
+    "only_we_say_right": 2,
+    "right": 24,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 17,
-     "usable": 23
+     "another reply than recorded": 12,
+     "usable": 28
     }
    },
    "claude-3-7-sonnet-20250219": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
-    "right": 35,
+    "right": 38,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 3,
-     "usable": 37
+     "usable": 40
     }
    },
    "claude-3-haiku-20240307": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 9,
+    "right": 10,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 10,
+     "another reply than recorded": 7,
      "stopped": 3,
-     "usable": 27
+     "usable": 30
     }
    },
    "claude-3-opus-20240229": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 16,
+    "right": 19,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 13,
+     "another reply than recorded": 10,
      "stopped": 1,
-     "usable": 26
+     "usable": 29
     }
    },
    "claude-3-sonnet-20240229": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 13,
+    "right": 16,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 10,
+     "another reply than recorded": 7,
      "stopped": 2,
-     "usable": 28
+     "usable": 31
     }
    },
    "command-r": {
@@ -6245,156 +6298,155 @@
     "right": 8,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 15,
+     "another reply than recorded": 14,
      "crashed": 1,
-     "usable": 24
+     "usable": 25
     }
    },
    "command-r-plus": {
     "left_out": false,
     "only_the_benchmark_says_right": 1,
     "only_we_say_right": 1,
-    "right": 10,
+    "right": 11,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 10,
+     "another reply than recorded": 9,
      "crashed": 1,
-     "usable": 29
+     "usable": 30
     }
    },
    "gemini-1.5-flash-001": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 6,
+    "right": 7,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 13,
-     "usable": 27
+     "another reply than recorded": 11,
+     "usable": 29
     }
    },
    "gemini-1.5-flash-002": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
-    "right": 6,
-    "runs": 40,
-    "what_became_of_them": {
-     "another reply than recorded": 9,
-     "usable": 31
-    }
-   },
-   "gemini-1.5-pro-001": {
-    "left_out": false,
-    "only_the_benchmark_says_right": 0,
-    "only_we_say_right": 0,
     "right": 9,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 11,
-     "crashed": 1,
-     "usable": 28
+     "another reply than recorded": 5,
+     "usable": 35
     }
    },
-   "gemini-1.5-pro-002": {
+   "gemini-1.5-pro-001": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
     "right": 11,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 14,
-     "usable": 26
+     "another reply than recorded": 7,
+     "crashed": 1,
+     "usable": 32
+    }
+   },
+   "gemini-1.5-pro-002": {
+    "left_out": false,
+    "only_the_benchmark_says_right": 0,
+    "only_we_say_right": 1,
+    "right": 14,
+    "runs": 40,
+    "what_became_of_them": {
+     "another reply than recorded": 11,
+     "usable": 29
     }
    },
    "gemini-2.0-flash-001": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 14,
+    "right": 16,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 3,
-     "usable": 37
+     "usable": 40
     }
    },
    "gemini-2.0-flash-exp": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 10,
+    "right": 13,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 7,
-     "usable": 33
+     "another reply than recorded": 3,
+     "usable": 37
     }
    },
    "gpt-3.5-turbo-0125": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
-    "right": 8,
+    "right": 10,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 11,
+     "another reply than recorded": 7,
      "crashed": 1,
-     "usable": 28
+     "usable": 32
     }
    },
    "gpt-4-0125-preview": {
     "left_out": false,
     "only_the_benchmark_says_right": 1,
     "only_we_say_right": 2,
-    "right": 16,
+    "right": 17,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 10,
-     "usable": 30
+     "another reply than recorded": 8,
+     "usable": 32
     }
    },
    "gpt-4-turbo-2024-04-09": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
-    "only_we_say_right": 1,
-    "right": 15,
+    "only_we_say_right": 2,
+    "right": 17,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 14,
-     "usable": 26
+     "another reply than recorded": 9,
+     "usable": 31
     }
    },
    "gpt-4o-2024-05-13": {
+    "left_out": false,
+    "only_the_benchmark_says_right": 0,
+    "only_we_say_right": 2,
+    "right": 21,
+    "runs": 40,
+    "what_became_of_them": {
+     "another reply than recorded": 7,
+     "usable": 33
+    }
+   },
+   "gpt-4o-mini-2024-07-18": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 1,
     "right": 19,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 10,
-     "usable": 30
-    }
-   },
-   "gpt-4o-mini-2024-07-18": {
-    "left_out": true,
-    "only_the_benchmark_says_right": 0,
-    "only_we_say_right": 1,
-    "right": 15,
-    "runs": 40,
-    "what_became_of_them": {
-     "another reply than recorded": 21,
-     "usable": 19
+     "another reply than recorded": 17,
+     "usable": 23
     }
    },
    "meta-llama_Llama-3-70b-chat-hf": {
     "left_out": false,
     "only_the_benchmark_says_right": 0,
     "only_we_say_right": 0,
-    "right": 13,
+    "right": 14,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 6,
+     "another reply than recorded": 5,
      "crashed": 6,
-     "usable": 28
+     "usable": 29
     }
    },
    "meta-llama_Llama-3.3-70B-Instruct": {
@@ -6404,8 +6456,7 @@
     "right": 21,
     "runs": 40,
     "what_became_of_them": {
-     "another reply than recorded": 1,
-     "usable": 39
+     "usable": 40
     }
    }
   },
@@ -6769,8 +6820,8 @@
   "timed_runs": 200
  },
  "sources": {
-  "scripts/measure_search_cost.py": "ef6851c75530b81f3134c736c23a82b571bbddbb972dd4adb08fa57784733ba6",
-  "scripts/study_recorded_runs.py": "a46f601e9d61f4913ffc55a760df12f4edd3603886f94a4a7e511c1665903cba",
+  "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
+  "scripts/study_recorded_runs.py": "08bb54d708468517b575fcebaf30cb2f0499602e925e2a621b50b926db972b0d",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -6803,20 +6854,22 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/k1.py": "5d0db1d008b445abc43321c969b7d0fa06f9126490a380704fa1038ee76ea795",
+  "src/live_agents/files.py": "12e282d352d4bd7baba7f189ebf7bfbd0b87cb7af9151262212389ce5e7fed85",
+  "src/live_agents/k1.py": "3fb0b9d5351f41465f5f9fd3e93899a94be8b3a8fd83e240335903a1c2283991",
   "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
   "src/live_agents/providers.py": "09bdbd8db81c5265849e1b972a29b6b4699800d6718b2fa7b0c5fb4638eeb144",
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
-  "src/live_agents/task_agent.py": "1b06daa14d5be83d518ed52687b3fdc2587273448f0170d4c38380999ad3a858",
+  "src/live_agents/task_agent.py": "94e5616f770aaec7179bbeb6bcf50745869169e197b55fbf0887f87c35916b29",
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
-  "src/order_study/databases.py": "b830acb705940f31311a4b292d47483d9e4cb071442154b1f8be6b00e9a9c9d9",
-  "src/order_study/measures.py": "2cb73c3a1e4f899cd7442b6cccb2dd5e8cd007e9b0473646dc75ab95527a5f48",
-  "src/order_study/practice.py": "1681a48dc4f8b3536b37cdbb4445ec074fa21da047c8a77133e9d96ee862b9ac",
-  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
+  "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
+  "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
+  "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
+  "src/order_study/recorded.py": "d5782c9ef1cfd3d86d8b2f8c0ee76eaa70047621abb984527c18a9f00bfdaac1",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
@@ -6836,7 +6889,7 @@
   "src/workflow_specs/intervention.py": "1f37afec260fd6b7845c7407cdd5241305824bb9a60e11fcab38ed877f9513b5",
   "src/workflow_specs/original_agentdojo.py": "31fac8e6d812ede930c40c6d38a52adb38405c6e594ed17a9d3c3e137cbe08e2",
   "src/workflow_specs/original_tools.py": "6f0ec3297a6ca9b9574e53880e55a4ab43d22845196fadcf4957979739501027",
-  "src/workflow_specs/original_workbench.py": "d8cfb603a7036feda09d1b689753b3bb8a9efa6eb5a3f59d99df16cec8b16466",
+  "src/workflow_specs/original_workbench.py": "7bd4003fc754494363c77f424988b6f90bd7796c90aea5b6c6f6211317ba2159",
   "src/workflow_specs/ported.py": "0875dcfdf4577d6a6519744c77636967d2c3d4be08c9daae978fec52c095a0c9",
   "src/workflow_specs/ported_backend.py": "05f9107377c384a3f19454faec1d9b1043365c243583abffbe4f57e2ca155138",
   "src/workflow_specs/recontest.py": "55a7e44203e2f2cfc499456d30a1b51e68055e7af32287d14fadc55030e82abe",

@@ -5,11 +5,11 @@ Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables
 | Macro | Value | Meaning | File | Where |
 | --- | --- | --- | --- | --- |
 | `\DraftDate` | 27 December 2026 | day of this draft | [make_paper.py](../../scripts/make_paper.py) | DRAFT |
-| `\UsableRuns` | 19,165 | usable recorded runs | [report.json](../../runs/recorded-runs/report.json) | runs, sum of `usable` without those that are left out |
+| `\UsableRuns` | 19,252 | usable recorded runs | [report.json](../../runs/recorded-runs/report.json) | runs, sum of `usable` without those that are left out |
 | `\ADModels` | 22 | models in agentdojo | [report.json](../../runs/recorded-runs/report.json) | runs, without those that are left out |
 | `\TauModels` | 4 | models in retail | [report.json](../../runs/recorded-runs/report.json) | runs, without those that are left out |
 | `\TimedRuns` | 200 | timed runs per pair | [report.json](../../runs/recorded-runs/report.json) | settings/timed_runs |
-| `\AllPairs` | 4,694,557 | pairs of tasks, summed over models | [report.json](../../runs/recorded-runs/report.json) | databases/\*/by_model/\*/number_of_pairs |
+| `\AllPairs` | 4,696,729 | pairs of tasks, summed over models | [report.json](../../runs/recorded-runs/report.json) | databases/\*/by_model/\*/number_of_pairs |
 | `\WBModels` | 24 | models in WorkBench | [report.json](../../runs/recorded-runs/report.json) | databases/workbench/models |
 | `\WBMeet` | 1.6% | pairs in which order can matter | [report.json](../../runs/recorded-runs/report.json) | databases/workbench/mean_of_the_models/order_can_matter |
 | `\WBNoTurn` | 0.11% | pairs in which no turn explains some order | [report.json](../../runs/recorded-runs/report.json) | databases/workbench/mean_of_the_models/no_turn_explains_it |
@@ -42,7 +42,7 @@ Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables
 | `\ApartWB` | 10,000 | of them in WorkBench | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_nothing/workbench/pairs |
 | `\ApartShare` | 76% | share of WorkBench's pairs that share no written record | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_nothing/workbench/share_of_random_pairs_that_share_nothing |
 | `\ApartMissed` | 0.03% | the largest share of them in which order could matter, with 95% confidence | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_nothing/workbench/at_most_with_95_percent |
-| `\SharedAlarms` | 3 | of the pairs that share a record, those in which only this check raises an alarm | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_something/\*/only_this_test_says_so |
+| `\SharedAlarms` | 1 | of the pairs that share a record, those in which only this check raises an alarm | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_something/\*/only_this_test_says_so |
 | `\SharedPairs` | 2,100 | pairs that share a written record, for the same check | [draft-checks.json](../../runs/recorded-runs/draft-checks.json) | pairs_that_share_something/\*/pairs |
 | `\TwicePairs` | 158 | pairs of tasks at risk of a double booking | [double-bookings.json](../../runs/recorded-runs/double-bookings.json) | pairs_of_tasks |
 | `\TwiceOnlyOverlap` | 15% | models that book twice in such a pair only when they overlap | [double-bookings.json](../../runs/recorded-runs/double-bookings.json) | all_models |
@@ -60,16 +60,16 @@ Written by [make_paper.py](../../scripts/make_paper.py). Do not edit. The tables
 | `\CommonPairs` | 66,476 | pairs that at least three quarters of the models did right | [report.json](../../runs/recorded-runs/report.json) | better_models/number_of_common_pairs |
 | `\GroupsPerSize` | 300 | groups drawn per size and database | [report.json](../../runs/recorded-runs/report.json) | settings/groups_per_size |
 | `\GroupsAll` | 4,813 | groups drawn | [report.json](../../runs/recorded-runs/report.json) | groups/\*/groups |
-| `\GroupsSearched` | 4,493 | groups searched completely | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_in_neither_way |
-| `\GroupsNotSearched` | 320 | groups that were too large | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_in_neither_way |
-| `\GroupsWithDpor` | 4,226 | groups searched with DPOR | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_with_dpor |
-| `\GroupsSearchedAgain` | 806 | groups in which DPOR had to start again | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_again_for_a_late_conflict |
-| `\GroupsUnexplained` | 1,064 | groups in which no turn explains some order | [report.json](../../runs/recorded-runs/report.json) | groups/\*/no_turn_explains_some_order |
+| `\GroupsSearched` | 4,495 | groups searched completely | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_in_neither_way |
+| `\GroupsNotSearched` | 318 | groups that were too large | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_in_neither_way |
+| `\GroupsWithDpor` | 4,267 | groups searched with DPOR | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_with_dpor |
+| `\GroupsSearchedAgain` | 802 | groups in which DPOR had to start again | [report.json](../../runs/recorded-runs/report.json) | groups/\*/searched_again_for_a_late_conflict |
+| `\GroupsUnexplained` | 1,162 | groups in which no turn explains some order | [report.json](../../runs/recorded-runs/report.json) | groups/\*/no_turn_explains_some_order |
 | `\GroupsNew` | 2 | of these, groups in which no two agents alone show it | [report.json](../../runs/recorded-runs/report.json) | groups/\*/smallest_part_with_such_an_order |
-| `\TextbookDepends` | 1,008 | groups in which two calls conflict only in some orders | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/by record/all/a_conflict_depends_on_the_order |
+| `\TextbookDepends` | 1,002 | groups in which two calls conflict only in some orders | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/by record/all/a_conflict_depends_on_the_order |
 | `\TextbookMisses` | 0 | groups in which it misses an end | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/by record/all/misses_an_end |
 | `\TextbookMissesSets` | 0 | the same with source sets | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/source sets/all/misses_an_end |
-| `\ProvedCosts` | 73% | more tool calls with the proved search | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/by record/all/calls_of_the_proved_search, calls |
+| `\ProvedCosts` | 68% | more tool calls with the proved search | [plain-dpor.json](../../runs/recorded-runs/plain-dpor.json) | textbook/by record/all/calls_of_the_proved_search, calls |
 | `\LaterLetter` | 11% | later tasks that hear something that differs by at least a letter, GPT-5.4 | [later-task.json](../../runs/recorded-runs/later-task.json) | by_application/all/share_with_another_letter |
 | `\LaterNews` | 2.3% | later tasks that hear real news, GPT-5.4 | [later-task.json](../../runs/recorded-runs/later-task.json) | by_application/all/share_with_news |
 | `\LiveForetoldInkling` | 89% | damaged runs in the risky pairs that runs alone foretell, Inkling | [predictions.json](../../runs/live-pilot/inkling/predictions.json) | by_group/risky/of_the_runs_never_in_turn_foretold |

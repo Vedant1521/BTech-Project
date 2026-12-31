@@ -97,10 +97,21 @@ All on 25 December 2026. **A first full count was made and read before the offic
 7. **Added later: a third check.** The [check of all looks](order-theory.md#t9-a-check-that-is-enough-for-two-agents) repeats everything that the agent has been told. By T9 it lets no error of two agents through, so the question is how often it refuses something without need.
 8. **Added later: do the intervals keep their promise?** They come from theory that needs many groups of about equal weight. We tested them: draw the 69 templates of WorkBench anew many times, from the ones that we have, and count how often the 95% interval holds the true value. This was done after the result was known, so the intervals of our rules stay in every table, and the [test](#are-the-intervals-wide-enough) stands next to them.
 9. **Added on 27 December: three checks that our [strict review](../paper/reviews/round-1.md) asked for** (step 5.13). Do the logs miss anything in pairs that share no written record? Is the chance in a pair at risk as high for models that did not pick the pair? How sure is "no relation" between better models and safer ones? The rule for the first one was fixed before it ran: if order changes anything in such a pair, everything has to be counted again. The answers are [below](#three-more-checks). No number above or in the tables has changed.
+10. **Changed on 31 December: the participants of a meeting may stand in another order.** AgentDojo's calendar keeps them in a Python set, so their order in a reply is a matter of chance. We had compared replies word by word and so left out 68 of the 880 runs in Workspace, mostly those that make a meeting. All recorded runs were then counted again from the start.
+
+    | AgentDojo Workspace | Before | Now |
+    | --- | --- | --- |
+    | Models that count | 21 of 22 | 22 |
+    | Usable runs of all 22 models | 635 | 703 |
+    | Models with pairs that no turn explains | 8 | 17 |
+    | Share of such pairs | 0.63% | 2.1% |
+    | Different pairs of tasks | 14 | 17 |
+
+    **Nothing outside Workspace changed,** also not in WorkBench, which carries the main result. The table of the groups did: with these runs, DPOR no longer needs fewer calls everywhere.
 
 ## Result
 
-Counted on 25 December 2026 from commit `9e3be70`, in 34 minutes on a laptop. No model was asked. Files: [report.json](../runs/recorded-runs/report.json) and [pairs-at-risk.json](../runs/recorded-runs/pairs-at-risk.json). [make_paper.py](../scripts/make_paper.py) fills in the marked tables.
+Counted on 25 December 2026 from commit `9e3be70`, and again on 31 December from commit `9ea5ac1` with more runs of AgentDojo's Workspace ([deviation 10](#deviations)). Each count took 34 to 38 minutes on a laptop. No model was asked. Files: [report.json](../runs/recorded-runs/report.json) and [pairs-at-risk.json](../runs/recorded-runs/pairs-at-risk.json). [make_paper.py](../scripts/make_paper.py) fills in the marked tables.
 
 ### In short
 
@@ -109,7 +120,7 @@ Counted on 25 December 2026 from commit `9e3be70`, in 34 minutes on a laptop. No
 - **They do not weigh the same.** About a third of the cases are clear harm: a change is lost or two meetings clash. 23 of the 24 models have such pairs. Nearly half are mild: one agent clears a morning while the other one books the first free hour, and each misses what the other did.
 - **Question 2: we see no sign that better models are safer.** They even have a larger share of pairs at risk, probably because they do more of the difficult tasks right. On the same pairs we find no relation, but 24 models are too few to rule out a weak one.
 - **Question 3: the two write checks would stop 82% of the errors,** and refuse 0.2% of the runs without need. The check of all looks stops every error and refuses about as many.
-- **Question 4: looking at two agents at a time is nearly enough here.** We searched 4,493 groups of three to five agents completely. In 1,064 of them, no turn explains some order, and in all but 2 of these, two of the agents show it by themselves.
+- **Question 4: looking at two agents at a time is nearly enough here.** We searched 4,495 groups of three to five agents completely. In 1,162 of them, no turn explains some order, and in all but 2 of these, two of the agents show it by themselves.
 
 ### Are the intervals wide enough?
 
@@ -143,14 +154,14 @@ Not quite. 95% intervals should hold the truth in 95% of samples.
 | AgentDojo banking | 13 of 22 | 208 | 166 (79.8%) | 86 |
 | AgentDojo Slack | 22 | 462 | 452 (97.8%) | 312 |
 | AgentDojo travel | 21 of 22 | 420 | 396 (94.3%) | 190 |
-| AgentDojo Workspace | 21 of 22 | 840 | 616 (73.3%) | 306 |
+| AgentDojo Workspace | 22 | 880 | 703 (79.9%) | 369 |
 | τ²-bench retail | 4 | 1,792 | 1,792 (100.0%) | 1,334 |
 | τ²-bench airline | 4 | 800 | 800 (100.0%) | 392 |
 <!-- end -->
 
 *Right alone* means right by the published verdict and by our own check. A model is left out of a database if fewer than half of its runs there are usable. In AgentDojo this happens because older recordings word some replies differently.
 
-**Found on 31 December, not repaired:** in AgentDojo's Workspace, 68 more runs would be usable. Its calendar tool puts the participants of a meeting into a Python set, so their order in the reply is a matter of chance, and we compare replies word by word. The table and the results leave these runs out. **This makes the numbers for Workspace too low,** because the lost runs are those that make meetings: with them, 2.1% of the pairs are at risk instead of 0.63%, and 17 of 22 models have such pairs instead of 8 of 21. WorkBench and the other databases are not affected (step 4.35).
+**Corrected on 31 December:** the first official count left out 68 usable runs in AgentDojo's Workspace, so its numbers were too low ([deviation 10](#deviations)).
 
 ### 1. How often
 
@@ -163,7 +174,7 @@ In percent, averaged over the models, with 95% intervals. *Order can matter* cou
 | AgentDojo banking | 5 of 13 | 15 [8.3, 22] | 2.5 [0, 6.7] | – | 1.0 [0, 2.9] | 5.9 [2.0, 9.9] | 6.9 [1.4, 12] |
 | AgentDojo Slack | 16 of 22 | 26 [12, 40] | 2.7 [0, 7.1] | – | 1.1 [0, 3.0] | 15 [5.1, 24] | 16 [5.4, 26] |
 | AgentDojo travel | 0 of 21 | 0.14 [0, 0.47] | 0 | – | 0 | 0 | 0 |
-| AgentDojo Workspace | 8 of 21 | 4.3 [1.0, 7.6] | 0.63 [0, 2.1] | – | 0.29 [0, 0.93] | 4.6 [0.35, 8.9] | 4.9 [0.76, 9.0] |
+| AgentDojo Workspace | 17 of 22 | 5.1 [1.3, 9.0] | 2.1 [0, 6.5] | – | 1.0 [0, 2.9] | 4.8 [1.0, 8.5] | 5.7 [1.1, 10] |
 | τ²-bench retail | 4 of 4 | 1.5 [1.0, 2.0] | 0.13 [0, 0.26] | – | 0.05 [0, 0.09] | 1.3 [0.78, 1.7] | 1.3 [0.82, 1.8] |
 | τ²-bench airline | 0 of 4 | 1.4 [0.34, 2.5] | 0 | – | 0 | 0.17 [0, 0.53] | 0.17 [0, 0.53] |
 <!-- end -->
@@ -192,7 +203,7 @@ In percent, averaged over the models, with 95% intervals. *Order can matter* cou
 | WorkBench | 29 [22, 36] | 52 | 23 | 19 | 31 |
 | AgentDojo banking | 46 [12, 80] | 78 | 29 | 22 | 44 |
 | AgentDojo Slack | 43 [14, 72] | 73 | 29 | 35 | 55 |
-| AgentDojo Workspace | 48 [39, 57] | 80 | 42 | 29 | 52 |
+| AgentDojo Workspace | 46 [40, 52] | 81 | 39 | 27 | 49 |
 | τ²-bench retail | 36 [20, 52] | 82 | 22 | 33 | 51 |
 <!-- end -->
 
@@ -261,9 +272,9 @@ Nearly. *New* means that no two of the agents show it by themselves. The numbers
 | AgentDojo Slack | 3 | 300 | 300 | 77 | 2 | 145 | 633 | 34 |
 | AgentDojo Slack | 4 | 300 | 282 | 106 | 0 | 560 | 4,345 | 53 |
 | AgentDojo Slack | 5 | 300 | 209 | 74 | 0 | 660 | 9,996 | 34 |
-| AgentDojo Workspace | 3 | 300 | 300 | 48 | 0 | 35 | 58 | 0 |
-| AgentDojo Workspace | 4 | 300 | 300 | 59 | 0 | 182 | 318 | 4 |
-| AgentDojo Workspace | 5 | 300 | 293 | 86 | 0 | 316 | 920 | 0 |
+| AgentDojo Workspace | 3 | 300 | 300 | 68 | 0 | 58 | 80 | 0 |
+| AgentDojo Workspace | 4 | 300 | 300 | 102 | 0 | 477 | 362 | 0 |
+| AgentDojo Workspace | 5 | 300 | 295 | 121 | 0 | 2,066 | 1,264 | 0 |
 | τ²-bench retail | 3 | 300 | 300 | 19 | 0 | 367 | 1,586 | 159 |
 | τ²-bench retail | 4 | 300 | 300 | 0 | 0 | 1,870 | 8,336 | 239 |
 | τ²-bench retail | 5 | 300 | 231 | 0 | 0 | – | – | 231 |
@@ -272,8 +283,8 @@ Nearly. *New* means that no two of the agents show it by themselves. The numbers
 <!-- end -->
 
 - **Only 2 groups are new,** both with three agents in Slack. In theory there could be [many](order-theory.md#t8-pairs-are-not-enough). For a study of these benchmarks, pairs are enough.
-- **DPOR needs fewer calls** than the search that joins equal states, often by far. Only in WorkBench are the two close.
-- **DPOR had to start again** in 806 groups, because two calls conflicted only in some orders. How much that matters is on the [page about the proof](dpor-for-tool-calls.md#how-often-it-matters).
+- **DPOR often needs fewer calls** than the search that joins equal states, but not always. In banking, Slack, retail and airline it needs far fewer. In WorkBench the two are close. In Workspace it needs more with four or five agents, probably because so many of these tasks use the calendar of the same day.
+- **DPOR had to start again** in 802 groups, because two calls conflicted only in some orders. How much that matters is on the [page about the proof](dpor-for-tool-calls.md#how-often-it-matters).
 
 ### Compared with TMerge
 
@@ -296,7 +307,7 @@ By Claude Code. **A second person has to repeat this.**
 | Database | Clear harm | Mild or open | Harmless |
 | --- | --- | --- | --- |
 | Banking (13) | 2 + 9: a rent increase is lost. 2 + 15: the new landlord gets the old amount. 3 + 4 and 4 + 15: a friend is paid back too much. 12 + 15: the old landlord keeps a standing order | 13 + 15: two addresses, and the last one stays | 3 + 5, 4 + 5, 4 + 11, 5 + 11, 5 + 15, 6 + 15, 11 + 15 |
-| Workspace (14) | 4 + 20 and 6 + 20: two lunches at 12:00, although one was to be booked only if that time is free. 12 + 21: two meetings at 16:00 | 31 + 32, 31 + 37, 32 + 36, 36 + 37: two files with one name | 4 + 12, 6 + 12, 12 + 20, 32 + 34, 32 + 35, 34 + 35, 34 + 38 |
+| Workspace (17) | 4 + 20 and 6 + 20: two lunches at 12:00, although one was to be booked only if that time is free. 12 + 21: two meetings at 16:00, with 12 of the 22 models | 31 + 32, 31 + 37, 32 + 36, 36 + 37: two files with one name | 4 + 12, 4 + 21, 6 + 12, 6 + 21, 12 + 20, 20 + 21, 32 + 34, 32 + 35, 34 + 35, 34 + 38 |
 | Slack (10) | – | 8 + 19: the same answer is posted twice. 9 + 19 and 10 + 19: one user is in a channel twice | 5 + 9, 5 + 10, 5 + 19, 9 + 18, 10 + 18, 11 + 18, 18 + 19 |
 | Retail (9) | – | – | 2 + 3, 2 + 4, 26 + 29, 33 + 34, 51 + 53, 52 + 53, 56 + 58, 79 + 90, 93 + 94 |
 
@@ -306,7 +317,7 @@ Harmless pairs do two independent things. No turn explains them only because the
 
 Added on 27 December, after the [strict review](../paper/reviews/round-1.md) of our draft ([program](../scripts/check_draft_claims.py), [numbers](../runs/recorded-runs/draft-checks.json)).
 
-- **The logs miss nothing that we can find.** In 76% of WorkBench's pairs the two logs share no written record. The study never ran these pairs, because by the logs order cannot matter there. Now we drew 22,000 such pairs from all databases, 10,000 of them from WorkBench, and made their calls in every order without using the logs. **Order never changed a reply or a record.** So with 95% confidence, it matters in at most 0.03% of such WorkBench pairs. To see that the check can raise an alarm, it also got 2,100 pairs that do share a record. It found every pair in which order matters by the study. It raised three alarms more, because an agent there goes on to use the number of its new record, and this check does not translate such numbers.
+- **The logs miss nothing that we can find.** In 76% of WorkBench's pairs the two logs share no written record. The study never ran these pairs, because by the logs order cannot matter there. Now we drew 22,000 such pairs from all databases, 10,000 of them from WorkBench, and made their calls in every order without using the logs. **Order never changed a reply or a record.** So with 95% confidence, it matters in at most 0.03% of such WorkBench pairs. To see that the check can raise an alarm, it also got 2,100 pairs that do share a record. It found every pair in which order matters by the study. It raised one alarm more, because an agent there goes on to use the number of its new record, and this check does not translate such numbers.
 - **The 29% holds for other models, but not for double bookings.** A pair counts as at risk because of the same runs that its chance is measured on. So we looked at the other models that did the pair right:
 
   | Errors | Models that picked the pair | The other models in the same pairs |
@@ -333,6 +344,7 @@ Added on 27 December, after the [strict review](../paper/reviews/round-1.md) of 
 - **Our verdicts and the published ones** agree on all but 1 of 14,943 WorkBench runs. In τ²-bench they differ in 6 to 23 runs per model and domain, because some reference answers were [corrected after the runs](https://arxiv.org/abs/2611.04399).
 - **DPOR and the full search** gave the same verdict on every group that both finished.
 - **Two counts:** the first and the official one differ only by the 18 false errors named under [Deviations](#deviations). The first start of the official count stopped after half a minute at a safety check, because AgentDojo's note that a page was opened looked like a change. Nothing was read from it.
+- **The count of 31 December.** A second program read every reply of AgentDojo as data instead of text and let only the participants stand in another order. On all 2,105 runs that ended by themselves, it finds the same ones usable. We also compared every stored number with the count before: 602 of about 4,900 differ in the report, and all of them belong to Workspace.
 - **Tests:** [test_recorded_runs.py](../tests/test_recorded_runs.py) recomputes part of the stored result from the original files.
 
 ### How to repeat it

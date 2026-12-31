@@ -145,7 +145,7 @@ Four modes of [explorer.py](../src/dpor_explorer/explorer.py) do, for agents tha
 
 ## How often it matters
 
-Added on 25 December 2026. The [count on recorded runs](recorded-runs.md#4-is-it-enough-to-look-at-two-agents-at-a-time) searched 4,226 groups of three to five recorded agents with the proved search. **In 806 of them it had to start again,** because two calls conflicted only in some orders. So real tools and real agents do have what the example above needs.
+Added on 25 December 2026, and counted again on 1 January 2027 with [more runs of AgentDojo's Workspace](recorded-runs.md#deviations). The [count on recorded runs](recorded-runs.md#4-is-it-enough-to-look-at-two-agents-at-a-time) searched 4,267 groups of three to five recorded agents with the proved search. **In 802 of them it had to start again,** because two calls conflicted only in some orders. So real tools and real agents do have what the example above needs.
 
 Does a textbook search then miss something? [study_plain_dpor.py](../scripts/study_plain_dpor.py) runs one on the same groups. If it never sees a pair of calls both with and without a conflict, it is complete by Theorem 2. Otherwise we compare its ends with those of the proved search. An *end* is the final records together with all that the agents were told. Conflicts are by record and the search uses wakeup sequences, except in the last row. Source: [plain-dpor.json](../runs/recorded-runs/plain-dpor.json).
 
@@ -155,16 +155,16 @@ Does a textbook search then miss something? [study_plain_dpor.py](../scripts/stu
 | WorkBench | 602 | 49 | 0 | 1,529,239 | 1,571,225 |
 | AgentDojo banking | 840 | 33 | 0 | 604,259 | 689,950 |
 | AgentDojo Slack | 791 | 158 | 0 | 1,279,748 | 1,733,973 |
-| AgentDojo Workspace | 802 | 13 | 0 | 1,036,490 | 1,058,795 |
+| AgentDojo Workspace | 843 | 7 | 0 | 1,395,622 | 1,404,362 |
 | τ²-bench retail | 831 | 755 | 0 | 1,228,858 | 4,815,197 |
 | τ²-bench airline | 360 | 0 | 0 | 80,654 | 80,654 |
-| **All** | 4,226 | 1,008 | 0 | 5,759,248 | 9,949,794 |
-| All, with source sets | 4,148 | 928 | 0 | 5,285,038 | 8,521,716 |
+| **All** | 4,267 | 1,002 | 0 | 6,118,380 | 10,295,361 |
+| All, with source sets | 4,189 | 922 | 0 | 5,641,605 | 8,864,893 |
 <!-- end -->
 
-**It missed nothing in any group.** For 3,218 groups Theorem 2 says so. In the other 1,008 some conflict depends on the order, so a textbook search could have missed an end, but it did not. So for these agents the remedy is a guarantee and not a gain.
+**It missed nothing in any group.** For 3,265 groups Theorem 2 says so. In the other 1,002 some conflict depends on the order, so a textbook search could have missed an end, but it did not. So for these agents the remedy is a guarantee and not a gain.
 
-**The guarantee has a price.** The proved search makes 73% more tool calls in all, most of them in retail, where it makes four times as many. Elsewhere it makes 13% more. These calls are cheap, because no model is asked.
+**The guarantee has a price.** The proved search makes 68% more tool calls in all, most of them in retail, where it makes four times as many. Elsewhere it makes 12% more. These calls are cheap, because no model is asked.
 
 ## What is known and what is new
 
