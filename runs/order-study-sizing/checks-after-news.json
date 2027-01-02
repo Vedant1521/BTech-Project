@@ -10,6 +10,10 @@
    "requests_after_the_first_news": 1930,
    "requests_for_going_on_again": 579,
    "requests_for_other_times": 0,
+   "requests_per_run_with_another_number": {
+    "number_at_the_end": 1.0,
+    "number_then_calls": 1.036
+   },
    "runs_in_another_order": {
     "+1.5": 0,
     "+3": 0,
@@ -24,6 +28,10 @@
    "requests_after_the_first_news": 3207,
    "requests_for_going_on_again": 962,
    "requests_for_other_times": 24,
+   "requests_per_run_with_another_number": {
+    "number_at_the_end": 1.0,
+    "number_then_calls": 2.41
+   },
    "runs_in_another_order": {
     "+1.5": 18,
     "+3": 22,
@@ -38,6 +46,10 @@
    "requests_after_the_first_news": 2462,
    "requests_for_going_on_again": 739,
    "requests_for_other_times": 0,
+   "requests_per_run_with_another_number": {
+    "number_at_the_end": 1.0,
+    "number_then_calls": 2.0
+   },
    "runs_in_another_order": {
     "+1.5": 4,
     "+3": 6,
@@ -52,6 +64,10 @@
    "requests_after_the_first_news": 2568,
    "requests_for_going_on_again": 770,
    "requests_for_other_times": 4,
+   "requests_per_run_with_another_number": {
+    "number_at_the_end": 1.0,
+    "number_then_calls": 3.077
+   },
    "runs_in_another_order": {
     "+1.5": 4,
     "+3": 10,
@@ -65,12 +81,12 @@
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "95f49bbbab763b2efcd37551763eae48d29107fe",
+ "revision": "a47442f9495c7401cfb6df5b7d0c1b87b0afbc3f",
  "runs": 1000,
  "runs_again": 300,
  "sources": {
   "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
-  "scripts/size_checks_after_news.py": "4cefea40f907cd1b7f762ccbc3b04f84dc331128816078634f755d7e9dc7218f",
+  "scripts/size_checks_after_news.py": "9252450e01fd56c91098d68de1a4a1d31321dce9247d83bcf3bee7f10c9d1be3",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",

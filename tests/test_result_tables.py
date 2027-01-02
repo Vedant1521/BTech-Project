@@ -111,13 +111,16 @@ class InventedStudyTests(unittest.TestCase):
         self.assertAlmostEqual(cost["one_damage_must_be_worth_so_many_replies"], cost["per_100_000_runs"]["more replies"] / 1e5 / (prevented - caused))
 
     def test_another_number(self) -> None:
-        """Three of 150 agents do damage in B, and none in A."""
+        """Three of 100 agents do damage in B, and none in A. The other kind is twice as common here and has 330 runs."""
         share = 20 * 49 * 0.3 / PAIRS
         b, a = of("B", "continue"), of("A", "continue")
-        self.assertAlmostEqual(b["another_number"]["damage"]["value"], b["damage"]["value"] + share * 3 / 150)
+        self.assertAlmostEqual(b["another_number"]["damage"]["value"], b["damage"]["value"] + share * 3 / 100)
         self.assertEqual((b["another_number"]["these_numbers_count"], a["another_number"]["these_numbers_count"]), (True, False))
-        limit = 1 - 0.025 ** (1 / 150)
-        self.assertAlmostEqual(a["another_number"]["damage"]["adds"]["interval_95"][1], limit * sqrt(share**2 + (2 * share) ** 2))
+        self.assertAlmostEqual(a["another_number"]["damage"]["adds"]["interval_95"][1], sqrt((share * (1 - 0.025 ** (1 / 100))) ** 2 + (2 * share * (1 - 0.025 ** (1 / 330))) ** 2))
+
+        value, more = (1e5 * one for one in (a["damage"]["value"], a["another_number"]["damage"]["adds"]["interval_95"][1]))
+        self.assertIn(f"up to {more:.1f} damaged runs in 100,000 are still possible in A, where L1 itself is {value:.1f}.", made_up.PAGE.read_text(encoding="utf-8"))
+        self.assertAlmostEqual(more / value, 2 / 3, delta=0.05)  # as the page says below the table
 
     def test_turns_and_pairs_beside(self) -> None:
         turns = of("A", "together", "summary_of_turns")["wrong"]

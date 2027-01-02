@@ -57,7 +57,7 @@ As in the [study plan](order-study-plan.md#5-terms), and:
 
 4. **Alone:** every task in three reply sets. Unreadable replies end the run and count as "not done". Nothing is repeated.
 5. **Forecast:** every run alone keeps its own reply times, and both agents start at the same moment. So a pair has one timing for each combination of its runs alone, nine with three sets. What an agent does and how long it takes belong together ([T7](order-theory.md#t7-the-runs-alone-give-the-chances)), so times are never taken from another run. Next to it we show the result with 200 general timings and with random start times, to see how much depends on this. Published runs have no times of their own, so there the general ones are all we have.
-6. **Continue:** 200 runs with news per database, and 1,000 for WorkBench, drawn once with the frozen seed. **Every draw is independent of the others,** so a run can come up twice, each time with new replies. Each drawn run gets its own replies for everything after its runs alone. An agent that only hears **another number** of a new record counts as an agent without news (assumption A6). 300 such runs go on as well, 150 in which the agent still has something to do and 150 in which it has not, and we report what changes if A6 is wrong. To tell damage from other errors, 100 WorkBench errors without news are drawn as well, and their agents also take turns.
+6. **Continue:** 200 runs with news per database, and 1,000 for WorkBench, drawn once with the frozen seed. **Every draw is independent of the others,** so a run can come up twice, each time with new replies. Each drawn run gets its own replies for everything after its runs alone. An agent that only hears **another number** of a new record counts as an agent without news (assumption A6). 430 such runs go on as well, 100 in which the agent still has something to do and 330 in which it has not, and we report what changes if A6 is wrong. To tell damage from other errors, 100 WorkBench errors without news are drawn as well, and their agents also take turns.
 7. **Pairs for L2:** only WorkBench. The pairs with the highest forecast in the three reply sets, no task twice, at most two pairs of the same kind, and none with a forecast below 5%. Chance decides between equal ones. Up to 20 pairs are taken, and with fewer than 8 the forecast is not tested. Pairs with a task of the [live trial](live-trial-protocol.md) are marked, and their results also stand apart. Their tasks then run alone again, **1,200 times over all pairs, shared evenly, and only these fresh runs give the forecast that is tested.** That is 30 runs of each task with 20 pairs and 75 with 8. Otherwise pairs that were unlucky in the first sets would look worse than they are.
 8. **L2 runs:** 1,000, in **ten sessions, each on a machine that is started for it.** Every pair runs equally often in each session, up to one run. A session first makes its share of the runs alone, then works out the forecast from them and saves it with a hash, and only then starts its overlapping runs. In both halves, as many requests run at once. The forecast uses the runs alone of its own session and their own reply times, **and nothing from an overlapping run.** Its average over the sessions is what we test. The result names the machine of every session, and two sessions on one start of a machine count as one. In an overlapping run both agents start together, each request is new, and the tools act in the order in which the calls arrive. In a run without news both agents did what they do alone, so we can see whether they did it right. Runs in which one did not count as "no error", here and in the forecast. A run that was cut off starts again with new requests, and we report how many there were.
 9. **L3:** only three kinds of runs can end differently with the checks, and the runs alone tell how common each kind is. From each we draw some: the 1,000 runs with news of rule 6, 100 runs without news that go wrong and in which a check refuses a call, and 500 in which it refuses a call needlessly. Each drawn run is followed once with and once without checks, with the same replies until the first refusal. A refusal is news, so T10 covers it. Next to the difference we report what the checks cost: how many runs go wrong only because of them, how often they refuse a call needlessly, how many replies more the agents need, and how many of these one prevented damage takes. A check also has to look up the records. We show the time that this takes if it is 0, 0.5 or 2 seconds per change. These three times are assumed. We add nothing up into one score, because the reader knows what a damage costs, and we do not.
@@ -246,7 +246,7 @@ The user accepted these ten points for the draft. They come from the [January re
 | 4 | 8, 12 | Ten sessions on ten machine starts. "Right" and "wrong" need both intervals | About 40 minutes of loading |
 | 5 | 14 | "Wrong" and "they do harm" need the same strictness as "right" and "they help" | Nothing |
 | 6 | 20 | Four groups of pairs next to L2, and two filters | Nothing, but see below |
-| 7 | 6, 28 | 300 runs with another number, and both checks of A7 | at most about 1,700 requests: 700, and 580 to 990 for A7 |
+| 7 | 6, 28 | 430 runs with another number (300 until 2 January), and both checks of A7 | at most about 1,700 requests: 430 to 640, and 580 to 990 for A7 |
 | 8 | 27 | The judge stays. Scheduling conflicts are listed by what the two tasks ask for | Nothing |
 | 9 | – | The order in which parts go [if the hours run out](#if-the-hours-run-out) | Nothing |
 | 10 | – | Next to every rate stands the same rate among the runs in which the order can matter | Nothing |
@@ -257,14 +257,16 @@ The user accepted these ten points for the draft. They come from the [January re
 - **Point 6.** Each group only has ten pairs, and not 20 as the two old ones. So "no error seen" says a little less: at most 2.0% of the runs of 30 calm pairs, and not 1.5% of 40. I had called this free, and that is only true for requests. 20 pairs more would cost about 950 requests.
 - **Point 7, another number.** In four recorded models, 0.8% to 1.7% of all runs have only another number, about as many as have news. But in only 0.03% to 0.35% does an agent still go on after it ([count](../runs/order-study-sizing/changed-numbers.json)). It still matters: made-up agents that keep the *old* number add 10 in 100,000 to the excess with Qwen's published calls, nothing with those of three other models, and L1b cannot see that ([count](../runs/order-study-sizing/excess-check.json)).
 
-**One proposal from building it: 100 and 330 instead of 150 and 150.** In most runs with another number the agent has nothing left to do, so this kind needs more runs, and each of them costs only about one request. If none of the drawn runs goes wrong, this is the most that wrong numbers could still add, in 100,000 runs:
+**Changed on 2 January: 100 and 330 runs instead of 150 and 150.** In most runs with another number the agent has nothing left to do, so this kind needs more runs, and each of them costs only one request. I proposed it after building the check, and the user chose it. If none of the drawn runs goes wrong, this is the most that wrong numbers could still add with 95% certainty, in 100,000 runs:
 
 | | claude-opus-4.8 | gemini-3.5-flash | glm-4.6 | qwen-3.5-flash |
 | --- | --- | --- | --- | --- |
-| 150 and 150, as accepted | 29.3 | 21.2 | 15.5 | 14.8 |
-| 100 and 330, for the same 700 requests | 15.3 | 12.8 | 7.1 | 11.8 |
+| 150 and 150, as accepted on 1 January | 29.3 | 21.2 | 15.5 | 14.8 |
+| 100 and 330, as chosen on 2 January | 15.3 | 12.8 | 7.1 | 11.8 |
 
-The program does what was accepted. The other split is one setting, and the team can choose it at the freeze.
+**It costs a little more.** I had written "the same 700 requests", but that was an estimate and it was wrong. With the published calls of these four models, 100 and 330 runs need 434 to 638 requests, and 150 and 150 need 305 to 612 ([count](../runs/order-study-sizing/checks-after-news.json), [program](../scripts/size_checks_after_news.py)). That is 26 to 129 more, or at most about 10 GPU minutes. Both stay below the 700 in our plan. The count assumes that agents take as many steps as they did alone.
+
+The program follows this. The team can still say no before the freeze.
 
 ### Why both answers need the same strictness
 
@@ -327,7 +329,7 @@ This was agreed on 29 December. The ten points of 1 January add:
 | --- | --- |
 | Everything from above | about 49,300 |
 | L1b, 500 draws of each kind | about 4,300 |
-| 300 runs with another number | about 700 |
+| 430 runs with another number | at most about 700 |
 | Both checks of A7 after news | about 1,000 |
 | **Total** | **about 55,300** |
 
@@ -383,7 +385,7 @@ Codex checked the open decisions and the proofs, and [I checked its answers](res
 | Rule | Now | Proposal | What it costs |
 | --- | --- | --- | --- |
 | 8 and 12 | Five sessions. The interval of L2 counts pairs only | Ten shorter sessions. "Right" needs both intervals, the one over pairs and the one over sessions | No request more, but twice as many starts on Kaggle |
-| 6 | Runs in which an agent is only told another *number* of a new record count as runs without news | 300 of these runs become a kind of their own and go on with new replies | About 700 requests, 1.5% more |
+| 6 | Runs in which an agent is only told another *number* of a new record count as runs without news | 300 of these runs (430 since 2 January) become a kind of their own and go on with new replies | At most about 700 requests, 1.5% more |
 | 12 | ±10 points | It stays, and we call it coarse. The result for ±5 points stands next to it, without a verdict | Nothing |
 | New | The customer in τ²-bench and the limits for replies are open | Codex and I agree: a scripted customer with one fixed "yes", and 20, 16 and 40 replies for WorkBench, AgentDojo and τ²-bench. The program counts where either of them mattered | Nothing |
 | 20 | The 20 pairs that share a record are drawn from all such pairs | In 10 of them, both agents change the same record. Then the study can also test a smarter filter, which is [harder to beat](order-study-program.md#what-testing-them-showed) | Nothing. For 23 of 24 recorded models there are enough. With ten pairs in L2, 94% of studies would give a clear answer if 1% of the filter's other runs go wrong, and 72% if 5% do |

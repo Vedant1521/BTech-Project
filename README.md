@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 1 January 2027.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study is to start on 18 January. Nothing has been submitted.
+**State on 2 January 2027.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study starts as soon as the human checks are done and the rules are frozen, which is planned for 31 January at the latest. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |

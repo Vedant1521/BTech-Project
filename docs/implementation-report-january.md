@@ -243,7 +243,7 @@ A yes to these is still no freeze. The final text comes back to you with the hum
 | 4 | Ten sessions, each on its own start of a machine. Every pair runs equally often in each, up to one run. "Right" and "wrong" need the interval over pairs and the one over machines |
 | 5 | Holm's rule for both answers of both questions |
 | 6 | Ten pairs from each of four groups, and two filters to compare with. The old comparison had to guess something about the pairs that L2 leaves out. The new one does not |
-| 7 | 300 runs with another number. 300 of L2's runs go on once more from their first news. L1 stands there with six other reply times after news |
+| 7 | 430 runs with another number, 300 until 2 January. 300 of L2's runs go on once more from their first news. L1 stands there with six other reply times after news |
 | 8 | Scheduling conflicts by what the two tasks ask for |
 | 9 | `--left-out` notes the hours, keeps the agreed order, and refuses any cut after the first overlapping run of L2 |
 | 10 | Each rate once more among the runs in which the order can matter |
@@ -263,8 +263,8 @@ A yes to these is still no freeze. The final text comes back to you with the hum
 1. **"Four groups cost nothing"** is only true for requests. Each group now has ten pairs and not 20. If nothing goes wrong in the 30 calm pairs, that still allows errors in 2.0% of their runs. With 40 pairs it was 1.5%. 20 pairs more would cost about 950 requests.
 2. **The reply times after news:** I had proposed "1.5, 3 and 5 seconds longer". But an agent that goes on from a stored run already answers too *slowly*, because the server has to read the whole talk again. So "shorter" is the direction that matters more. Both are built.
 3. **These times hardly matter** [M, A]. In four recorded models the other agent still acts in only 0 to 39 of 1,000 runs once somebody goes on after news ([count](../runs/order-study-sizing/checks-after-news.json)). The check of the times therefore costs at most about 24 requests, and not 300. It assumes that agents take as many steps after news as they did alone. What counts is whether the *content* of a reply is a fresh draw. That is what the 300 repeated runs test.
-4. **150 and 150 runs with another number are not the best split.** 100 and 330 cost the same 700 requests and leave less open, for all four models that we looked at ([table](order-study-rules-draft.md#accepted-on-1-january)). I built what you accepted. The other split is one setting.
+4. **150 and 150 runs with another number are not the best split.** 100 and 330 leave less open, for all four models that we looked at ([table](order-study-rules-draft.md#accepted-on-1-january)). **On 2 January you chose 100 and 330,** and the program follows it. I had told you that both cost the same 700 requests. Counted, they need 434 to 638 instead of 305 to 612, so your choice costs 26 to 129 requests more. Both stay below the 700 in the plan.
 5. **A fault of mine, found while building:** two pairs that share a task could have used the same stored reply for two different runs. Nobody would have noticed, and the two runs would not have been independent. Every pair now has its own numbers, and a test looks for it.
 6. **With the second interval, the forecast test needs at least 8 machine starts.** With fewer, for example because hours run out, it counts as not tested.
 
-**Still open:** everything in [part 9](#9-what-only-people-can-do), and the choice in point 4.
+**Still open:** everything in [part 9](#9-what-only-people-can-do).

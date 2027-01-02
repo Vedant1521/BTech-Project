@@ -19,7 +19,7 @@ for folder in ("src", "scripts"):
         sys.path.insert(0, str(REPO_ROOT / folder))
 
 from run_order_study import Study
-from study_after_news import OTHER_TIMES, highest_chance
+from study_after_news import NUMBERS, OTHER_TIMES, highest_chance
 from study_repairs import (
     APART, CHOSEN, DRAWN, FORETOLD, LEAVE_OUT, NOT_TESTED, ONLY_NEWS, RIGHT, SAME_RECORD, TOUCHES, UNKNOWN, WRONG, Gaps, ahead, check_left_out, claims, decide, draw_groups, errors_of, group, plan_of_sessions, same_start, worth_it,
 )
@@ -216,19 +216,30 @@ class PageTests(unittest.TestCase):
     def test_the_program_does_what_was_accepted(self) -> None:
         study = Study(by_group=False, booking_apart=True, most_requests=100)
         self.assertEqual((study.sessions, study.fewest_starts, study.pairs_of_each_group, study.runs_beside, study.runs_again), (10, 8, 10, 5, 300))
-        self.assertEqual((study.another_number_then_calls, study.another_number_at_the_end), (150, 150))
+        self.assertEqual((study.another_number_then_calls, study.another_number_at_the_end), (100, 330))
         self.assertEqual((study.news_runs_also_in_turn, study.runs_with_news_only_in_a_turn, study.runs_after_a_failure_alone), (500, 500, 500))
         self.assertEqual(OTHER_TIMES, (-5.0, -3.0, -1.5, 1.5, 3.0, 5.0))
-        for words in ("**ten sessions, each on a machine that is started for it.**", "fewer than 8 pairs or 8 machine starts", "40 pairs that are not in L2, 5 overlapping runs each", "ten of each", "300 of the overlapping runs", "30 per session", "took 1.5, 3 or 5 seconds longer, or shorter", "150 in which the agent still has something to do and 150"):
+        for words in ("**ten sessions, each on a machine that is started for it.**", "fewer than 8 pairs or 8 machine starts", "40 pairs that are not in L2, 5 overlapping runs each", "ten of each", "300 of the overlapping runs", "30 per session", "took 1.5, 3 or 5 seconds longer, or shorter", "100 in which the agent still has something to do and 330"):
             self.assertIn(words, self.RULES)
 
     def test_how_many_runs_with_another_number(self) -> None:
-        for (calls, ends), words in {(150, 150): "150 and 150, as accepted", (100, 330): "100 and 330, for the same 700 requests"}.items():
+        for (calls, ends), words in {(150, 150): "150 and 150, as accepted on 1 January", (100, 330): "100 and 330, as chosen on 2 January"}.items():
             said = []
             for some in self.record("changed-numbers")["runs_in_100_000"].values():
                 goes_on = some["overlapping, only another number, and a call follows"]
                 said.append(math.hypot(goes_on * highest_chance(0, calls), (some["overlapping, only another number"] - goes_on) * highest_chance(0, ends)))
             self.assertIn(f"| {words} | " + " | ".join(f"{one:.1f}" for one in said) + " |", self.RULES)
+
+    def test_what_the_runs_with_another_number_cost(self) -> None:
+        costs = [[one["requests_per_run_with_another_number"][kind] for kind in NUMBERS] for one in self.record("checks-after-news")["models"].values()]
+        self.assertEqual({at_the_end for _then_calls, at_the_end in costs}, {1.0})
+        before, now = ([round(then_calls * calls + at_the_end * ends) for then_calls, at_the_end in costs] for calls, ends in ((150, 150), (100, 330)))
+        more = [new - old for old, new in zip(before, now)]
+        for page in (self.RULES, (REPO_ROOT / "docs/implementation-report-january.md").read_text(encoding="utf-8")):
+            for words in (f"{min(now)} to {max(now)}", f"{min(before)} to {max(before)}", f"{min(more)} to {max(more)}"):
+                self.assertIn(words, page)
+        self.assertIn(f"{round(min(now), -1)} to {round(max(now), -1)}, and", self.RULES)
+        self.assertLess(max(now), 700)
 
     def test_why_ten_sessions(self) -> None:
         rows = {(row["pairs"], row["shift"], row["starts"], row["off"]): row["says_right"] for row in self.record("repairs")["forecast_test"]}

@@ -1,6 +1,6 @@
 # Project checklist: what is done and what comes next
 
-**As of 1 January 2027.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
+**As of 2 January 2027.** Every step of the project in one list, from the first design to the submitted paper. Details stay in the linked documents.
 
 **This is the only progress list that we follow.** Older plans, such as [milestones.md](milestones.md), are kept for reference. The [research paper checklist](research-paper-checklist.md) is something else: points to check while editing the paper.
 
@@ -12,6 +12,16 @@
 | 2 | **4.42 Review the second main number and the repairs** ([4e](#part-4-the-study)) | The user accepted all ten points for the draft on 1 January, and the program has them now. The team can still object until the freeze |
 | 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for **31 January,** until 1 January it was the 17th. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
+
+**The dates are the latest dates** (the user's wish of 2 January). A step starts as soon as everything that it needs is there, also weeks earlier. What decides the speed:
+
+| | What | Who | How long |
+| --- | --- | --- | --- |
+| 1 | The [checks before the freeze](#part-4-the-study) in step 4.16. All of them can start today and side by side | At least three people. The two readers work alone, and the third one decides where they differ | The freeze follows as soon as the last one is done |
+| 2 | A technical test of the study's program with the real model on a Kaggle GPU. It is not built yet. None of its runs will count as a result | Claude Code | Before the freeze, so a fault costs no time later |
+| 3 | The main runs, about 96 GPU hours | One account gets about 30 hours a week, so 3 to 4 weeks | Each of the ten sessions of question L2 can run on a teammate's account ([how](free-gpus.md#when-teammates-run-a-part)) |
+
+**What does not get faster:** no run that counts starts before the freeze. Readers of the paper must be able to trust that the rules were there first.
 
 **How to read it**
 
@@ -179,7 +189,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 
 - [ ] **4.22 Main runs with the main model,** about 31,000 requests.
   - [ ] Runs with news go on, with and without the two write checks (questions L1 and L3).
-  - [ ] Five sessions, each with runs alone, then a saved forecast, then overlapping runs (question L2).
+  - [ ] Ten sessions, each with runs alone, then a saved forecast, then overlapping runs (question L2).
   - [ ] 40 pairs without a foretold error, which also show whether the forecast beats a simple filter, and 1,200 real turns.
 - [ ] **4.23 Go or no-go: nothing may happen in the 20 control pairs,** whose agents share no record. If anything does, find the fault before any other run.
 - [ ] **4.24 Repeat a smaller part with the second model,** Nemotron 3.5 Lightning (step 4.13).
@@ -230,7 +240,8 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Drafts of the other repairs: ten balanced sessions with an interval for pairs and one for sessions, equal strictness for "wrong" and "right", four groups for the filter, what the checks cost in time (1 January, iteration 47).
   - [x] The user read the [report](implementation-report-january.md) and accepted its ten points for the draft (1 January).
   - [x] Put them into the program, and rehearse the whole study again with forced stops and with parts of teammates (1 January, iteration 48, [list](order-study-rules-draft.md#accepted-on-1-january), [rehearsals](order-study-program.md#on-kaggle-in-sessions)).
-  - [ ] **Team:** say at the freeze whether you agree, and choose between [150 + 150 and 100 + 330 runs](order-study-rules-draft.md#accepted-on-1-january) with another number.
+  - [x] Take 100 and 330 runs with another number instead of 150 and 150 (2 January, chosen by the user, [why](order-study-rules-draft.md#accepted-on-1-january)).
+  - [ ] **Team:** say at the freeze whether you agree.
 
 ## Part 5: Paper and submission
 

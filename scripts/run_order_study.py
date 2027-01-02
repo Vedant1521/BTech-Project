@@ -109,8 +109,8 @@ class Study:
     continued_runs: int = 200  # runs with news that go on, for each database
     continued_runs_with_checks: int = 1000  # the same where the write checks are tested, too (scripts/size_check_test.py)
     errors_checked: int = 100  # runs that go wrong without news, only where both tasks can be judged. Would taking turns leave the same records?
-    another_number_then_calls: int = 150  # runs in which an agent only hears another number of a new record. Here it still makes a call after that
-    another_number_at_the_end: int = 150  # and here only its last words are left
+    another_number_then_calls: int = 100  # runs in which an agent only hears another number of a new record. Here it still makes a call after that
+    another_number_at_the_end: int = 330  # and here only its last words are left. That is far more common and costs less for each run (scripts/size_checks_after_news.py)
     refused_in_error: int = 100  # runs without news that go wrong without checks, and in which a check refuses a call
     refused_needlessly: int = 500  # the same, but they would not have gone wrong
     news_runs_also_in_turn: int = 500  # for L1b (study_excess.py, sized in scripts/size_excess.py): of the runs with news above, so many also take turns

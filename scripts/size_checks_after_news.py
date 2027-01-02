@@ -1,6 +1,6 @@
-"""How many requests do the two checks of assumption A7 after news cost (rule 28 of docs/order-study-rules-draft.md)?
+"""How many requests do the checks of the assumptions A7 and A6 cost (rules 28 and 6 of docs/order-study-rules-draft.md)?
 
-The study's own program does both checks. The stand-in of check_excess.py answers: it repeats the published calls of a real model,
+The study's own program does these checks. The stand-in of check_excess.py answers: it repeats the published calls of a real model,
 whatever it is told. So agents take as many steps after news as they did alone. That is an assumption, and real ones may need more.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/size_checks_after_news.py
@@ -11,6 +11,7 @@ whatever it is told. So agents take as many steps after news as they did alone. 
   reply to news, so this is counted as well.
 - **Going on once more.** Each of these runs asks for everything after its first news. So 300 of them cost 0.3 times as much as the
   1,000 drawn ones, which are counted, too.
+- **Another number.** For each of the two kinds, 1,000 drawn runs go on, and this counts what one of them costs on average.
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ from live_agents.k1 import Limits
 from measure_search_cost import save
 from order_study.databases import PUBLISHED, database
 from run_order_study import Context, Study
-from study_after_news import OTHER_TIMES, OtherTimes, agents_of, draw_from, right_alone, timing_of
+from study_after_news import NUMBERS, OTHER_TIMES, OtherTimes, agents_of, draw_from, right_alone, timing_of
 from study_orders import REAL, Timing, timed_steps
 
 OUT = ROOT / "runs/order-study-sizing/checks-after-news.json"
@@ -72,7 +73,7 @@ def count(model: str) -> dict[str, Any]:
     run_order_study.stand_in = check_excess.stand_in
     name, real = PUBLISHED + model, Timing("", 0, REAL)
     found = {"after the first news": 0, "other times": 0, "the other one still acts": 0}
-    other_order = dict.fromkeys(OTHER_TIMES, 0)
+    other_order, for_numbers = dict.fromkeys(OTHER_TIMES, 0), dict.fromkeys(NUMBERS, 0)
     with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), httpx.Client(base_url="https://rehearsal.invalid/v1", transport=check_excess.stand_in([name])) as client:
         for stage in ("alone", "forecast"):
             sys.argv = ["run_order_study.py", stage, "--out", folder, "--rehearse", "--databases", name, "--study", json.dumps(check_excess.STUDY)]
@@ -80,7 +81,14 @@ def count(model: str) -> dict[str, Any]:
         at = Context(Path(folder), Study(**check_excess.STUDY), [name], run_order_study.REHEARSAL, json.loads((Path(folder) / "settings.json").read_text(encoding="utf-8"))["options"], label="count", workers=2)
         at.client, at.limits = client, Limits(float("inf"), 10**7, 0.0, 0.0)
         source = database(name)
-        for draw in draw_from(at, right_alone(at), at.read("forecast"), name, "news", RUNS):
+        runs, forecast = right_alone(at), at.read("forecast")
+        for kind in NUMBERS:
+            for draw in draw_from(at, runs, forecast, name, kind, RUNS):
+                orders = agents_of(source, at.model, draw.tasks, draw.sets, draw.own)
+                alone = orders.requests()
+                timed_steps(orders, timing_of(at.study.seed, source, draw.tasks, draw.timing))
+                for_numbers[kind] += orders.requests() - alone
+        for draw in draw_from(at, runs, forecast, name, "news", RUNS):
             orders, timing = agents_of(source, at.model, draw.tasks, draw.sets, draw.own), timing_of(at.study.seed, source, draw.tasks, draw.timing)
             alone, steps = orders.requests(), timed_steps(orders, timing)
             found["after the first news"] += (before := orders.requests()) - alone
@@ -95,6 +103,7 @@ def count(model: str) -> dict[str, Any]:
         "requests_after_the_first_news": found["after the first news"], "requests_for_other_times": found["other times"],
         "requests_for_going_on_again": round(AGAIN / RUNS * found["after the first news"]), "runs_in_which_the_other_agent_still_acts_after_a_reply_to_news": found["the other one still acts"],
         "runs_in_another_order": {f"{more:+g}": number for more, number in other_order.items()},
+        "requests_per_run_with_another_number": {kind: asked / RUNS for kind, asked in for_numbers.items()},
     }
 
 

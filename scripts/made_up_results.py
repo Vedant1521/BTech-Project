@@ -69,7 +69,7 @@ class Outcome(NamedTuple):
     recovered: int = 88  # of 100 runs that go wrong on the way to a refusal, so many end right with the checks
     harmed: tuple[int, int] = (1, 3)  # wrong only because of the checks: of 1,000 runs with news, and of 500 with a needless refusal
     missed: int = 0  # errors in the runs of pairs without a foretold error, each in another pair
-    another_number: int = 0  # of 150 agents that only hear another number and still have something to do, so many then do damage
+    another_number: int = 0  # of 100 agents that only hear another number and still have something to do, so many then do damage
     machines: float = 0.02  # every second machine is off by so much more, and the others by so much less
     again: int = 31  # of 100 runs that go on a second time from their first news, so many end wrong. Then it were 30
 

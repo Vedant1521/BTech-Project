@@ -2459,7 +2459,7 @@ Claude Code answered Codex's January review (`9804830`) on [a page of its own](r
 - A test asked for a lost reply again and wanted exactly as many replies as before. That only held when nothing else ran on the Mac. It now wants that the lost reply is back once.
 - The first count of the check's costs was empty, because published runs have no reply times and the program rightly skips them. The count now uses the general times.
 
-**Open for the team:** 100 and 330 runs with another number instead of 150 and 150. It costs the same 700 requests and leaves less open for all four models that we looked at. The program does what was accepted.
+**Open for the team:** 100 and 330 runs with another number instead of 150 and 150. It costs the same 700 requests and leaves less open for all four models that we looked at. The program does what was accepted. (Settled on 2 January, and the cost was wrong: see the next entry.)
 
 **How we checked it**
 
@@ -2474,3 +2474,26 @@ Claude Code answered Codex's January review (`9804830`) on [a page of its own](r
 **Costs.** None. No model was asked and no key was used.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked any of it yet.
+
+## 2027-01-02 — After iteration 48: 100 and 330 runs with another number (step 4.42)
+
+**Question.** In a few runs, an agent hears no news but another *number* of a new record than alone. We assume that this does not matter (A6), and some runs test it. How many of each kind?
+
+**Result.** The user chose 100 runs in which the agent still makes a call and 330 in which only its last words are left, instead of 150 and 150. The [rules](order-study-rules-draft.md#accepted-on-1-january), the program and the made-up tables follow. If nothing goes wrong, the draw now leaves about half to four fifths of the doubt that it left before, depending on the model.
+
+**Mistakes of Claude Code.**
+
+- **"The same 700 requests" was wrong.** It was an estimate that nobody had counted, and I gave it to the user as a reason. Counted with the published calls of four models, 100 and 330 runs need 434 to 638 requests, and 150 and 150 need 305 to 612 ([count](../runs/order-study-sizing/checks-after-news.json)). So the new split costs 26 to 129 more. I told the user as soon as the count was there. Both stay below the 700 that the plan has for it.
+- The page with the made-up tables said that more runs of the first kind would help most. With 150 and 150 runs it was the second kind. It now says that this depends on the model.
+- The checklist still spoke of five sessions of question L2. Since 1 January there are ten.
+
+**How we checked it**
+
+- The cost is counted by the study's own program with a stand-in that repeats published calls. **This assumes that agents take as many steps after another number as they did alone.** A new test compares the pages with the record.
+- **The stage `continue` with the study's own numbers of runs,** on WorkBench with Qwen's published calls. All 430 runs got their own replies, 100 and 330, and none went wrong, as it has to be with this stand-in. This one draw needed 668 requests, where the average says 638. The made-up store has no such runs, so the rehearsals on it say nothing about this split.
+- The rehearsals with forced stops set their own small numbers, so they did not change and were not repeated.
+- **All tests.** On this Mac with the benchmarks, 1,029 passed and one was skipped (it needs CBMC). In a clean copy without the benchmarks, 847 passed and 194 were skipped. In both, one test failed twice, because the README and the checklist still had the old date. Both dates are corrected, and the tests of the documents pass. The README also still said that the study starts on 18 January, which was corrected, too.
+
+**The user also wants to go faster.** The planned dates are now the latest dates, and the [checklist](progress-checklist.md) says what decides the speed. The order of the freeze and the runs stays.
+
+**Costs.** None. No model was asked and no key was used. **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked any of it yet.
