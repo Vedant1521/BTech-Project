@@ -1,12 +1,12 @@
 # Team summary: what has been done, and what comes next
 
-**As of 1 January 2027.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
+**As of 2 January 2027.** This page tells teammates the whole story since the audit of 23 December, without the details of the [research log](research-log.md). Claude Code updates it at the end of every step. The team also has it as an online document, where you can leave comments.
 
 ## In short
 
 The code and the claims built on it are repaired. The second live test did not pass, so by the rule we agreed on we write the backup paper. The team confirmed that on 29 December and decided how its main live study is done. A first small live test for that paper worked: with both models we ran, live agents that overlap undo each other’s work. Two simple checks in the tools stop most of that damage, unless a search hides the other agent’s change. Most of these errors can be worked out from runs in which each agent worked alone, so we applied that to public runs of 50 models. In our live trial, two agents that really act at the same time do go wrong, a little more often than foretold, but ten pairs are too few to say how exact the forecast is.
 
-- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 48 iterations are finished. The last two are still only on this Mac. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
+- **Code:** all work is on the branch `fix/u3-monitor-and-claims`. `main` is unchanged. All 48 iterations are finished and on GitHub. The full test suite passes, and one command also downloads what the last failing test needed, the `PASC/` folder.
 - **Main idea:** treat two orders of the agents’ steps as the same when every agent *decides* the same, not only when it *sees* the same. We found no paper that builds partial-order reduction on this.
 - **First live test (K1):** it needs 3 model requests per decision. The first complete live run gave 1.28. That run does not count, because only 11 of 18 agents did their task and we need 12.
 - **Second live test (K2):** it asks whether agents ignore reply fields such as timestamps and revision numbers. The first model did not pass. It had to ignore three of four such fields, and we can show that for only two. Both planned models had to pass.
