@@ -40,7 +40,7 @@ from live_agents.files import write_whole
 from live_agents.k1 import ReplyLog
 from run_order_study import PART_FINISHED, REHEARSAL
 from study_pairs import all_replies
-from study_together import RunLog, check_forecast
+from study_together import RunLog, check_forecast, name_of, runs_of
 from workflow_specs.original_tools import BENCHMARKS
 
 GIVEN = ("settings.json", "service.json", "choose.json")  # what the stage `together` needs of the stages before it. No replies are among them
@@ -188,7 +188,7 @@ def make(name: str, session: int, again: str = "", rehearsal: Rehearsal | None =
         "part": {"l2_session": session, "attempt": attempt, "results": results, "ends_with": PART_FINISHED},
     }
     text = sender.with_settings(script, settings)
-    costs, accelerator = ("It takes about 5 of your free GPU hours of this week.", "GPU T4 x2") if trial["gpu"] else ("This is only a rehearsal. It uses no GPU hours.", "None")
+    costs, accelerator = ("It takes about 3 of your free GPU hours of this week.", "GPU T4 x2") if trial["gpu"] else ("This is only a rehearsal. It uses no GPU hours.", "None")
     says = SAYS.format(session=session, costs=costs, accelerator=accelerator, results=results)
     text = says + "\n" + text[text.index("from __future__"):]
     if (size := len(text.encode())) > LARGEST or sender.KEYS.search(text.encode()):
@@ -241,13 +241,12 @@ def what_is_missing(there: Path, out: Path, made: dict[str, Any]) -> str:
     trial, session = there / "trial", made["l2_session"] - 1
     if made["problem"]:
         return str(made["problem"])
-    settings, chosen = (json.loads((out / name).read_text(encoding="utf-8")) for name in ("settings.json", "choose.json"))
+    chosen = json.loads((out / "choose.json").read_text(encoding="utf-8"))
     log, replies = RunLog(trial / "together.jsonl"), ReplyLog(trial / "replies.jsonl").replies
     planned = set()
-    for row in [*chosen["pairs"], *chosen["pairs_without_risk"]]:
+    for row in [*chosen["pairs"], *chosen["pairs_beside"]]:
         if chosen["gate"][row["database"]] == "passed":
-            each = row["runs"] // settings["study"]["sessions"]
-            planned |= {f"{row['database']}/{'/'.join(row['tasks'])}/{number}" for number in range(session * each, (session + 1) * each)}
+            planned |= {name_of(row, number) for number in runs_of(row, session)}
     if set(log.sessions) != {session}:
         return f"it holds the forecasts of session {', '.join(str(one + 1) for one in sorted(log.sessions)) or 'none'}"
     if log.done.keys() != planned:
@@ -288,7 +287,7 @@ def finish(name: str) -> None:
     out = folder_of(name)
     settings = json.loads((out / "settings.json").read_text(encoding="utf-8"))
     command = [
-        "scripts/run_order_study.py", "together", "answers", "--stored", "--out", str(out), "--study", json.dumps(settings["study"]), "--databases", *settings["databases"],
+        "scripts/run_order_study.py", "together", "again", "answers", "--stored", "--out", str(out), "--study", json.dumps(settings["study"]), "--databases", *settings["databases"],
         "--base-url", settings["base_url"], "--options", json.dumps(settings["options"]), *(["--rehearse"] if settings["model"] == REHEARSAL else ["--model", settings["model"]]),
     ]
     done = subprocess.run([sys.executable, *command], cwd=ROOT, env={**os.environ, "PYTHONPATH": "src", "PYTHONHASHSEED": "0"})

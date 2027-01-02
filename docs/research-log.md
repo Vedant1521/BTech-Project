@@ -2389,3 +2389,88 @@ Claude Code answered Codex's January review (`9804830`) on [a page of its own](r
 - **New papers:** CreditBench and Causal Agent Replay belong on the page of related work. They are not there yet.
 
 **AI use.** Claude Code (Claude Opus 5.6) wrote the page and the scripts. Helpers of the same kind read most of the papers and reported back. No person has checked any of it yet.
+
+## 2027-01-01 — Iteration 47: a second main number and repairs before the freeze (step 4.42)
+
+**Question.** The user discussed the January review with Codex and sent provisional decisions. Claude Code may develop them offline. They are no approval of the rules, and no live run, freeze, commit or push is allowed before the user has read the [report](implementation-report-january.md).
+
+**Result.** The second main number L1b exists as a draft: how many more runs end wrong when agents overlap than when the same agents take turns ([rule 25](order-study-rules-draft.md#added-on-1-january), [T11](order-theory.md#t11-how-much-worse-is-overlapping-than-working-in-turn), [program](../scripts/study_excess.py)).
+
+- **The user's condition does not work for the main number.** They asked for runs in which both agents did their task alone. That filters out bad luck before news, but not after it, so the way of working with more news looks worse (Lemma 2). In recorded models, turns bring more news than overlapping. So all runs count, and the user's version stands next to it. The user has to decide.
+- **Codex's damage example is right.** Claude Code's example of the same day only holds if all runs count.
+- **Size:** 500 draws of each kind, about 4,300 requests or 5.3 GPU hours. If agents go wrong in 10% of the overlapping runs with news and in 5% of such turns, the interval for exactly these tasks then lies above 0 in 75% of the simulated studies. With the 2,300 requests that the user had approved, it is 43%. For other tasks it is 14% and 8% ([numbers](../runs/order-study-sizing/excess.json)). A first rough comparison had said that more turns hardly help. That was wrong, and the user had been told so during the work.
+- **Double bookings:** WorkBench has one calendar and no rooms. In all 158 recorded pairs with two meetings at one time, both tasks ask for a free time. The judge stays, and conflicts are listed separately ([rule 27](order-study-rules-draft.md#added-on-1-january)).
+- **The second model** fits into 28 GPU hours only with 300 draws of each kind.
+- **Five machine starts with ten blocks are not ten sessions.** If machines differ by 5 points, a forecast that is off by 10 points passes in 4.5 to 5.5% of the simulated studies instead of 2.5%.
+- **Equal strictness for "wrong" and "right"** keeps false statements at 5.0% if L2 and L3 are independent, and at 5.55% in the worst case (2,640 cases).
+- **Where all of this happens:** the order can matter in only 0.9% to 2.6% of the runs of ten recorded models. A first text of Claude Code said that 21 to 22% of the pairs "can meet". That counted whole tables of WorkBench, the same mistake as before 31 December.
+- **Another record number** is all that is new to an agent in 0.8% to 1.7% of runs, about as often as real news. But only 0.03% to 0.35% of runs go on after it. It never sets off the control pairs (5,000 drawn pairs of ten models).
+
+**Decisions.** The planned freeze moves from 17 to 31 January, provisionally, by the user. The old date stays visible. The other points are drafts, and the study's program does not use them.
+
+**Mistakes of Claude Code.** WorkBench never books a "room" twice. L2 does not test assumption A7 after news, as the theory page said. And the filter comparison does not always favour the filter, as the program page said. All three are corrected.
+
+**Deviation found.** The frozen rules of the live trial say "cannot tell" whenever the average forecast is below 5%. The program only blocked "right". This had no effect in the trial. The [recount definitions](live-trial-recount-timing.md) follow the frozen text.
+
+**How we checked it**
+
+- A second program follows all three orders for every choice of the model in small random worlds, with exact fractions. A third one does the same for the first-news lemma, T7 with successful runs, and the joint T10.
+- Claude Code wrote a recount from the two recount pages alone. It gives the trial's numbers in ten of ten pairs. **This is a rehearsal by an AI that knew the result, and no recount.**
+- On WorkBench's own tools, a stand-in repeated the published calls of four models. The true excess was counted over all 785,688 pairs with ten timings each, 0.0 to 1.1 in 100,000 runs. The study's interval held it for all four models, and none of the 58 pairs with a difference was left out. All of these values are close to 0, so this is no test of a large excess.
+- 18 mistakes were planted into the two new programs, one at a time. The tests noticed all of them.
+- Three rehearsals with forced stops and one with teammates' parts, each with the new stage: none of 15,476 numbers per study was different.
+- All tests ran twice, with the benchmarks and on a clean copy without them. With them, 990 passed and 1 was skipped, because it needs the program CBMC. Without them, 809 passed and 182 were skipped, because they need those files.
+
+**Found while checking.**
+
+- The share of studies that find the excess was first worked out from the spread and a normal curve. The program's own interval is wider on purpose, so the honest share is 75% and not 79%. The sizing now uses both intervals of the program.
+- **The first stand-in for this check was wrong.** It kept the old numbers of new records and so changed the records of the other agent. Then the true excess for Qwen's calls was 10.3 in 100,000, and the study said 0.1. The program was right under its assumption A6, and the difference shows what A6 is worth. For the three other models it is 0. The second stand-in uses the numbers that it is told.
+- The table of costs had a subtotal in the middle, and a test noticed that its lines no longer add up. It is two tables now, and the test checks both.
+
+**Human checks:** none is done. Readers, third person, programmer and proof reader are not named.
+
+**Costs.** None. No model was asked and no key was used.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests, the proofs and the texts. Codex's review and the user's provisional decisions were the starting point. No person has checked any of it yet.
+
+## 2027-01-01 — Iteration 48: the ten accepted points in the program (step 4.42)
+
+**Question.** The user read the [report](implementation-report-january.md) of iteration 47 and answered "Accept all ten". So the rules' draft and the program get these [ten points](order-study-rules-draft.md#accepted-on-1-january). This is a yes for the draft and no freeze. The team can still object.
+
+**Result.** The program follows all ten, and a rehearsal of the whole study with stops and with parts of teammates gives the same numbers as one in one piece ([rehearsals](order-study-program.md#on-kaggle-in-sessions)).
+
+- **L2 in ten sessions,** each on its own start of a machine, with the same number of runs per pair in each, up to one. "Right" and "wrong" need the interval over pairs and the one over machines. Fewer than 8 machines count as not tested.
+- **Four groups of ten pairs and two filters** instead of two groups of twenty and one filter. The new comparison needs no guess about the pairs that L2 leaves out.
+- **Two checks of assumptions that nothing tested before** ([rule 28](order-study-rules-draft.md#added-on-1-january)). 300 of L2's runs go on once more from their first news, in the same session. And 300 runs in which an agent hears only another number of a new record go on with that number.
+- **Also new:** Holm's rule for both answers, the rates among the runs in which the order can matter, conflicts by what the tasks ask for, a fixed list of what goes first if the hours run out, and what one prevented damage costs in extra replies.
+- **Reply times after news hardly matter.** In four recorded models, the other agent still acts in only 0 to 39 of 1,000 runs once somebody goes on after news ([count](../runs/order-study-sizing/checks-after-news.json)). So the check of other reply times costs at most about 24 requests. This assumes the steps of the recorded runs. What counts is whether the content of the reply is a fresh draw.
+
+**Mistakes of Claude Code, found while building.**
+
+- Two pairs that share a task could have used one stored reply for two different runs. Every pair now has its own numbers.
+- The first version asked for the second tries after all sessions, on another machine than the first ones. A difference between machines would then have looked like a broken assumption. They now happen inside each session.
+- The report said that four groups cost nothing. Each group has ten pairs instead of twenty, so "no error seen" says a little less: at most 2.0% of the runs of 30 calm pairs instead of 1.5% of 40.
+- The report named only longer reply times after news. Shorter ones matter more, because an agent that goes on from a stored run already answers too slowly.
+- A small study in which a pair has no run in some session ended with a division by zero. The program now refuses such a study before it starts. The real study always has enough.
+- **The rehearsal's own time grid was too fine.** With steps of 30 milliseconds, two of three rehearsals on a quiet Mac still differed in 14 numbers. All came from one run that goes on a second time. In this run, both agents act only one step apart, so a delay of one step can swap them. That fits, but it is not proven: when we repeated one of these rehearsals and kept all its files, no number was different. Before that, with our tests running next to it, it had been 611 to 1,095 numbers. A step now has 50 milliseconds.
+- **With the wider grid, no stop hit question L2 any more.** Every stage took longer, so all stops came before it. The numbers were the same, but the hardest case was not tried. I noticed it because no overlapping run had been cut off, and our test would have failed for the same reason. Five more stops, one of each kind, now wait until only L2 is left.
+- **The new share "order can matter" broke our independent check.** `scripts/check_after_news.py` reads the same list of shares as the program, and did not get this one. It would have crashed at its next run. Two existing tests noticed it, and it is repaired. Nothing was counted with it in between.
+- **Seven new result files were missing in the list** of [results that we can repeat](../scripts/repeat_results.py). Five are in it now, and they came out the same again, like the three older ones that changed today (4,121 values). The other two take several commands and more than an hour, and the test says so.
+- A test asked for a lost reply again and wanted exactly as many replies as before. That only held when nothing else ran on the Mac. It now wants that the lost reply is back once.
+- The first count of the check's costs was empty, because published runs have no reply times and the program rightly skips them. The count now uses the general times.
+
+**Open for the team:** 100 and 330 runs with another number instead of 150 and 150. It costs the same 700 requests and leaves less open for all four models that we looked at. The program does what was accepted.
+
+**How we checked it**
+
+- **Three whole studies with forced stops, and one with parts of teammates,** each compared with the same study in one piece. None of the 17,887 numbers of each study was different. All five kinds of stop also hit question L2, and 16 of 240 overlapping runs were cut off and started again. Nothing else ran on the Mac ([records](../runs/order-study-rehearsal)).
+- **All ten stages in full size on the made-up store:** the forecasts said 14.1%, and 11.2% of 1,000 overlapping runs went wrong. Of 300 runs that went on once more, 81 ended wrong the first time and 74 the second time.
+- **All ten stages on WorkBench's own tools,** with a stand-in that repeats the reference answers. Only three pairs could go wrong. The forecasts said 48.0%, and 49.8% of their 1,000 overlapping runs went wrong. In turn, none of 1,200 did. Only 70 of the 200 runs of other pairs had news. All 70 went on once more and ended as before, because this stand-in ignores news.
+- **24 mistakes were planted** into the parts of this iteration, one at a time. At first the tests missed three. Two of them have tests now. The third cannot change any result, because what holds at 97.5% also holds at 95%. A first round of this check had to be thrown away: the copies lacked files, so even the unchanged program failed in them.
+- **All tests.** On this Mac with the benchmarks, 1,027 passed and one was skipped, because it needs CBMC. Two failed for one reason: they want the seven new result files in git, and nothing was committed at that time. Both passed on 2 January, once the files were in git. In a clean copy in which everything is committed, and without the benchmarks, 846 passed, 194 were skipped and none failed.
+
+**Human checks:** none is done.
+
+**Costs.** None. No model was asked and no key was used.
+
+**AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked any of it yet.

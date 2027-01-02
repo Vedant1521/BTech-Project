@@ -254,7 +254,7 @@ class InThisProcess(Context if not MISSING else object):  # type: ignore[misc]
 class PublishedStageTests(unittest.TestCase):
     def test_agents_that_ignore_the_news(self) -> None:
         name = PUBLISHED + MODEL
-        source, study = database(name), Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, forecast_timings=40, continued_runs=80, errors_checked=20)
+        source, study = database(name), Study(by_group=True, booking_apart=True, most_requests=300, sets_alone=1, forecast_timings=40, continued_runs=80, errors_checked=20, another_number_then_calls=15, another_number_at_the_end=15)
         few = {task: source.says[task] for task in GO_WRONG_AFTER_NEWS}
         with (
             tempfile.TemporaryDirectory() as folder, httpx.Client(base_url="https://rehearsal.invalid/v1", transport=stand_in([source])) as client,  # type: ignore[list-item]
@@ -266,7 +266,7 @@ class PublishedStageTests(unittest.TestCase):
             self.assertEqual(at.model.log.attempts, 0)  # the published runs are enough
             found = follow_stage(at, "continue")
         self.assertGreater(at.model.log.attempts, 0)
-        self.assertEqual(Counter(row["kind"] for row in found["runs"]), {"news": 80, "in_error": 20})  # not the larger number that the checks need
+        self.assertEqual(Counter(row["kind"] for row in found["runs"]), {"news": 80, "in_error": 20, "number_then_calls": 15, "number_at_the_end": 15})  # not the larger number that the checks need
         errors, news = 0, {tuple(row["tasks"]): row["news"] for row in forecast["pairs"]}
         for row in found["runs"]:
             tasks = tuple(row["tasks"])
@@ -274,8 +274,8 @@ class PublishedStageTests(unittest.TestCase):
             in_turn = [stubborn_agents(source, tasks, None, first) for first in (0, 1)]
             wrong = not source.judge(*tasks)(overlap[1], [], [], {}) and overlap not in in_turn  # type: ignore[misc]
             self.assertEqual(row["error"], wrong, (tasks, row["timing"]))
-            if row["kind"] == "in_error":
-                self.assertTrue(wrong)
+            if row["kind"] != "news":  # an error without news stays one, and another number alone makes none
+                self.assertEqual(wrong, row["kind"] == "in_error")
                 continue
             self.assertGreater(news[tasks], 0)
             errors += wrong

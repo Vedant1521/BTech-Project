@@ -33,11 +33,11 @@ from order_study.databases import database
 from order_study.practice import stand_in
 from run_order_study import Context, Study, follow_stage
 from study_after_news import (
-    Draw, DrawJob, ForecastJob, Foretold, OwnReplies, agents_of, books_twice, both_parts, controls, draw_runs, forecast_pairs, foretell, go_on, highest_chance,
-    judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone, take, timing_of, to_report,
+    OTHER_TIMES, OWN, OWN_OF_NUMBERS, Draw, DrawJob, ForecastJob, Foretold, OwnReplies, agents_of, books_twice, both_parts, controls, double_bookings_by_request, draw_runs, forecast_pairs,
+    foretell, go_on, highest_chance, if_numbers_matter, judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone, take, timing_of, to_report, with_other_times,
 )
 from study_orders import EQUAL, LATER, LATEST_START_S, MEASURED, REAL, REAL_LATER, SLOWER, STEPS, StudyOrders, Timing, Unaware, run_alone, timed_steps, who_acts
-from study_recorded_runs import with_interval
+from study_recorded_runs import on_a_log_scale, with_interval
 from test_recorded_runs import ADD, ADD_7, look, put, replayed
 
 NAME, SEED = "practice_checks", "order-study"
@@ -209,17 +209,23 @@ def chances(tasks: tuple[str, str], real: bool = False) -> tuple[Fraction, Fract
     )
 
 
-def side_by_side(asked: OneReplyPerSet, tasks: tuple[str, str], sets: tuple[int, int]) -> int:
-    """The final number if both agents work at the same time and every reply takes its own time. Step by step, with none of the program's shortcuts."""
+def side_by_side(asked: OneReplyPerSet, tasks: tuple[str, str], sets: tuple[int, int], more: float = 0.0) -> int:
+    """The final number if both agents work at the same time and every reply takes its own time. Step by step, with none of the program's shortcuts.
+
+    After something that an agent did not hear alone, each of its replies takes `more` seconds more, but never less than none.
+    """
     agents, told, records = [STORE.agent(asked, task, n) for task, n in zip(tasks, sets)], [[], []], {}  # type: ignore[var-annotated]
+    alone = [run_alone(STORE, agent).texts for agent in agents]
     due = [agent.step([]).seconds for agent in agents]
     while able := [agent for agent in (0, 1) if agents[agent].step(told[agent]).call]:
         agent = min(able, key=due.__getitem__)
         reply = STORE.tools.call(records, *agents[agent].step(told[agent]).call)  # type: ignore[misc]
         records = reply.changed
         told[agent].append(reply.text)
-        due[agent] += agents[agent].step(told[agent]).seconds  # type: ignore[operator]
-    return int(records.get("stock", {}).get("apples", 10))
+        took = agents[agent].step(told[agent]).seconds
+        assert took is not None
+        due[agent] += took if told[agent] == alone[agent][: len(told[agent])] else max(0.0, took + more)
+    return int(records.get("stock", {}).get(tasks[0].split("-")[-1], 10))
 
 
 class OneAfterTheOther(Timing):
@@ -491,6 +497,30 @@ class OwnTimesTests(unittest.TestCase):
                 went_on += row["requests"] > 0
         self.assertGreater(went_on, 20)
 
+    def test_other_times_after_news(self) -> None:
+        """Every reply after news takes some seconds more or less. The program works that out next to the run itself, and the run stays as it was.
+
+        With the times of these three pairs, faster and slower replies both change the end of some runs.
+        """
+        other_ends, more_requests = Counter[str](), 0
+        for tasks in (pair for pair in PAIRS if "dates" in pair[0] and "look" not in pair[1]):
+            right = {changed(want_of(tasks[1]), changed(want_of(tasks[0]), 10)), changed(want_of(tasks[0]), changed(want_of(tasks[1]), 10))}
+            for sets in product(range(5), repeat=2):
+                draw, timing = Draw(NAME, tasks, sets, None), timing_of(SEED, STORE, tasks, None)
+                plain = go_on(STORE, self.model, draw, timing)
+                row = go_on(STORE, self.model, draw, timing, OTHER_TIMES)
+                self.assertEqual({what: row[what] for what in plain}, plain)
+                for more in OTHER_TIMES:
+                    some = row["with_other_times"][f"{more:+g}"]
+                    self.assertEqual(some["error"], side_by_side(self.model, tasks, sets, more) not in right, (tasks, sets, more))
+                    self.assertLessEqual(some["damage"], some["error"])
+                    self.assertTrue(some["other_order"] or some["error"] == row["error"])
+                    self.assertFalse(some["other_order"] and not plain["requests"])  # without news, nothing is new
+                    other_ends[f"{more:+g}"] += some["error"] != row["error"]
+                more_requests += row["requests_for_other_times"]
+        self.assertGreater(min(other_ends[f"{more:+g}"] for more in OTHER_TIMES), 0, other_ends)
+        self.assertGreater(more_requests, 0)
+
     def test_the_new_times_matter(self) -> None:
         """The same replies, but after the news they take a hundred times as long, or no time. So another agent is first, and some runs end in another way."""
         ends = []
@@ -598,11 +628,84 @@ class ForecastRowTests(unittest.TestCase):
         (row,) = forecast_pairs(ForecastJob("practice", ADD, (ADD_7,), SEED, TIMINGS, own_times=True, beside=True))
         self.assertEqual((row["error"], row["news"], row["with_news"]), (0, 0, []))
         self.assertGreater(row["beside"]["general_times"]["news"], 0)
-        self.assertEqual(forecast_pairs(ForecastJob("practice", ADD, (ADD_7,), SEED, TIMINGS, own_times=True)), [])
+        (row,) = forecast_pairs(ForecastJob("practice", ADD, (ADD_7,), SEED, TIMINGS, own_times=True))
+        self.assertEqual({what for what in study_after_news.SHARES if row[what]}, {"order_can_matter"})  # the second agent of a turn is told something new
 
     def test_published_runs_have_no_other_general_times(self) -> None:
         (row,), _followed = self.rows([self.short], [self.other], beside=True)
         self.assertEqual(set(row["beside"]), {"random_starts"})
+
+
+def note(text: str) -> Any:
+    return "write_note", {"text": text}
+
+
+class AnotherNumberTests(unittest.TestCase):
+    """Assumption A6: an agent that only hears another number of a new record goes on as if it had heard nothing new. The second note of a run gets the number 2."""
+
+    def setUp(self) -> None:
+        self.source, self.cross = database("practice"), ("cross_out", {"note": "1"})
+
+    def said(self, one: list[Any], other: list[Any], waits: tuple[list[float], list[float]], judge: bool = True) -> dict[str, list[int]]:
+        runs = [replayed(calls).run._replace(waits=some[: len(calls)]) for calls, some in zip((one, other), waits)]
+        found = foretell(self.source, *runs, [timing_of(SEED, self.source, ("a", "b"), None)], lambda: lambda *_all: judge)
+        return {what: some for what, some in found._asdict().items() if some}
+
+    def test_which_runs_these_are(self) -> None:
+        early, late = [1.0, 1.0], [5.0, 1.0]
+        for one, other, waits, expected in (
+            ([note("a"), self.cross], [note("b"), self.cross], (early, late), ["number_then_calls"]), ([note("a"), self.cross], [note("b"), self.cross], (late, early), ["number_then_calls"]),
+            ([note("a")], [note("b")], (early, late), ["number_at_the_end"]), ([note("a")], [note("b"), self.cross], (early, late), ["number_then_calls"]),
+            ([note("a")], [note("b"), self.cross], (late, early), ["number_at_the_end"]), ([look("figs")], [look("figs")], (early, late), []),
+        ):
+            with self.subTest(one=len(one), other=len(other), waits=waits):
+                self.assertEqual([*self.said(one, other, waits)], expected)
+
+    def test_errors_and_news_come_first(self) -> None:
+        """A lost change next to two notes. Such a run is an error already, or has news, and nothing has to be asked about its numbers."""
+        one, other = [note("a"), look("figs"), put("figs", 15)], [note("b"), look("figs"), put("figs", 17)]
+        together, later = ([1.0, 1.0, 5.0], [2.0, 1.0, 1.0]), ([1.0, 1.0, 1.0], [2.0, 9.0, 1.0])
+        self.assertEqual(set(self.said(one, other, together, judge=False)), {"in_error", "order_can_matter"})
+        self.assertEqual(set(self.said(one, other, later)), {"news", "order_can_matter"})
+
+    def test_when_the_order_can_matter(self) -> None:
+        """Also if this run is right and has no news, but a turn has some."""
+        one, other = [look("figs"), put("figs", 15)], [look("figs"), put("figs", 17)]
+        self.assertEqual(set(self.said(one, other, ([1.0, 1.0], [1.5, 5.0]))), {"order_can_matter"})
+        self.assertEqual(self.said(one, [look("corn"), put("corn", 17)], ([1.0, 1.0], [1.5, 5.0])), {})
+        self.assertEqual(set(self.said([put("figs", 3)], [put("figs", 4)], ([1.0], [2.0]))), {"order_can_matter"})  # no news in any order, but two ends
+
+    def go_on(self, second: dict[tuple[str, ...], Any], judge: bool, sets: tuple[int, int] = (0, 1)) -> dict[str, Any]:
+        """The first agent writes its note after 1 second and sets the figs after 10. The second one writes its note after 2. What it does then is given."""
+        first = {(): note("a"), ("Note 1 saved.",): put("figs", 3)}
+        used: list[int] = []
+
+        def reply(messages: list[dict[str, Any]], _tools: Any, label: dict[str, Any], reply_set: int) -> dict[str, Any]:
+            told = tuple(message["content"] for message in messages if message["role"] == "tool")
+            call, ms = (first if label["agent"] == "note-0" else second).get(told), (1000, 9000)[len(told) > 0] if label["agent"] == "note-0" else (2000, 500)[len(told) > 0]
+            used.append(reply_set)
+            return {"key": f"{label['agent']}/{told}/{reply_set}", "ms": ms, "finish_reason": "stop", "message": {"role": "assistant", "content": "" if call else "Done.", "tool_calls": [{"function": {"name": call[0], "arguments": json.dumps(call[1])}}] if call else []}}
+
+        source = replace(self.source, judge=lambda _one, _other: lambda *_all: judge)
+        row = go_on(source, SimpleNamespace(reply=reply), Draw("practice", ("note-0", "note-1"), sets, None, own=OWN_OF_NUMBERS["number_at_the_end"]), timing_of(SEED, source, ("note-0", "note-1"), None))  # type: ignore[arg-type]
+        self.assertEqual({number for number in used if number > 2}, {900_000})  # every new reply is its own
+        return row
+
+    def test_the_model_is_asked_what_it_does_with_the_other_number(self) -> None:
+        """If it says that it is done, as it did alone, A6 holds. If it looks at the figs before they are set, no turn explains what it heard."""
+        good = self.go_on({(): note("b")}, judge=False)
+        self.assertEqual((good["error"], good["requests"]), (False, 1))
+        surprised: dict[tuple[str, ...], Any] = {(): note("b"), ("Note 2 saved.",): look("figs")}
+        bad = self.go_on(surprised, judge=False)
+        self.assertEqual((bad["error"], bad["damage"], bad["requests"]), (True, False, 2))  # its records are those of a turn
+        self.assertFalse(self.go_on(surprised, judge=True)["error"])
+
+    def test_the_numbers_of_the_sets_do_not_overlap(self) -> None:
+        starts = sorted((OWN | OWN_OF_NUMBERS).values())
+        self.assertEqual(starts, [100_000, 200_000, 300_000, 400_000, 800_000, 900_000])
+
+
+NOTHING = {"runs_with_news": 0, "errors": 0, "refused": 0, "with_another_number": 0, "order_can_matter": 0}
 
 
 class ControlTests(unittest.TestCase):
@@ -615,7 +718,7 @@ class ControlTests(unittest.TestCase):
 
     def test_nothing_happens(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(controls(*self.at(folder), NAME), {"pairs": 20, "runs_with_news": 0, "errors": 0, "refused": 0})
+            self.assertEqual(controls(*self.at(folder), NAME), {"pairs": 20, **NOTHING})
 
     def test_which_pairs_are_controls(self) -> None:
         """Twelve tasks change something, three for each of four items. Two of them on different items share nothing."""
@@ -646,8 +749,8 @@ class ControlTests(unittest.TestCase):
 class DrawTests(unittest.TestCase):
     def test_how_many_of_each_kind(self) -> None:
         """Without a judge for two tasks at once, there is no test of the write checks, and no number of errors that a turn leaves, too."""
-        study = Study(by_group=True, booking_apart=True, most_requests=300, continued_runs=1, continued_runs_with_checks=2, errors_checked=3, refused_in_error=4, refused_needlessly=5)
-        self.assertEqual(numbers_to_draw(study, NAME), {"news": 2, "in_error": 3, "refused_in_error": 4, "refused_needlessly": 5})
+        study = Study(by_group=True, booking_apart=True, most_requests=300, continued_runs=1, continued_runs_with_checks=2, errors_checked=3, refused_in_error=4, refused_needlessly=5, another_number_then_calls=6, another_number_at_the_end=7)
+        self.assertEqual(numbers_to_draw(study, NAME), {"news": 2, "in_error": 3, "refused_in_error": 4, "refused_needlessly": 5, "number_then_calls": 6, "number_at_the_end": 7})
         with mock.patch.object(study_after_news, "database", lambda _name: replace(STORE, benchmark="tau2-bench")):
             self.assertEqual(numbers_to_draw(study, "retail"), {"news": 1})
 
@@ -748,7 +851,8 @@ class AddedUpTests(unittest.TestCase):
     def test_a_fair_draw_gives_the_true_rates(self) -> None:
         """A hundred runs of every pair, and all those that can go wrong are drawn once. Then nothing is left to chance, so every average has to be the true one."""
         rng, kinds = random.Random(8), {**dict.fromkeys("ab", "small"), **dict.fromkeys("cdef", "large")}
-        source, tasks = replace(STORE, kinds=kinds), list(kinds)
+        says = {task: ("Book a meeting when I am free.",) if task in "ace" else ("Create an event at 3:30.",) for task in kinds}
+        source, tasks = replace(STORE, kinds=kinds, says=says), list(kinds)
         right = {**{task: [rng.randrange(1, 4), 3] for task in tasks}, "g": [0, 3]}
         rows, pairs = [], []
         for pair in combinations(tasks, 2):
@@ -776,6 +880,9 @@ class AddedUpTests(unittest.TestCase):
             self.assertGreater(sum(of.values()), 0)
             self.assertAlmostEqual(found[measure]["value"], sum(of.values()) / 15)
             self.assertAlmostEqual(found["over_kinds_of_pairs"][measure], sum(share / size[tuple(sorted(kinds[task] for task in pair))] for pair, share in of.items()) / 3)  # type: ignore[index]
+            if measure == "double_bookings":
+                asked = {name: sum(share for pair, share in of.items() if sum(task in "ace" for task in pair) == free) for free, name in ((0, "names the time / names the time"), (1, "asks for a free time / names the time"), (2, "asks for a free time / asks for a free time"))}
+                self.assertEqual({name: round(share, 9) for name, share in found["double_bookings_by_request"].items()}, {name: round(share / 15, 9) for name, share in asked.items()})
             self.assertAlmostEqual(found["over_all_combinations"][measure]["value"], sum(share * right[a][0] / 3 * right[b][0] / 3 for (a, b), share in of.items()) / 21)
 
     def test_errors_of_which_none_was_checked(self) -> None:
@@ -808,7 +915,7 @@ class AddedUpTests(unittest.TestCase):
         self.assertAlmostEqual(found["all_errors_without_double_bookings"]["at_most"]["value"], 0.08 + 0.3 * (1 - 0.05**0.25))  # none of the four drawn runs is another error
         without = both_parts(NAME, forecast, rows)  # this store has no meetings
         self.assertEqual((found["all_errors"], {what for what in found if what not in without}), (without["all_errors"], {
-            "double_bookings_without_news", "double_bookings", "all_errors_without_double_bookings", "damage_without_double_bookings",
+            "double_bookings_without_news", "double_bookings", "double_bookings_by_request", "all_errors_without_double_bookings", "damage_without_double_bookings",
         }))
 
     def test_no_number_where_it_would_mean_nothing(self) -> None:
@@ -825,6 +932,37 @@ class AddedUpTests(unittest.TestCase):
         self.assertEqual({times: {what: round(share, 9) for what, share in some.items()} for times, some in found.items()}, {
             "general_times": {"errors_without_news": 0.3, "news": 0.6}, "random_starts": {"errors_without_news": 0.0, "news": 0.2},
         })
+
+    def test_the_same_among_runs_in_which_the_order_can_matter(self) -> None:
+        """Nine of ten runs of the first pair, three of ten of the second and none of the third. So it is 0.4 of all runs, and every rate is 2.5 times as high among them."""
+        forecast, rows = self.rows()
+        for row, share in zip(forecast["pairs"], (0.9, 0.3)):
+            row["order_can_matter"] = share
+        checked = [{"kind": "in_error", "tasks": rows[0]["tasks"], "error": True, "damage": damage, "double_booking": False, "requests_for_the_turns": 7} for damage in (True, False, True, True)]
+        found, before = both_parts(NAME, forecast, [*rows, *checked]), both_parts(NAME, self.rows()[0], [*rows, *checked])
+        self.assertAlmostEqual(found["order_can_matter"]["value"], 0.4)
+        for measure in ("damage", "all_errors"):
+            among = found[measure].pop("where_the_order_can_matter")
+            self.assertAlmostEqual(among["value"], found[measure]["value"] / 0.4)
+            self.assertIsNone(before[measure].pop("where_the_order_can_matter"))  # nobody counted these runs
+            self.assertEqual(found[measure], before[measure])
+
+    def test_the_interval_among_these_runs(self) -> None:
+        """Five tasks. Leaving out one task changes both the errors and the runs among which they count, so the interval is made from the rates and not from the errors alone."""
+        rng, tasks = random.Random(3), list(STORE.tasks)[:5]
+        pairs = [{"database": NAME, "tasks": list(pair), "error": rng.randrange(1, 30) / 100, "news": rng.randrange(1, 30) / 100, "order_can_matter": rng.randrange(60, 100) / 100} for pair in combinations(tasks, 2)]
+        cost = {"double_booking": False, "requests": 1, "requests_for_the_turns": 0, "requests_of_the_whole_run": 1, "notes": []}
+        rows = [{"kind": "news", "tasks": row["tasks"], "error": wrong, "damage": wrong, **cost} for row in pairs for wrong in (True, False, False)]
+        found = both_parts(NAME, {"tasks": {NAME: tasks}, "right_alone": {NAME: dict.fromkeys(tasks, [1, 1])}, "pairs": pairs}, rows)["all_errors"]
+
+        def rate(left_out: str) -> float:
+            some = [row for row in pairs if left_out not in row["tasks"]]
+            return (sum(row["error"] for row in some) + sum(row["news"] for row in some) / 3) / sum(row["order_can_matter"] for row in some)
+
+        among, by_hand = found["where_the_order_can_matter"], on_a_log_scale(rate, tasks)
+        self.assertAlmostEqual(among["value"], rate(""))
+        for ours, theirs in zip(among["interval_95_to_report"], by_hand, strict=True):
+            self.assertAlmostEqual(ours, theirs)
 
     def test_every_kind_of_pair_counts_the_same(self) -> None:
         """Rule 15. Here ten tasks come from two templates, so there are three kinds, with 1, 16 and 28 pairs."""
@@ -868,6 +1006,56 @@ class AddedUpTests(unittest.TestCase):
         self.assertIsNone(to_report(None, [0.2, 0.5], False))  # there is no error, or only before the news and with one template
 
 
+class NextToTheMainNumbersTests(unittest.TestCase):
+    """By hand, with the exact limits of Clopper and Pearson for 1 of 4 and 0 of 5."""
+
+    MAIN = {"damage": {"value": 0.05, "interval_95_to_report": [0.03, 0.08]}, "all_errors": {"value": 0.06, "interval_95_to_report": None}}
+
+    def drawn(self, kind: str, runs: int, errors: int, damage: int) -> list[dict[str, Any]]:
+        return [{"kind": kind, "error": n < errors, "damage": n < damage, "requests": 2, "requests_for_the_turns": 1} for n in range(runs)]
+
+    def test_without_the_assumption_about_numbers(self) -> None:
+        shares = {"number_then_calls": 0.2, "number_at_the_end": 0.1}
+        found = if_numbers_matter(shares, [*self.drawn("number_then_calls", 4, 2, 1), *self.drawn("number_at_the_end", 5, 0, 0)], self.MAIN)
+        self.assertTrue(found["these_numbers_count"])
+        self.assertEqual(found["by_kind"]["number_then_calls"], {"share_of_all_runs": 0.2, "runs": 4, "errors": 2, "damage": 1, "requests": 12})
+        below, above = 0.2 * (0.25 - 0.0063094632), math.hypot(0.2 * (0.8058795505 - 0.25), 0.1 * 0.5218237501)
+        damage = found["damage"]
+        for got, expected in zip((damage["adds"]["value"], *damage["adds"]["interval_95"], damage["value"], *damage["interval_95"]), (0.05, 0.05 - below, 0.05 + above, 0.1, 0.1 - math.hypot(0.02, below), 0.1 + math.hypot(0.03, above))):
+            self.assertAlmostEqual(got, expected, places=7)
+        self.assertAlmostEqual(found["all_errors"]["value"], 0.06 + 0.2 * 2 / 4)
+        self.assertIsNone(found["all_errors"]["interval_95"])  # the main number has none
+
+    def test_if_every_agent_does_the_same_as_alone(self) -> None:
+        found = if_numbers_matter({"number_then_calls": 0.2, "number_at_the_end": 0.0}, self.drawn("number_then_calls", 5, 0, 0), self.MAIN)
+        self.assertFalse(found["these_numbers_count"])
+        self.assertEqual((found["damage"]["value"], found["damage"]["adds"]["interval_95"][0], found["damage"]["interval_95"][0]), (0.05, 0.0, 0.03))
+        self.assertAlmostEqual(found["damage"]["adds"]["interval_95"][1], 0.2 * 0.5218237501)
+        nobody = if_numbers_matter({"number_then_calls": 0.2, "number_at_the_end": 0.0}, [], self.MAIN)["damage"]
+        self.assertEqual((nobody["value"], nobody["adds"]["interval_95"]), (0.05, [0.0, 0.2]))  # nothing was drawn, so all of them could go wrong
+
+    def test_other_times_after_news(self) -> None:
+        """Ten runs with news, which are a fifth of all runs. Two did damage. With faster replies it would be one more, and with slower ones one less."""
+        rows = [{
+            "error": n < 3, "damage": n < 2, "requests_for_other_times": 1,
+            "with_other_times": {"-3": {"other_order": n < 5, "error": n < 3, "damage": n < 3}, "+3": {"other_order": n == 1, "error": n < 2, "damage": n < 1}},
+        } for n in range(10)]
+        found = with_other_times(rows, {"damage": 0.05, "all_errors": 0.08}, 0.2)
+        self.assertEqual((found["requests"], found["-3"]["runs_in_another_order"], found["+3"]["runs_in_another_order"]), (10, 5, 1))
+        self.assertEqual([found[more]["damage_among_them"] for more in ("-3", "+3")], [3, 1])
+        for more, what, expected in (("-3", "damage", 0.07), ("+3", "damage", 0.03), ("-3", "all_errors", 0.08), ("+3", "all_errors", 0.06)):
+            self.assertAlmostEqual(found[more][what], expected)
+
+    def test_which_requests_end_in_double_bookings(self) -> None:
+        source = replace(STORE, says={"a": ("Book a meeting at the first time I'm free.",), "b": ("Schedule a meeting whenever I am free.",), "c": ("Create an event at 3:30.",), "d": ("Look up the apples.",)})
+        pairs = [{"tasks": ["a", "b"], "double_booking": 0.5}, {"tasks": ["c", "a"], "double_booking": 0.25}, {"tasks": ["a", "d"]}]
+        news_runs = [{"tasks": tasks, "double_booking": double} for tasks, double in ((("a", "b"), True), (("a", "c"), False), (("b", "a"), True), (("a", "d"), False))]
+        found = double_bookings_by_request(source, pairs, 6, news_runs, 0.1)
+        self.assertEqual([*found], ["asks for a free time / asks for a free time", "asks for a free time / names the time"])
+        for value, expected in zip(found.values(), (0.5 / 6 + 0.1 * 2 / 4, 0.25 / 6)):
+            self.assertAlmostEqual(value, expected)
+
+
 class StageTests(unittest.TestCase):
     def test_all_errors_of_all_pairs(self) -> None:
         """The two stages as the study runs them, against the chances worked out by hand. Every reply takes the time that `SetTimes` gives it."""
@@ -881,7 +1069,7 @@ class StageTests(unittest.TestCase):
             asked = at.model.log.attempts
             foretold = follow_stage(at, "forecast")
             said = foretold["summary"][NAME]
-            self.assertEqual(foretold["controls"][NAME], {"pairs": 20, "runs_with_news": 0, "errors": 0, "refused": 0})
+            self.assertEqual(foretold["controls"][NAME], {"pairs": 20, **NOTHING})
             self.assertEqual(at.model.log.attempts, asked)  # for free
             found = follow_stage(at, "continue")
             stored = json.loads((Path(folder) / "continue.json").read_text())
@@ -897,7 +1085,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual((summary["pairs"], summary["runs_that_went_on"]), (every, 60))
         self.assertAlmostEqual(summary["all_errors"]["value"], without_news + after, delta=0.02)
         spent = summary["requests"] + summary["requests_for_the_turns"]
-        self.assertEqual(at.model.log.attempts - asked, spent + summary["requests_to_check_them"])  # no reply is used for two drawn runs
+        self.assertEqual(at.model.log.attempts - asked, spent + summary["requests_to_check_them"] + summary["with_other_times_after_news"]["requests"])  # no reply is used for two drawn runs
         self.assertLess(spent, 0.75 * summary["requests_of_the_whole_run"])
         self.assertEqual(summary["errors_without_news_checked"], 100)
         self.assertEqual(summary["damage"]["value"], summary["all_errors"]["value"])  # this store calls every end of a turn right

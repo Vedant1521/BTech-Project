@@ -8,8 +8,9 @@
 
 | Order | Step | State |
 | --- | --- | --- |
-| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), and two questions by 10 January, the rest by 16 January |
-| 2 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for 17 January. After that the main runs start |
+| 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), and two questions by 10 January, the rest by 16 January. The person who recounts can start now |
+| 2 | **4.42 Review the second main number and the repairs** ([4e](#part-4-the-study)) | The user accepted all ten points for the draft on 1 January, and the program has them now. The team can still object until the freeze |
+| 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for **31 January,** until 1 January it was the 17th. After that the main runs start |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
 **How to read it**
@@ -30,7 +31,7 @@
 | [4. The study](#part-4-the-study) | until 18 April 2027 | **We are here,** preparing it. The team has decided how it is done |
 | [5. Paper and submission](#part-5-paper-and-submission) | 19 April – 30 June 2027 | A [first draft](../paper) exists as a proposal |
 
-- **Finished last:** the new count of AgentDojo's Workspace (part of 4.35) and the audit of the finished steps (2.17) on 1 January. Before that, the repairs after Codex's review and the comparison with smarter filters (parts of 4.16) on 31 December. Before that, the page with 20 cases for two readers (part of 4.16) and the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
+- **Finished last:** the instructions for the recount (part of 4.16) and the second main number with the ten accepted points (4.42) on 1 January. Before that, the new count of AgentDojo's Workspace (part of 4.35) and the audit of the finished steps (2.17) on 1 January. Before that, the repairs after Codex's review and the comparison with smarter filters (parts of 4.16) on 31 December. Before that, the page with 20 cases for two readers (part of 4.16) and the program of the main study (4.41) on 31 December, and the six decisions of the team (4.11) on 29 December. Before that, the size of the forecast test (part of 4.16), the live trial (4.39), the check of the tables in the BTech report (our part of 2.10), the repeat of the December run (2.12), round 1 of the strict review (5.13) and the program for the new rules (4.16, second point) on 27 December, and before that, on 26 December, the missing files for our tests (2.11), the trial on Kaggle (4.38) and the tags on the frozen rules (2.16).
 - **Waiting for the team:** most urgent are the [checks before the freeze](#part-4-the-study) in step 4.16. After that the readings by hand (4.6 and 4.35), the checks of our code and our tables (2.9 and 3.9), the closest papers (5.1) and the BTech report (2.10), which needs corrections in several tables.
 
 ## Part 1: First version
@@ -97,7 +98,7 @@ Phase P0 of the [updated plan](updated_plan.md#9-work-plan).
 - [x] **2.16 Put a git tag on every set of frozen rules** (26 December, [table](README.md#the-frozen-rules)), so that anyone can check that the rules are older than the results. All eleven sets have one now. A test checks that they still read the same. Only one of the sets was on GitHub before its first result. For the others an outsider has to trust our dates, so in the main study the tag goes to GitHub first (step 4.16).
 - [x] **2.17 Audit the finished steps** (asked for by the user, 27 December, [log](research-log.md)). Do their numbers still match today's code and records, and does the new paper still need them?
   - [x] Compare the numbers in this list with their records. Four sentences were out of date and are corrected (M15, 2.16, 4.28 and one in the updated plan). A [test](../tests/test_finished_steps.py) now compares them every time.
-  - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 28 reports.
+  - [x] Repeat the short results with today's code: 20 reports, about 36,000 values. One note about a missing reply differs, and no result does. [One program](../scripts/repeat_results.py) does this for 36 reports by now.
   - [x] See which of December's code the new paper runs: the repaired DPOR explorer, and a small function that writes requests in one fixed form. Swap checks, caching, ranking, live agents and the old backends (M08, M14 to M18) belong only to the first version.
   - [x] Repeat the long results, too. All seven are done (1 January), and no result changed, among them the main count of the recorded runs with 9,164 values and the random workflows with 44. The textbook DPOR search came last, together with the new count of step 4.35. Outside AgentDojo's Workspace it gives the same values as before.
 
@@ -122,7 +123,7 @@ Phase P1 of the [updated plan](updated_plan.md#9-work-plan). These tests decided
 
 This is now our main paper. It asks: **can runs of each agent alone foretell what goes wrong when two agents overlap?** The [rules](order-study-rules-draft.md) say how we find out, and the [study plan](order-study-plan.md) gives the background and the dates.
 
-**4a. Prepare, until 17 January**
+**4a. Prepare, until 31 January** (planned until 17 January before the [change of 1 January](#changes-to-the-plan))
 
 - [x] **4.1 Write the study plan** (iteration 12).
 - [x] **4.2 Run τ²-bench's own tools in our checker** (iteration 13). Order can matter in 107 of 7,434 pairs of tasks. Only 3 can go wrong, and then a tool always refuses a call.
@@ -142,10 +143,10 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] **Double bookings stand apart,** and every total is given with and without them.
   - [x] **No limit of requests per search.** The new rules do not need one.
 - [x] **4.12 Team: answer two questions that no plan covered.** There is enough time for the BTech report, so it sets no date here. The repository stays public for now. (Answered by the user on 24 December.)
-- [ ] **4.13 Choose the other model.** Chosen: Nemotron 3.5 Lightning, which did 17 of the pilot's 28 tasks on Kaggle (step 4.38). There is no third model, because three need more free hours than we have. Still open is how small its study is. That has to be settled before the freeze. The accounts of two teammates could make room for it in full. A stronger model on AMD's one-time free credit is [kept for later](free-gpus.md#what-i-recommend).
+- [ ] **4.13 Choose the other model.** Chosen: Nemotron 3.5 Lightning, which did 17 of the pilot's 28 tasks on Kaggle (step 4.38). There is no third model, because three need more free hours than we have. Its part is WorkBench only, for L1a and L1b (accepted by the user for the draft on 1 January), [26 to 28 hours](order-study-rules-draft.md#the-second-model) with 300 draws of each kind. The team confirms that at the freeze. The accounts of two teammates could make room for it in full. A stronger model on AMD's one-time free credit is [kept for later](free-gpus.md#what-i-recommend).
 - [ ] **4.14 Check that the host sends a fresh reply to a repeated request.** The statistics depend on it. For the two models on Kaggle this is shown (step 4.38). The program does this in its stage `service` (step 4.16), before any other request.
 - [x] **4.15 Extend the live test's runner to the whole study** (iteration 21, [description](order-study-program.md)). It covers all three benchmarks, the draw and the analysis. With stand-in models it gives the known answers. The tests also showed that two rules of the study plan can mislead us and that two of its settings [cost more than expected](order-study-program.md#what-the-tests-showed). DPOR as a testing method is left for step 4.28.
-- [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Planned for **17 January.** If a check below is missing, we move the date and do not drop the check.
+- [ ] **4.16 Freeze the rules:** what counts as a result, groups, seed, limit and analysis. Commit them, put a git tag on the commit, and push both before the first request. Planned for **31 January** (until 1 January: 17 January). If a check below is missing, we move the date and do not drop the check.
   - [x] A [draft](order-study-rules-draft.md) by Claude Code (iteration 26), built around steps 4.35 and 4.36. It covers all pairs instead of 48, and no longer needs two of the six decisions in 4.11.
   - [x] The program for it (iteration 27, [description](order-study-program.md#the-new-rules-as-a-program)), tested with stand-in models. Building it showed [where the first version of the draft would have failed](order-study-rules-draft.md#what-changed-since-the-first-version).
   - [x] Check the size of the forecast test (question L2) again after the live trial (27 December, [numbers](order-study-program.md#what-testing-them-showed)). With few pairs it would often have ended without an answer. More runs alone repair that for about 1,000 requests. The program does it already.
@@ -154,10 +155,10 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [ ] **Team, by 10 January:** someone checks the proofs of T5, T7 and T10 ([theory](order-theory.md)), because the design rests on them. The other proofs can wait (step 5.3).
   - [ ] **Team, by 10 January:** two people read 20 cases of the pilots without seeing our label, and check our [pair judge](order-study-rules-draft.md#terms) on them. The page for it is ready ([five steps](order-study-program.md#cases-for-the-two-readers)). Then they write down what counts as clear harm, as mild and as none (rule 18).
   - [ ] **Team, by 10 January, best with the supervisor:** answer two [questions](response-to-independent-review.md#for-the-supervisor). How large must a mistake of the forecast be to change what a tester does? This says whether our limit of ±10 points means anything. And if the forecast is no better than a simple filter, is the measurement alone still worth a paper?
-  - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About 45 minutes.
-  - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code. Codex got the same errors. The foretold cells only agree if a missing time is [filled in as we do](response-to-codex-decisions.md#how-we-fill-in-a-missing-wait).
+  - [ ] **Team, 14 to 16 January:** look at the [made-up result tables](made-up-results.md), answer the six questions on that page and say what would count as failure. About an hour. Outcome H is new.
+  - [ ] **Team, 14 to 16 January:** one person recounts the ten pairs of the live trial with their own code. The [instructions](live-trial-recount-handout.md) and the [definitions](live-trial-recount-timing.md) are complete since 1 January and name no result. **Send only these two pages and the two reply files,** nothing else from this project. This is not done yet. That two AIs have counted it does not replace a person.
   - [x] Let Codex check the open decisions and the proofs, check its answers, and repair what was wrong (31 December, iterations 43 and 44, [answers](response-to-codex-decisions.md), [changes](order-study-rules-draft.md#what-changed-on-31-december)).
-  - [ ] **Team, 14 to 16 January:** say yes or no to six [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team). Without an answer, the rules stay as they are.
+  - [ ] **Team, 14 to 16 January:** say yes or no to the open [proposals](order-study-rules-draft.md#proposals-that-wait-for-the-team), and to the [ten points](order-study-rules-draft.md#accepted-on-1-january) that the user has accepted for the draft. Without an answer, the draft stays as it is.
   - [ ] Settle two [open details](order-study-program.md#details-to-settle-in-step-416): the customer in τ²-bench, and when an agent is stopped.
 - [ ] **4.17 Go or no-go: may the study start?** Only if all of this is true:
   - [x] The team chose this paper and Kaggle (step 4.11).
@@ -165,9 +166,9 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] The program works on Kaggle in sessions of at most 12 hours and goes on after a forced stop (step 4.41). [Shown on real Kaggle machines](order-study-program.md#on-real-kaggle-machines) on 31 December, with sessions of up to eight minutes and a stand-in for the model.
   - [x] **Team:** read Kaggle's [terms](https://www.kaggle.com/terms) and [rules of use](https://www.kaggle.com/aup). They allow personal, non-commercial use, but not for the benefit of a third party. The team has read them and sees nothing against our project (31 December).
   - [x] **Team:** ask the institute for a GPU. We will not get one (30 December), so we stay with Kaggle. Its free hours are enough, but it promises neither them nor its speed. What else is free: [free-gpus.md](free-gpus.md).
-  - [ ] **Two teammates, by 17 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours. Best try it once with a rehearsal file, because nobody has pasted one into Kaggle's editor by hand yet. That takes a few minutes and no GPU hours.
+  - [ ] **Two teammates, by 31 January:** a Kaggle account of their own with a verified phone number, so that they can [run a part](free-gpus.md#when-teammates-run-a-part) if we need more hours. Best try it once with a rehearsal file, because nobody has pasted one into Kaggle's editor by hand yet. That takes a few minutes and no GPU hours.
 
-**4b. Every task alone, then the forecast, 18 January – 7 February**
+**4b. Every task alone, then the forecast, 1 – 8 February** (until 1 January: 18 January – 7 February)
 
 - [ ] **4.18 Run every task alone, three times,** with the main model. Up to 951 tasks, about 18,000 requests.
 - [ ] **4.19 Work out the forecast for all pairs** from these stored runs, without a request. How many pairs can go wrong, and how often?
@@ -187,7 +188,7 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
 
 - [x] **4.25 Confirm every pair with errors.** Not needed any more. It belonged to the 48 drawn pairs. The new rules ask for fresh replies everywhere.
 - [ ] **4.26 How much is the overlap's fault?** Compare overlapping runs with real turns of the same agents. This takes the place of the old question "order or luck?".
-- [ ] **4.27 How often do overlapping agents do damage, is the forecast right, and what do the checks change?** These are L1, L2 and L3 of the rules.
+- [ ] **4.27 How often do overlapping agents do damage, do they go wrong more often than in turn, is the forecast right, and what do the checks change?** These are L1, L2 and L3 of the rules.
 - [x] **4.28 Which testing method finds the errors with the fewest requests?** With and without DPOR. The answer from the pilot goes to the BTech report and the extra material. The main paper leaves this question out (step 4.11).
   - [x] Build the methods and try them on the stored replies of the pilot (iteration 22, [result](order-study-program.md#testing-methods-rq4)). DPOR saves no requests, only tool calls. Counted from nothing, predicting an error from runs of single agents takes 10 and 11 requests in the median, against 33 and 20 for natural runs. It finds the error in 14 of 16 pairs.
 - [ ] **4.29 Repeat the analysis with other timings and start times,** to see whether the result depends on ours.
@@ -223,6 +224,13 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] One `.py` file for each part that a teammate runs on their own Kaggle account (31 December, iteration 39, [steps for the teammate](free-gpus.md#when-teammates-run-a-part) and [how it works](order-study-program.md#parts-that-teammates-make)). A part is one complete session of question L2. The rehearsal ran on this Mac, with a made-up store.
   - [x] Rehearse on real Kaggle machines without a GPU (31 December, iteration 41, [what happened](order-study-program.md#on-real-kaggle-machines)). Three sessions and one teammate's file gave the same numbers as a study in one piece. Two mistakes of ours came to light and are repaired.
   - [x] Made-up result tables for the team (31 December, iteration 40, [the tables and six questions](made-up-results.md)). The same script will print the real ones. Making them up showed [a gap in rule 12](made-up-results.md#what-making-them-up-showed), and the team decides what to do about it.
+- [ ] **4.42 A second main number and the repairs after the January review.** Damage does not say whether agents in turn do better. So the study also measures the excess: how many more runs end wrong when agents overlap than when the same agents take turns ([rules](order-study-rules-draft.md#added-on-1-january), [theory](order-theory.md#t11-how-much-worse-is-overlapping-than-working-in-turn)). On 1 January the user accepted all ten recommendations of the report **for the draft**. That is no freeze.
+  - [x] Definition, proof and program, with exhaustive tests that are written separately (1 January, iteration 47).
+  - [x] How many turns it needs, worked out on recorded runs (1 January, iteration 47, [numbers](order-study-rules-draft.md#how-many-turns-l1b-needs)).
+  - [x] Drafts of the other repairs: ten balanced sessions with an interval for pairs and one for sessions, equal strictness for "wrong" and "right", four groups for the filter, what the checks cost in time (1 January, iteration 47).
+  - [x] The user read the [report](implementation-report-january.md) and accepted its ten points for the draft (1 January).
+  - [x] Put them into the program, and rehearse the whole study again with forced stops and with parts of teammates (1 January, iteration 48, [list](order-study-rules-draft.md#accepted-on-1-january), [rehearsals](order-study-program.md#on-kaggle-in-sessions)).
+  - [ ] **Team:** say at the freeze whether you agree, and choose between [150 + 150 and 100 + 330 runs](order-study-rules-draft.md#accepted-on-1-january) with another number.
 
 ## Part 5: Paper and submission
 
@@ -319,3 +327,6 @@ Not planned at the moment, so these have no box.
 | 31 December | [Repairs](order-study-rules-draft.md#what-changed-on-31-december) in rules 6, 9, 11, 13 and 20, and in four statements of the theory. The study also compares the forecast with a simple filter | Codex's review and our check of it found the mistakes. The number of requests stays the same | The user let Claude Code decide and start. The team can object until the freeze |
 | 31 December | The forecast is also compared with two smarter filters, so far only on recorded runs | The first filter is easy to beat. A [sixth proposal](order-study-rules-draft.md#proposals-that-wait-for-the-team) would test one of them with real agents | The user let Claude Code go on. The team decides about the proposal |
 | 1 January | All recorded runs are counted again, now with any order of a meeting's participants (4.35) | The old rule left out 68 usable runs by chance | Yes, by the user |
+| 1 January | The freeze moves from 17 to 31 January. Every task alone then runs from 1 to 8 February instead of 18 January to 7 February. All later dates stay | The team's answers come on 16 January, and rules, program and rehearsal follow from them. All tasks alone take about 22 GPU hours, which fits into one week of free hours. No date of the college asks for an earlier start | Provisionally, by the user. It moves again if a check is missing |
+| 1 January | New step 4.42: the excess over work in turn becomes a second main number, and several repairs are prepared | Codex and Claude Code agree that damage alone cannot show that overlapping is worse | Provisionally, by the user, for a draft. The team decides before the freeze |
+| 1 January | The draft and the program get the [ten points](order-study-rules-draft.md#accepted-on-1-january) of the report: ten sessions, four groups of pairs, two checks of our assumptions after news, and more | They close gaps that the January review found. Together they need about 6,000 requests more, 8 GPU hours | Yes, by the user, for the draft. The team can object until the freeze |

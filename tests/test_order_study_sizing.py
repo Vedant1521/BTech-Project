@@ -70,25 +70,36 @@ def test_order_effect_is_not_fooled_by_noise(races: float, expected: float) -> N
     assert mean == pytest.approx(expected, abs=0.01)
 
 
-def test_what_the_page_says_about_pairs_without_risk() -> None:
+def test_what_the_page_says_about_the_pairs_beside() -> None:
     """Rule 20: the page, the stored numbers and the formula say the same."""
+    from study_repairs import FORETOLD, ONLY_NEWS, SAME_RECORD, TOUCHES
+
+    groups = {FORETOLD: "An error is foretold, but the pair is not in the forecast test", SAME_RECORD: "Both change one record", TOUCHES: "One changes what the other touches", ONLY_NEWS: "Only news is foretold"}
     root = Path(__file__).resolve().parents[1]
     stored = json.loads((root / "runs/order-study-sizing/without-risk.json").read_text(encoding="utf-8"))
     page, models = (root / "docs/order-study-program.md").read_text(encoding="utf-8"), stored["models"].values()
     assert len(models) == 24
     for what, some in stored["over_models"].items():
-        values = [model[what] if what in model else model["errors_per_run"][what.removeprefix("errors_per_run_")] for model in models]
+        if what.startswith("group: "):
+            values = [model["groups"][what.removeprefix("group: ")] for model in models]
+        else:
+            values = [model[what] if what in model else model["errors_per_run"][what.removeprefix("errors_per_run_")] for model in models]
         assert some == {"lowest": min(values), "median": statistics.median(values), "highest": max(values)}
     part = [(model["share_a_record_without_a_foretold_error"] + model["share_a_record_and_an_error_is_foretold"]) / model["pairs"] for model in models]
     assert f"{100 * min(part):.1f}% to {100 * max(part):.1f}% of all pairs share a record" in page
     assert min(model["of_which_have_news"] for model in models) > 0.98 and "For nearly all of them the runs alone foretell news." in page
-    for (number, runs), words in {(10, 20): "up to 26% of all such pairs", (20, 10): "With 20 pairs it is 14%"}.items():
-        limit = stored["highest_share_with_an_error_if_none_is_seen"][f"{number} pairs with {runs} runs each"]
+    for number, words in {10: "If none of ten pairs goes wrong, up to 26% of all pairs", 30: "30 pairs, it is 10%", 20: "With two groups of 20 pairs, as planned until 31 December, it was 14%"}.items():
+        limit = stored["highest_share_with_an_error_if_none_is_seen"][f"{number} pairs with 5 runs each"]
         assert math.isclose(limit["of_all_such_pairs"], 1 - 0.05 ** (1 / number), abs_tol=1e-6)
-        assert math.isclose(limit["of_the_runs_of_these_pairs"], 1 - 0.05 ** (1 / (number * runs)), abs_tol=1e-6)
+        assert math.isclose(limit["of_the_runs_of_these_pairs"], 1 - 0.05 ** (1 / (number * 5)), abs_tol=1e-6)
         assert words in page and f"{100 * limit['of_all_such_pairs']:.0f}%" in words
-    enough = [model["all_drawn"] == 40 for model in models]
-    assert enough.count(False) == 1 and "For 23 of the 24 models, all 40 pairs can be drawn" in page and f"gpt-3.5, it is {stored['models']['gpt-3.5']['all_drawn']}." in page
+    for name, words in groups.items():
+        some = stored["over_models"][f"group: {name}"]
+        assert f"| {words} | {some['median']:,.0f} ({some['lowest']:,} to {some['highest']:,})" in page
+    beside = [[number for name, number in model["drawn"].items() if name in groups] for model in models]
+    assert all(sum(some) == 40 for some in beside) and "All 24 models give 40 pairs" in page
+    few = sum(model["groups"][FORETOLD] < 10 for model in models)
+    assert f"But {few} of them have fewer than ten pairs of the first group" in page
 
 
 def test_what_a_filter_finds() -> None:

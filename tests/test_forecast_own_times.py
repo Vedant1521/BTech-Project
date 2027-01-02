@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from collections import Counter
 from itertools import product
 from math import sqrt
 from pathlib import Path
@@ -18,6 +19,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 import size_forecast_own_times as own
 from run_order_study import Study
 from size_forecast_again import Chance
+from study_repairs import NOT_TESTED, Gaps
 
 SMALL = [[1, 1, 0], [0, 1, 0], [0, 0, 1]]  # which combinations of three runs alone of either agent go wrong
 
@@ -76,29 +78,29 @@ class DrawingTests(unittest.TestCase):
         study = Study(by_group=True, booking_apart=True, most_requests=300)
         self.assertEqual((study.live_runs, study.fresh_runs_alone, study.sessions), (*own.AGREED, own.SESSIONS))
         self.assertEqual((min(own.PAIRS), max(own.PAIRS)), (study.fewest_live_pairs, study.live_pairs))
-        self.assertEqual([own.shared(pairs, *own.AGREED) for pairs in (8, 12, 20)], [(8, 125, 75, 5), (12, 85, 50, 5), (20, 50, 30, 5)])
+        self.assertEqual([own.shared(pairs, *own.AGREED) for pairs in (8, 12, 20)], [(8, 130, 80, 10), (12, 90, 50, 10), (20, 50, 30, 10)])
 
     def test_without_chance(self) -> None:
         """If every combination goes wrong, or none, a right forecast cannot miss."""
         for value in (0, 1):
-            seen, foretold = self.draw(pairs_with([[value] * 3] * 3), own.Case(own.Size(4, 10, 5)), 50)
+            seen, foretold = self.draw(pairs_with([[value] * 3] * 3), own.Case(own.Size(4, 10, 5, 5)), 50)
             self.assertEqual((seen.min(), seen.max(), foretold.min(), foretold.max()), (value,) * 4)
 
     def test_only_one_agent_decides(self) -> None:
         """Then the forecast is the share of this agent's runs alone that go wrong, so the other agent adds no chance."""
         for cells in ([[1, 1], [0, 0]], [[1, 0], [1, 0]]):
-            _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 10, 10)), 40_000)
+            _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 10, 10, 5)), 40_000)
             self.assertEqual(set(np.unique(foretold)), {0, 0.5, 1})
             self.assertAlmostEqual(foretold.mean(axis=2).var(), 0.25 / 10, delta=0.0005)
 
     def test_the_two_agents_are_not_mixed_up(self) -> None:
         """The first agent has two runs alone here and the second one four."""
         cells = [[1, 0, 0, 0], [1, 1, 1, 0]]
-        _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 5, 5)), 80_000)
+        _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 5, 5, 5)), 80_000)
         single = foretold[:, 0, :]
         self.assertAlmostEqual(single.mean(), 0.5, delta=0.005)
         self.assertAlmostEqual(single.var(), 0.25, delta=0.001)
-        _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 5, 10)), 80_000)
+        _, foretold = self.draw(pairs_with(cells), own.Case(own.Size(1, 5, 10, 5)), 80_000)
         chance = chance_if_nothing_else_exists(cells)
         self.assertAlmostEqual(foretold.mean(axis=(1, 2)).var(), chance.alone / 10 + chance.both * 5 / 100, delta=0.0005)
 
@@ -139,7 +141,7 @@ class DrawingTests(unittest.TestCase):
             found[shift] = (per_session.mean(axis=1).std(), per_session.std(axis=1, ddof=1).mean())
         self.assertLess(found[own.NEVER][0], 0.004)
         self.assertAlmostEqual(found[own.ONCE][0], own.SHIFT, delta=0.003)
-        self.assertAlmostEqual(found[own.EACH][0], own.SHIFT / sqrt(5), delta=0.002)
+        self.assertAlmostEqual(found[own.EACH][0], own.SHIFT / sqrt(size.sessions), delta=0.002)
         self.assertLess(found[own.ONCE][1], 0.008)  # the sessions agree with each other, so nobody sees it
         self.assertGreater(found[own.EACH][1], 0.040)
 
@@ -150,14 +152,14 @@ class DrawingTests(unittest.TestCase):
 
 
 class JudgeTests(unittest.TestCase):
-    def said(self, gaps: list[list[float]], foretold: float = 0.4) -> dict[str, int]:
+    def said(self, gaps: list[list[float]], foretold: float = 0.4) -> Counter[str]:
         """One made-up study with a gap for every pair (rows) and session (columns)."""
         some = np.array([gaps])
-        return dict(own.judge(some + foretold, np.full_like(some, foretold)))
+        return Counter(own.judge(some + foretold, np.full_like(some, foretold)))
 
     def test_by_hand(self) -> None:
         near = [[0.01, -0.01], [-0.01, 0.01], [0.01, 0.01], [-0.01, -0.01]]
-        self.assertEqual({what for what, times in self.said(near).items() if times}, {"says_right", "says_right_if_the_other_test_shows_nothing", "says_right_and_the_sessions_agree"})
+        self.assertEqual({what for what, times in self.said(near).items() if times}, {"says_right", "says_right_if_the_other_test_shows_nothing", "says_right_over_the_pairs_alone"})
         self.assertEqual({what for what, times in self.said([[one + 0.3 for one in row] for row in near]).items() if times}, {"says_wrong"})
         self.assertEqual({what for what, times in self.said([[0.3, 0.3], [-0.3, -0.3], [0.2, 0.2], [-0.2, -0.2]]).items() if times}, {"says_cannot_tell"})
         self.assertEqual({what for what, times in self.said(near, 0.04).items() if times}, {"says_cannot_tell"})  # a forecast below 5% proves nothing
@@ -165,7 +167,19 @@ class JudgeTests(unittest.TestCase):
     def test_sessions_that_do_not_agree(self) -> None:
         """Every pair has the same gaps, so the interval over the pairs has no width. The one over the sessions is wide."""
         said = self.said([[0.2, -0.2]] * 4)
-        self.assertEqual((said["says_right"], said["says_right_if_the_other_test_shows_nothing"], said["says_right_and_the_sessions_agree"]), (1, 1, 0))
+        self.assertEqual((said["says_right"], said["says_cannot_tell"], said["says_right_if_the_other_test_shows_nothing"], said["says_right_over_the_pairs_alone"]), (0, 1, 0, 1))
+
+    def test_the_study_says_the_same(self) -> None:
+        """Random studies with ten pairs and ten sessions, judged here and by the study's own class."""
+        rng, seen = np.random.default_rng(5), set()
+        for _ in range(300):
+            gaps = rng.normal(rng.choice((0.0, 0.05, 0.1, 0.2)), rng.choice((0.01, 0.1)), (10, 1)) + rng.normal(0, rng.choice((0.01, 0.1)), (1, 10)) + rng.normal(0, 0.05, (10, 10))
+            said, study = self.said(gaps.tolist()), Gaps(gaps.T.tolist(), 0.4, [*range(10)])
+            (usual,) = [what for what in ("right", "wrong", "cannot tell") if said[f"says_{what.replace(' ', '_')}"]]
+            self.assertEqual((usual, bool(said["says_right_if_the_other_test_shows_nothing"])), (study.says(0.95), study.says(own.STRICT) == "right"))
+            seen.add((usual, study.says(own.STRICT)))
+        self.assertGreater(len(seen), 4)
+        self.assertEqual(Gaps(gaps.T.tolist(), 0.04, [*range(10)]).says(0.95), NOT_TESTED)  # this program calls it "cannot tell"
 
     def test_the_stricter_level(self) -> None:
         """Four pairs with a margin of 9.4 points at 95% and 12.3 at 97.5%."""
@@ -219,7 +233,8 @@ class RecordTests(unittest.TestCase):
                     self.assertEqual(row["formula"] is None, row["shift"] != own.NEVER)
                     self.assertAlmostEqual(sum(row[f"says_{what}"] for what in ("right", "wrong", "cannot_tell")), 1)
                     if row["formula"]:
-                        self.assertAlmostEqual(row["says_right"], row["formula"]["says_right"], delta=0.045)
+                        self.assertAlmostEqual(row["says_right_over_the_pairs_alone"], row["formula"]["says_right"], delta=0.055)
+                    self.assertLessEqual(row["says_right"], row["says_right_over_the_pairs_alone"])
                     if row["off_by"] == 0:
                         self.assertLess(row["says_wrong"], 0.01)
                     if row["off_by"] == own.CLOSE and row["shift"] == own.NEVER:
@@ -269,12 +284,13 @@ class PageTests(unittest.TestCase):
         def both(shift: str, gap: float, what: str = "says_right") -> list[str]:
             return [self.share("something shifts all pairs", what, pairs=pairs, shift=shift, off_by=gap) for pairs in (10, 20)]
 
-        (one, other), new, agree = both(own.ONCE, 0.10), both(own.EACH, 0.10), "says_right_and_the_sessions_agree"
-        self.assertIn(f"passes in {one} of studies with 10 pairs and in {other} with 20. With a new shift in each of five sessions it is {new[0]} and {new[1]}. Without any shift it would be 3%.", self.PROGRAM)
-        self.assertEqual(both(own.NEVER, 0.10), ["3%", "3%"])
-        less, strict, before = both(own.EACH, 0.10, agree), both(own.EACH, 0.0, agree), both(own.EACH, 0.0)
-        self.assertIn(f"lower these {new[0]} and {new[1]} to {less[0]} and {less[1]}.", self.PROGRAM)
-        self.assertIn(f"pass in only {strict[0]} and {strict[1]} of studies instead of {before[0]} and {before[1]}.", self.PROGRAM)
+        once, new, usual, alone = both(own.ONCE, 0.10), both(own.EACH, 0.10), both(own.EACH, 0.10, "says_right_over_the_pairs_alone"), "says_right_over_the_pairs_alone"
+        self.assertIn(f"With a new shift in each of the ten sessions, a forecast that is off by 10 points passes in {new[0]} of studies with 10 pairs and in {new[1]} with 20. Over the pairs alone it would be {usual[0]} and {usual[1]}.", self.PROGRAM)
+        right, before = both(own.EACH, 0.0), both(own.EACH, 0.0, alone)
+        self.assertIn(f"a right forecast passes in {right[0]} and {right[1]} instead of {before[0]} and {before[1]}.", self.PROGRAM)
+        usual, before = both(own.NEVER, 0.0), both(own.NEVER, 0.0, alone)
+        self.assertIn(f"Without any shift it is {usual[0]} and {usual[1]} instead of {before[0]} and {before[1]}.", self.PROGRAM)
+        self.assertIn(f"With one shift of about 5 points for the whole study, a forecast that is off by 10 points passes in {once[0]} and {once[1]}.", self.PROGRAM)
 
 
 if __name__ == "__main__":

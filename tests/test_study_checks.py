@@ -368,6 +368,8 @@ class StageTests(unittest.TestCase):
             for stage in ("alone", "forecast"):
                 follow_stage(at, stage)
             asked = at.model.log.attempts
+            changes = sum(call["function"]["name"] == "put" for entry in at.model.log.replies.values() for call in entry["message"].get("tool_calls") or [])  # of all agents alone
+            self.assertGreater(changes, 0)
             found = follow_stage(at, "checks")
             went_on = follow_stage(at, "continue")
         summary, every = found["summary"][NAME], len(list(combinations(STORE.tasks, 2)))
@@ -383,18 +385,23 @@ class StageTests(unittest.TestCase):
         for pair, sets in product(PAIRS, product(range(SETS), repeat=2)):
             for chance, one in by_hand(pair, ByHand(pair, sets)):
                 true = {cost: so_far + float(chance) * COSTS[cost](one) / SETS**2 / every for cost, so_far in true.items()}
+        in_all = summary["what_it_costs"]["per_100_000_runs"]
+        self.assertAlmostEqual(in_all["damage prevented"] - in_all["damage caused"], -1e5 * summary["difference"]["value"])
+        self.assertAlmostEqual(in_all["needless refusals"], 1e5 * summary["needless_refusals"]["value"])
+        self.assertAlmostEqual(in_all["more replies"], 1e5 * summary["more_replies"]["per_run"])
+        self.assertAlmostEqual(summary["what_it_costs"]["changes_to_check_per_run"], 2 * changes / (SETS * len(STORE.tasks)))
         for cost in ("new_errors", "needless_refusals"):
             self.assertAlmostEqual(summary[cost]["value"], true[cost], delta=0.012, msg=cost)
             self.assertTrue(summary[cost]["interval_95"][0] < true[cost] < summary[cost]["interval_95"][1], cost)
         self.assertAlmostEqual(summary["more_replies"]["share_of_refused_runs"], true["refused"], delta=0.012)
         self.assertAlmostEqual(summary["more_replies"]["per_refused_run"], true["more_replies"] / true["refused"], delta=0.25)
-        self.assertEqual(went_on["replies"], found["replies"])  # both stages follow the same errors without news, and the same runs with news
+        # Both stages follow the same errors without news, and the same runs with news. Only the stage `continue` also lets replies after news take longer or shorter, and some of these replies are stored already.
+        self.assertTrue(0 < went_on["replies"] - found["replies"] <= went_on["summary"][NAME]["with_other_times_after_news"]["requests"])
         silent = sum(row["requests"] + row["requests_for_the_turns"] for row in went_on["runs"] if row["kind"] == "in_error")
         self.assertGreaterEqual(summary["requests_without"] + summary["requests_with"] + summary["requests_for_the_turns"] + silent, found["replies"] - asked)
         # the runs with news are those of the stage `continue`, so nobody is asked twice
         news = [[row for row in some["runs"] if row["kind"] == "news"] for some in (went_on, found)]
         self.assertEqual([(row["tasks"], row["timing"], row["damage"]) for row in news[0]], [(row["tasks"], row["timing"], row["wrong_without"]) for row in news[1]])
-        self.assertLess(went_on["replies"] - found["replies"], went_on["summary"][NAME]["requests_to_check_them"] + 1)
         self.assertEqual(len({row["own"] for row in found["runs"]}), 700)
         self.assertEqual([found["summary"][NAME]["by_kind"][kind]["runs"] for kind in GO_ON], [400, 140, 160])
 

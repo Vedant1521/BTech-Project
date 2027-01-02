@@ -4,7 +4,8 @@
 
 It plays Kaggle on this machine: each session runs scripts/on_kaggle.py in new folders and gets what the session before
 has left. A server without a model answers, on the made-up store whose numbers are known. The sessions are stopped at
-moments that chance picks, and in five ways:
+moments that chance picks, and in five ways, all five also while question L2 runs. Without any stop, a session ends when
+it has made one session of question L2:
 
     finish      the time is almost up, so the program finishes what it has begun and stops
     cut         the time is up while runs are going on, so they are killed
@@ -56,15 +57,17 @@ from run_k1 import PROBE_TOOL
 from run_order_study import stand_in
 from study_sessions import Start
 
-STAGES = ("service", "alone", "forecast", "choose", "continue", "checks", "together", "answers")
-STEP = 0.03  # seconds. All pauses are whole steps
+STAGES = ("service", "alone", "forecast", "choose", "continue", "excess", "checks", "together", "again", "answers")
+STEP = 0.05  # seconds. All pauses are whole steps, and agents of one pair are often planned only one step apart
 KINDS = ("Add 5", "Add 7", "Set", "Look")  # no two tasks of one kind share an item
-STUDY = {**sender.SMALL, "live_runs": 40, "fresh_runs_alone": 40, "continued_runs_with_checks": 25, "errors_checked": 10, "refused_in_error": 10, "refused_needlessly": 15, "forecast_timings": 10}
-# What happens in each session, one after the other. Every session goes on until its last stop, and the last session to the end.
-SESSIONS = (("server", "cut"), ("finish",), ("lost",), ("program",), ("server", "lost"), ("cut",), ("server", "finish"), ("program",), ("server",))
+STUDY = {**sender.SMALL, "live_runs": 40, "fresh_runs_alone": 40, "continued_runs_with_checks": 25, "errors_checked": 10, "refused_in_error": 10, "refused_needlessly": 15, "forecast_timings": 10, "news_runs_also_in_turn": 20, "runs_with_news_only_in_a_turn": 20, "runs_after_a_failure_alone": 20}
+# What happens in each session, one after the other. Every session goes on until its last stop.
+SESSIONS: tuple[tuple[str, ...], ...] = (("server", "cut"), ("finish",), ("lost",), ("program",), ("server", "lost"), ("cut",), ("server", "finish"), ("program",), ("server",))
+IN_L2: tuple[tuple[str, ...], ...] = (("server",), ("program",), ("cut",), ("finish",), ("lost",))  # and then, as soon as only question L2 is left. Otherwise the stops could all come before it
 # These say how a study was made, and not what came out.
 BY_THE_CLOCK = "random_starts"  # they shift the agents by any number of milliseconds, so these values depend on every millisecond of the clock
-HOW = {"log_sha256_of_parts", "revision", "sources", "python", "platform", "jsonschema", "log_sha256", "replies", "attempts", "tokens", "machines_of_each_session", "median_ms_by_round"}
+HOW = {"log_sha256_of_parts", "revision", "sources", "python", "platform", "jsonschema", "log_sha256", "replies", "attempts", "tokens", "machines_of_each_session", "median_ms_by_round",
+       "seconds_then", "seconds_again", "median_seconds_then", "median_seconds_again", "more_seconds_again"}
 
 
 # --- A server without a model
@@ -148,9 +151,12 @@ def as_on_kaggle(port: int) -> dict[str, Any]:
     }
 
 
-def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, port: int, stops: list[tuple[str, float]] | None = None, stages: tuple[str, ...] = STAGES, l2_sessions: tuple[int, ...] = ()) -> Path | None:
-    """Returns the folder with what the session has left, or nothing if it was lost. Each stop comes so many seconds after the one before."""
-    stops = stops or []
+def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, port: int, stops: list[tuple[str, float]] | None = None, stages: tuple[str, ...] = STAGES, l2_sessions: tuple[int, ...] = (), hit: list[str] | None = None) -> Path | None:
+    """Returns the folder with what the session has left, or nothing if it was lost.
+
+    Each stop comes so many seconds after the one before. `hit` gets those that found the session still at work.
+    """
+    stops, hit = stops or [], [] if hit is None else hit
     code = top / "in" / "code"
     code.mkdir(parents=True)
     (code / sender.CODE_FILE).write_bytes(packed)
@@ -167,14 +173,18 @@ def one_session(top: Path, packed: bytes, session: int, earlier: Path | None, po
     places = {"TRIAL_IN": str(top / "in"), "TRIAL_OUT": str(top / "out"), "TRIAL_WORK": str(top / "work")}
     with (top / "said.txt").open("w") as said:
         machine = subprocess.Popen([sys.executable, "-I", str(top / "trial.py")], env={"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", ""), **places}, stdout=said, stderr=said)
+        started = time.monotonic()
         for how, after in stops:
             if how in ("cut", "finish"):
-                break  # it ends by itself
+                machine.wait()  # it ends by itself
+                hit += [how] if time.monotonic() - started >= time_is_up else []
+                break
             try:
                 machine.wait(after)
                 break
             except subprocess.TimeoutExpired:
                 running = children_of(machine.pid)
+                hit.append(how)
             if how == "lost":
                 kill([machine.pid, *running])
                 machine.wait()
@@ -257,30 +267,37 @@ def requests_answered(out: Path) -> int:
 
 
 def without_a_stop(top: Path, packed: bytes, port: int, settings: Path, runs: list[dict[str, Any]]) -> tuple[Path, Counter[str]]:
-    """The same study in one piece. It knows only how often each run was cut off, so that it uses the same seeds."""
+    """The same study, but nothing stops it by force. Only each session of L2 still needs a machine of its own. It knows how often each run was cut off, so that it uses the same seeds."""
     before = top / "before" / "trial"
     before.mkdir(parents=True)
     shutil.copy(settings, before)
     cut_off = Counter(line["run"] for line in runs if "run" in line and "acts" not in line)
     cut_off.subtract(line["run"] for line in runs if "acts" in line)
     (before / "together.jsonl").write_text("".join(json.dumps({"run": name}) + "\n" for name, times in cut_off.items() for _ in range(times)), encoding="utf-8")
-    whole = one_session(top / "whole", packed, 2, before, port)
-    assert whole and finished(whole)
-    return whole, cut_off
+    whole: Path | None = before
+    for session in range(2, 2 + STUDY["sessions"]):
+        whole = one_session(top / f"whole-{session}", packed, session, whole, port)
+        assert whole
+        if finished(whole):
+            return whole, cut_off
+    raise SystemExit(f"The study without a stop did not reach its end. {top}/whole-{session}/said.txt says why")
 
 
 def rehearse(files: dict[str, bytes], top: Path, port: int, seed: int, shortest: float, longest: float) -> dict[str, Any]:
     packed, rng = sender.pack(files), random.Random(seed)
     stopped: list[dict[str, Any]] = []
     kept: Path | None = None
-    session, answered = 1, 0
-    for number, kinds in enumerate(SESSIONS):
+    session, answered, waiting, waiting_for_l2 = 1, 0, list(SESSIONS), list(IN_L2)
+    for number in range(len(SESSIONS) + len(IN_L2) + 2 * STUDY["sessions"]):  # after all stops, it may go on as long as it needs
+        only_l2 = kept is not None and (kept / "checks.json").exists()
+        kinds = waiting.pop(0) if waiting else waiting_for_l2.pop(0) if waiting_for_l2 and only_l2 else ()
         stops = [(how, round(rng.uniform(shortest, longest), 2)) for how in kinds]
         here = top / f"{number:02}"
-        left = one_session(here, packed, session, kept, port, stops)
+        hit: list[str] = []
+        left = one_session(here, packed, session, kept, port, stops, hit=hit)
         answered += requests_answered(here / "out") if left else 0
         facts = json.loads(path.read_text(encoding="utf-8")) if (path := here / "out" / "facts.json").exists() else {}
-        stopped.append({"session": session, "stops": stops, "ended_with": facts.get("problem", "") if left else "lost", "servers_that_broke_down": facts.get("servers_that_broke_down", 0), "stages_finished": [stage for stage in STAGES if left and (left / f"{stage}.json").exists()]})
+        stopped.append({"session": session, "only_l2_was_left": only_l2, "stops": stops, "stops_that_found_it_at_work": hit, "ended_with": facts.get("problem", "") if left else "lost", "servers_that_broke_down": facts.get("servers_that_broke_down", 0), "stages_finished": [stage for stage in STAGES if left and (left / f"{stage}.json").exists()]})
         print(json.dumps(stopped[-1]), flush=True)
         if left:
             kept, session = left, session + 1

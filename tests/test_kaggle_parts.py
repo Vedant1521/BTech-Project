@@ -225,7 +225,7 @@ class MakeTests(WithFolder):
             self.make(2, name="study")
         with mock.patch.object(sender, "check_rules"):
             says = ast.get_docstring(ast.parse(self.make(2, name="study").read_text())) or ""
-        self.assertIn("about 5 of your free GPU hours", says)
+        self.assertIn("about 3 of your free GPU hours", says)
         self.assertIn("`GPU T4 x2`", says)
 
     def test_what_has_to_be_there_first(self) -> None:
@@ -275,7 +275,7 @@ class MakeTests(WithFolder):
         self.assertEqual(parts.ours(self.out), set())
         self.make(5)
         sent(2, ["together"], None)
-        self.assertEqual(parts.ours(self.out), {1, 2, 3, 4})
+        self.assertEqual(parts.ours(self.out), {*range(1, 11)} - {5})
         sent(3, ["checks", "together"], [1, 2])
         self.assertEqual(parts.ours(self.out), {1, 2})
         with self.assertRaisesRegex(SystemExit, "may be making it now"):
@@ -401,8 +401,8 @@ class ResultTests(StudyInSessions):
         together, replies, forecast = ((trial / name).read_text() for name in ("together.jsonl", "replies.jsonl", "forecasts/session-2.json"))
         lines = together.splitlines(keepends=True)
         chosen = json.loads((self.out / "choose.json").read_text())
-        runs = sum(row["runs"] // 2 for row in [*chosen["pairs"], *chosen["pairs_without_risk"]])  # one of two sessions
-        self.assertGreater(runs, 20)
+        runs = sum(row["runs_in_each_session"][1] for row in [*chosen["pairs"], *chosen["pairs_beside"]])  # one of two sessions
+        self.assertGreater(runs, 10)
         wrong: list[tuple[str, str, str]] = [
             ("replies.jsonl", replies[: replies.rindex("\n", 0, -1) + 1] + replies[replies.rindex("\n", 0, -1) + 1:].replace('"machine": 201', '"machine": 1'), "made on machine 1, and not on 201"),
             ("together.jsonl", "".join(lines[:-1]), f"1 of its {runs} overlapping runs are missing, and 0 belong to other"),
@@ -506,7 +506,7 @@ class CommandTests(WithFolder):
 
     def test_what_makes_no_sense(self) -> None:
         for more, words in (
-            (["together", "--l2-sessions", "6"], "sessions 1 to 5"), (["alone", "--stored"], "not for alone"), (["together", "--stored", "--l2-sessions", "1"], "not for --l2-sessions"),
+            (["together", "--l2-sessions", "11"], "sessions 1 to 10"), (["alone", "--stored"], "not for alone"), (["together", "--stored", "--l2-sessions", "1"], "not for --l2-sessions"),
         ):
             with self.assertRaisesRegex(SystemExit, words):
                 self.run_with(*more)
@@ -550,7 +550,7 @@ class WholeTests(WithFolder):
     def test_a_real_file_on_a_machine_of_its_own(self) -> None:
         """Our own machine makes the first stages, and a teammate's file makes all the rest that it can. Then we take it in."""
         port, ours = free_port(), sender.files_here()
-        few = {**rehearse_sessions.STUDY, "sessions": 2, "live_runs": 8, "fresh_runs_alone": 8, "continued_runs": 5, "continued_runs_with_checks": 5, "errors_checked": 2, "refused_in_error": 2, "refused_needlessly": 2}
+        few = {**rehearse_sessions.STUDY, "sessions": 2, "fewest_starts": 2, "runs_again": 4, "pairs_of_each_group": 1, "runs_beside": 2, "live_runs": 16, "fresh_runs_alone": 32, "continued_runs": 5, "continued_runs_with_checks": 5, "errors_checked": 2, "refused_in_error": 2, "refused_needlessly": 2}
         out = self.folder / "study"
         with mock.patch.object(rehearse_sessions, "STUDY", few), mock.patch.dict(sender.TRIALS, {"study-rehearsal": {**sender.TRIALS["study-rehearsal"], "folder": str(out)}}), contextlib.redirect_stdout(io.StringIO()):
             first = rehearse_sessions.one_session(self.folder / "ours", sender.pack(ours), 1, None, port, stages=("service", "alone", "forecast", "choose", "together"), l2_sessions=(1,))

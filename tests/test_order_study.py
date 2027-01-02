@@ -36,7 +36,7 @@ from order_study.measures import (
     INTERVALS, Row, average, excess_error, holm, never_in_turn, order_effect, paired_test, share_that_meet, statements, t_quantile,
 )
 from order_study.sample import ALL_PAIRS, CONTROL, Candidate, draw, grouped, weights
-from result_tables import read, tables
+from result_tables import read, signed, tables
 from study_methods import DPOR, EVERY, FROM_ALONE, LATER_STARTS, NATURAL, ONE_SWITCH, PREDICT_FIRST, RANDOM
 from study_orders import Run, Unaware, meeting, new_numbers, run_alone, search, share_a_written_record
 from study_pairs import PairJob, Reader, measure_pair, share_a_record, touched
@@ -243,34 +243,67 @@ class StoreTests(unittest.TestCase):
     def test_the_answers_come_from_the_stages_before(self) -> None:
         (found,), stages = self.stages["answers"]["answers"].values(), self.stages
         self.assertEqual(found["L1"]["all_errors"], stages["continue"]["summary"]["practice"]["all_errors"])
+        self.assertEqual(found["L1b"], stages["excess"]["summary"]["practice"])
         self.assertEqual(found["L3"], stages["checks"]["summary"]["practice"]["difference"])
-        self.assertEqual(found["L3_costs"], {cost: stages["checks"]["summary"]["practice"][cost] for cost in ("new_errors", "needless_refusals", "more_replies")})
-        self.assertEqual(list(found["L1"]), ["damage", "all_errors", "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times"])  # the main number comes first
+        self.assertEqual(found["L3_costs"], {cost: stages["checks"]["summary"]["practice"][cost] for cost in ("new_errors", "needless_refusals", "more_replies", "what_it_costs")})
+        self.assertEqual(list(found["L1"]), ["damage", "all_errors", "errors_without_news", "order_can_matter", "over_kinds_of_pairs", "over_all_combinations", "with_other_times"])  # the main number comes first
+        main = stages["continue"]["summary"]["practice"]
+        for name, where in (("L1_without_A6", "another_number"), ("L1_with_other_times_after_news", "with_other_times_after_news")):
+            self.assertEqual(found[name], main[where])
+        self.assertEqual(stages["answers"]["not_run"], [])
         self.assertEqual(set(found["L1"]["with_other_times"]), {"general_times", "random_starts"})
         self.assertEqual(found.get("L2_counted_otherwise"), stages["together"]["summary"].get("practice", {}).get("counted_otherwise"))
-        self.assertEqual(found["L2"], stages["together"]["summary"].get("practice", {}).get("errors", "not tested"))
+        errors = stages["together"]["summary"].get("practice", {}).get("errors")
+        self.assertEqual(found["L2"]["verdict"] if errors is None else found["L2"], "not tested" if errors is None else errors)
 
     def test_the_result_tables_read_these_files(self) -> None:
         (row,) = read(self.run_.out)
         self.assertEqual(row.label, f"{self.run_.out.name}, practice (test)")  # nobody can take a rehearsal for the study
-        often, right, *others = tables([row])
+        often, in_turn, right, helps, costs, *others = tables([row])
         damage = self.stages["continue"]["summary"]["practice"]["damage"]["value"]
         self.assertTrue(often.rows[0][2].startswith(f"{100_000 * damage:.1f} ("))
-        self.assertEqual({len(table.rows) for table in (often, right, *others)}, {1})
-        self.assertEqual(right.rows[0][6] == "not tested", self.stages["answers"]["answers"]["practice"]["L2"] == "not tested")
+        excess = self.stages["excess"]["summary"]["practice"]["every_run"]["excess"]["value"]
+        self.assertTrue(in_turn.rows[0][1].startswith(f"{signed(100_000 * excess)} ("))
+        self.assertEqual({len(table.rows) for table in (often, in_turn, right, helps, costs, *others)}, {1})
+        self.assertEqual(right.rows[0][7], self.stages["answers"]["answers"]["practice"]["L2"]["verdict"])
+        self.assertEqual(costs.rows[0][5], f"{self.stages['checks']['summary']['practice']['what_it_costs']['changes_to_check_per_run']:.1f}")
+
+    def answered(self, **stages: dict[str, Any]) -> dict[str, Any]:
+        """The answers if only these stages have been run."""
+        with tempfile.TemporaryDirectory() as folder:
+            for stage in stages:
+                (Path(folder) / f"{stage}.json").touch()
+            return program.stage_answers(mock.Mock(names=["practice"], read=stages.__getitem__, out=Path(folder)))
 
     def test_two_tests_share_one_error_rate(self) -> None:
-        """Holm: the better one needs 2.5%, and only then the other one 5%. A test that was not made does not help the other one."""
-        for right, helps, holds in ((0.02, 0.04, (True, True)), (0.03, 0.04, (False, False)), (0.01, 0.06, (True, False)), (None, 0.03, (False, False)), (None, 0.02, (False, True)), (0.03, None, (False, False)), (0.02, None, (True, False))):
-            stages = {
-                "continue": {"summary": {"practice": {"errors_without_news": 1, "news": 2}}}, "checks": {"summary": {} if helps is None else {"practice": {"difference": {"chance_by_luck": helps}}}},
-                "together": {"summary": {} if right is None else {"practice": {"errors": {"chance_by_luck": right}}}, "summary_without_risk": {} if right is None else {"practice": {"pairs": 10, "errors": 1}}, "summary_of_turns": {} if right is None else {"practice": {"turns": 7}}},
-            }
-            found = program.stage_answers(mock.Mock(names=["practice"], read=stages.__getitem__))["answers"]["practice"]
+        """Holm: the clearer claim needs 97.5%, and only then the other one 95%. Bad claims need the same, and a test that was not made does not help the other one."""
+        none, strict, usual = (lambda _said: {"0.975": "cannot tell", "0.95": "cannot tell"}), (lambda said: {"0.975": said, "0.95": said}), (lambda said: {"0.975": "cannot tell", "0.95": said})
+        for right, helps, holds in (
+            (strict("right"), usual("they help"), ("right", "they help")), (usual("right"), usual("they help"), ("cannot tell", "cannot tell")), (strict("right"), none(""), ("right", "cannot tell")),
+            (None, usual("they help"), ("not tested", "cannot tell")), (None, strict("they help"), ("not tested", "they help")), (usual("right"), None, ("cannot tell", "not tested")), (strict("right"), None, ("right", "not tested")),
+            (usual("wrong"), none(""), ("cannot tell", "cannot tell")), (usual("wrong"), strict("they do harm"), ("wrong", "they do harm")), (none(""), usual("they do harm"), ("cannot tell", "cannot tell")),
+        ):
+            about = (lambda some: {"practice": some})
+            found = self.answered(
+                **{"continue": {"summary": about({"errors_without_news": 1, "news": 2})}}, excess={"summary": {}}, checks={"summary": {} if helps is None else about({"difference": {"claims": helps}})}, choose={"left_out": []},
+                together={
+                    "summary": {} if right is None else about({"errors": {"claims": right}}), "summary_beside": {} if right is None else about({"pairs": 10, "errors": 1}),
+                    "summary_against_filters": {}, "summary_of_turns": {} if right is None else about({"turns": 7}),
+                }, again={"summary": about({"runs": 3})},
+            )["answers"]["practice"]
             self.assertEqual(tuple(found["what_holds"].values()), holds)
             self.assertEqual(found["L1"], {"errors_without_news": 1})
-            self.assertEqual(found["pairs_without_risk"], "not tested" if right is None else {"pairs": 10, "errors": 1})  # they stand next to L2 and are no test
-            self.assertEqual(found["real_turns"], "not tested" if right is None else {"turns": 7})  # the same
+            self.assertEqual((found.get("pairs_beside"), found.get("real_turns"), found["the_same_runs_again"]), (None, None, {"runs": 3}) if right is None else ({"pairs": 10, "errors": 1}, {"turns": 7}, {"runs": 3}))  # they stand next to L2 and are no test
+
+    def test_what_the_second_model_answers(self) -> None:
+        """It has no L2 and no L3. So these questions count as not tested, and nobody has to guess why."""
+        found = self.answered(**{"continue": self.stages["continue"]}, excess=self.stages["excess"])
+        self.assertEqual((found["not_run"], found["left_out"]), (["checks", "choose", "together", "again"], []))
+        (answers,), ours = found["answers"].values(), self.stages["answers"]["answers"]["practice"]
+        for what in ("L1", "L1b", "L1_without_A6", "L1_with_other_times_after_news"):
+            self.assertEqual(answers[what], ours[what])
+        self.assertEqual((answers["L2"], answers["L3"], set(answers["what_holds"].values())), ("not tested", "not tested", {"not tested"}))
+        self.assertFalse({"pairs_beside", "against_filters", "real_turns", "the_same_runs_again", "L3_costs"} & set(answers))
 
     def test_another_model_gets_the_same_pairs(self) -> None:
         other = Program(self, ["practice"], practice.stand_in(faults=0.3), sets=3)
@@ -897,7 +930,7 @@ class ProgramTests(unittest.TestCase):
             rules.write_text(f"# Rules\n**Study: `{json.dumps(program.asdict(program.Study(**SETTINGS)), sort_keys=True)}`**\n", encoding="utf-8")
             live = ("--out", folder, "--model", "some/model", "--base-url", "https://example.invalid/v1", "--study", json.dumps(SETTINGS))
             with mock.patch.object(program, "ROOT", Path(folder)), mock.patch.object(program, "PROTOCOL", rules), mock.patch.object(program, "live_provider", return_value=({}, None)):
-                for stage in ("alone", "run", "confirm", "continue", "checks", "together"):
+                for stage in ("alone", "run", "confirm", "continue", "excess", "checks", "together"):
                     with self.assertRaisesRegex(SystemExit, "Run the stage `service` first"):
                         self.start(stage, *live)
                 with self.assertRaisesRegex(AssertionError, "a client was made"):

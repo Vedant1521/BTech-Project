@@ -48,7 +48,7 @@ from order_study.databases import PUBLISHED, database
 from order_study.published import names, stubborn
 from run_order_study import Study
 from study_after_news import (
-    SHARES, ForecastJob, agents_of, alike, draw_runs, forecast_pairs, foretell, free_part, groups_of, highest_chance, is_error, judge_of, take, timing_of, to_report, with_live_part,
+    CAN_MATTER, SHARES, ForecastJob, agents_of, alike, draw_runs, forecast_pairs, foretell, free_part, groups_of, highest_chance, is_error, judge_of, take, timing_of, to_report, with_live_part,
 )
 from study_orders import Run, run_alone, timed_steps
 from study_recorded_runs import NOTHING, SEED, TIMED_RUNS, with_interval
@@ -147,7 +147,7 @@ def about(name: str, place: int, row: dict[str, Any]) -> dict[str, Any]:
     timings = {what: sum(number for a, _b, number in row[f"with_{what}"] if a == place) for what in SHARES.values()}
     return {
         "database": name, "tasks": row["tasks"], "ways": 1, **{share: timings[what] / TIMED_RUNS for share, what in SHARES.items()},
-        **{f"with_{what}": [[0, 0, number]] if number else [] for what, number in timings.items()},
+        **{f"with_{what}": [[0, 0, number]] if number else [] for what, number in timings.items() if what != CAN_MATTER},
     }
 
 

@@ -1,40 +1,52 @@
 {
  "compared": {
+  "again.json": {
+   "by_the_clock_and_different": 0,
+   "different": [],
+   "of_these_by_the_clock": 0,
+   "values": 254
+  },
   "alone.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 553
+   "values": 656
   },
   "answers.json": {
-   "by_the_clock_and_different": 2,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 2,
-   "values": 163
+   "values": 401
   },
   "checks.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 987
+   "values": 1010
   },
   "choose.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 119
+   "values": 306
   },
   "continue.json": {
-   "by_the_clock_and_different": 2,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 2,
-   "values": 601
+   "values": 1149
+  },
+  "excess.json": {
+   "by_the_clock_and_different": 0,
+   "different": [],
+   "of_these_by_the_clock": 0,
+   "values": 10629
   },
   "forecast.json": {
-   "by_the_clock_and_different": 6,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 74,
-   "values": 2359
+   "values": 2446
   },
   "forecasts/session-1.json": {
    "by_the_clock_and_different": 0,
@@ -70,18 +82,18 @@
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 43
+   "values": 49
   },
   "together.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 413
+   "values": 702
   }
  },
  "forecast_as_planned": {
   "different": [],
-  "values": 2359
+  "values": 2446
  },
  "jsonschema": "4.26.0",
  "machines_of_each_session": [
@@ -102,46 +114,46 @@
   ]
  ],
  "of_these_different": 0,
- "overlapping_runs": 60,
+ "overlapping_runs": 80,
  "overlapping_runs_cut_off": 2,
  "parts": [
   {
-   "bytes": 85449,
+   "bytes": 93604,
    "file": "study-rehearsal-l2-session-2-attempt-1.py",
    "problem": "",
    "session": 2,
    "stop": null
   },
   {
-   "bytes": 85449,
+   "bytes": 93604,
    "file": "study-rehearsal-l2-session-3-attempt-1.py",
    "problem": "lost",
    "session": 3,
    "stop": "lost"
   },
   {
-   "bytes": 85449,
+   "bytes": 93604,
    "file": "study-rehearsal-l2-session-3-attempt-2.py",
    "problem": "",
    "session": 3,
    "stop": null
   },
   {
-   "bytes": 85472,
+   "bytes": 93627,
    "file": "study-rehearsal-l2-session-4-attempt-1.py",
    "problem": "TimeoutError: the program ended early, because time is up",
    "session": 4,
    "stop": "time"
   },
   {
-   "bytes": 85449,
+   "bytes": 93604,
    "file": "study-rehearsal-l2-session-4-attempt-2.py",
    "problem": "",
    "session": 4,
    "stop": null
   },
   {
-   "bytes": 85449,
+   "bytes": 93604,
    "file": "study-rehearsal-l2-session-5-attempt-1.py",
    "problem": "",
    "session": 5,
@@ -150,12 +162,12 @@
  ],
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "replies": 1476,
- "replies_of_the_study_in_one_piece": 1471,
- "revision": "167d7517e8a10d5c603522d9b0065b5f10b32c87",
+ "replies": 1928,
+ "replies_of_the_study_in_one_piece": 1912,
+ "revision": "95f49bbbab763b2efcd37551763eae48d29107fe",
  "sources": {
   "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
-  "scripts/rehearse_parts.py": "6eb58c058104966b26eace8c876795d70cf34786095935d1d951fc5db05ddc4c",
+  "scripts/rehearse_parts.py": "cc322a8df794ba7adb4d3e0c7c9745d76d20c6c5b3885cfe7fe07cf208e066e1",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -196,14 +208,14 @@
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
-  "src/live_agents/task_agent.py": "d9051ac62c4d236e0b3011602dff7ada732edfc8f62430fedf2ca77f3af53da8",
+  "src/live_agents/task_agent.py": "94e5616f770aaec7179bbeb6bcf50745869169e197b55fbf0887f87c35916b29",
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
   "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
   "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
   "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
-  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/recorded.py": "d5782c9ef1cfd3d86d8b2f8c0ee76eaa70047621abb984527c18a9f00bfdaac1",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
@@ -238,22 +250,32 @@
   "Session 5: a teammate made it, and it is here (attempt 1)"
  ],
  "steps_that_an_agent_fell_behind_at_most": [
-  1.37,
-  1.0
+  1.48,
+  1.46
  ],
  "study": {
+  "another_number_at_the_end": 10,
+  "another_number_then_calls": 10,
   "booking_apart": true,
   "by_group": true,
   "continued_runs_with_checks": 25,
   "errors_checked": 10,
   "fewest_live_pairs": 3,
+  "fewest_starts": 5,
   "forecast_timings": 10,
   "fresh_runs_alone": 40,
   "live_runs": 40,
   "most_requests": 300,
+  "news_runs_also_in_turn": 20,
+  "pairs_of_each_group": 2,
   "refused_in_error": 10,
   "refused_needlessly": 15,
+  "runs_after_a_failure_alone": 20,
+  "runs_again": 20,
+  "runs_beside": 5,
+  "runs_with_news_only_in_a_turn": 20,
   "service_minutes": 0,
+  "sessions": 5,
   "sets_alone": 6
  }
 }

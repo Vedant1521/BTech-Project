@@ -2,7 +2,7 @@
 
     PYTHONPATH=src .venv/bin/python scripts/result_tables.py runs/order-study/some-study [another-study ...]
 
-This script only prints five tables. All totals, intervals and verdicts come from the study's program. The tables were laid out before
+This script only prints the tables. All totals, intervals and verdicts come from the study's program. The tables were laid out before
 there was any result, and scripts/made_up_results.py fills them with invented studies (docs/made-up-results.md).
 """
 
@@ -13,9 +13,10 @@ from typing import Any, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from study_after_news import highest_chance
+from study_after_news import CAN_MATTER, highest_chance
+from study_repairs import FORETOLD, LEAVE_OUT, NOT_TESTED, ONLY_NEWS, SAME_RECORD, TOUCHES, UNKNOWN
 
-STAGES = ("continue", "checks", "together", "answers")
+STAGES = ("continue", "excess", "checks", "together", "again", "answers")  # the second model has only some of them
 MANY = 100_000  # errors are so rare over all pairs that a percentage would only show zeros
 NONE = "–"
 ONLY_ALONE = "not together with the other test"  # it holds at 95%, but rule 14 asks for more
@@ -31,10 +32,11 @@ class Row(NamedTuple):
     stages: dict[str, dict[str, Any]]
 
     def summary(self, stage: str, which: str = "summary") -> dict[str, Any]:
-        return self.stages[stage][which].get(self.database) or {}
+        return self.stages.get(stage, {}).get(which, {}).get(self.database) or {}
 
-    def holds(self, statement: str) -> bool:
-        return bool(self.stages["answers"]["answers"][self.database]["what_holds"][statement])
+    def holds(self, question: str) -> str:
+        """What we may say about a question although there are two tests."""
+        return str(self.stages["answers"]["answers"][self.database]["what_holds"][question])
 
 
 class Table(NamedTuple):
@@ -75,21 +77,19 @@ def between(ends: Interval, times: float, sign: bool = False) -> str:
 # --- What the tests say
 
 
+def with_both_tests(row: Row, question: str, alone: str) -> str:
+    """Rule 14. `alone` is what the test says by itself, and the two tests together may ask for more. That goes for every claim, also for a bad one."""
+    return alone if alone in (UNKNOWN, NOT_TESTED, row.holds(question)) else f"{alone}, but {ONLY_ALONE}"
+
+
 def forecast_is(row: Row) -> str:
     """Rules 12 and 14."""
-    found = row.summary("together").get("errors")
-    if not found:
-        return "not tested"
-    return f"right, but {ONLY_ALONE}" if found["verdict"] == "right" and not row.holds("the forecast is right") else str(found["verdict"])
+    return with_both_tests(row, "the forecast is", row.summary("together").get("errors", {}).get("verdict", NOT_TESTED))
 
 
 def checks_help(row: Row) -> str:
     """Rules 13 and 14. One test with two sides, so the checks can also turn out to do harm."""
-    found = row.summary("checks").get("difference")
-    if not found:
-        return "not tested"
-    verdict = str(found["verdict"])
-    return verdict if verdict == "cannot tell" or row.holds("the checks change something") else f"{verdict}, but {ONLY_ALONE}"
+    return with_both_tests(row, "the checks", row.summary("checks").get("difference", {}).get("verdict", NOT_TESTED))
 
 
 def compared_with(row: Row, other: str) -> str:
@@ -107,7 +107,8 @@ def compared_with(row: Row, other: str) -> str:
 
 def how_often(rows: list[Row]) -> Table:
     def line(row: Row) -> list[str]:
-        found = row.summary("continue")
+        if not (found := row.summary("continue")):
+            return [row.label, *[NONE] * 8]
         if "all_errors" not in found:  # nobody was ever told anything new, so the runs alone say everything
             silent = found["errors_without_news"]
             return [row.label, f"{found['pairs']:,}", *[NONE] * 4, f"{of_many(silent['value'])} ({between(silent['interval_95_on_a_log_scale'], MANY)})", *[NONE] * 2]
@@ -132,20 +133,49 @@ def how_often(rows: list[Row]) -> Table:
     )
 
 
+def against_turns(rows: list[Row]) -> Table:
+    def line(row: Row) -> list[str]:
+        found = row.summary("excess")
+        if not found:  # only WorkBench can judge two tasks at once
+            return [row.label, *[NONE] * 8]
+        every, went_on = found["every_run"], found["drawn"].values()
+
+        def more(some: dict[str, Any]) -> str:
+            return f"{signed(MANY * some['value'])} ({between(some['interval_95'], MANY, sign=True)})" if some["value"] is not None else NONE
+
+        news = [f"{MANY * share:.0f}" for share in every["share_of_runs_with_news"]]
+
+        runs = sum(some["runs"] for some in went_on)
+        return [
+            row.label, more(every["excess"]), between(every["excess"]["interval_95_for_these_tasks"], MANY, sign=True), more(found["done_often"]["excess"]), " / ".join(news), f"{sum(some['wrong_when_overlapping'] for some in went_on):,} of {runs:,}" if runs else NONE,
+            f"{sum(sum(some['wrong_in_turn']) for some in went_on):,} of {2 * runs:,}" if runs else NONE, f"{sum(some['worse'] for some in went_on)} and {sum(some['better'] for some in went_on)}" if runs else NONE,
+            more(every["excess_without_double_bookings"]),
+        ]
+
+    return Table(
+        "L1b. Do overlapping agents leave wrong records more often than agents in turn?", f"Runs in {MANY:,}, over all pairs of tasks. A minus sign means that overlapping was better. In brackets: 95% interval.",
+        (
+            "More wrong runs when overlapping", "The same interval for exactly these tasks", "Only tasks that the model can do", "Runs with news: overlapping / first turn / second turn", "Wrong when overlapping, of the runs that went on after news", "Wrong in turn, of the same runs in both orders",
+            "Of them worse and better when overlapping", "Without double bookings",
+        ), [line(row) for row in rows],
+    )
+
+
 def is_it_right(rows: list[Row]) -> Table:
     def line(row: Row) -> list[str]:
         found = row.summary("together")
         if "errors" not in found:
-            return [row.label, row.stages["together"]["gate"].get(row.database, "not tested"), *[NONE] * 4, forecast_is(row), NONE]
+            return [row.label, row.stages.get("together", {}).get("gate", {}).get(row.database, NOT_TESTED), *[NONE] * 5, forecast_is(row), NONE]
         errors, other = found["errors"], found["counted_otherwise"]["without_double_bookings"]
         return [
-            row.label, f"{found['pairs']} pairs, {found['runs']:,} runs", percent(errors["in_overlapping_runs"]), percent(errors["foretold"]), f"{signed(100 * errors['difference'])} ({between(errors['interval_95'], 100, sign=True)})",
+            row.label, f"{found['pairs']} pairs, {found['runs']:,} runs, {errors['machines_started']} machines", percent(errors["in_overlapping_runs"]), percent(errors["foretold"]),
+            f"{signed(100 * errors['difference'])} ({between(errors['interval_95'], 100, sign=True)})", between(errors["interval_95_over_machines"], 100, sign=True),
             f"{signed(100 * other['difference'])} ({between(other['interval_95'], 100, sign=True)})", forecast_is(row), compared_with(row, "one_guess_for_all_pairs"),
         ]
 
     return Table(
-        "L2. Is the forecast right?", "Only the pairs with the highest forecast. Differences in points, with 95% intervals.",
-        ("Sample", "Went wrong", "Foretold", "Difference", "The same without double bookings", "The forecast is", "Compared with one guess for all pairs (Brier score)"), [line(row) for row in rows],
+        "L2. Is the forecast right?", "Only the pairs with the highest forecast. Differences in points, with 95% intervals. The forecast is only right or wrong if both intervals say so, the one over the pairs and the one over the machines.",
+        ("Sample", "Went wrong", "Foretold", "Difference, with the interval over the pairs", "The interval over the machines", "The same without double bookings", "The forecast is", "Compared with one guess for all pairs (Brier score)"), [line(row) for row in rows],
     )
 
 
@@ -166,37 +196,105 @@ def do_checks_help(rows: list[Row]) -> Table:
     )
 
 
-def beside(rows: list[Row]) -> Table:
+def what_checks_cost(rows: list[Row]) -> Table:
+    """Rule 26. Each number stands by itself, because we do not know what a damage costs."""
     def line(row: Row) -> list[str]:
-        missed, turns = row.summary("together", "summary_without_risk"), row.summary("together", "summary_of_turns").get("wrong")
-        calm = [NONE] * 3
-        if "runs" in missed:
-            kinds = [missed["by_kind"].get(kind) for kind in ("share_a_record", "only_news")]
-            calm = [f"{missed['errors']} of {missed['runs']}", f"below {percent(missed['highest_chance_in_these_pairs'])}", " and ".join(f"{kind['pairs_with_errors']} of {kind['pairs']}" if kind else NONE for kind in kinds)]
-        if not turns:
-            return [row.label, *calm, *[NONE] * 3]
-        return [row.label, *calm, percent(turns["in_turn"]), percent(turns["when_overlapping"]), f"{signed(100 * turns['more_by_the_overlap'])} ({between(turns['interval_95'], 100, sign=True)})"]
-
-    return Table(
-        "Next to L2. What does the forecast miss, and is the overlap to blame?", "The first three columns are about pairs without a foretold error, the last three about the pairs of L2. They count every wrong end, also if an agent fails alone.",
-        ("Errors in pairs without risk", "Their chance of an error", "Pairs with an error, with and without a shared record", "Wrong in turn", "Wrong when overlapping", "More by the overlap, in points"), [line(row) for row in rows],
-    )
-
-
-def against_a_filter(rows: list[Row]) -> Table:
-    def line(row: Row) -> list[str]:
-        found = row.summary("together", "summary_against_a_filter")
-        if "ahead_by" not in found:
-            return [row.label, *[NONE] * 5]
-        ours, theirs = (100 * found["errors_per_run"][which] for which in ("forecast", "filter"))
+        if not (found := row.summary("checks").get("what_it_costs")):
+            return [row.label, *[NONE] * 6]
+        every, among, worth = found["per_100_000_runs"], found["per_100_runs_in_which_the_order_can_matter"], found["one_damage_must_be_worth_so_many_replies"]
+        what = "damage prevented", "damage caused", "needless refusals", "more replies"
         return [
-            row.label, f"{ours:.1f}", f"{theirs:.1f}", f"{signed(100 * found['ahead_by'])} ({between(found['interval_95'], 100, sign=True)})", found["the_forecast_is"],
-            percent(found["share_of_the_filter_with_a_foretold_error"]),
+            row.label, " and ".join(f"{every[one]:.1f}" for one in what[:2]), f"{every[what[2]]:.1f}", f"{every[what[3]]:.0f}", " / ".join(f"{among[one]:.1f}" for one in what) if among else NONE,
+            f"{found['changes_to_check_per_run']:.1f}", "nothing is gained" if worth is None else f"{worth:.0f}",
         ]
 
     return Table(
-        "Next to L2. Does the forecast beat a simple filter?", "Errors in 100 test runs. The filter keeps every pair in which one agent changes a record that the other one touches. It needs no theory.",
-        ("Pairs chosen by the forecast", "Pairs chosen by the filter", "The forecast finds more", "The forecast is", "Pairs of the filter with a foretold error"), [line(row) for row in rows],
+        "Next to L3. What do the checks cost?", f"The first three columns are about {MANY:,} runs.",
+        (
+            "Damage prevented and caused", "Needless refusals", "More replies", "The same four numbers in 100 runs in which the order can matter", "Changes that the checks look at in one run", "One prevented damage has to be worth so many replies",
+        ), [line(row) for row in rows],
+    )
+
+
+def beside(rows: list[Row]) -> Table:
+    calm = SAME_RECORD, TOUCHES, ONLY_NEWS
+
+    def line(row: Row) -> list[str]:
+        missed, turns = row.summary("together", "summary_beside"), row.summary("together", "summary_of_turns").get("wrong")
+        of, cells = missed.get("by_group", {}), [NONE] * 5
+        if "runs" in missed:
+            cells[:2] = f"{missed['errors']} of {missed['runs']}", f"below {percent(missed['highest_chance_in_these_pairs'])}"
+            cells[2] = " / ".join(f"{of[name]['pairs_with_errors']} of {of[name]['pairs']}" if name in of else NONE for name in calm)
+            cells[3] = " / ".join(percent(of[name]["highest_share_of_such_pairs_with_an_error"]) if name in of else NONE for name in calm)
+        if some := of.get(FORETOLD):
+            cells[4] = f"{percent(some['share_of_errors'])} / {percent(some['foretold_by_the_first_runs_alone'])}"
+        if not turns:
+            return [row.label, *cells, *[NONE] * 3]
+        return [row.label, *cells, percent(turns["in_turn"]), percent(turns["when_overlapping"]), f"{signed(100 * turns['more_by_the_overlap'])} ({between(turns['interval_95'], 100, sign=True)})"]
+
+    return Table(
+        "Next to L2. What does the forecast miss, and is the overlap to blame?",
+        "The first four columns are about pairs without a foretold error, and three groups of them: both agents change one record / one changes what the other touches / an agent is only told something new. The last three are about the pairs of L2, and count every wrong end, also if an agent fails alone.",
+        (
+            "Errors in their runs", "Their chance of an error", "Pairs with an error, in the three groups", "At most so many of all such pairs", "Foretold, but not in L2: went wrong / foretold",
+            "Wrong in turn", "Wrong when overlapping", "More by the overlap, in points",
+        ), [line(row) for row in rows],
+    )
+
+
+def against_filters(rows: list[Row]) -> Table:
+    def line(row: Row) -> list[str]:
+        found = row.summary("together", "summary_against_filters")
+        ours = [f"{100 * some['errors_per_run']['forecast']:.1f}" for some in found.values() if "ahead_by" in some] if "not_compared" not in found else []
+        if not ours:
+            return [row.label, *[NONE] * 7]
+        cells = ours[:1]
+        for name in (TOUCHES, SAME_RECORD):
+            some = found[name]
+            cells += [f"{100 * some['errors_per_run']['filter']:.1f}", f"{signed(100 * some['ahead_by'])} ({between(some['interval_95'], 100, sign=True)})", some["the_forecast_is"]] if "ahead_by" in some else [NONE] * 3
+        return [row.label, *cells]
+
+    return Table(
+        "Next to L2. Does the forecast beat a simple filter?",
+        "Errors in 100 test runs. The first filter keeps every pair in which one agent changes a record that the other one touches, and the second one only pairs in which both change it. They need no theory.",
+        ("Pairs chosen by the forecast", "Pairs of the first filter", "The forecast finds more", "It is", "Pairs of the second filter", "The forecast finds more here", "Here it is"), [line(row) for row in rows],
+    )
+
+
+def with_other_assumptions(rows: list[Row]) -> Table:
+    """Rule 27 and assumptions A6 and A7."""
+    def rate(found: dict[str, Any] | None, ends: str, sign: bool = False) -> str:
+        if not found or found["value"] is None:
+            return NONE
+        value = signed(100 * found["value"]) if sign else f"{100 * found['value']:.1f}"
+        return f"{value} ({between(found[ends], 100, sign=sign)})"
+
+    def another_number(found: dict[str, Any] | None, main: str) -> str:
+        if not found:
+            return NONE
+        runs, wrong = (sum(one[what] for one in found["by_kind"].values()) for what in ("runs", "damage" if main == "damage" else "errors"))
+        if found["these_numbers_count"]:
+            return f"{wrong} of {runs} do: {of_many(found[main]['value'])} ({between(found[main]['interval_95'], MANY)}), and this counts"
+        return f"none of {runs} does: at most {of_many(found[main]['adds']['interval_95'][1])} more"
+
+    def line(row: Row) -> list[str]:
+        often, excess, again = row.summary("continue"), row.summary("excess").get("every_run", {}), row.summary("again")
+        main, times, by_request = "damage" if "damage" in often else "all_errors", often.get("with_other_times_after_news"), often.get("double_bookings_by_request")
+        most = next(iter(by_request.items())) if by_request else None
+        return [
+            row.label, of_many(often.get(CAN_MATTER, {}).get("value")), rate(often.get(main, {}).get("where_the_order_can_matter"), "interval_95_to_report"),
+            rate(excess.get("excess", {}).get("where_the_order_can_matter"), "interval_95", sign=True), another_number(often.get("another_number"), main),
+            " / ".join(of_many(some[main]) for more, some in sorted(((float(more), some) for more, some in times.items() if more != "requests"), key=lambda one: one[0])) if times else NONE,
+            f"{again['wrong_then']} and {again['wrong_again']} of {again['runs']}: {rate(again['more_wrong_again'], 'interval_95', sign=True)}" if again.get("runs") else NONE,
+            f"{most[0]}: {of_many(most[1])} of {of_many(sum(by_request.values()))}" if most else NONE,
+        ]
+
+    return Table(
+        "L1 and L1b in other lights.", f"The first column and all rates without a note are runs in {MANY:,}. The second and the third column are about 100 runs in which the order can matter.",
+        (
+            "Runs in which the order can matter", "L1: damage in 100 of them", "L1b: more wrong runs in 100 of them", "Does an agent that hears another number do damage (A6)?", "L1, if every reply after news takes 5 / 3 / 1.5 s less, or 1.5 / 3 / 5 s more (A7)",
+            "Runs of L2 that went on twice: wrong then and again, difference in points (A7)", "Most double bookings, by what both tasks ask for",
+        ), [line(row) for row in rows],
     )
 
 
@@ -225,19 +323,31 @@ def counted_otherwise(rows: list[Row]) -> Table:
 
 
 def tables(rows: list[Row]) -> list[Table]:
-    return [how_often(rows), is_it_right(rows), do_checks_help(rows), beside(rows), against_a_filter(rows), counted_otherwise(rows)]
+    return [how_often(rows), against_turns(rows), is_it_right(rows), do_checks_help(rows), what_checks_cost(rows), beside(rows), against_filters(rows), with_other_assumptions(rows), counted_otherwise(rows)]
 
 
 def read(folder: Path) -> list[Row]:
-    stages = {stage: json.loads((folder / f"{stage}.json").read_text(encoding="utf-8")) for stage in STAGES}
+    stages = {stage: json.loads(path.read_text(encoding="utf-8")) for stage in STAGES if (path := folder / f"{stage}.json").exists()}
+    if "answers" not in stages:
+        raise SystemExit(f"{folder} has no answers.json yet. Run the stage `answers` first")
     label = "" if stages["answers"]["label"] == "order study" else f" ({stages['answers']['label']})"
     return [Row(f"{folder.name}, {name}{label}", name, stages) for name in stages["answers"]["answers"]]
+
+
+def what_is_missing(row: Row) -> list[str]:
+    """Nobody should have to guess why a place is empty."""
+    found = row.stages["answers"]
+    return [
+        *([f"{row.label}: these stages were not run: {', '.join(found['not_run'])}."] if found["not_run"] else []),
+        *(f"{row.label}: {LEAVE_OUT[one['point']]} went, because {one['hours_needed']:g} hours were needed and {one['hours_left']:g} were left." for one in found["left_out"]),
+    ]
 
 
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    print("\n\n".join(table.text("Study") for table in tables([row for folder in sys.argv[1:] for row in read(Path(folder))])))
+    rows = [row for folder in sys.argv[1:] for row in read(Path(folder))]
+    print("\n\n".join([*(table.text("Study") for table in tables(rows)), *(line for row in rows for line in what_is_missing(row))]))
 
 
 if __name__ == "__main__":

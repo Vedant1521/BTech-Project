@@ -17,7 +17,8 @@ leaves the same records. What the agents were told does not count, because a ref
 Question L1 calls this damage, and both rates here are rates of damage, too.
 
 Next to the difference stands what the checks cost: runs that go wrong only with them, refusals in runs that would
-not have gone wrong, and how many replies more the agents need.
+not have gone wrong, how many replies more the agents need, and how much longer a run takes if a check takes time.
+None of this is added up into one score, because we do not know what a damage costs the reader.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ import sys
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
+from statistics import fmean
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,10 +39,11 @@ from live_agents.task_agent import OneReplyPerSet, TaskAgent
 from measure_original_tasks import _call
 from order_study.databases import Database, database
 from order_study.measures import chance_by_luck
-from study_after_news import BOTH_CHECKS, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, books_twice, continued, draw_from, free_part, go_on, groups_of, highest_chance, judge_of, lowest_chance, measures_of, numbers_to_draw, right_alone
-from study_orders import StudyOrders, Timing, timed_steps
+from study_after_news import BOTH_CHECKS, CAN_MATTER, GO_ON, HAVE_A_JUDGE, Draw, DrawJob, agents_of, books_twice, continued, doubt_about, draw_from, free_part, go_on, groups_of, judge_of, measures_of, numbers_to_draw, right_alone, share_of_all_runs
+from study_orders import Run, StudyOrders, Timing, timed_steps
 from study_pairs import CHECKS, effect_of, replay
 from study_recorded_runs import Sums
+from study_repairs import UNKNOWN, claims, worth_it
 from workflow_specs.original_tools import Call, Changed
 from workflow_specs.write_checks import REFUSALS, Knowledge, learn, refused_by
 
@@ -125,9 +128,16 @@ def stage_checks(at: Context) -> dict[str, Any]:
     every = [{"kind": which, **draw._asdict(), **one} for which, draw, one in found]
     rows, silent = ([row for row in every if (row["kind"] == "in_error") == wanted] for wanted in (False, True))
     summary = {
-        name: what_checks_change(name, forecast, *([row for row in some if row["database"] == name and "unfinished" not in row] for some in (rows, silent))) for name in names
+        name: what_checks_change(name, forecast, *([row for row in some if row["database"] == name and "unfinished" not in row] for some in (rows, silent)), changes=changes_per_run(name, runs)) for name in names
     }
     return {"summary": summary, "runs": rows}
+
+
+def changes_per_run(name: str, runs: dict[tuple[str, str], list[Run | None]]) -> float:
+    """How many calls of two agents a check has to look at, on average over the tasks that the model can do. Calls that only look around need no check."""
+    tools = database(name).tools
+    of_task = [fmean(sum(not tools.only_looks(call[0]) for call in run.calls) for run in some if run) for (where, _task), some in runs.items() if where == name and any(some)]
+    return 2 * fmean(of_task) if of_task else 0.0
 
 
 # --- Added up over all pairs
@@ -144,13 +154,6 @@ class Kind(NamedTuple):
         """The correlation of the two numbers. No run can count for both."""
         worse, better = (number / self.runs if self.runs else 0.0 for number in (self.worse, self.better))
         return -math.sqrt(worse * better / ((1 - worse) * (1 - better))) if worse and better else 0.0
-
-
-def doubt_about(share: float, number: int, runs: int, tail: float) -> tuple[float, float]:
-    """How far the exact limits (Clopper and Pearson) lie below and above what was seen, as a part of all runs."""
-    if not runs:
-        return 0.0, share
-    return share * (number / runs - lowest_chance(number, runs, tail)), share * (highest_chance(number, runs, tail) - number / runs)
 
 
 class Difference(NamedTuple):
@@ -182,11 +185,11 @@ class Difference(NamedTuple):
 
     def verdict(self, level: float) -> str:
         low, high = self.interval(level)
-        return "they help" if high < 0 else "they do harm" if low > 0 else "cannot tell"
+        return "they help" if high < 0 else "they do harm" if low > 0 else UNKNOWN
 
     def is_decided(self, level: float) -> bool:
         """The checks change the rate, in one direction or the other. One test with two sides, so both share its 5%."""
-        return self.verdict(level) != "cannot tell"
+        return self.verdict(level) != UNKNOWN
 
 
 def difference(sums: Sums) -> Difference:
@@ -225,12 +228,6 @@ def with_drawn_runs(source: Database, sums: Sums, rows: list[dict[str, Any]]) ->
     return sums
 
 
-def share_of_all_runs(parts: list[tuple[float, int, int]], known: float = 0.0) -> dict[str, Any]:
-    """Each part is a kind of run: its share of all runs, how many were drawn, and how many of these count. `known` needs no draw. The interval is made like that of the difference."""
-    value, doubts = known + sum(share * number / runs for share, runs, number in parts if runs), [doubt_about(share, number, runs, 0.025) for share, runs, number in parts]
-    return {"value": value, "interval_95": [value - math.hypot(*(below for below, _above in doubts)), value + math.hypot(*(above for _below, above in doubts))]}
-
-
 def rates(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silent: list[bool]) -> dict[str, Any]:
     """`silent` says for each drawn error without news whether it is damage, as question L1 counts it (rule 6)."""
     sums = with_drawn_runs(database(name), free_part(name, forecast), rows)
@@ -245,14 +242,14 @@ def rates(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silen
     return {
         "errors_without_checks": before, "errors_with_checks": before + found.value,
         "difference": {
-            "value": found.value, "interval_95": list(found.interval(0.95)), "verdict": found.verdict(0.95), "chance_by_luck": chance_by_luck(found.is_decided),
+            "value": found.value, "interval_95": list(found.interval(0.95)), "verdict": found.verdict(0.95), "claims": claims(found.verdict), "chance_by_luck": chance_by_luck(found.is_decided),
             "without_any_one_group": without_one_group(sums),
         },
         "new_errors": share_of_all_runs([(kind.share, kind.runs, kind.worse) for kind in found.kinds]),
     }
 
 
-def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silent: list[dict[str, Any]]) -> dict[str, Any]:
+def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str, Any]], silent: list[dict[str, Any]], changes: float = 0.0) -> dict[str, Any]:
     """The summary of one database. Where meetings can be double bookings, everything is also given without them (rule 16).
 
     `silent` are the errors without news that were drawn for question L1. Their turns are known, so they tell how many
@@ -278,8 +275,10 @@ def what_checks_change(name: str, forecast: dict[str, Any], rows: list[dict[str,
     if "double_bookings" in measures_of(database(name)):
         others = [{**row, **{f"wrong_{how}": row[f"wrong_{how}"] and not row[f"double_booking_{how}"] for how in ("without", "with")}} for row in rows]
         without = {"without_double_bookings": rates(name, forecast, others, [row["damage"] and not row["double_booking"] for row in silent])}
+    prevented, caused = (sum(one["share_of_all_runs"] * one[what] / one["runs"] for one in drawn) for what in ("better", "worse"))
     return {
         "by_kind": by_kind, **rates(name, forecast, rows, [row["damage"] for row in silent]), "needless_refusals": needless,
+        "what_it_costs": worth_it(prevented, caused, needless["value"], more, sums.all[CAN_MATTER] / sums.all["pairs"], changes),
         "more_replies": {"per_run": more, "per_refused_run": more / refused if refused else None, "share_of_refused_runs": refused}, **without,
         **{what: sum(row[what] for row in rows) for what in ("requests_without", "requests_with", "requests_for_the_turns")},
         "notes": dict(Counter(note for row in rows for note in row["notes"])),

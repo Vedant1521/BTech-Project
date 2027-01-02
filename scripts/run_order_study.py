@@ -9,11 +9,12 @@ The stages run one after the other, in one folder per model. The study plan has 
     confirm  20 fresh reply sets for each pair with excess error
     report   the answers to RQ2, RQ3 and RQ4
 
-The draft of new rules (docs/order-study-rules-draft.md) needs only `alone` of these, and has seven more:
+The draft of new rules (docs/order-study-rules-draft.md) needs only `alone` of these, and has eight more:
 
     service     does the service give new replies? Before everything else (study_service.py)
     forecast    what the runs alone say about all pairs (study_after_news.py)
     continue    runs with news go on from there, which gives the rate of errors (question L1)
+    excess      the same agents in turn. Do they leave wrong records less often? (question L1b, study_excess.py)
     checks      the same with tools that refuse outdated changes (question L3, study_checks.py)
     choose      the pairs with the highest forecast (study_together.py)
     together    their agents really run at the same time. Was the forecast right? (question L2)
@@ -66,8 +67,11 @@ from order_study.measures import INTERVALS, Row, average, holm, paired_test, sha
 from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
 from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_named, check_settings, live_provider
 from run_live_pilot import collect
-from study_after_news import MEASURES, stage_continue, stage_forecast
+from study_after_news import CAN_MATTER, MEASURES, stage_continue, stage_forecast
+from study_again import stage_again
 from study_checks import stage_checks
+from study_excess import stage_excess
+from study_repairs import NOT_TESTED, claims, decide
 from study_service import check_service, stage_service
 from study_sessions import MadeElsewhere, OnThisMachine, Start, TimeIsUp, check_own_server, unless_late
 from study_together import stage_choose, stage_together
@@ -76,8 +80,8 @@ from study_pairs import ConfirmJob, PairJob, Stored, all_replies, alone_job, con
 from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
-STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "checks", "choose", "together", "answers")
-OFFLINE = ("pairs", "draw", "report", "forecast", "choose", "answers")  # these ask no model
+STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "excess", "checks", "choose", "together", "again", "answers")
+OFFLINE = ("pairs", "draw", "report", "forecast", "choose", "again", "answers")  # these ask no model
 REHEARSAL = "scripted-rehearsal"  # the name of every stand-in
 PART_FINISHED = "its part is finished"
 ALL_SHOWN = f"{BOOK_TWICE}, all meetings shown"  # the adapted variant, never part of the main numbers
@@ -105,20 +109,26 @@ class Study:
     continued_runs: int = 200  # runs with news that go on, for each database
     continued_runs_with_checks: int = 1000  # the same where the write checks are tested, too (scripts/size_check_test.py)
     errors_checked: int = 100  # runs that go wrong without news, only where both tasks can be judged. Would taking turns leave the same records?
+    another_number_then_calls: int = 150  # runs in which an agent only hears another number of a new record. Here it still makes a call after that
+    another_number_at_the_end: int = 150  # and here only its last words are left
     refused_in_error: int = 100  # runs without news that go wrong without checks, and in which a check refuses a call
     refused_needlessly: int = 500  # the same, but they would not have gone wrong
+    news_runs_also_in_turn: int = 500  # for L1b (study_excess.py, sized in scripts/size_excess.py): of the runs with news above, so many also take turns
+    runs_with_news_only_in_a_turn: int = 500
+    runs_after_a_failure_alone: int = 500  # with news in any of the three orders
     service_requests: int = 20  # sent twice, to see whether the service gives new replies
     service_minutes: float = 5  # between the two rounds
     live_pairs: int = 20  # pairs whose agents really run at the same time
     fewest_live_pairs: int = 8  # with fewer, the forecast is not tested
+    fewest_starts: int = 8  # and neither with fewer starts of a machine
     live_runs: int = 1000  # over all these pairs
     fresh_runs_alone: int = 1200  # over all tasks of these pairs. With fewer pairs, each task runs alone more often
-    sessions: int = 5  # each has its share of both. Its forecast is saved before its agents overlap
+    sessions: int = 10  # each has its share of both, on a machine that was started for it. Its forecast is saved before its agents overlap
     same_kind: int = 2  # at most so many of these pairs are of one kind
     least_forecast: float = 0.05  # pairs that hardly ever go wrong would only dilute the test
-    pairs_without_risk: int = 40  # the runs alone foretell news, but no error
-    pairs_that_share_a_record: int = 20  # so many of them, if there are enough, are pairs in which one agent changes a record that the other one touches
-    runs_without_risk: int = 5  # for each of them
+    pairs_of_each_group: int = 10  # next to those pairs, from each of four groups (study_repairs.py). What the forecast misses, and whether it beats a simple filter
+    runs_beside: int = 5  # for each of them, in as many sessions
+    runs_again: int = 300  # of the overlapping runs with news, so many go on once more from their first news, in every session the same number (study_again.py)
     intervals: str = "t"  # or "resampling", whose intervals came out too narrow (scripts/check_intervals.py)
 
     @property
@@ -139,6 +149,7 @@ class Context:
         self.label, self.parallel, self.workers, self.allow_missing = label, parallel, workers, allow_missing
         self.machine: int | None = None  # our own server on a machine with this number (study_sessions.py)
         self.until, self.hours_for_a_session = math.inf, 0.0  # nothing new starts after this moment, and no session of question L2 without so much time
+        self.left_out: list[dict[str, Any]] = []  # what the study leaves out because the hours are not enough (study_repairs.py)
         self.l2_sessions: tuple[int, ...] | None = None  # only these sessions of question L2 are made here. The others come from teammates
         self.client: httpx.Client | None = None
         self.limits: Limits | None = None
@@ -529,23 +540,35 @@ def known_database(name: str) -> str:
 
 
 def stage_answers(at: Context) -> dict[str, Any]:
-    """L1 to L3 from the stages before. L2 and L3 are the two tests, and both together may be wrong in 5% of cases (rule 14)."""
-    rates, checks, together = (at.read(stage)["summary"] for stage in ("continue", "checks", "together"))
-    missed, in_turn = (at.read("together")[which] for which in ("summary_without_risk", "summary_of_turns"))
+    """L1a, L1b, L2 and L3 from the stages before. L2 and L3 are the two tests, and both together may be wrong in 5% of cases (rule 14).
+
+    A stage that was not run has no results, and `not_run` names it. So the second model can have answers, too, although it has no L2 and no L3.
+    """
+    have = {stage: at.read(stage) if (at.out / f"{stage}.json").exists() else {} for stage in ("continue", "excess", "checks", "choose", "together", "again")}
+
+    def about(name: str, stage: str, which: str = "summary") -> dict[str, Any]:
+        return have[stage].get(which, {}).get(name) or {}  # type: ignore[no-any-return]
+
     found = {}
     for name in at.names:
-        right, change = together.get(name, {}).get("errors"), checks.get(name, {}).get("difference")
-        costs = {what: some for what, some in checks.get(name, {}).items() if what in ("new_errors", "needless_refusals", "more_replies")}
-        otherwise = {"L2_counted_otherwise": together.get(name, {}).get("counted_otherwise"), "L3_costs": costs, "L3_without_double_bookings": checks.get(name, {}).get("without_double_bookings")}
+        rates, checks, together = about(name, "continue"), about(name, "checks"), about(name, "together")
+        right, change = together.get("errors"), checks.get("difference")
+        if not right and have["together"]:
+            right = {"verdict": NOT_TESTED, "claims": claims(lambda _level: NOT_TESTED)}
         # A test that could not be made counts as one that shows nothing. So the other one does not get easier.
-        chances = {"the forecast is right": right["chance_by_luck"] if right else 1.0, "the checks change something": change["chance_by_luck"] if change else 1.0}
-        held = holm(chances)
-        found[name] = {
-            "L1": {measure: rates[name][measure] for measure in (*MEASURES, "errors_without_news", "over_kinds_of_pairs", "over_all_combinations", "with_other_times") if measure in rates[name]},
-            "L2": right or "not tested", "pairs_without_risk": missed.get(name) or "not tested", "real_turns": in_turn.get(name) or "not tested", "L3": change or "not tested",
-            **{what: some for what, some in otherwise.items() if some}, "what_holds": {statement: statement in held for statement in chances},
+        nothing = claims(lambda _level: NOT_TESTED)
+        costs = {what: checks[what] for what in ("new_errors", "needless_refusals", "more_replies", "what_it_costs") if what in checks}
+        beside = {
+            "L1_without_A6": rates.get("another_number"), "L1_with_other_times_after_news": rates.get("with_other_times_after_news"), "L1_double_bookings_by_request": rates.get("double_bookings_by_request"),
+            "L2_counted_otherwise": together.get("counted_otherwise"), "pairs_beside": about(name, "together", "summary_beside"), "against_filters": about(name, "together", "summary_against_filters"),
+            "real_turns": about(name, "together", "summary_of_turns"), "the_same_runs_again": about(name, "again"), "L3_costs": costs, "L3_without_double_bookings": checks.get("without_double_bookings"),
         }
-    return {"answers": found}
+        found[name] = {
+            "L1": {measure: rates[measure] for measure in (*MEASURES, "errors_without_news", CAN_MATTER, "over_kinds_of_pairs", "over_all_combinations", "with_other_times") if measure in rates},
+            "L1b": about(name, "excess") or "no judge for two tasks", "L2": right or NOT_TESTED, "L3": change or NOT_TESTED, **{what: some for what, some in beside.items() if some},
+            "what_holds": decide({"the forecast is": (right or {}).get("claims", nothing), "the checks": (change or {}).get("claims", nothing)}),
+        }
+    return {"answers": found, "not_run": [stage for stage, results in have.items() if not results], "left_out": have["choose"].get("left_out", [])}
 
 
 def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[str, Any]:
@@ -553,7 +576,7 @@ def follow_stage(at: Context, stage: str, sample: Path | None = None) -> dict[st
         drawn = json.loads(sample.read_text()) if sample else at.read("draw")
         results = {"sample_sha256": hashlib.sha256(json.dumps(drawn["pairs"], sort_keys=True).encode()).hexdigest(), **stage_run(at, drawn["pairs"])}
     else:
-        results = {"service": stage_service, "alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report, "forecast": stage_forecast, "continue": stage_continue, "checks": stage_checks, "choose": stage_choose, "together": stage_together, "answers": stage_answers}[stage](at)
+        results = {"service": stage_service, "alone": stage_alone, "pairs": stage_pairs, "draw": stage_draw, "confirm": stage_confirm, "report": stage_report, "forecast": stage_forecast, "continue": stage_continue, "excess": stage_excess, "checks": stage_checks, "choose": stage_choose, "together": stage_together, "again": stage_again, "answers": stage_answers}[stage](at)
     log = at.model.log
     usages = [entry["usage"] for entry in log.replies.values()]
     results |= {
@@ -580,6 +603,7 @@ def main() -> None:
     parser.add_argument("--until", type=float, default=math.inf, metavar="SECONDS", help="start nothing new after this moment, in seconds since 1970")
     parser.add_argument("--hours-for-a-session", type=float, default=0.0, metavar="HOURS", help="begin a session of question L2 only if so much time is left")
     parser.add_argument("--l2-sessions", type=int, nargs="+", metavar="NUMBER", help="for `together`: make only these sessions of question L2. Teammates make the others (kaggle_parts.py)")
+    parser.add_argument("--left-out", type=json.loads, default=[], metavar="JSON", help='for `choose`: the points that go because the hours are not enough, in the order of the rules, such as [{"point": 1, "hours_needed": 70, "hours_left": 60}]')
     parser.add_argument("--stored", action="store_true", help="for `together`, when all sessions are here: ask no model")
     args = parser.parse_args()
     if os.getenv("PYTHONHASHSEED") != "0":
@@ -593,6 +617,8 @@ def main() -> None:
     live = [stage for stage in args.stages if stage not in OFFLINE and not (args.stored and stage == "together")]
     if args.stored and (live or args.l2_sessions):
         raise SystemExit(f"--stored asks no model, so it is not for {', '.join(live) or '--l2-sessions'}")
+    if args.left_out and "choose" not in args.stages:
+        raise SystemExit("--left-out is decided in the stage `choose`, before any agents of question L2 overlap")
     if args.l2_sessions and not set(args.l2_sessions) <= set(range(1, study.sessions + 1)):
         raise SystemExit(f"--l2-sessions: this study has sessions 1 to {study.sessions}")
     if args.rehearse:
@@ -619,6 +645,7 @@ def main() -> None:
         "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),
     })
     at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
+    at.left_out = args.left_out
     at.l2_sessions = () if args.stored else args.l2_sessions and tuple(args.l2_sessions)
     if not live:
         try:

@@ -1,41 +1,53 @@
 {
  "bytes_cut_off": [],
  "compared": {
+  "again.json": {
+   "by_the_clock_and_different": 0,
+   "different": [],
+   "of_these_by_the_clock": 0,
+   "values": 254
+  },
   "alone.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 553
+   "values": 656
   },
   "answers.json": {
-   "by_the_clock_and_different": 2,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 2,
-   "values": 163
+   "values": 401
   },
   "checks.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 987
+   "values": 1010
   },
   "choose.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 119
+   "values": 306
   },
   "continue.json": {
-   "by_the_clock_and_different": 2,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 2,
-   "values": 601
+   "values": 1149
+  },
+  "excess.json": {
+   "by_the_clock_and_different": 0,
+   "different": [],
+   "of_these_by_the_clock": 0,
+   "values": 10629
   },
   "forecast.json": {
-   "by_the_clock_and_different": 4,
+   "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 74,
-   "values": 2359
+   "values": 2446
   },
   "forecasts/session-1.json": {
    "by_the_clock_and_different": 0,
@@ -71,40 +83,38 @@
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 43
+   "values": 49
   },
   "together.json": {
    "by_the_clock_and_different": 0,
    "different": [],
    "of_these_by_the_clock": 0,
-   "values": 413
+   "values": 702
   }
  },
  "forecast_as_planned": {
   "different": [],
-  "values": 2359
+  "values": 2446
  },
  "jsonschema": "4.26.0",
  "of_these_different": 0,
- "overlapping_runs": 60,
- "overlapping_runs_cut_off": 8,
+ "overlapping_runs": 80,
+ "overlapping_runs_cut_off": 6,
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "replies": 1488,
- "replies_of_the_study_without_a_stop": 1470,
- "requests_answered_in_the_sessions_that_were_kept": 1526,
- "revision": "9bb752999fee9be5b645c121275ffc3d65c3119f",
+ "replies": 1934,
+ "replies_of_the_study_without_a_stop": 1910,
+ "requests_answered_in_the_sessions_that_were_kept": 1993,
+ "revision": "95f49bbbab763b2efcd37551763eae48d29107fe",
  "seed": 2,
  "sessions": [
   {
    "ended_with": "TimeoutError: stopped after 0.008566666666666667 hours, as the rules say",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 1,
    "session": 1,
    "stages_finished": [
-    "service",
-    "alone",
-    "forecast",
-    "choose"
+    "service"
    ],
    "stops": [
     [
@@ -115,28 +125,34 @@
      "cut",
      15.37
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "server",
+    "cut"
    ]
   },
   {
    "ended_with": "",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 2,
    "stages_finished": [
     "service",
-    "alone",
-    "forecast",
-    "choose",
-    "continue"
+    "alone"
    ],
    "stops": [
     [
      "finish",
      4.68
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "finish"
    ]
   },
   {
    "ended_with": "lost",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 3,
    "stages_finished": [],
@@ -145,29 +161,35 @@
      "lost",
      5.02
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "lost"
    ]
   },
   {
    "ended_with": "RuntimeError: run_order_study.py ended with -9",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 3,
    "stages_finished": [
     "service",
     "alone",
     "forecast",
-    "choose",
-    "continue",
-    "checks"
+    "choose"
    ],
    "stops": [
     [
      "program",
      14.03
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "program"
    ]
   },
   {
    "ended_with": "lost",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 4,
    "stages_finished": [],
@@ -180,10 +202,15 @@
      "lost",
      12.04
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "server",
+    "lost"
    ]
   },
   {
    "ended_with": "TimeoutError: stopped after 0.002138888888888889 hours, as the rules say",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 4,
    "stages_finished": [
@@ -191,18 +218,21 @@
     "alone",
     "forecast",
     "choose",
-    "continue",
-    "checks"
+    "continue"
    ],
    "stops": [
     [
      "cut",
      7.7
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "cut"
    ]
   },
   {
    "ended_with": "",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 1,
    "session": 5,
    "stages_finished": [
@@ -211,7 +241,7 @@
     "forecast",
     "choose",
     "continue",
-    "checks"
+    "excess"
    ],
    "stops": [
     [
@@ -222,10 +252,15 @@
      "finish",
      11.28
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "server",
+    "finish"
    ]
   },
   {
    "ended_with": "RuntimeError: run_order_study.py ended with -9",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 0,
    "session": 6,
    "stages_finished": [
@@ -234,17 +269,21 @@
     "forecast",
     "choose",
     "continue",
-    "checks"
+    "excess"
    ],
    "stops": [
     [
      "program",
      10.97
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "program"
    ]
   },
   {
    "ended_with": "",
+   "only_l2_was_left": false,
    "servers_that_broke_down": 1,
    "session": 7,
    "stages_finished": [
@@ -253,22 +292,171 @@
     "forecast",
     "choose",
     "continue",
-    "checks",
-    "together",
-    "answers"
+    "excess",
+    "checks"
    ],
    "stops": [
     [
      "server",
      5.9
     ]
+   ],
+   "stops_that_found_it_at_work": [
+    "server"
    ]
+  },
+  {
+   "ended_with": "",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 1,
+   "session": 8,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks"
+   ],
+   "stops": [
+    [
+     "server",
+     9.17
+    ]
+   ],
+   "stops_that_found_it_at_work": [
+    "server"
+   ]
+  },
+  {
+   "ended_with": "RuntimeError: run_order_study.py ended with -9",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 9,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks"
+   ],
+   "stops": [
+    [
+     "program",
+     8.72
+    ]
+   ],
+   "stops_that_found_it_at_work": [
+    "program"
+   ]
+  },
+  {
+   "ended_with": "TimeoutError: stopped after 0.003522222222222222 hours, as the rules say",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 10,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks"
+   ],
+   "stops": [
+    [
+     "cut",
+     12.68
+    ]
+   ],
+   "stops_that_found_it_at_work": [
+    "cut"
+   ]
+  },
+  {
+   "ended_with": "",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 11,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks"
+   ],
+   "stops": [
+    [
+     "finish",
+     15.94
+    ]
+   ],
+   "stops_that_found_it_at_work": []
+  },
+  {
+   "ended_with": "lost",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 12,
+   "stages_finished": [],
+   "stops": [
+    [
+     "lost",
+     15.39
+    ]
+   ],
+   "stops_that_found_it_at_work": [
+    "lost"
+   ]
+  },
+  {
+   "ended_with": "",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 12,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks"
+   ],
+   "stops": [],
+   "stops_that_found_it_at_work": []
+  },
+  {
+   "ended_with": "",
+   "only_l2_was_left": true,
+   "servers_that_broke_down": 0,
+   "session": 13,
+   "stages_finished": [
+    "service",
+    "alone",
+    "forecast",
+    "choose",
+    "continue",
+    "excess",
+    "checks",
+    "together",
+    "again",
+    "answers"
+   ],
+   "stops": [],
+   "stops_that_found_it_at_work": []
   }
  ],
- "sessions_that_were_kept": 7,
+ "sessions_that_were_kept": 13,
  "sources": {
   "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
-  "scripts/rehearse_sessions.py": "8920c71217716aceb33a6544af79f39ca85c4005757d0f223b912170d302488b",
+  "scripts/rehearse_sessions.py": "be392d00f72eeba6dcc5ffd615c61684ff9305ac9932cad575722c1de36828fb",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -301,7 +489,7 @@
   "src/external_cases/provenance.py": "942e483a1a405e522546106189c245cabb14439b9b463c4f6c4e5be2a4013081",
   "src/external_cases/sieve_qualify.py": "237c86c7212d511ccfd64a4a17035c67b598d178af1c1991712bd432c29613a6",
   "src/live_agents/__init__.py": "6abcdcd143a58f29d7f16cdf63a6155463b1245db5fabc5b136fb2c80e5b2feb",
-  "src/live_agents/files.py": "680cff30ea2ea60ddcf07b9c86a0ac8d87bded8e78c676b7322e53bc3f7a0323",
+  "src/live_agents/files.py": "12e282d352d4bd7baba7f189ebf7bfbd0b87cb7af9151262212389ce5e7fed85",
   "src/live_agents/k1.py": "3fb0b9d5351f41465f5f9fd3e93899a94be8b3a8fd83e240335903a1c2283991",
   "src/live_agents/k2.py": "3dc2ef88391229b264b1a6f7e7e86f941a417f9332529ab00827da548da58f03",
   "src/live_agents/m17_workflows.py": "e230d6a56b9e51ab115ee261e3a98917fb93247fff07cf87ee2bbd713ab8a34f",
@@ -309,14 +497,14 @@
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
-  "src/live_agents/task_agent.py": "d9051ac62c4d236e0b3011602dff7ada732edfc8f62430fedf2ca77f3af53da8",
+  "src/live_agents/task_agent.py": "94e5616f770aaec7179bbeb6bcf50745869169e197b55fbf0887f87c35916b29",
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
   "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
   "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
   "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
-  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/recorded.py": "d5782c9ef1cfd3d86d8b2f8c0ee76eaa70047621abb984527c18a9f00bfdaac1",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",
@@ -343,25 +531,34 @@
   "src/workflow_specs/unseen.py": "5009f84c7b005605bf8dae1bd80056d01a565e83410d8b27c4c640d24f91ee3b",
   "src/workflow_specs/write_checks.py": "7b5621d60c179a6490f9547b9b86f4e280ddcb912ecec05f93f70732069bcc9e"
  },
- "starts_of_the_program": 10,
+ "starts_of_the_program": 17,
  "steps_that_an_agent_fell_behind_at_most": [
-  1.8,
-  1.0
+  1.66,
+  1.36
  ],
  "study": {
+  "another_number_at_the_end": 10,
+  "another_number_then_calls": 10,
   "booking_apart": true,
   "by_group": true,
   "continued_runs_with_checks": 25,
   "errors_checked": 10,
   "fewest_live_pairs": 3,
+  "fewest_starts": 5,
   "forecast_timings": 10,
   "fresh_runs_alone": 40,
   "live_runs": 40,
   "most_requests": 300,
+  "news_runs_also_in_turn": 20,
+  "pairs_of_each_group": 2,
   "refused_in_error": 10,
   "refused_needlessly": 15,
+  "runs_after_a_failure_alone": 20,
+  "runs_again": 20,
+  "runs_beside": 5,
+  "runs_with_news_only_in_a_turn": 20,
   "service_minutes": 0,
+  "sessions": 5,
   "sets_alone": 6
- },
- "the_clock_kept_the_order": false
+ }
 }

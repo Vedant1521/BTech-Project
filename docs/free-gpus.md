@@ -1,14 +1,14 @@
 # Free GPUs: what we can use without the institute
 
-**In short:** the institute will not give us a GPU (30 December 2026), and we do not need one. The main study takes about 60 hours on Kaggle, and Kaggle gives about 30 free hours a week. We have eight weeks. **So for now we use only Kaggle** (decided by the user on 30 December). Two teammates can add their own accounts [if we need them](#when-teammates-run-a-part). AMD's one-time credit is the best other offer, and we look at it again later. The replies from NVIDIA's service stay unpublished until NVIDIA says yes in writing.
+**In short:** the institute will not give us a GPU (30 December 2026), and we do not need one. The main study takes about 68 hours on Kaggle, and Kaggle gives about 30 free hours a week. We have six weeks from 1 February on. **So for now we use only Kaggle** (decided by the user on 30 December). Two teammates can add their own accounts [if we need them](#when-teammates-run-a-part). AMD's one-time credit is the best other offer, and we look at it again later. The replies from NVIDIA's service stay unpublished until NVIDIA says yes in writing.
 
 Everything here was read on 30 December 2026. Offers change, so open the page again before you sign up. Nobody has signed up for anything new yet.
 
 ## What the study needs
 
-- **Main model:** Qwen3.5-35B-A3B, about 49,300 requests, 60 hours at the speed of our [Kaggle trial](kaggle-trial-protocol.md#result).
-- **Second model:** Nemotron 3.5 Lightning. In full it would take 96 hours.
-- **Together that is 156 hours, or a little over five weeks of free hours.** From 18 January to 14 March there are eight. So even both models in full would fit, but with little room for breakdowns. That is why the second study stays smaller.
+- **Main model:** Qwen3.5-35B-A3B, about 55,300 requests, 68 hours at the speed of our [Kaggle trial](kaggle-trial-protocol.md#result).
+- **Second model:** Nemotron 3.5 Lightning. Its smaller study takes [26 to 28 hours](order-study-rules-draft.md#the-second-model). In full it would be more than 96.
+- **Together that is about 96 hours, or a little over three weeks of free hours.** From 1 February to 14 March there are six. Both models in full would need almost all six, with no room for breakdowns. That is why the second study stays smaller.
 - **At least 24 GB of GPU memory,** better 32. The two model files have 22.0 and 19.8 GB, and the text that the model reads needs room, too.
 - **Sessions of at most 12 hours.** The study stops and goes on by itself ([how](order-study-program.md#on-kaggle-in-sessions)).
 - **The same machine for all timed runs of a model.** Another GPU has other reply times, and the forecast depends on them. So we cannot move a model to another host after the freeze.
@@ -38,12 +38,12 @@ AMD also promised [100,000 free hours](https://www.amd.com/en/blogs/2025/100k-ho
 
 Two teammates offered their own Kaggle accounts. That would double or triple the free hours, so there would be time for breakdowns, and perhaps for the second model in full. **The program for it is built** (step 4.41), and on 31 December a [real Kaggle machine](order-study-program.md#on-real-kaggle-machines) ran such a file without a GPU and without a model. Before the freeze nobody has to run anything.
 
-- **One part is one complete session of question L2,** about five hours of GPU time. Its forecast and its overlapping runs have to come from the same machine, so we never split a session between two accounts.
+- **One part is one complete session of question L2,** about two and a half hours of GPU time. There are ten of them, and each one needs its own start of a machine. Its forecast and its overlapping runs have to come from the same machine, so we never split a session between two accounts.
 - **All other stages stay on one account.** Each of them needs the replies of the stages before, so we would have to hand replies around. The tasks alone need about 22 hours, and that fits into one week.
 - **Each part is one `.py` file.** It fetches our code and the three benchmarks from their public repositories at fixed commits, and the model from its public page. It checks every file against its hash.
 - **Nobody shares a token or a password.** The file contains no key and no reply, and it asks for none.
 - **The rules name the parts before the freeze.** A part that failed gets repeated as a whole, and we report it. Nobody picks the better one of two runs, and the program refuses a second result.
-- **What each teammate needs by 17 January:** a Kaggle account with a verified phone number. Without it, Kaggle gives neither GPU nor internet. Also, somebody has to have read the terms (step 4.17).
+- **What each teammate needs by 31 January:** a Kaggle account with a verified phone number. Without it, Kaggle gives neither GPU nor internet. Also, somebody has to have read the terms (step 4.17).
 
 **For the teammate.** These steps are also at the top of the file:
 
@@ -96,6 +96,6 @@ The e-mail to NVIDIA is sent, and there is no answer yet. The [terms](https://as
 So this is how we use it:
 
 - **Now:** the pilots stay what they are, private tests that helped us to plan. The paper may say that we ran them. Whether it may show numbers from them is not settled by the terms, so we should ask that, too, if NVIDIA answers.
-- **If a written yes arrives before the freeze** (17 January), I propose the pilots' best model, Inkling 2 Small, as a further model for questions L1 and L3. Not for L2, because that service slows down and refuses requests, and L2 needs steady times.
+- **If a written yes arrives before the freeze** (planned for 31 January), I propose the pilots' best model, Inkling 2 Small, as a further model for questions L1 and L3. Not for L2, because that service slows down and refuses requests, and L2 needs steady times.
 - **If it arrives later,** we could still publish the pilots' replies. New runs would then be marked as added after the freeze.
 - **If it never arrives,** the study loses nothing. No main result may depend on this service.

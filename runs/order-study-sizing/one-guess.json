@@ -13,160 +13,160 @@
  "made_up_studies": {
   "10": {
    "all pairs go wrong equally often": {
-    "cannot tell": 0.0344,
-    "the test says cannot tell": 0.9904,
+    "cannot tell": 0.0418,
+    "the test says cannot tell": 0.9856,
     "the test says right, but the forecast is not better": 0.0,
-    "the test says wrong": 0.0096,
-    "worse": 0.9656
+    "the test says wrong": 0.0144,
+    "worse": 0.9582
    },
    "off by 0.00": {
-    "better": 0.8332,
-    "cannot tell": 0.1668,
-    "the test says cannot tell": 0.005,
-    "the test says right": 0.995,
-    "the test says right, but the forecast is not better": 0.1664
+    "better": 0.8402,
+    "cannot tell": 0.1598,
+    "the test says cannot tell": 0.0032,
+    "the test says right": 0.9968,
+    "the test says right, but the forecast is not better": 0.1592
    },
    "off by 0.05": {
-    "better": 0.8236,
-    "cannot tell": 0.1764,
-    "the test says cannot tell": 0.077,
-    "the test says right": 0.923,
-    "the test says right, but the forecast is not better": 0.1616
+    "better": 0.8156,
+    "cannot tell": 0.1844,
+    "the test says cannot tell": 0.0842,
+    "the test says right": 0.9158,
+    "the test says right, but the forecast is not better": 0.1666
    },
    "off by 0.10": {
-    "better": 0.7056,
-    "cannot tell": 0.2944,
-    "the test says cannot tell": 0.569,
-    "the test says right": 0.431,
-    "the test says right, but the forecast is not better": 0.0946
+    "better": 0.7228,
+    "cannot tell": 0.2772,
+    "the test says cannot tell": 0.5538,
+    "the test says right": 0.4462,
+    "the test says right, but the forecast is not better": 0.0912
    },
    "off by 0.15": {
-    "better": 0.4748,
-    "cannot tell": 0.525,
-    "the test says cannot tell": 0.893,
-    "the test says right": 0.1066,
-    "the test says right, but the forecast is not better": 0.024,
-    "the test says wrong": 0.0004,
-    "worse": 0.0002
+    "better": 0.4836,
+    "cannot tell": 0.5164,
+    "the test says cannot tell": 0.8976,
+    "the test says right": 0.1022,
+    "the test says right, but the forecast is not better": 0.0248,
+    "the test says wrong": 0.0002
    }
   },
   "15": {
    "all pairs go wrong equally often": {
-    "cannot tell": 0.0036,
-    "the test says cannot tell": 0.995,
+    "cannot tell": 0.0038,
+    "the test says cannot tell": 0.9942,
     "the test says right, but the forecast is not better": 0.0,
-    "the test says wrong": 0.005,
-    "worse": 0.9964
+    "the test says wrong": 0.0058,
+    "worse": 0.9962
    },
    "off by 0.00": {
-    "better": 0.9656,
-    "cannot tell": 0.0344,
-    "the test says cannot tell": 0.001,
-    "the test says right": 0.999,
-    "the test says right, but the forecast is not better": 0.0344
+    "better": 0.9658,
+    "cannot tell": 0.0342,
+    "the test says cannot tell": 0.0022,
+    "the test says right": 0.9978,
+    "the test says right, but the forecast is not better": 0.034
    },
    "off by 0.05": {
-    "better": 0.9516,
-    "cannot tell": 0.0484,
-    "the test says cannot tell": 0.0248,
-    "the test says right": 0.9752,
-    "the test says right, but the forecast is not better": 0.0472
+    "better": 0.9582,
+    "cannot tell": 0.0418,
+    "the test says cannot tell": 0.0244,
+    "the test says right": 0.9756,
+    "the test says right, but the forecast is not better": 0.0408
    },
    "off by 0.10": {
-    "better": 0.9068,
-    "cannot tell": 0.0932,
-    "the test says cannot tell": 0.2952,
-    "the test says right": 0.7048,
-    "the test says right, but the forecast is not better": 0.0528
+    "better": 0.9062,
+    "cannot tell": 0.0938,
+    "the test says cannot tell": 0.301,
+    "the test says right": 0.699,
+    "the test says right, but the forecast is not better": 0.0518
    },
    "off by 0.15": {
-    "better": 0.7084,
-    "cannot tell": 0.2916,
-    "the test says cannot tell": 0.7474,
-    "the test says right": 0.2526,
-    "the test says right, but the forecast is not better": 0.0234
+    "better": 0.713,
+    "cannot tell": 0.2868,
+    "the test says cannot tell": 0.7478,
+    "the test says right": 0.2522,
+    "the test says right, but the forecast is not better": 0.0288,
+    "worse": 0.0002
    }
   },
   "20": {
    "all pairs go wrong equally often": {
-    "cannot tell": 0.0004,
-    "the test says cannot tell": 0.998,
+    "cannot tell": 0.0008,
+    "the test says cannot tell": 0.9972,
     "the test says right, but the forecast is not better": 0.0,
-    "the test says wrong": 0.002,
-    "worse": 0.9996
+    "the test says wrong": 0.0028,
+    "worse": 0.9992
    },
    "off by 0.00": {
-    "better": 0.9932,
-    "cannot tell": 0.0068,
-    "the test says cannot tell": 0.0012,
-    "the test says right": 0.9988,
-    "the test says right, but the forecast is not better": 0.0068
+    "better": 0.993,
+    "cannot tell": 0.007,
+    "the test says cannot tell": 0.0028,
+    "the test says right": 0.9972,
+    "the test says right, but the forecast is not better": 0.007
    },
    "off by 0.05": {
-    "better": 0.9892,
-    "cannot tell": 0.0108,
-    "the test says cannot tell": 0.0112,
-    "the test says right": 0.9888,
-    "the test says right, but the forecast is not better": 0.0104
+    "better": 0.9886,
+    "cannot tell": 0.0114,
+    "the test says cannot tell": 0.0116,
+    "the test says right": 0.9884,
+    "the test says right, but the forecast is not better": 0.0114
    },
    "off by 0.10": {
-    "better": 0.9696,
-    "cannot tell": 0.0304,
-    "the test says cannot tell": 0.1736,
-    "the test says right": 0.8264,
-    "the test says right, but the forecast is not better": 0.02
+    "better": 0.9666,
+    "cannot tell": 0.0334,
+    "the test says cannot tell": 0.187,
+    "the test says right": 0.813,
+    "the test says right, but the forecast is not better": 0.021
    },
    "off by 0.15": {
-    "better": 0.8446,
-    "cannot tell": 0.1554,
-    "the test says cannot tell": 0.5658,
-    "the test says right": 0.4342,
-    "the test says right, but the forecast is not better": 0.0282
+    "better": 0.8242,
+    "cannot tell": 0.1758,
+    "the test says cannot tell": 0.5826,
+    "the test says right": 0.4174,
+    "the test says right, but the forecast is not better": 0.0338
    }
   },
   "8": {
    "all pairs go wrong equally often": {
-    "cannot tell": 0.1182,
-    "the test says cannot tell": 0.9834,
+    "cannot tell": 0.1192,
+    "the test says cannot tell": 0.9792,
     "the test says right, but the forecast is not better": 0.0,
-    "the test says wrong": 0.0166,
-    "worse": 0.8818
+    "the test says wrong": 0.0208,
+    "worse": 0.8808
    },
    "off by 0.00": {
-    "better": 0.724,
-    "cannot tell": 0.276,
-    "the test says cannot tell": 0.0102,
-    "the test says right": 0.9898,
-    "the test says right, but the forecast is not better": 0.2728
+    "better": 0.7238,
+    "cannot tell": 0.2762,
+    "the test says cannot tell": 0.0056,
+    "the test says right": 0.9944,
+    "the test says right, but the forecast is not better": 0.2748
    },
    "off by 0.05": {
-    "better": 0.6948,
-    "cannot tell": 0.3052,
-    "the test says cannot tell": 0.136,
-    "the test says right": 0.864,
-    "the test says right, but the forecast is not better": 0.2618
+    "better": 0.6836,
+    "cannot tell": 0.3164,
+    "the test says cannot tell": 0.1414,
+    "the test says right": 0.8586,
+    "the test says right, but the forecast is not better": 0.2714
    },
    "off by 0.10": {
-    "better": 0.5522,
-    "cannot tell": 0.4478,
-    "the test says cannot tell": 0.706,
-    "the test says right": 0.294,
-    "the test says right, but the forecast is not better": 0.103
+    "better": 0.5442,
+    "cannot tell": 0.4558,
+    "the test says cannot tell": 0.6974,
+    "the test says right": 0.3026,
+    "the test says right, but the forecast is not better": 0.109
    },
    "off by 0.15": {
-    "better": 0.3458,
-    "cannot tell": 0.6536,
-    "the test says cannot tell": 0.9364,
-    "the test says right": 0.0634,
-    "the test says right, but the forecast is not better": 0.0234,
+    "better": 0.3482,
+    "cannot tell": 0.6514,
+    "the test says cannot tell": 0.9402,
+    "the test says right": 0.0596,
+    "the test says right, but the forecast is not better": 0.0224,
     "the test says wrong": 0.0002,
-    "worse": 0.0006
+    "worse": 0.0004
    }
   }
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "c8aeec0d31ea6b7e1a14aa9a44e4f97ff0c8bfdd",
+ "revision": "95f49bbbab763b2efcd37551763eae48d29107fe",
  "settings": {
   "seed": 441,
   "studies": 5000
@@ -214,14 +214,14 @@
   "src/live_agents/real_trials.py": "78f70bf4dd72ed95afe87e7ab27138107a427748986c23ce1ecf5fe45bf9a1eb",
   "src/live_agents/staged_policy.py": "7f02e825882dad62dea3e6e3e6681cf12219813dc628925c9e6cfffecd48d085",
   "src/live_agents/statistics.py": "b8e250490be2dd909e5adfcd7a99e722f4459859c3d85ca8cbc1cff95393c27f",
-  "src/live_agents/task_agent.py": "d9051ac62c4d236e0b3011602dff7ada732edfc8f62430fedf2ca77f3af53da8",
+  "src/live_agents/task_agent.py": "94e5616f770aaec7179bbeb6bcf50745869169e197b55fbf0887f87c35916b29",
   "src/live_agents/upstream_texts.py": "5e482a1ec09147e5640a659e62d84952515d9a1e4ff63d822e6f773bdd0c55a2",
   "src/order_study/__init__.py": "7c1b365ed78f01fe2f79727025b5335828ee555d7f83dda66553b88e24af6c61",
   "src/order_study/databases.py": "7a41d884e29bb731219e5a7e1827d00772fbb09627a32edf3db430b49fafdfd1",
   "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
   "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
-  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/recorded.py": "d5782c9ef1cfd3d86d8b2f8c0ee76eaa70047621abb984527c18a9f00bfdaac1",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",

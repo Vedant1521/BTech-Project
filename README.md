@@ -149,7 +149,8 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 **Now: checks that only a person can do.** They need no key and no money. The first three have to be done before the rules are frozen (4.16).
 
 - [ ] The proofs of T5, T7 and T10 (5.3), and [20 cases of the pilots](docs/order-study-program.md#cases-for-the-two-readers) for two readers (4.16)
-- [ ] A recount of the live trial's ten pairs with other code
+- [ ] A recount of the live trial's ten pairs with other code. The [instructions](docs/live-trial-recount-handout.md) are complete and name no result
+- [ ] The [report](docs/implementation-report-january.md) on a second main number and nine other points (4.42). The user accepted all ten for the draft. The team can object until the freeze
 - [ ] Two questions for the supervisor (4.16)
 - [ ] What would count as a failure? Six questions with [made-up result tables](docs/made-up-results.md) (4.16)
 - [ ] The other proofs (5.3) and the [DPOR explorer](src/dpor_explorer/explorer.py) (2.9)
@@ -157,13 +158,13 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 - [ ] The two tables about real tool servers (3.9)
 - [ ] The closest papers in full: CoAgent, TMerge, Khan and Copula (5.1)
 
-**Until 17 January: get ready**
+**Until 31 January: get ready** (until 1 January the plan said 17 January)
 
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). [Round 1](paper/reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission
 - [ ] Settle how small the study with the second model is (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
-**18 January to 18 April: the live study**
+**1 February to 18 April: the live study**
 
 - [ ] The main model does every task alone, three times. That is up to 951 tasks and about 18,000 requests (4.18)
 - [ ] Work out the forecast for all pairs from these runs (4.19), and decide on 8 February whether enough pairs are at risk (4.21)

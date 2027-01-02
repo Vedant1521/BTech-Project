@@ -9,11 +9,11 @@
 | Question | Document | Answer so far |
 | --- | --- | --- |
 | What have others done, and what is ours? | [related-work.md](related-work.md) | Every single idea has an older relative. Foretelling errors of agents from runs alone appears to be new |
-| What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Ten statements with proofs, one of them about how to ask the model only from there on |
+| What can runs of single agents say about the same agents together? | [order-theory.md](order-theory.md) | Everything, as long as nobody is told something new. Nothing beyond that. Eleven statements with proofs, one of them about how to ask the model only from there on, and one about overlapping against working in turn |
 | What would recorded agents have done wrong together? | [recorded-runs.md](recorded-runs.md) | Silent errors are possible in 0.03% of the pairs of WorkBench tasks, but with every one of 24 models. No sign that better models are safer |
 | When does DPOR miss nothing if agents call tools? | [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The textbook version can miss a result. A small change repairs it, with a proof. On recorded agents the textbook version missed nothing |
 | What has the team decided about the main study? | [team-decisions.md](team-decisions.md) | Everything it needed, on 29 December: main paper, Kaggle, ICSE 2028. With the overview of the options from before |
-| What would count as a failure of the main study? | [made-up-results.md](made-up-results.md) | Open. Result tables with invented numbers for seven outcomes, and six questions that the team answers before the freeze |
+| What would count as a failure of the main study? | [made-up-results.md](made-up-results.md) | Open. Result tables with invented numbers for eight outcomes, and six questions that the team answers before the freeze |
 | Which free GPUs can we use, and may we use NVIDIA's replies? | [free-gpus.md](free-gpus.md) | For now only Kaggle, with teammates' accounts if we need them. AMD's one-time credit is kept for later. NVIDIA's replies stay private until there is a written yes |
 | What should change before we freeze the live study? | [Independent study review](independent-study-review.md) | A second AI opinion on decisions A–G, a check using only solo timings, and questions for the supervisor |
 | Is that second opinion right? | [Response to the review](response-to-independent-review.md) | Mostly. Its numbers hold, and several of our own points were wrong. But its new design needs two repairs, and fresh risky pairs are scarce. The team follows this page |
@@ -22,8 +22,10 @@
 | Is Codex right about the open decisions and the proofs? | [Response to the decisions](response-to-codex-decisions.md) | Mostly. Six repairs followed from it, and they are finished. One of them neither review had named. The team decides the rest |
 | What should the team decide in January? | [January decision memo](codex-january-review.md) | Six proposals, claims for seven possible outcomes, and checks for the session budget and filter comparison |
 | What still needs a human proof check? | [January proof review](codex-january-proofs.md) | Comments on the revised T5, T7 and T10 and the assumptions behind the damage estimate |
-| Is the January review right? | [Response to the January review](response-to-codex-january-review.md) | Mostly. I recommend a second main number and a later freeze. The team has not decided. Not for the two readers or the recount programmer before their answers are locked |
-| How should the independent programmer fill missing times? | [Trial timing instructions](live-trial-recount-timing.md) | The December timing convention without the answers. Give the programmer this page separately |
+| Is the January review right? | [Response to the January review](response-to-codex-january-review.md) | Mostly. I recommend a second main number and a later freeze. The user accepted both for the draft. Not for the two readers or the recount programmer before their answers are locked |
+| What changed after the January review, and what must the team decide? | [Implementation report](implementation-report-january.md) | A second main number and nine other points. The user accepted all ten for the draft on 1 January, and the program has them. Nothing is frozen. **Not for the two readers or the recount programmer** before their answers are locked |
+| What do the two readers of the 20 cases do? | [Handout for the readers](pilot-reading-handout.md) | Five steps for each reader, and what the third person decides. It says nothing about the answers |
+| How does an independent programmer recount the live trial? | [Instructions to send](live-trial-recount-handout.md), [all definitions](live-trial-recount-timing.md) | Complete since 1 January, without any result. Send only these two pages and the two reply files |
 | Is the draft ready? | [research-paper-checklist.md](research-paper-checklist.md), [research-writing-guide.md](research-writing-guide.md) | Lists for the authors |
 
 ## Studies with live or scripted agents

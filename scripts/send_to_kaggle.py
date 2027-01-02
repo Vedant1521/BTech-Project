@@ -118,13 +118,14 @@ TRIALS["live"] = {**TRIALS["qwen"], **LIVE}
 TRIALS["live-rehearsal"] = {**TRIALS["rehearsal"], **LIVE, "server": [["{python}", LIVE["program"], "--stand-in", "{port}", "--model", "{model}"]]}
 
 STUDY = {"program": "scripts/run_order_study.py", "rules": "docs/order-study-protocol.md", "most_hours": 11, "minutes_to_finish": 20}  # Kaggle ends a session after 12 hours
-L2_SESSIONS = range(1, 6)  # rule 8
+L2_SESSIONS = range(1, 11)  # rule 8
 AGREED = {"by_group": False, "booking_apart": True, "most_requests": 100}  # the rest is in `Study`
 TRIALS["study"] = {
     **TRIALS["qwen"], **STUDY, "folder": "runs/order-study/qwen",
-    "more": ["--study", json.dumps(AGREED), "--hours-for-a-session", "6"],  # at the speed of the trial, a session of question L2 takes five
+    "more": ["--study", json.dumps(AGREED), "--hours-for-a-session", "3.5"],  # at the speed of the trial, a session of question L2 takes two and a half
 }
-SMALL = {"by_group": True, "booking_apart": True, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3, "live_runs": 60, "fresh_runs_alone": 60}
+SMALL = {"by_group": True, "booking_apart": True, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3, "live_runs": 60, "fresh_runs_alone": 60,
+         "sessions": 5, "fewest_starts": 5, "pairs_of_each_group": 2, "runs_beside": 5, "runs_again": 20, "another_number_then_calls": 10, "another_number_at_the_end": 10}
 TRIALS["study-rehearsal"] = {
     **TRIALS["rehearsal"], **STUDY, "folder": "runs/order-study/rehearsal-on-kaggle", "model": "scripted-rehearsal", "most_hours": 1,
     "server": [["{python}", "scripts/rehearse_sessions.py", "--stand-in", "{port}", "--databases", "practice_checks"]],

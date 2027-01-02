@@ -1,8 +1,8 @@
 """How large must the test of the forecast be, now that its forecast is saved before the runs that test it? (step 4.41)
 
 Question L2 of docs/order-study-rules-draft.md. `size_forecast_again.py` sized the old test, whose forecast knew the
-times of the runs that it was compared with. Now every run alone keeps its own times, and each of five sessions makes a
-forecast of its own. So all chance comes from which runs alone and which overlapping runs we happen to get.
+times of the runs that it was compared with. Now every run alone keeps its own times, and each of ten sessions makes a
+forecast of its own. "Right" and "wrong" need two intervals that agree: the one over the pairs and the one over the sessions. So all chance comes from which runs alone and which overlapping runs we happen to get.
 
 Made-up studies draw their runs from the live trial's ten pairs (runs/live-trial/live/own-times.json), and the study's
 own code judges them. The questions go one step further than before:
@@ -10,7 +10,7 @@ own code judges them. The questions go one step further than before:
 - What if the forecast is right on average, but not for every single pair?
 - What if something shifts all pairs alike, so that the interval over the pairs cannot see it?
 
-A formula works out the same sizes a second way.
+A formula works out the same sizes a second way, for the interval over the pairs alone.
 
     PYTHONHASHSEED=0 PYTHONPATH=src python scripts/size_forecast_own_times.py
 """
@@ -34,12 +34,13 @@ from measure_search_cost import save
 from order_study.measures import t_quantile
 from size_forecast_again import Chance, average, chance_in, says_right
 from size_forecast_test import STRICT
-from study_together import CLOSE, Gap, in_sessions
+from study_repairs import MARGIN as CLOSE, RIGHT, UNKNOWN
+from study_together import Gap
 
 COMBINATIONS, REPORT = ROOT / "runs/live-trial/live/own-times.json", ROOT / "runs/live-trial/live/report.json"
 OUT = ROOT / "runs/order-study-sizing/forecast-own-times.json"
 STUDIES, AT_ONCE, SEED = 10_000, 1000, 441
-AGREED, SESSIONS = (1000, 1200), 5  # overlapping runs and runs alone, over all pairs
+AGREED, SESSIONS = (1000, 1200), 10  # overlapping runs and runs alone, over all pairs
 BUDGETS = ((400, 480), (600, 720), AGREED, (2000, 2400))
 PAIRS = (8, 10, 12, 15, 20)
 GAPS = (0.0, 0.03, 0.06, 0.10)  # how many more overlapping runs go wrong than foretold, on average over the pairs
@@ -62,8 +63,13 @@ class Case(NamedTuple):
     shift: str = NEVER
 
 
+def in_sessions(number: int, sessions: int) -> int:
+    """Round up, so that every session gets equally many."""
+    return sessions * math.ceil(number / sessions)
+
+
 def shared(pairs: int, runs: int, alone: int, sessions: int = SESSIONS) -> Size:
-    """As the study's stage `choose` shares them."""
+    """As the draft of 30 December shared them. The study now deals them out exactly (`plan_of_sessions`), so these sizes are at most a little too large."""
     return Size(pairs, in_sessions(math.ceil(runs / pairs), sessions), in_sessions(math.ceil(alone / (2 * pairs)), sessions), sessions)
 
 
@@ -124,10 +130,10 @@ def judge(seen: np.ndarray, foretold: np.ndarray) -> Counter[str]:
     gaps, average_forecast = seen - foretold, foretold.mean(axis=(1, 2))
     by_pairs, by_sessions, said = tested_over(gaps.mean(axis=2), average_forecast), tested_over(gaps.mean(axis=1), average_forecast), Counter[str]()
     for pairs, sessions in zip(by_pairs, by_sessions):
-        verdict = pairs.verdict(0.95)
-        said[f"says_{verdict.replace(' ', '_')}"] += 1
-        said["says_right_if_the_other_test_shows_nothing"] += pairs.is_close(STRICT)
-        said["says_right_and_the_sessions_agree"] += verdict == "right" and sessions.is_close(0.95)
+        alone, other = pairs.verdict(0.95), sessions.verdict(0.95)
+        said[f"says_{(alone if alone == other else UNKNOWN).replace(' ', '_')}"] += 1
+        said["says_right_if_the_other_test_shows_nothing"] += pairs.is_close(STRICT) and sessions.is_close(STRICT)
+        said["says_right_over_the_pairs_alone"] += alone == RIGHT
     return said
 
 
@@ -135,7 +141,7 @@ def by_drawing(case: Case) -> dict[str, float]:
     wrong, rng, said = combinations(), np.random.default_rng([SEED, *json.dumps(case).encode()]), Counter[str]()
     for _ in range(STUDIES // AT_ONCE):
         said += judge(*made_up_studies(wrong, case, AT_ONCE, rng))
-    return {what: said[what] / STUDIES for what in ("says_right", "says_wrong", "says_cannot_tell", "says_right_if_the_other_test_shows_nothing", "says_right_and_the_sessions_agree")}
+    return {what: said[what] / STUDIES for what in ("says_right", "says_wrong", "says_cannot_tell", "says_right_if_the_other_test_shows_nothing", "says_right_over_the_pairs_alone")}
 
 
 # --- The same with a formula

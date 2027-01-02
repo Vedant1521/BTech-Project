@@ -233,17 +233,17 @@ From section 4, I expect the second outcome for τ²-bench and the first for Wor
 | **ICSE 2028** | Abstract 23 June, paper 30 June 2027 ([official call](https://conf.researchr.org/track/icse-2028/icse-2028-papers)) | **Recommended** |
 | EMSE | Any time | Fallback for the second or third outcome |
 
-The dates still hold, but the main runs are now with one full and one smaller model, and nothing is drawn.
+The main runs are now with one full and one smaller model, and nothing is drawn. **On 1 January the freeze moved to 31 January.** The first column shows the plan of 24 December, the last one what changed. Everything from 9 February on stays.
 
-| Dates | Work |
-| --- | --- |
-| Until 3 January | K1 and K2 results, team decisions, message to NVIDIA and the institute |
-| 4–17 January | Frozen rules, runner for the whole study. All three adapters and the pilot are done |
-| 18 January – 7 February | Tasks alone, all pairs, RQ1 |
-| 8 February | Gate review, as already planned. Draw the sample |
-| 9 February – 14 March | Sample runs on three models |
-| 15 March – 18 April | Confirmation runs, RQ4, reading of messages, independent recount |
-| 19 April – 30 June | Paper, artifact, supervisor sign-off |
+| Dates of 24 December | Work | Since 1 January 2027 |
+| --- | --- | --- |
+| Until 3 January | K1 and K2 results, team decisions, message to NVIDIA and the institute | Done |
+| 4–17 January | Frozen rules, runner for the whole study. All three adapters and the pilot are done | **Until 31 January,** if every check in [step 4.16](progress-checklist.md#part-4-the-study) is done. Otherwise later |
+| 18 January – 7 February | Tasks alone, all pairs, RQ1 | **1–8 February.** About 22 GPU hours for the main model, and Kaggle gives about 30 a week, without a promise |
+| 8 February | Gate review, as already planned. Draw the sample | The same day, without a sample |
+| 9 February – 14 March | Sample runs on three models | One model in full, the second one for WorkBench |
+| 15 March – 18 April | Confirmation runs, RQ4, reading of messages, independent recount | Analysis, reading by hand, independent recount |
+| 19 April – 30 June | Paper, artifact, supervisor sign-off | The same |
 
 ## 12. How this draft was made
 

@@ -4,9 +4,21 @@
    "of_all_such_pairs": 0.2588655510917306,
    "of_the_runs_of_these_pairs": 0.014867039397358894
   },
+  "10 pairs with 5 runs each": {
+   "of_all_such_pairs": 0.2588655510917306,
+   "of_the_runs_of_these_pairs": 0.05815507937222719
+  },
   "20 pairs with 10 runs each": {
    "of_all_such_pairs": 0.1391083411872387,
    "of_the_runs_of_these_pairs": 0.014867039397358894
+  },
+  "20 pairs with 5 runs each": {
+   "of_all_such_pairs": 0.1391083411872387,
+   "of_the_runs_of_these_pairs": 0.029513049870729446
+  },
+  "30 pairs with 5 runs each": {
+   "of_all_such_pairs": 0.09503385331481695,
+   "of_the_runs_of_these_pairs": 0.019773438572883606
   },
   "40 pairs with 5 runs each": {
    "of_all_such_pairs": 0.07215752452611923,
@@ -16,9 +28,13 @@
  "jsonschema": "4.26.0",
  "models": {
   "claude-fable-5": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 20,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.015870752427184467,
     "of_the_forecast": 0.28956989247311826
@@ -43,7 +59,14 @@
      "with_a_foretold_error": 90
     }
    },
-   "looked_at_for_them": 1046,
+   "groups": {
+    "both change one record": 145,
+    "foretold, but not in L2": 73,
+    "in L2": 20,
+    "one changes what the other touches": 1413,
+    "only news": 1915
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 3,
    "pairs": 188805,
@@ -52,9 +75,13 @@
    "tasks_done": 615
   },
   "claude-haiku-4.5": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 13,
+    "foretold, but not in L2": 7,
+    "in L2": 9,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.009825581395348837,
     "of_the_forecast": 0.316875
@@ -79,7 +106,14 @@
      "with_a_foretold_error": 16
     }
    },
-   "looked_at_for_them": 1015,
+   "groups": {
+    "both change one record": 61,
+    "foretold, but not in L2": 7,
+    "in L2": 9,
+    "one changes what the other touches": 439,
+    "only news": 973
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 112101,
@@ -88,9 +122,13 @@
    "tasks_done": 474
   },
   "claude-opus-4.8": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 18,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.01643745143745144,
     "of_the_forecast": 0.30791666666666667
@@ -115,7 +153,14 @@
      "with_a_foretold_error": 69
     }
    },
-   "looked_at_for_them": 856,
+   "groups": {
+    "both change one record": 98,
+    "foretold, but not in L2": 54,
+    "in L2": 18,
+    "one changes what the other touches": 1120,
+    "only news": 2086
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 3,
    "pairs": 172578,
@@ -124,9 +169,13 @@
    "tasks_done": 588
   },
   "claude-sonnet-4.6": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 12,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.015356859635210149,
     "of_the_forecast": 0.3600909090909091
@@ -151,7 +200,14 @@
      "with_a_foretold_error": 52
     }
    },
-   "looked_at_for_them": 662,
+   "groups": {
+    "both change one record": 79,
+    "foretold, but not in L2": 43,
+    "in L2": 12,
+    "one changes what the other touches": 1130,
+    "only news": 1513
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 3,
    "pairs": 133903,
@@ -160,9 +216,13 @@
    "tasks_done": 518
   },
   "deepseek-v4-pro": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 14,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.016961301671064206,
     "of_the_forecast": 0.3383333333333333
@@ -187,7 +247,14 @@
      "with_a_foretold_error": 57
     }
    },
-   "looked_at_for_them": 785,
+   "groups": {
+    "both change one record": 80,
+    "foretold, but not in L2": 43,
+    "in L2": 14,
+    "one changes what the other touches": 1000,
+    "only news": 1164
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9990740740740741,
    "only_an_error_is_foretold": 0,
    "pairs": 141246,
@@ -196,9 +263,13 @@
    "tasks_done": 532
   },
   "gemini-3.1-pro": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 20,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.017106676899462776,
     "of_the_forecast": 0.2852941176470588
@@ -223,7 +294,14 @@
      "with_a_foretold_error": 77
     }
    },
-   "looked_at_for_them": 1282,
+   "groups": {
+    "both change one record": 138,
+    "foretold, but not in L2": 65,
+    "in L2": 20,
+    "one changes what the other touches": 1088,
+    "only news": 1781
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 8,
    "pairs": 179700,
@@ -232,9 +310,13 @@
    "tasks_done": 600
   },
   "gemini-3.5-flash": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 20,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.011449228791773779,
     "of_the_forecast": 0.2287564766839378
@@ -259,7 +341,14 @@
      "with_a_foretold_error": 82
     }
    },
-   "looked_at_for_them": 1152,
+   "groups": {
+    "both change one record": 125,
+    "foretold, but not in L2": 173,
+    "in L2": 20,
+    "one changes what the other touches": 1349,
+    "only news": 2118
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 111,
    "pairs": 166753,
@@ -268,9 +357,13 @@
    "tasks_done": 578
   },
   "glm-4.6": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 13,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.016036144578313254,
     "of_the_forecast": 0.28559999999999997
@@ -295,7 +388,14 @@
      "with_a_foretold_error": 24
     }
    },
-   "looked_at_for_them": 2237,
+   "groups": {
+    "both change one record": 59,
+    "foretold, but not in L2": 12,
+    "in L2": 13,
+    "one changes what the other touches": 332,
+    "only news": 764
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 1,
    "pairs": 119316,
@@ -304,9 +404,13 @@
    "tasks_done": 489
   },
   "gpt-3.5": {
-   "all_drawn": 21,
-   "drawn_that_share_a_record": 7,
-   "drawn_with_news_only": 14,
+   "drawn": {
+    "both change one record": 15,
+    "foretold, but not in L2": 1,
+    "in L2": 3,
+    "one changes what the other touches": 14,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.025735294117647058,
     "of_the_forecast": 0.21875
@@ -331,7 +435,14 @@
      "with_a_foretold_error": 4
     }
    },
-   "looked_at_for_them": 4522,
+   "groups": {
+    "both change one record": 15,
+    "foretold, but not in L2": 1,
+    "in L2": 3,
+    "one changes what the other touches": 15,
+    "only news": 51
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 20706,
@@ -340,9 +451,13 @@
    "tasks_done": 204
   },
   "gpt-4-turbo": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 17,
+    "foretold, but not in L2": 0,
+    "in L2": 3,
+    "one changes what the other touches": 13,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.011714285714285714,
     "of_the_forecast": 0.2733333333333333
@@ -367,7 +482,14 @@
      "with_a_foretold_error": 3
     }
    },
-   "looked_at_for_them": 1227,
+   "groups": {
+    "both change one record": 17,
+    "foretold, but not in L2": 0,
+    "in L2": 3,
+    "one changes what the other touches": 50,
+    "only news": 510
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9850746268656716,
    "only_an_error_is_foretold": 0,
    "pairs": 78210,
@@ -376,9 +498,13 @@
    "tasks_done": 396
   },
   "gpt-4.1": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 15,
+    "foretold, but not in L2": 5,
+    "in L2": 8,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.013675889328063242,
     "of_the_forecast": 0.26615384615384613
@@ -403,7 +529,14 @@
      "with_a_foretold_error": 13
     }
    },
-   "looked_at_for_them": 1086,
+   "groups": {
+    "both change one record": 75,
+    "foretold, but not in L2": 5,
+    "in L2": 8,
+    "one changes what the other touches": 165,
+    "only news": 824
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9958333333333333,
    "only_an_error_is_foretold": 0,
    "pairs": 108811,
@@ -412,9 +545,13 @@
    "tasks_done": 467
   },
   "gpt-4o": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 18,
+    "foretold, but not in L2": 2,
+    "in L2": 6,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.014195979899497488,
     "of_the_forecast": 0.353125
@@ -439,7 +576,14 @@
      "with_a_foretold_error": 8
     }
    },
-   "looked_at_for_them": 1306,
+   "groups": {
+    "both change one record": 59,
+    "foretold, but not in L2": 2,
+    "in L2": 6,
+    "one changes what the other touches": 132,
+    "only news": 549
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 95266,
@@ -448,9 +592,13 @@
    "tasks_done": 437
   },
   "gpt-5": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 17,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.01897938144329897,
     "of_the_forecast": 0.2943181818181818
@@ -475,7 +623,14 @@
      "with_a_foretold_error": 63
     }
    },
-   "looked_at_for_them": 846,
+   "groups": {
+    "both change one record": 82,
+    "foretold, but not in L2": 49,
+    "in L2": 17,
+    "one changes what the other touches": 825,
+    "only news": 1209
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 3,
    "pairs": 148240,
@@ -484,9 +639,13 @@
    "tasks_done": 545
   },
   "gpt-5.1": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 17,
+    "foretold, but not in L2": 3,
+    "in L2": 7,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.020384615384615383,
     "of_the_forecast": 0.3445
@@ -511,7 +670,14 @@
      "with_a_foretold_error": 10
     }
    },
-   "looked_at_for_them": 1883,
+   "groups": {
+    "both change one record": 60,
+    "foretold, but not in L2": 3,
+    "in L2": 7,
+    "one changes what the other touches": 99,
+    "only news": 359
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 73153,
@@ -520,9 +686,13 @@
    "tasks_done": 383
   },
   "gpt-5.2": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 18,
+    "foretold, but not in L2": 2,
+    "in L2": 7,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.012863070539419088,
     "of_the_forecast": 0.34444444444444444
@@ -547,7 +717,14 @@
      "with_a_foretold_error": 9
     }
    },
-   "looked_at_for_them": 1143,
+   "groups": {
+    "both change one record": 75,
+    "foretold, but not in L2": 2,
+    "in L2": 7,
+    "one changes what the other touches": 157,
+    "only news": 642
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 97461,
@@ -556,9 +733,13 @@
    "tasks_done": 442
   },
   "gpt-5.4": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 15,
+    "foretold, but not in L2": 5,
+    "in L2": 11,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.011494252873563218,
     "of_the_forecast": 0.336875
@@ -583,7 +764,14 @@
      "with_a_foretold_error": 15
     }
    },
-   "looked_at_for_them": 954,
+   "groups": {
+    "both change one record": 90,
+    "foretold, but not in L2": 5,
+    "in L2": 11,
+    "one changes what the other touches": 330,
+    "only news": 1140
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 1,
    "pairs": 123753,
@@ -592,9 +780,13 @@
    "tasks_done": 498
   },
   "gpt-5.4-mini": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 18,
+    "foretold, but not in L2": 2,
+    "in L2": 7,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.015384615384615385,
     "of_the_forecast": 0.3333333333333333
@@ -619,7 +811,14 @@
      "with_a_foretold_error": 9
     }
    },
-   "looked_at_for_them": 1201,
+   "groups": {
+    "both change one record": 48,
+    "foretold, but not in L2": 2,
+    "in L2": 7,
+    "one changes what the other touches": 138,
+    "only news": 602
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 67896,
@@ -628,9 +827,13 @@
    "tasks_done": 369
   },
   "gpt-5.4-nano": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 20,
+    "foretold, but not in L2": 0,
+    "in L2": 5,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.010862068965517242,
     "of_the_forecast": 0.315
@@ -655,7 +858,14 @@
      "with_a_foretold_error": 5
     }
    },
-   "looked_at_for_them": 1991,
+   "groups": {
+    "both change one record": 60,
+    "foretold, but not in L2": 0,
+    "in L2": 5,
+    "one changes what the other touches": 80,
+    "only news": 260
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 45753,
@@ -664,9 +874,13 @@
    "tasks_done": 303
   },
   "gpt-5.5": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 20,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.017252781211372064,
     "of_the_forecast": 0.34514814814814815
@@ -691,7 +905,14 @@
      "with_a_foretold_error": 76
     }
    },
-   "looked_at_for_them": 1139,
+   "groups": {
+    "both change one record": 116,
+    "foretold, but not in L2": 115,
+    "in L2": 20,
+    "one changes what the other touches": 1426,
+    "only news": 2047
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 59,
    "pairs": 179700,
@@ -700,9 +921,13 @@
    "tasks_done": 600
   },
   "kimi-k2.6": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 15,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.019518377693282636,
     "of_the_forecast": 0.29312499999999997
@@ -727,7 +952,14 @@
      "with_a_foretold_error": 53
     }
    },
-   "looked_at_for_them": 1245,
+   "groups": {
+    "both change one record": 79,
+    "foretold, but not in L2": 41,
+    "in L2": 15,
+    "one changes what the other touches": 657,
+    "only news": 916
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 3,
    "pairs": 154290,
@@ -736,9 +968,13 @@
    "tasks_done": 556
   },
   "mistral-medium-3-5": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 18,
+    "foretold, but not in L2": 2,
+    "in L2": 6,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.011960784313725489,
     "of_the_forecast": 0.38125
@@ -763,7 +999,14 @@
      "with_a_foretold_error": 8
     }
    },
-   "looked_at_for_them": 989,
+   "groups": {
+    "both change one record": 52,
+    "foretold, but not in L2": 2,
+    "in L2": 6,
+    "one changes what the other touches": 195,
+    "only news": 650
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9959514170040485,
    "only_an_error_is_foretold": 0,
    "pairs": 74691,
@@ -772,9 +1015,13 @@
    "tasks_done": 387
   },
   "mistral-small-2603": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 20,
+    "foretold, but not in L2": 0,
+    "in L2": 2,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.005153846153846153,
     "of_the_forecast": 0.16749999999999998
@@ -799,7 +1046,14 @@
      "with_a_foretold_error": 2
     }
    },
-   "looked_at_for_them": 2217,
+   "groups": {
+    "both change one record": 21,
+    "foretold, but not in L2": 0,
+    "in L2": 2,
+    "one changes what the other touches": 42,
+    "only news": 203
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 1.0,
    "only_an_error_is_foretold": 0,
    "pairs": 29161,
@@ -808,9 +1062,13 @@
    "tasks_done": 242
   },
   "o3": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 10,
+    "foretold, but not in L2": 10,
+    "in L2": 14,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.018161875945537066,
     "of_the_forecast": 0.315921052631579
@@ -835,7 +1093,14 @@
      "with_a_foretold_error": 38
     }
    },
-   "looked_at_for_them": 940,
+   "groups": {
+    "both change one record": 78,
+    "foretold, but not in L2": 24,
+    "in L2": 14,
+    "one changes what the other touches": 545,
+    "only news": 842
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9983948635634029,
    "only_an_error_is_foretold": 0,
    "pairs": 123256,
@@ -844,9 +1109,13 @@
    "tasks_done": 497
   },
   "qwen-3.5-flash": {
-   "all_drawn": 40,
-   "drawn_that_share_a_record": 20,
-   "drawn_with_news_only": 20,
+   "drawn": {
+    "both change one record": 13,
+    "foretold, but not in L2": 7,
+    "in L2": 12,
+    "one changes what the other touches": 10,
+    "only news": 10
+   },
    "errors_per_run": {
     "of_the_filter": 0.01183368869936034,
     "of_the_forecast": 0.2921052631578947
@@ -871,7 +1140,14 @@
      "with_a_foretold_error": 19
     }
    },
-   "looked_at_for_them": 1480,
+   "groups": {
+    "both change one record": 70,
+    "foretold, but not in L2": 7,
+    "in L2": 12,
+    "one changes what the other touches": 380,
+    "only news": 836
+   },
+   "looked_at_for_only_news": 1500,
    "of_which_have_news": 0.9977777777777778,
    "only_an_error_is_foretold": 0,
    "pairs": 100576,
@@ -881,21 +1157,6 @@
   }
  },
  "over_models": {
-  "all_drawn": {
-   "highest": 40,
-   "lowest": 21,
-   "median": 40.0
-  },
-  "drawn_that_share_a_record": {
-   "highest": 20,
-   "lowest": 7,
-   "median": 20.0
-  },
-  "drawn_with_news_only": {
-   "highest": 20,
-   "lowest": 14,
-   "median": 20.0
-  },
   "errors_per_run_of_the_filter": {
    "highest": 0.025735294117647058,
    "lowest": 0.005153846153846153,
@@ -906,10 +1167,35 @@
    "lowest": 0.16749999999999998,
    "median": 0.31145833333333334
   },
-  "looked_at_for_them": {
-   "highest": 4522,
-   "lowest": 662,
-   "median": 1147.5
+  "group: both change one record": {
+   "highest": 145,
+   "lowest": 15,
+   "median": 75.0
+  },
+  "group: foretold, but not in L2": {
+   "highest": 173,
+   "lowest": 0,
+   "median": 7.0
+  },
+  "group: in L2": {
+   "highest": 20,
+   "lowest": 2,
+   "median": 11.5
+  },
+  "group: one changes what the other touches": {
+   "highest": 1426,
+   "lowest": 15,
+   "median": 356.0
+  },
+  "group: only news": {
+   "highest": 2118,
+   "lowest": 51,
+   "median": 839.0
+  },
+  "looked_at_for_only_news": {
+   "highest": 1500,
+   "lowest": 1500,
+   "median": 1500.0
   },
   "of_which_have_news": {
    "highest": 1.0,
@@ -944,14 +1230,15 @@
  },
  "platform": "Darwin arm64",
  "python": "3.12.13",
- "revision": "0c2b3dcf75c2c616495b26d02bab406207fb08cd",
+ "revision": "95f49bbbab763b2efcd37551763eae48d29107fe",
  "settings": {
+  "pairs_of_each_group": 10,
   "seed": "size-without-risk",
   "timings": 40
  },
  "sources": {
   "scripts/measure_search_cost.py": "12f44933cf399e07c8feb00dcff0816d309ffc853d3676231656dd28ec614f87",
-  "scripts/size_without_risk.py": "6f073e04acb32aa5d8929547e96cf6fe488812114d07cdbfc46bb534932358c2",
+  "scripts/size_without_risk.py": "6a13d5d19b56d8c03da8b32e65c2450d31159acb79e3f283d448d15589c4c3a9",
   "src/checkpoint_replay/__init__.py": "423718ff51b5a8f9d58ae05fa5230c19614806a39c1a0b2a59d1a250cd65bd41",
   "src/checkpoint_replay/incident.py": "9c9187bf4573b11057dd066b763c7f7d5f6724e11ddccb69fd6eb9255bb9da72",
   "src/checkpoint_replay/runtime.py": "e425bd24caa07b8ac322d4d701ba03b81975257fbaabdec88ed6ba60475210ed",
@@ -999,7 +1286,7 @@
   "src/order_study/measures.py": "9b0781526d4870e8543d15c7d023e70850a6f016e7d8fc1a8fc5c559c32f1e71",
   "src/order_study/practice.py": "7289e047d80bcbb1fc8216a2e834236e889ffaf3824695d85a147ce8d83a5c3c",
   "src/order_study/published.py": "55c692a116ed70e4662325a2cb09ae6ef538e8266ffa00aae232b7c693eebd9d",
-  "src/order_study/recorded.py": "055e74f326e17161111992bf2f5b427acbf82bf4d4089faff824f60104b5ace0",
+  "src/order_study/recorded.py": "d5782c9ef1cfd3d86d8b2f8c0ee76eaa70047621abb984527c18a9f00bfdaac1",
   "src/order_study/sample.py": "bd0bfdf57c708a44155a765ddc16933ec0e20a2b4d725ba3196d75f6458957ba",
   "src/real_systems/__init__.py": "9d609c00cf16f39952312c4f80e080bda1a90357cee81bdd3eea6611be619975",
   "src/real_systems/gateway.py": "ebf24e3655a1bf4e6d3f4583e0788e34b04ae719807256b348c205d840fcc73e",

@@ -1,6 +1,6 @@
 # The study's program (step 4.15)
 
-**Status, 30 December 2026: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
+**Status, 1 January 2027: built and tested with stand-in models. No live request has been made with it.** It turns the method in the [study plan](order-study-plan.md#7-method) into a program. It does not freeze any rule. That is step 4.16, after the team's decisions in step 4.11.
 
 The main program is [run_order_study.py](../scripts/run_order_study.py). Four parts matter most to a reader in a hurry:
 
@@ -24,17 +24,19 @@ These six follow the study plan:
 | `confirm` | 20 fresh reply sets for each pair with excess error | Yes |
 | `report` | All measures, from the stored replies alone | No |
 
-The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these, and seven more:
+The [draft of new rules](order-study-rules-draft.md) needs only `alone` of these, and nine more:
 
 | Stage | What it does | Needs a model |
 | --- | --- | --- |
 | `service` | Sends 20 first requests twice. Does the service give new replies, and does it keep its thoughts to itself? | Yes |
 | `forecast` | How often each pair ends in an error, and how often an agent is told something new, with the times of the runs themselves. Before that, control pairs show whether our code works | No |
-| `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)). Gives L1 | Yes, few requests |
+| `continue` | Draws runs with news and lets the agents go on from there ([why this is enough](#asking-only-after-the-first-news)). Gives L1a | Yes, few requests |
+| `excess` | The same agents take turns, in either order, wherever the runs alone do not say how that ends. Gives L1b ([how](#how-the-new-parts-work)) | Yes, few requests |
 | `checks` | Drawn runs with and without the two write checks. Gives L3 | Yes, few requests |
-| `choose` | The pairs with the highest forecast, and 40 for which no error is foretold | No |
-| `together` | Five sessions: each saves a forecast from fresh runs alone, then the agents of these pairs really run at the same time, and then in turn. Gives L2 | Yes |
-| `answers` | L1 to L3 on one page, with both main tests judged together | No |
+| `choose` | The pairs with the highest forecast, and 40 others from four groups. Notes what is left out if the hours are not enough | No |
+| `together` | Ten sessions, each on its own start of a machine. Each saves a forecast from fresh runs alone, then the agents of these pairs really run at the same time, then 30 of these runs go on once more from their first news, and then the agents take turns. Gives L2 | Yes |
+| `again` | Compares the runs that went on once more with the first time. Is a reply after news a fresh draw (A7)? | No |
+| `answers` | L1 to L3 on one page, with both main tests judged together. It names every stage that is missing | No |
 
 - **No live request before the rules are frozen.** The program reads `docs/order-study-protocol.md`, which step 4.16 will write. Without that file only a rehearsal with a stand-in model works.
 - **No other live stage before the service has passed its test.**
@@ -49,10 +51,10 @@ This rehearses a stage on the made-up store. It sends nothing and needs no bench
 PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py alone --out runs/order-study/practice --rehearse --databases practice --study '{"by_group": true, "booking_apart": true, "most_requests": 300}'
 ```
 
-And this rehearses all eight stages of the new rules, in three to six minutes:
+And this rehearses all ten stages of the new rules, in about five minutes:
 
 ```bash
-for stage in service alone forecast continue checks choose together answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3}' || break; done
+for stage in service alone forecast continue excess checks choose together again answers; do PYTHONHASHSEED=0 PYTHONPATH=src .venv/bin/python scripts/run_order_study.py $stage --out runs/order-study/new-rules --rehearse --databases practice_checks --study '{"by_group": true, "booking_apart": true, "most_requests": 300, "service_minutes": 0, "sets_alone": 6, "fewest_live_pairs": 3}' || break; done
 ```
 
 - **Three settings differ from the rules.** `service_minutes` 0 skips the five minutes between the two rounds of the service test. The made-up store has only four pairs at risk without a common task, so `fewest_live_pairs` 3 lets L2 run. And with `sets_alone` 6 instead of 3, chance rarely leaves out one of them.
@@ -268,7 +270,7 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 
 ## The new rules as a program
 
-*Step 4.16, added on 25 December.* The [draft of new rules](order-study-rules-draft.md) asks three questions: how often overlapping agents go wrong (L1), whether the forecast is right (L2), and what two write checks change (L3). The program is built and tested with stand-in models. On 29 December the team changed some of the rules, and the program now follows them one after the other ([what is missing](order-study-rules-draft.md#what-is-not-built-yet)). **No live request has been made.**
+*Step 4.16, added on 25 December.* The [draft of new rules](order-study-rules-draft.md) asks three questions: how often overlapping agents go wrong (L1), whether the forecast is right (L2), and what two write checks change (L3). The program is built and tested with stand-in models. It follows the changes of 29 and 31 December and the [ten points of 1 January](order-study-rules-draft.md#accepted-on-1-january) ([what is open](order-study-rules-draft.md#what-is-not-built-yet)). **No live request has been made.**
 
 ### How the new parts work
 
@@ -286,10 +288,20 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
   - **Every total stands there twice, with and without double bookings.** This holds for L1, the test of the forecast and the write checks. The two main tests still use all runs, as the rules say.
   - **Both denominators.** The main rate counts combinations in which both agents did their task alone. `over_all_combinations` divides by all of them, also for tasks that never worked. For L2 it is the other way round, because its overlapping runs include those in which an agent fails.
   - **Next to it stand two other kinds of times:** 200 general timings, and the own times with 200 random starts, in which each agent begins at any moment of the first 20 seconds. In the live trial's pairs, 97% of such runs still overlap, so this says little about agents that start minutes apart. Both only change the part that the runs alone tell, because anything more would need new requests.
+- **Overlapping against working in turn** (1 January, [study_excess.py](../scripts/study_excess.py), question L1b). Every pair of runs alone stands for three runs: overlapping, and both turns. The [pair judge](order-study-rules-draft.md#terms) says for each whether its final records are wrong. **It does not ask here whether a turn explains the result,** so this is not the error count of L1a. Then the program subtracts the average of both turns from the overlapping run.
+  - *Known for free:* every order in which nobody is told anything new. All combinations are counted, none is drawn.
+  - *Drawn:* 500 of the runs with news of the stage `continue`, whose agents now also take turns. 500 combinations in which only a turn has news. And 500 in which an agent fails its task alone and some order has news. The chance to be drawn is known for each, and the estimate divides by it.
+  - *Shortcut:* if two runs alone share no written record, all three orders end alike ([T11](order-theory.md#t11-how-much-worse-is-overlapping-than-working-in-turn), part 3), so the pair adds 0. `study_after_news.py` calls such a pair right, because both agents did their task. That would be wrong here for agents that fail alone. L1b therefore never asks this shortcut *whether* the records are right, only whether the orders differ.
+  - *Three groups of runs* stand next to each other: all runs, tasks weighted by how often the model does them, and only runs in which both agents did their task alone. The [theory](order-theory.md#which-runs-count-all-or-only-agents-that-can-do-their-task) says why the last one misleads.
+  - *Same replies:* if an overlapping run and a turn give an agent the same history, both get the same stored reply. After that they are independent.
 - **Next to the forecast stand three others,** each with its average squared error for single runs (Brier score) and an interval for the difference: with general reply times, with one number for all pairs, and with the times of the overlapping runs themselves. The last one was the test until 27 December. It is no real forecast, but it helps to find out why a forecast was wrong: if it is right, only the times were different.
-- **Pairs without a foretold error** (30 December, repaired on 31 December, rule 20). `choose` makes the calls of every run alone once more and notes each single record that the agent looks up or changes. Records that an agent adds itself do not count. It then draws 20 pairs in which one agent changes a record that the other one touches, and 20 that only have foretold news. All 40 run once in every session, mixed and spread over its whole length. Each saved forecast names them, so nobody can swap them later. They do not count in the test of L2. The result has one limit for the runs of these pairs, and a wider one for all pairs like them, for either kind on its own.
-- **The forecast against a simple filter** (31 December, rule 20). The filter keeps every pair in which one agent changes a record that the other one touches. A part w of these pairs also has a foretold error. If those go wrong as often as the pairs of L2, a test run of the forecast finds (1 − w) times the difference between the two kinds of pairs more. That favours the filter, because L2 has the pairs with the highest forecasts. The interval is Welch's, over pairs.
-- **Real turns** (30 December, rule 21). At the end of a session, each fresh run alone is used once in either order. The first agent has done its part already, because it was alone then, too. The second one goes on from its own run alone. If it is told nothing new, it does the same as alone, and nobody asks the model. The number of a new record is not news. Otherwise the model is asked from there on, and these replies belong to this turn only.
+- **Ten sessions** (1 January, rules 8 and 12, [study_repairs.py](../scripts/study_repairs.py)). `choose` shares all runs so that every session does the same work and every pair takes part in each, up to one run more or less. If the settings are too small for that, it says so there and not hours later. A new session of L2 only begins on a machine that has made no other one. The interval over machines takes sessions on the same start as one.
+- **The pairs next to L2** (1 January, rule 20). `choose` makes the calls of every run alone once more and notes each single record that the agent looks up or changes. Records that an agent adds itself do not count. Then it puts every pair into the first of the four groups that fits, and draws ten of each. Each of the 40 pairs runs once in five of the ten sessions, mixed and spread over their whole length. Each saved forecast names the pairs for which it foretells no error, so nobody can swap them later. They do not count in the test of L2. The result has one limit for the runs of these pairs, and a wider one for all pairs like them.
+- **The forecast against two simple filters** (1 January, rule 20). A filter keeps every pair with some property. Its errors per test run are an average over the groups, and each group counts as often as its pairs occur among those that the filter keeps. So we need no guess about the pairs that L2 leaves out. The version of 31 December needed one, and that could favour either side. The interval counts the chance of the draw and of the runs.
+- **Another number** (1 January, rule 6). The runs alone say how often an agent hears only another number of a new record. 300 of these runs go on with new replies. If one of them goes wrong, L1 stands there a second time, without assumption A6. If none does, the result says how much the draw leaves open.
+- **Once more from the news** (1 January, rule 28, [study_again.py](../scripts/study_again.py)). Each session draws 30 of its overlapping runs in which somebody heard something new. Until its first news, each agent repeats what it did, at the same moment. From there on the replies are new. The result compares damage, all errors and the seconds that the replies took, each with an interval.
+- **Other reply times after news** (1 January, rule 28). The drawn runs of `continue` are followed six times more, as if each reply after news took 1.5, 3 or 5 seconds longer or shorter. The model is only asked where an agent then hears something that it has not heard before. In four recorded models that is 0 to 24 requests in all, because the other agent has nearly always finished by then ([count](../runs/order-study-sizing/checks-after-news.json), [program](../scripts/size_checks_after_news.py)).
+- **Real turns** (30 December, rule 21). At the end of a session, each fresh run alone is used once in either order. The first agent has done its part already, because it was alone then, too. The second one goes on from its own run alone. If it is told nothing new, it does the same as alone, and nobody asks the model. The number of a new record does not count as news (A6). Otherwise the model is asked from there on, and these replies belong to this turn only.
   - The result says how often the final records are wrong in turn and how often when the agents overlap, and gives the difference with an interval over the pairs. It counts every run, also those in which an agent fails by itself. It is no test, so it has no verdict.
   - **All of this stands there twice, with and without double bookings.** WorkBench's search hides new meetings, so two agents book the same time in turn as well. That is the tool's fault and not the overlap's.
 - **Write checks on drawn runs** ([study_checks.py](../scripts/study_checks.py)). A run can only end differently with the checks if somebody is told something new or a call is refused. The runs alone tell how common the three kinds of such runs are, so only some of each kind have to be drawn. Each one is followed with and without checks, with the same replies until the first refusal. Next to the difference stand both rates. Since 31 December they count only damage, as in L1.
@@ -297,7 +309,10 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
   - **New errors:** runs that go wrong only with the checks. With a 95% interval, and also without double bookings.
   - **Needless refusals:** runs in which a check refuses a call although nothing goes wrong without the checks. A run with two refusals counts once. For one of the three kinds the runs alone already say this, so only the other two add doubt to the interval.
   - **Extra replies:** the replies of the whole run with checks minus those without, per run and per refused run. An agent that gives up after a refusal needs fewer replies, not more. So a small average can also mean that agents give up. The results therefore also say how many runs need how many more.
-- **Both main tests together.** `answers` applies Holm's rule to L2 and L3. A test that could not be carried out counts as one that shows nothing.
+  - **What one prevented damage costs** (1 January): the extra replies divided by the damage that the checks prevent minus the damage that they cause, and the seconds per run if one check takes 0, 0.5 or 2 seconds.
+- **Both main tests together.** `answers` applies Holm's rule to L2 and L3, for both ends: "wrong" and "they do harm" need the same strictness as "right" and "they help". A test that could not be carried out counts as one that shows nothing.
+- **Rates where the order can matter** (1 January). Next to every rate over all pairs stands the same rate among the runs in which somebody hears news or the two orders end differently.
+- **Scheduling conflicts** (1 January, rule 27) are listed by what the two tasks ask for: a free time, a fixed time, or moving a meeting.
 - **The tables of the paper** come from [result_tables.py](../scripts/result_tables.py), which reads the files of these stages and works out nothing itself. We laid them out before there was any result. Until then, [invented studies](made-up-results.md) fill them.
 
 ### What testing them showed
@@ -316,6 +331,8 @@ Here the truth is known. We take the public runs of WorkBench's 24 models and le
 
 Two of three is the realistic case: an error that a turn leaves, too, does not count as repaired.
 
+- **Two shortcuts of L1a may not be used for L1b** (1 January). `study_after_news.py` calls every combination without shared records right, and it drops every combination in which an agent failed alone. Both are correct for damage. For the excess, the first one would hide wrong records that all three orders leave. That changes nothing in the difference, but it does change the two rates. And the second one gives a [false excess](order-theory.md#which-runs-count-all-or-only-agents-that-can-do-their-task).
+- **Another number never sets off the check on control pairs** (1 January). In 5,000 drawn pairs of runs of ten recorded models that share no record, no agent was told a new record's number that differs from its run alone, neither overlapping nor in turn ([count](../runs/order-study-sizing/recorded-pairs.json), [program](../scripts/check_recorded_pairs.py)). Two agents that both add a record count as sharing one, so they are no control pair.
 - **With fewer pairs, the test of the forecast needs more runs.** Of the 24 recorded models, only 4 would give 20 pairs that go wrong often enough, and 15 would give at least 8. My first estimate also treated the uncertainty of the pairs as known, which is too optimistic for so few. So it became 600 runs instead of 400 ([numbers](../runs/order-study-sizing/forecast-test.json), [program](../scripts/size_forecast_test.py)).
 - **It needs more runs alone, too** (27 December, after the [live trial](live-trial-protocol.md#result)). A forecast from a few runs alone is itself a matter of luck. The pilots had shown little of that, but in the trial it was five times as much. With ten runs alone of each agent and few pairs, that would be too much. So it became 600 runs alone over all pairs, and with fewer pairs each agent gets more of them ([numbers](../runs/order-study-sizing/forecast-again.json), [program](../scripts/size_forecast_again.py)). We worked it out with a formula and with made-up studies that draw from the trial's runs. The table shows the lower of the two shares.
 - **Since 29 December it is 1,000 overlapping runs and 1,200 alone,** because the forecast no longer knows the times of the runs that test it. The next table is older and holds for the old forecast. The numbers for the new one [come after it](#how-large-the-test-of-the-new-forecast-has-to-be).
@@ -330,11 +347,20 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 | 15 | 99% | 93% | 99% | 97% |
 | 20 | over 99% | 97% | over 99% | 98% |
 
-- **Pairs without a foretold error: what they can tell** (29 to 31 December, [numbers](../runs/order-study-sizing/without-risk.json), [program](../scripts/size_without_risk.py)). In the 24 recorded models, 0.1% to 0.9% of all pairs share a record that one of the agents changes. For nearly all of them the runs alone foretell news.
-  - **40 pairs with 5 runs each** say more than ten with 20, although these are as many runs. The number of pairs decides what we learn about all the others. If none of ten pairs goes wrong, up to 26% of all such pairs could still show an error. With 20 pairs it is 14%, for either half.
+- **The pairs next to the forecast test: how many there are, and what they can tell** (29 December to 1 January, [numbers](../runs/order-study-sizing/without-risk.json), [program](../scripts/size_without_risk.py)). In the 24 recorded models, 0.1% to 0.9% of all pairs share a record that one of the agents changes. For nearly all of them the runs alone foretell news.
+  - **Since 1 January there are four groups,** with ten pairs of each and 5 runs per pair. A pair belongs to the first group that fits:
+
+    | Group | Pairs per model, median (lowest to highest) |
+    | --- | --- |
+    | An error is foretold, but the pair is not in the forecast test | 7 (0 to 173) |
+    | Both change one record | 75 (15 to 145) |
+    | One changes what the other touches | 356 (15 to 1,426) |
+    | Only news is foretold | 839 (51 to 2,118), estimated from 1,500 pairs |
+
+  - **Are there enough of them?** All 24 models give 40 pairs without using a task twice. But 13 of them have fewer than ten pairs of the first group, so the next groups fill up.
+  - **What "no error" would say.** The number of pairs decides what we learn about all the others. If none of ten pairs goes wrong, up to 26% of all pairs of this group could still show an error. For the three groups without a foretold error together, 30 pairs, it is 10%. With two groups of 20 pairs, as planned until 31 December, it was 14% for each.
   - **Every pair has to be able to go wrong.** Until 31 December our program compared whole tables of WorkBench. Then 22% to 23% of all pairs seemed to share a record in the three models that we looked at, and 20 of the 40 pairs would have been agents that have nothing to do with each other. "No error" there would have looked like support for the forecast.
-  - **Are there enough of them?** For 23 of the 24 models, all 40 pairs can be drawn without using a task twice. For the weakest one, gpt-3.5, it is 21.
-  - **The limit is 14% for each half.** If chance drew all 40 from all pairs, it would be 7% for all together, but then only two or three of them would have agents that affect each other. With the halves there is no number for all together, because pairs with news are drawn far more often than they occur.
+  - **There is no number for all pairs together,** because pairs with news are drawn far more often than they occur.
 - **The forecast should beat a simple filter by far** (31 December, the same record). The filter keeps every pair in which one agent changes a record that the other one touches. If the forecast is right, 5 to 26 of 1,000 test runs go wrong with the filter, and 167 to 381 with the forecast. That is 8 to 32 times as many (median 20). The filter also misses double bookings, because two new meetings are no shared record. **This proves nothing yet:** here the forecast is judged by itself. Rule 20 asks the same with real agents.
   - **Smarter filters are harder to beat.** We added two that need no theory either. All numbers in the table are medians over the 24 models:
 
@@ -355,21 +381,22 @@ How often a right forecast was recognised by the old test, with 600 overlapping 
 
 ### How large the test of the new forecast has to be
 
-30 December, [program](../scripts/size_forecast_own_times.py), [numbers](../runs/order-study-sizing/forecast-own-times.json). We made up 10,000 studies for every case. Their runs are drawn from the ten pairs of the [live trial](live-trial-protocol.md#result), each with its own times, and the study's own code judges them. A formula gives nearly the same, at most 4 points apart.
+30 December, counted again on 1 January for ten sessions, [program](../scripts/size_forecast_own_times.py), [numbers](../runs/order-study-sizing/forecast-own-times.json). We made up 10,000 studies for every case. Their runs are drawn from the ten pairs of the [live trial](live-trial-protocol.md#result), each with its own times, and the study's own code judges them. "Right" needs two intervals, one over the pairs and one over the sessions. For the first one, a formula gives nearly the same, at most 3 points apart for the agreed size and 6 for the others.
 
 **The number of runs is enough. What decides now is the number of pairs, and how far single pairs are off.** "Off" means that a pair goes wrong more or less often than its forecast says, however often it runs. The table shows how often the test says "right" if the forecast is right on average:
 
 | Overlapping runs and runs alone | 10 pairs, none is off | 10 pairs, off by about 5 points | 10 pairs, off by about 10 | 10 pairs, off by about 15 | 20 pairs, off by about 10 |
 | --- | --- | --- | --- | --- | --- |
-| 400 and 480 | 78% | 61% | 26% | 7% | 57% |
-| 600 and 720 | 95% | 81% | 35% | 9% | 72% |
-| **1,000 and 1,200, as agreed** | over 99% | 92% | 43% | 10% | 83% |
+| 400 and 480 | 75% | 60% | 26% | 7% | 59% |
+| 600 and 720 | 92% | 78% | 34% | 8% | 69% |
+| **1,000 and 1,200, as agreed** | over 99% | 92% | 43% | 10% | 82% |
 | 2,000 and 2,400 | over 99% | 98% | 52% | 12% | 92% |
 
 - **How far are single pairs really off?** Nobody knows yet. In the live trial, the gaps differ by 20.9 points from pair to pair, and chance alone would make it 16.6. The best guess is that pairs are off by about 13 points. But if no pair were off, 11% of such trials would still look like this or worse. And if pairs were off by 20 points, 28% would look like this or better.
 - **If something shifts both halves of a session alike,** it cancels out. That is why each session makes its own forecast.
-- **If something shifts only the overlapping runs, for all pairs alike,** the interval over the pairs cannot see it. We tried a shift of about 5 points. With one shift for the whole study, a forecast that is off by 10 points passes in 18% of studies with 10 pairs and in 21% with 20. With a new shift in each of five sessions it is 7% and 9%. Without any shift it would be 3%.
-- **A second condition over the five sessions is not worth it.** It would lower these 7% and 9% to 2% and 3%. But if sessions differ like this, a right forecast would pass in only 54% and 59% of studies instead of 85% and 94%. The results keep the numbers of every session, so the paper can show them without a second condition.
+- **If something shifts only the overlapping runs, for all pairs alike, but anew in every session,** the interval over the sessions sees it. We tried a shift of about 5 points. With a new shift in each of the ten sessions, a forecast that is off by 10 points passes in 3% of studies with 10 pairs and in 3% with 20. Over the pairs alone it would be 6% and 6%.
+- **The second interval costs little.** If sessions differ like this, a right forecast passes in 84% and 90% instead of 88% and 96%. Without any shift it is 92% and 98% instead of 92% and 99%. On 30 December we had advised against it. That was for five sessions, where it cost about a third of the right forecasts.
+- **If one shift lasts for the whole study,** neither interval can see it. With one shift of about 5 points for the whole study, a forecast that is off by 10 points passes in 16% and 20%. That is a limit of the study. Ten new starts of a machine make such a shift less likely, but the same software runs on all of them.
 
 All this rests on ten pairs of one model.
 
@@ -403,22 +430,25 @@ All this rests on ten pairs of one model.
 - **Kaggle keeps the files of a session that it ended by force, but no other session can go on from them.** We saw this on 31 December. So `fetch` refuses such a session, and we send it again. If we took its files over, the repeated session would no longer fit to them.
 - **A line that was cut off** when the program was killed is taken out of the logs at the next start. The file `starts.jsonl` has one line for every start: the session, our commit, and how many bytes were cut off.
 - **Other result files are written in one go.** So a file is there completely or not at all.
-- **A session of question L2 only begins if six hours are left.** Its forecast and its overlapping runs should come from the same machine. At the speed of our trial it takes about five hours, so there will be one per session on Kaggle. If it is stopped all the same, it goes on in the next one. The result names the machines of every session.
+- **A session of question L2 only begins if three and a half hours are left, and only as the first one on its machine.** Its forecast and its overlapping runs should come from the same machine, and no other session may. At the speed of our trial it takes about two and a half hours, so there is one per session on Kaggle. Three of them fit into one day, if the week has enough free hours. If it is stopped all the same, it goes on in the next one. The result names the machines of every session.
 - **Every reply says in which session it was made.**
 
 **The rehearsal.** [rehearse_sessions.py](../scripts/rehearse_sessions.py) plays all this on our Mac, with the made-up store and a server without a model. Every session runs our script for Kaggle in new folders. We did it three times ([records](../runs/order-study-rehearsal)), and chance picked the moments of the stops:
 
-- 6 times the time was nearly up, and the program finished what it had begun.
-- 6 times our script had to end it, because that took too long.
-- 12 times the server broke down.
-- 6 times the program broke down.
-- 6 times the whole session was lost with everything in it.
+- 8 times the time was nearly up, and the program finished what it had begun.
+- 9 times our script had to end it, because that took too long.
+- 15 times the server broke down.
+- 9 times the program broke down.
+- 9 times the whole session was lost with everything in it.
 
-**Each study ended with the same numbers as one without any stop.** We compared 5,523 numbers per study: all rates, intervals, pairs, saved forecasts and answers. 5,445 were the same at once, and the other 78 once single milliseconds were taken out (see below). 16 of 180 overlapping runs were cut off and started again.
+14 of these 50 stops came when only question L2 was left. It is the largest part of the study, so each kind of stop has to hit it, too.
+
+**Each study ended with the same numbers as one without any stop.** We compared 17,887 numbers per study: all rates, intervals, pairs, saved forecasts and answers. 17,809 were the same at once, and the other 78 once single milliseconds were taken out (see below). 16 of 240 overlapping runs were cut off and started again. This is the rehearsal of the night to 2 January, with all ten stages and the ten accepted points. Earlier ones had 5,523 numbers (30 December) and 15,476 (the night to 1 January), with the same outcome. Only the seconds that a reply really took are left out of the comparison, because no two runs agree on them.
 
 - **What "the same" means here.** A run that starts again gets new replies, so it may end differently. We therefore told the undisturbed study which runs had been cut off, and it used the same new seeds. The real model does not repeat itself even with the same seed, so only a stand-in can show this at all.
-- **78 numbers depend on single milliseconds,** because they belong to the side analysis with random start times. Up to ten of these were different at first. If every reply takes exactly as long as the server had planned, that analysis comes out the same, too.
-- **The Mac has to be quick enough.** All pauses are whole steps of 30 milliseconds, and two agents of a pair never act in the same step. So their order can only change if one of them falls behind by a whole step. The program measures this. In these three rehearsals an agent was up to 2.9 steps late, and still no number was different. But the clock alone can change numbers: with steps of 2 milliseconds, two studies that nobody stopped differed in 89 numbers. So if numbers differ, the program says whether the clock can be the reason.
+- **78 numbers depend on single milliseconds,** because they belong to the side analysis with random start times. Up to eight of these were different at first. If every reply takes exactly as long as the server had planned, that analysis comes out the same, too.
+- **The Mac has to be quick enough.** All pauses are whole steps of 50 milliseconds, and two agents of a pair never act in the same step. So their order can only change if one of them falls behind by a whole step. The program measures this. In these three rehearsals an agent was up to 1.7 steps late, and still no number was different. But the clock alone can change numbers: with steps of 2 milliseconds, two studies that nobody stopped differed in 89 numbers. So if numbers differ, the program says whether the clock can be the reason.
+- **It took several tries on 1 January.** With steps of 30 milliseconds, as before, and our tests running next to it, 611 to 1,095 numbers were different. They all began with one pair in the first forecast. On a quiet Mac it was still 14 numbers in two of three studies, all from one run that goes on a second time. In this run, both agents act only one step apart, so a delay of one step can swap them. That fits, but it is not proven: when we repeated one of these rehearsals and kept all its files, no number was different. With the planned times, the forecasts were the same each time. Since then a step has 50 milliseconds. Every stage then took longer, so all stops came before question L2. That is why five more stops now wait for it. Only the rehearsals with both changes count.
 - **A small doubt stays.** A long run is more likely to be cut off than a short one, and its replacement may be shorter. This only happens after a stop by force, to at most two runs each time. The result says how many there were.
 
 ### Parts that teammates make
@@ -427,7 +457,7 @@ All this rests on ten pairs of one model.
 
 | Step | Who | What happens |
 | --- | --- | --- |
-| 1 | Our account | All stages up to `choose`. Its own sessions of L2 are named, for example `--stages together --l2-sessions 1 2` |
+| 1 | Our account | All stages up to `choose`. Its own sessions of L2 are named, for example `--stages together --l2-sessions 1`, one after the other |
 | 2 | We | `make` writes the file for one session. It holds our settings, the chosen pairs and the test of the service, but no reply and no key |
 | 3 | The teammate's machine | It fetches our code, the benchmarks and the model, checks every file, and makes this one session |
 | 4 | We | `take-in` checks what came back, and puts it next to our own results |
@@ -447,7 +477,7 @@ All this rests on ten pairs of one model.
 - One ran out of time. `take-in` did not accept it, and we made it again.
 - In one, the model's server broke down. The file started it again and finished by itself.
 
-**All 5,523 numbers were the same as in a study that was made in one piece,** among them all pairs, saved forecasts and answers. 10 of them only once single milliseconds were taken out (see above). The two studies also got the same reply to every request that both made. 2 of 60 overlapping runs were cut off and started again. As above, this says that the program works, and nothing about a real model. On 31 December a Kaggle machine ran such a file, too (next section).
+**All 17,887 numbers were the same as in a study that was made in one piece** (repeated in the night to 2 January with all ten stages), among them all pairs, saved forecasts and answers. 78 of them depend on single milliseconds (see above), and they were the same at once, too. The two studies also got the same reply to every request that both made. 2 of 80 overlapping runs were cut off and started again. As above, this says that the program works, and nothing about a real model. On 31 December a Kaggle machine ran such a file, too (next section).
 
 ### On real Kaggle machines
 
@@ -468,12 +498,15 @@ All this rests on ten pairs of one model.
 - `fetch` took over the files of the session that Kaggle had ended by force. The repeated session would not have fitted to them.
 - The results of the rehearsal would have gone into a folder with an older study.
 
-**What it did not show.** Our program started the teammate's file. Nobody has pasted it into Kaggle's editor by hand yet. No real model took part, so the study's program has not run on the two GPUs yet. And we have not seen what happens when Kaggle's own limit of 12 hours ends a session.
+**What it did not show.** The parts of 2 January are newer than this rehearsal, so they have not run on a Kaggle machine yet. Our program started the teammate's file. Nobody has pasted it into Kaggle's editor by hand yet. No real model took part, so the study's program has not run on the two GPUs yet. And we have not seen what happens when Kaggle's own limit of 12 hours ends a session.
 
 ### Rehearsals
 
 - **On the made-up store,** all numbers are known and come out right.
+- **All ten stages in full size on the made-up store** (1 January, with the command [above](#stages)). Four pairs were chosen. Their forecasts said 14.1% on average, and 112 of 1,000 overlapping runs went wrong (11.2%). Of 300 runs that went on once more, 81 ended wrong the first time and 74 the second time. That is 2.3 points less, and the interval goes from 10.0 less to 5.3 more, as it should around 0 for agents that always answer anew. None of 1,200 turns ended wrong, against 341 of the 1,000 overlapping runs. The comparison with the filters worked with groups of 6, 2, 12 and 0 pairs, because this store has no more.
+- **All ten stages on WorkBench's real tools** (1 January). Three pairs could go wrong with the stand-in's reference answers, so L2 had only these. The forecasts said 48.0% on average, and 49.8% of the 1,000 overlapping runs went wrong. None of 1,200 runs in turn did, and they needed no request. Of 200 runs of 40 other pairs, 70 had news. All of them went on once more, and the 25 that had ended wrong did so again. No run was cut off.
 - **On WorkBench's real tools,** a stand-in repeated the reference answers through all eight stages. The 20 control pairs stayed silent. Of 198,765 pairs, 12 can go wrong without news. In five of them, really concurrent agents went wrong in 30.0% of 160 runs, and the forecast from the same reply times says 30.0%.
+- **With a known excess** (1 January). A stand-in repeats the published calls of four models on WorkBench's real tools, whatever it is told, but uses the numbers of new records that it hears. [check_excess.py](../scripts/check_excess.py) then plays every pair to its end with code of its own ([record](../runs/order-study-sizing/excess-check.json)). The true excess was between 0.0 and 1.1 in 100,000, and the study's interval held it for all four models. The study left out none of the 58 pairs in which some run ends differently. All of these excesses are close to 0, so this is no test of a large one.
 - **The new forecast on WorkBench's real tools** (29 December). The same five pairs, with a stand-in whose replies take about 60 ms and differ by chance. Before the runs, the forecasts said 36% on average, and 35% of 750 runs went wrong. This only shows that the program works, because the stand-in always makes the same calls.
 - **Pairs without risk on WorkBench's real tools** (30 December, still with the old rule that compared tables). The stand-in found 30,303 such pairs in 4 seconds, 126 of them with foretold news, and drew 20 of either kind. None of the 200 overlapping runs went wrong. In 58 of them an agent was told something new, all in the first kind. With ten pairs drawn from all, that had happened in no run at all.
 - **Real turns on the made-up store** (30 December). In full size, 1,200 turns needed three new requests each, as counted by hand. None ended wrong, against 364 of 1,000 overlapping runs.

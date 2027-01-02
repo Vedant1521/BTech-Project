@@ -131,7 +131,7 @@ class StudyInSessions(WithFolder):
     def study(self, folder: Path | None = None, transport: httpx.BaseTransport | None = None, **settings: Any) -> Context:
         client = httpx.Client(base_url="http://127.0.0.1/v1", transport=transport or Slow(lambda _task, _told: 0.0005))
         self.addCleanup(client.close)
-        some: dict[str, Any] = {"sets_alone": 1, "live_runs": 16, "fewest_live_pairs": 4, "live_pairs": 4, "fresh_runs_alone": 16, "sessions": 2, "forecast_timings": 5, "runs_without_risk": 2, "pairs_without_risk": 2, **settings}
+        some: dict[str, Any] = {"sets_alone": 1, "live_runs": 16, "fewest_live_pairs": 4, "live_pairs": 4, "fresh_runs_alone": 16, "sessions": 2, "forecast_timings": 5, "fewest_starts": 2, "pairs_of_each_group": 1, "runs_beside": 2, "runs_again": 6, **settings}
         at = Context(folder or self.folder, Study(by_group=True, booking_apart=True, most_requests=300, **some), [NAME], "stand-in", {"max_tokens": 10}, label="test", parallel=8, workers=2)
         at.client, at.limits, at.machine = client, Limits(0.0, 10**7, 0.0, 0.0), 1
         return at
@@ -140,6 +140,20 @@ class StudyInSessions(WithFolder):
         at = self.study(**settings)
         before_the_choice(at)
         follow_stage(at, "choose")
+        return at
+
+    def on_new_machines(self, at: Context) -> dict[str, Any]:
+        """A session of question L2 that has not begun yet needs a machine that has made no other one."""
+        while True:
+            try:
+                return follow_stage(at, "together")
+            except TimeIsUp as why:
+                self.assertIn("needs a machine that is started for it", str(why))
+                at = self.on_machine(at.out, (at.machine or 0) + 1)
+
+    def on_machine(self, folder: Path, number: int) -> Context:
+        at = self.study(folder)
+        at.machine = number
         return at
 
 
@@ -189,8 +203,20 @@ class TimeTests(StudyInSessions):
                 found = follow_stage(at, "together")
         self.assertEqual(found["summary"][NAME]["runs"], 16)
 
+    def test_each_session_needs_a_machine_of_its_own(self) -> None:
+        at = self.prepared()
+        with self.assertRaisesRegex(TimeIsUp, "Session 2 of question L2 needs a machine that is started for it, and this one has made another session already"):
+            follow_stage(at, "together")
+        self.assertEqual(set(RunLog(self.folder / "together.jsonl").sessions), {0})
+        found = self.on_new_machines(at)
+        self.assertEqual((found["machines_of_each_session"], found["machines_started"]), ([[1], [2]], 2))
+        self.assertEqual(found["summary"][NAME]["errors"]["machines_started"], 2)
+
     def test_it_says_which_sessions_were_made_on_two_machines(self) -> None:
         at = self.prepared()
+        with self.assertRaisesRegex(TimeIsUp, "needs a machine"):
+            follow_stage(at, "together")
+        at = self.on_machine(self.folder, 2)
         lines = 0
 
         class Stops(RunLog):  # the time is up after three runs of the second session
@@ -204,10 +230,8 @@ class TimeTests(StudyInSessions):
         with mock.patch("study_together.RunLog", Stops), mock.patch.object(program, "unless_late", lambda work, _until: study_sessions.unless_late(work, Moving(at))):
             with self.assertRaises(TimeIsUp), contextlib.redirect_stdout(io.StringIO()):
                 follow_stage(at, "together")
-        again = self.study()
-        again.machine = 2
-        found = follow_stage(again, "together")
-        self.assertEqual((found["machines_of_each_session"], found["runs_that_were_cut_off"]), ([[1], [1, 2]], 0))
+        found = follow_stage(self.on_machine(self.folder, 3), "together")
+        self.assertEqual((found["machines_of_each_session"], found["machines_started"], found["runs_that_were_cut_off"]), ([[1], [2, 3]], 2, 0))
         self.assertEqual(found["summary"][NAME]["runs"], 16)
 
 
@@ -290,7 +314,7 @@ class KilledTests(StudyInSessions):
             written.append((path.relative_to(self.folder), text.encode(), False))
 
         with mock.patch.object(RunLog, "add", noted(RunLog.add)), mock.patch.object(ReplyLog, "add", noted(ReplyLog.add)), mock.patch("study_together.write_whole", write):
-            whole = follow_stage(at, "together")
+            whole = self.on_new_machines(at)
         forecasts = [n for n, (_path, data, _end) in enumerate(written) if b"forecast_sha256" in data]
         rng = random.Random(5)
         some = {1, len(written) - 1, *(n + shift for n in forecasts for shift in (-1, 0, 1, 2)), *rng.sample(range(len(written)), 6)}
@@ -308,7 +332,7 @@ class KilledTests(StudyInSessions):
             with self.subTest(number, of=len(written)):
                 Start(folder, 2, ["together"])
                 kept = {name: files.whole_lines(state.get(Path(name), b"")) for name in ("replies.jsonl", "together.jsonl")}
-                found = follow_stage(self.study(folder), "together")
+                found = self.on_new_machines(self.on_machine(folder, 9))
                 for name, before in kept.items():
                     self.assertTrue((folder / name).read_bytes().startswith(before), name)
                 lines = [json.loads(line) for line in kept["together.jsonl"].splitlines()]
@@ -499,10 +523,10 @@ class SendTests(WithFolder):
     def test_it_leaves_before_kaggle_ends_it(self) -> None:
         self.assertLessEqual(sender.TRIALS["study"]["most_hours"], 11)  # one hour for the start, and Kaggle ends a session after 12
         draft = (ROOT / "docs/order-study-rules-draft.md").read_text(encoding="utf-8")
-        parts = [int(number.replace(",", "")) for what in ("fresh runs alone for the forecast", "fresh overlapping runs", "overlapping runs of pairs without risk", "real turns") for number in re.findall(rf"\| [\d,]+ {what} \| about ([\d,]+) \|", draft)]
-        self.assertEqual(len(parts), 4)
+        parts = [int(number.replace(",", "")) for what in ("fresh runs alone for the forecast", "fresh overlapping runs", "overlapping runs of the 40 other pairs", "real turns", "Both checks of A7 after news") for number in re.findall(rf"\| (?:[\d,]+ )?{what} \| about ([\d,]+) \|", draft)]
+        self.assertEqual(len(parts), 5)
         hours = sum(parts) / Study(**sender.AGREED).sessions * 4.4 / 3600  # seconds per request in the trial
-        self.assertAlmostEqual(hours, 4.9, 1)
+        self.assertAlmostEqual(hours, 2.55, 1)
         self.assertLess(hours, float(sender.TRIALS["study"]["more"][-1]))
 
     def test_no_session_is_left_out_or_made_twice(self) -> None:
@@ -615,18 +639,22 @@ class PageTests(unittest.TestCase):
 
     def test_no_number_was_different(self) -> None:
         self.assertEqual([record["seed"] for record in self.RECORDS], [1, 2, 3])
-        stops, compared, by_the_clock = Counter[str](), set(), set()
+        stops, in_l2, compared, by_the_clock = Counter[str](), Counter[str](), set(), set()
         for record in self.RECORDS:
             stages = [*record["compared"].values(), record["forecast_as_planned"]]
             self.assertEqual((record["study"], record["of_these_different"], [one["different"] for one in stages]), (rehearsal.STUDY, 0, [[]] * len(stages)))
-            self.assertEqual(set(record["compared"]), {*(f"{stage}.json" for stage in rehearsal.STAGES), *(f"forecasts/session-{n}.json" for n in range(1, 6))})
+            self.assertEqual(set(record["compared"]), {*(f"{stage}.json" for stage in rehearsal.STAGES), *(f"forecasts/session-{n}.json" for n in range(1, rehearsal.STUDY["sessions"] + 1))})
             compared.add(sum(one["values"] for one in record["compared"].values()))
             by_the_clock.add(sum(one["of_these_by_the_clock"] for one in record["compared"].values()))
-            stops.update(how for session in record["sessions"] for how, _after in session["stops"])
-            self.assertLessEqual(record["starts_of_the_program"], sum(len(session["stops"]) for session in record["sessions"]) + 1)
+            stops.update(how for session in record["sessions"] for how in session["stops_that_found_it_at_work"])
+            in_l2.update(how for session in record["sessions"] if session["only_l2_was_left"] for how in session["stops_that_found_it_at_work"])
+            self.assertLessEqual(record["starts_of_the_program"], sum(len(session["stops_that_found_it_at_work"]) + 1 for session in record["sessions"]))
+            self.assertGreater(record["overlapping_runs_cut_off"], 0, "otherwise it has not tried the hardest case")
         words = {"finish": "nearly up", "cut": "had to end it", "server": "server broke down", "program": "program broke down", "lost": "whole session was lost"}
         for how, what in words.items():
             self.assertIn(f"{stops[how]} times", next(line for line in self.PAGE.splitlines() if what in line and line.startswith("- ")), how)
+            self.assertGreater(in_l2[how], 0, f"{how}: question L2 is the largest part, so each kind of stop has to hit it, too")
+        self.assertIn(f"{sum(in_l2.values())} of these {sum(stops.values())} stops came when only question L2 was left", self.PAGE)
         behind = max(steps for record in self.RECORDS for steps in record["steps_that_an_agent_fell_behind_at_most"])
         self.assertIn(f"up to {behind:.1f} steps", self.PAGE)
         cut, runs = (sum(record[what] for record in self.RECORDS) for what in ("overlapping_runs_cut_off", "overlapping_runs"))
@@ -636,14 +664,15 @@ class PageTests(unittest.TestCase):
         self.assertIn(f"We compared {numbers:,} numbers per study", self.PAGE)
         self.assertIn(f"{numbers - clock:,} were the same at once, and the other {clock} once", self.PAGE)
         most = max(sum(one["by_the_clock_and_different"] for one in record["compared"].values()) for record in self.RECORDS)
-        self.assertEqual(most, 10)
+        in_words = ("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
         self.assertIn(f"**{clock} numbers depend on single milliseconds,**", self.PAGE)
-        self.assertIn("Up to ten of these were different at first", self.PAGE)
+        self.assertIn(f"Up to {in_words[most] if most < len(in_words) else most} of these were different at first", self.PAGE)
+        self.assertIn(f"whole steps of {1000 * rehearsal.STEP:.0f} milliseconds", self.PAGE)
 
     def test_the_settings(self) -> None:
         study = sender.TRIALS["study"]
-        self.assertEqual((study["most_hours"] * 60 - study["minutes_to_finish"], study["more"][-1], machine.SERVERS), (10 * 60 + 40, "6", 3))
-        for words in ("after 10 hours and 40 minutes", "longer than 20 minutes", "if six hours are left", "After the third breakdown"):
+        self.assertEqual((study["most_hours"] * 60 - study["minutes_to_finish"], study["more"][-1], machine.SERVERS), (10 * 60 + 40, "3.5", 3))
+        for words in ("after 10 hours and 40 minutes", "longer than 20 minutes", "if three and a half hours are left", "After the third breakdown"):
             self.assertIn(words, self.PAGE)
 
 

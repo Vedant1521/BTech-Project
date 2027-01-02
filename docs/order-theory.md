@@ -1,8 +1,8 @@
 # What single-agent runs say about agents that work at the same time
 
-**Status, 31 December 2026: proved on paper by Claude Code and tested on random small worlds. Codex has read the proofs, and four statements said too much. They are [corrected here](#corrections-of-31-december). A person still has to check the proofs (step 5.3).**
+**Status, 1 January 2027: proved on paper by Claude Code and tested on random small worlds. Codex has read the proofs of T1 to T10, and four statements said too much. They are [corrected here](#corrections-of-31-december). The [first-news lemma](#first-news), the [joint form of T10](#several-runs-at-once) and [T11](#t11-how-much-worse-is-overlapping-than-working-in-turn) are new, and nobody else has read them. A person still has to check all of them (step 5.3).**
 
-This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers seven questions:
+This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers eight questions:
 
 | Question | Answer | Statement |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ This is the theory behind steps 4.28, 4.35, 4.36 and 5.3. It answers seven quest
 | Could a cleverer method read more out of them? | Not how the records end. Sometimes it can tell that no turn will explain the run | [T6](#t6-after-news-the-final-records-stay-open) |
 | Do they also give the *chance* of an error? | Yes, a lower and an upper bound, for all pairs and groups at once | [T7](#t7-the-runs-alone-give-the-chances) |
 | What if somebody is told something new? | Then the model is needed, but only from there on. The runs alone still serve as the beginning | [T10](#t10-ask-the-model-only-from-the-first-news-on) |
+| Is overlapping worse than working in turn, and by how much? | The runs alone give a part of the answer, and turns after news the rest. The difference can be negative | [T11](#t11-how-much-worse-is-overlapping-than-working-in-turn) |
 | Is it enough to test two agents at a time? | No. For every size there is a group that fails although every smaller part of it is fine | [T8](#t8-pairs-are-not-enough) |
 | Can the tools stop such errors by checking each change? | For two agents yes, if they check everything the agent has been told. For three no | [T9](#t9-a-check-that-is-enough-for-two-agents) |
 
@@ -69,7 +70,7 @@ To *replay* an order, run the recorded calls on the tools in this order and comp
 
 *Proof.* We go through the order step by step and show that the real run and the replay agree. At the start they do. Suppose they agree up to some step, and agent `i` makes its `j`-th call next. It has been told `rᵢ₁, …, rᵢ,ⱼ₋₁`. Alone it made the call `cᵢⱼ` after these replies, so by A2 it makes the same call now. The records are the same, so by A1 the reply and the new records are the same as in the replay. After its last call, agent `i` has the history after which it ended alone, so it ends. ∎
 
-**The beginning of such an order** also ends in the same records as its replay, by the same steps. But then nobody has finished yet, so it says nothing about the result.
+**The beginning of such an order** also ends in the same records as its replay, by the same steps. But then at least one agent has not finished yet, so it says nothing about the result.
 
 **Example.** Two agents each add to a stock of 10. Alone, one is told 10 and writes 15, the other is told 10 and writes 17. If both look before either of them writes, both are told 10, as when they were alone. So the record ends at 15 or 17, one addition is lost, and we know it without asking the model again.
 
@@ -99,7 +100,7 @@ Let each agent's function be drawn at random, independently of the others (A5). 
 
 **T7.** *The chance that an overlapping run has no news and ends in `E` equals the average, over independent runs alone and over the timing, of how often the replay has no news and ends in `E`.*
 
-*Proof.* Draw the agents and the timing. Let `Rᵢ` be what agent `i` would do alone with the same draw. By T5 the real run and the replay agree step by step until the first news. So either both have news or neither does, and without news both end the same. Thus the event "no news and in `E`" happens in the real run exactly when it happens in the replay. Taking the average over the draws gives the claim, and the `Rᵢ` are independent because the agents are. ∎
+*Proof.* Draw the agents and the timing. Let `Rᵢ` be what agent `i` would do alone with the same draw. By the [lemma below](#first-news) either both the real run and the replay have news or neither does, and without news both end the same (T5). Thus the event "no news and in `E`" happens in the real run exactly when it happens in the replay. Taking the average over the draws gives the claim, and the `Rᵢ` are independent because the agents are. ∎
 
 **Three consequences**
 
@@ -108,6 +109,23 @@ Let each agent's function be drawn at random, independently of the others (A5). 
    - **Damage is not of this kind.** It means final records that no turn leaves. In a turn, the second agent can be told something new, and then only the model knows how the turn ends. So for damage the runs alone give the upper end only: silent errors + news. The lower end is 0 until the turns have run.
    - *Example:* two agents look up a number, are told 0, and each sets it to 5. If they overlap without news, it ends at 5, and no turn with these replies explains that. In a turn, the second agent is told 5. If it then sets the number to 5 again, the turn leaves the same records, and nothing is damaged. If it sets it to 10, no turn leaves 5, and it is damage. The runs alone are the same in both cases.
 3. **What A5 is for.** If two agents share their chance, the claim is wrong. Suppose each picks one of two shelves with the same coin. They always collide, but independent runs alone say half of the time. The tests contain this example.
+
+### First news
+
+*Added on 1 January 2027. The proof of T7 used this without saying it.* T5 speaks of complete orders without news. T7 also needs to know that a real run with news is recognised by the replay, although the two go apart afterwards.
+
+**Lemma (first news).** *Fix the replies and times of both agents, and one rule for who acts next, which may use the times and what has happened so far. Then the real run and the replay of the two runs alone make the same calls at the same times and get the same replies, up to and including the first call whose reply differs from the run alone. So either both have news, at the same call, or neither has.*
+
+*Proof.* Suppose that all calls so far were the same in both, at the same times, and nobody has had news. Then the records are the same, and each agent has been told what it was told alone. So its next call in the real run, and the time of this call, are those of its run alone (A2), which are the ones that the replay makes. The rule sees the same past and picks the same agent, also in a tie. By A1 the call gets the same reply in both. If this reply differs from the run alone, it is the first news in both. If not, the assumption holds for one call more. ∎
+
+After this call the lemma says nothing, and by T6 nothing can be said.
+
+**T7 with successful runs only.** *Let `n` independent runs alone of each task be given, and use only those that did their task. If both tasks have at least one, the average over all combinations of these runs is right on average for the chance of T7,* given that both runs do their task.
+
+*Proof.* Fix which runs did their task. These are independent draws from the runs that do, and those of one task are independent of those of the other. So each combination has the right average, and so has their mean, although combinations that share a run depend on each other. ∎
+
+- **The list of pairs stays selected.** Tasks that never succeeded are missing, so a rate over "all pairs" means all pairs of tasks that the model has done at least once. Every such number has to say so.
+- **Combinations are not independent runs.** Four runs of each task give sixteen combinations, but far fewer witnesses.
 
 ## When does no turn explain a result?
 
@@ -170,6 +188,18 @@ An agent that has been told nothing new makes the same request as alone (A2). So
 
 **T10 speaks of one run, not of repeats** (corrected on 29 December). It used to say "and for several of them together". That is only true if one set of replies serves several orders. Two runs that go on from the *same* recorded run are not independent, because they share its beginning. Say the first reply is a fair coin. Two live runs then agree on it half of the time, and two runs from one recorded run always do. So the average over such runs is right, but a margin of error that treats them as independent only holds *for the given recorded runs*. [Copula](https://arxiv.org/abs/2612.00629) makes the same point about shared replies.
 
+### Several runs at once
+
+*Added on 1 January 2027.* Damage compares an overlapping run with both turns, and the checks are judged by the same run with and without them. So we need T10 for several runs *together*, and the proof gives that:
+
+**T10, joint form.** *Imagine a table with one independent draw (a reply and its time) for every agent and every history that it could have. The overlap, both turns and the run with checks are all read from this table. Keep the entries on the path of either run alone, and draw all others anew. Then the new table has the same distribution as the old one. So everything that is read from it has, too, also statements that compare several of these runs.*
+
+*Proof.* The entries on the paths are found one after the other, and which one comes next depends only on those before it. So the paths and their entries say nothing about any entry that is not on them. Given them, all others are still independent draws, and new draws replace them without changing the distribution. A run is a function of the table (A1, A2), and so is any comparison of runs. ∎
+
+- **One table is essential.** If the overlap and a turn give an agent the same history, they must also give it the same reply. With a table for each order, every single rate would still be right, but not damage. In the smallest example, damage goes from 0 to 1/8.
+- **For the excess it does not matter** ([T11](#t11-how-much-worse-is-overlapping-than-working-in-turn), part 1).
+- **The program keeps such a table.** Everything after a run alone gets a set of replies that belongs to one draw, and in it one reply per complete history. The stages `continue`, `checks` and `excess` use the same set for the same draw ([tests](../tests/test_study_excess.py)).
+
 **What this saves.** Choose a pair of tasks, their runs alone and a timing at random. Let `f` be the chance that the run has no news and ends in an error, `w` the chance of news, and `c` the chance of an error among the runs with news. The rate of errors over all pairs is
 
 > `f + w·c`
@@ -184,7 +214,70 @@ For example, take the averages of [step 4.35](recorded-runs.md#1-how-often) for 
 **What A7 is for.** Both examples are in the tests.
 
 - **A number kept in mind.** An agent picks a number by a coin, keeps it in mind and uses it before and after the news. A model that is asked anew picks another number. So the run would contradict itself, which no live run does.
-- **A slow day.** On half of all days each reply takes 1 second, on the others 3. Agent 1 looks up a number after its first reply and writes after its second one. Agent 2 needs no model and changes the number after 0.5 and after 3.5 seconds. So agent 1 is told something new, and its second reply is asked for anew. In a live run, both replies come from the same day: it looks and writes after 1 and 2 seconds, or after 3 and 6. Only on slow days does it undo the second change, with a chance of 1/2. If the second reply comes from another day than the run alone, 1 and 4 or 3 and 4 seconds are possible as well, and the chance is 3/4. **In the study, A7 is an assumption.** Rules 8 and 23 put both halves of a session on one machine, one right after the other, which makes it plausible. Only L2 tests it.
+- **A slow day.** On half of all days each reply takes 1 second, on the others 3. Agent 1 looks up a number after its first reply and writes after its second one. Agent 2 needs no model and changes the number after 0.5 and after 3.5 seconds. So agent 1 is told something new, and its second reply is asked for anew. In a live run, both replies come from the same day: it looks and writes after 1 and 2 seconds, or after 3 and 6. Only on slow days does it undo the second change, with a chance of 1/2. If the second reply comes from another day than the run alone, 1 and 4 or 3 and 4 seconds are possible as well, and the chance is 3/4. **In the study, A7 is an assumption.** Rules 8 and 23 put both halves of a session on one machine, one right after the other, which makes it plausible. L2 tests it only for runs *without* news. (Until 1 January this page said that L2 tests it.)
+
+**How the study checks A7 after news** (rule 28 of the [draft](order-study-rules-draft.md#added-on-1-january)). Take a live overlapping run in which somebody is told something new. Let both agents do the same once more up to their first news, at the same moments, and ask the model anew from there on. *If A7 holds, the second try is a second draw from the same distribution.* The reason is the proof of T10: what an agent did before its news says nothing about its replies to requests that it had not made yet, and these are new draws both times. So for any way to judge a run, "wrong the first time, right the second time" is as likely as the other way round, and the average difference is 0. This needs that chance, and not the result, picks the runs that are repeated.
+
+- **If the difference is clearly not 0, A7 is wrong after news,** for the replies or for their times.
+- **If it is near 0, A7 is not proven.** 300 runs miss small differences, and two mistakes can cancel out.
+- **Why the times can differ:** in a live run the server still remembers the talk so far. When an agent goes on from a stored run, the server has to read all of it again. **But the times hardly matter here:** in four recorded models the other agent still acts in only 0 to 39 of 1,000 runs once somebody goes on after news ([count](../runs/order-study-sizing/checks-after-news.json)).
+
+## T11: How much worse is overlapping than working in turn?
+
+*Added on 1 January 2027, for question L1b of the [draft rules](order-study-rules-draft.md).* Damage says that a run left wrong records which no turn of the same agents leaves. It does not say that turns are better. For that, the same agents must also be judged in turn.
+
+**Setting.** Two tasks `a` and `b`, one agent each. Draw the replies of both agents and the timing once. They then fix three runs: `X`, in which both overlap, and the two turns `Y₁` (first `a`, then `b`) and `Y₂` (first `b`, then `a`). `W` is 1 if the pair judge says that the final records of a run are wrong, and 0 otherwise. It counts every wrong end: without news, after news, and also if a turn leaves the same records.
+
+**The excess** of a pair is
+
+> `Δ = P(W(X) = 1) − ½·P(W(Y₁) = 1) − ½·P(W(Y₂) = 1)`
+
+and the excess of a benchmark is the average of `Δ` over its pairs of tasks. Both turns count a half, because which task is called "first" only comes from its place in the benchmark. The program also reports the two turns one by one.
+
+**T11.** *Assume A1, A2, A5 and A7.*
+
+1. *`Δ` depends only on how each of the three kinds of runs ends by itself. It does not matter whether they share replies.*
+2. *Let `Δ₀` be the same difference, but with only those of the three runs counted that have no news. Runs alone give its average exactly. The rest, `Δ − Δ₀`, only needs the model in runs with news. Drawing combinations in proportion to how often they count, and letting them go on, gives it right on average.*
+3. *If the runs alone of `a` and `b` share no written record, their combination adds 0 to `Δ`.*
+4. *If both turns are right, an overlapping run is wrong only if it does damage. So `Δ ≤ P(damage) + ½·P(X and exactly one turn are wrong)`.*
+
+*Proof.* (1) The average of a sum is the sum of the averages, also for quantities that depend on each other. So `Δ` is the average of `W(X) − ½W(Y₁) − ½W(Y₂)`, whatever the three have in common. (2) By T5 the runs alone decide for each of the three orders whether it has news, and how it ends without news. This holds step by step for the drawn agents, so it holds on average over combinations of independent runs alone, as in T7. What is left are the ends of runs with news. By T10 agents that go on have the same distribution as live ones in every single order, and by (1) nothing else matters. A combination is drawn with a chance proportional to its share in the average over pairs. So the average over the draws, times the sum of these shares, has the right mean. (3) If neither run changed a record that the other one read or changed, swapping neighbouring calls turns any order into any other without changing a reply or a final record (Lemma 1). So there is no news and all three runs end alike. (4) `W` is a function of the final records. If `X` is wrong and both turns are right, its records differ from those of both turns, which is what damage means. In all other cases `W(X) − ½W(Y₁) − ½W(Y₂)` is at most ½, and it is positive only if `X` and exactly one turn are wrong. ∎
+
+**Neither number replaces the other.**
+
+- *Damage without an excess.* Agent B slips in 10% of the runs in which both overlap, in 20% of the turns in which A goes first, and never if it goes first itself. All slips leave the same wrong record. Then 10% of the overlapping runs and on average 10% of the turns are wrong, so `Δ = 0`. But 8% of the runs do damage: B slips there (10%), and neither turn of the same draw ends the same (80%). (The example is Codex's.)
+- *An excess without damage.* A misreads the news if B went first, and so it always ends wrong in that turn. When both overlap, it gets the same news and ends the same way. Then `Δ = ½`, and there is no damage, because a turn leaves the same records.
+
+**`Δ` is a net number.** For any way to draw the three runs together, let `Y` be one of the two turns, picked by a coin. Then `Δ = P(only X is wrong) − P(only Y is wrong)`. So overlap can spoil some runs and save others. The two shares depend on what the three runs have in common, and no experiment can see that, because nobody can run the same live agents twice. Only `Δ` is safe. The program prints both shares for its own draws, in which the same history gets the same reply.
+
+### Which runs count: all, or only agents that can do their task?
+
+Damage is counted among combinations in which both agents did their task alone. For `Δ` this condition has a side effect. An agent's run alone is also its part of a turn, up to the first news. So the condition removes bad luck *before* the news from all three runs, but not *after* it. Then the way of working that brings more news looks worse, even if news does no harm:
+
+**Lemma 2.** *Let every request of an agent for its last step be answered wrongly with the chance `e`, whatever it was told, and let the records be wrong exactly if some agent did so. Suppose that at most one agent of a run is told news, and only before its last step. Over all runs, `Δ = 0`. Among the runs in which both agents did their task alone,*
+
+> `Δ = e·(n(X) − ½·n(Y₁) − ½·n(Y₂))`
+
+*where `n` is the chance of news in each kind of run.*
+
+*Proof.* Over all runs, every one of the three runs is wrong with the chance `1 − (1−e)²`, because two last steps are asked for and each fails with the chance `e`. Now suppose that both agents did their task alone. An agent without news makes the same last request as alone, and this one was answered well. An agent with news makes another request, which is a new draw (A7) and fails with the chance `e`. So a run is wrong with the chance `e` if it has news, and never otherwise. ∎
+
+With agents that slip in one of ten steps, and news in half of the overlapping runs but in all turns of one order and none of the other, this is 0. With news in *all* overlapping runs it is +5 points, although overlapping changes nothing about how well the agents work. So the main number counts all runs. Two others stand next to it:
+
+| | What it answers | What it needs |
+| --- | --- | --- |
+| **All runs** (main) | What changes for somebody who lets agents overlap instead of working in turn? | A1, A2, A5, A7. Nothing about shared replies |
+| **Tasks that the model can do** | The same, but each pair counts `p(a)·p(b)`, the chance that the model does both tasks alone. So hopeless tasks count little | At least two runs alone per task, see below |
+| **Both did their task alone** | What does overlapping cost agents that can do their tasks? It has the same denominator as damage | Also that the three runs share the replies before the news. Read it together with how often each kind of run has news |
+
+**How the second one avoids the trap.** It never asks whether *this* run alone was good. For a combination of run `i` of `a` and run `j` of `b`, the weight is the share of good runs among the *other* runs of `a`, times the same for `b`. These runs are independent of `i` and `j`. So the average of weight times difference is `p(a)·p(b)·Δ(a, b)`, with the `Δ` of all runs of this pair, and slips that are equally likely everywhere cancel out again. With a single run alone per task this is impossible, so for published runs there is no such number.
+
+### How sure is the estimate?
+
+- **Shared runs alone.** All pairs with the task `a` use the same few runs alone of `a`, and so do the overlapping runs and the turns. So these numbers depend on each other. The interval leaves out one template of tasks at a time, *in all three kinds of runs at once*. What they have in common then moves both sides together, and is not counted as noise.
+- **The interval has two signs.** For damage we use a scale of logarithms, because a rate cannot be negative. `Δ` can, so its interval is the plain one around the estimate.
+- **There are two intervals.** The one over templates speaks about other tasks of this kind. The other one speaks about exactly these tasks. It leaves out one *run alone* at a time, and adds what is left to chance in the draws. The first one is never shorter than the second.
+- **What the draws add.** Let `N` be the share of combinations with news and `σ` the standard deviation of `W(X) − ½W(Y₁) − ½W(Y₂)` among them, counting only ends after news. Then `n` independent draws add `N·σ/√n` to the standard error. How large that is next to the templates is worked out in the [sizing](order-study-rules-draft.md#added-on-1-january).
 
 ## What the statements do not say
 
@@ -218,10 +311,12 @@ One number changes its meaning. The rate of silent errors from recorded runs (st
 | T6 | Every order with news: two agents are built that agree with the records and end differently |
 | T6, corollary | Every reachable history is left out once, and again two agents are built |
 | T7 | Exact chances as fractions, over all draws and timings. Also the example with a shared coin, and two worlds with the same runs alone but another chance of damage |
+| First news, T7 with successful runs, T10 in its joint form | [A third program](../tests/test_joint_theory.py) that uses none of our code: 600, 150 and 300 random worlds with times, every draw, exact fractions. Also the example with a table for each order |
 | T8a | The program's answer with a search over all turns of the real agents |
 | T8 | Rings of two to five agents, and all their parts |
 | T9 | Every order of two agents, with and without news. Also the examples of what gets past the check, and the program's own check |
 | T10 | Exact chances of every possible run, for random models with two replies per request. Also the examples with a number kept in mind and with a slow day |
+| T11 | Exact chances as fractions, for random models with two choices per request, counted by a [second program](../tests/test_study_excess.py) that follows all three orders for every choice. Also both examples, Lemma 2, the weights from other runs, a turn that is wrong without news, and overlapping that is better than a turn |
 | DPOR on groups | All results without news of random groups of three |
 
 A test on small worlds cannot prove a statement. It can show that the proof has overlooked something, or that the code does not do what the statement says.

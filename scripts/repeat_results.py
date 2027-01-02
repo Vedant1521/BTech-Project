@@ -44,6 +44,9 @@ def of_a_pilot(model: str) -> dict[str, Result]:
     return {f"{model}-{kind}": Result(f"{folder}/{kind}.json", [f"report_{kind.replace('-', '_')}.py", f"runs/{folder}"], "replies") for kind in kinds}
 
 
+FOUR = ("claude-opus-4.8", "gemini-3.5-flash", "glm-4.6", "qwen-3.5-flash")
+TEN = (*FOUR, "claude-sonnet-4.6", "deepseek-v4-pro", "gpt-4.1", "gpt-5.1", "gpt-5.4-nano", "mistral-small-2603")
+
 RESULTS = {
     # These three have time limits. So they come first, and the computer should have nothing else to do.
     "search-cost": Result("p0-search-baseline/search-cost.json", ["measure_search_cost.py", "--out", "OUT"], quick=False),
@@ -68,6 +71,11 @@ RESULTS = {
     "sizing-one-guess": Result("order-study-sizing/one-guess.json", ["size_one_guess.py"]),
     "sizing-check-test": Result("order-study-sizing/check-test.json", ["size_check_test.py"], "recorded runs"),
     "sizing-without-risk": Result("order-study-sizing/without-risk.json", ["size_without_risk.py"], "recorded runs"),
+    "sizing-changed-numbers": Result("order-study-sizing/changed-numbers.json", ["count_changed_numbers.py", *FOUR], "recorded runs"),
+    "sizing-checks-after-news": Result("order-study-sizing/checks-after-news.json", ["size_checks_after_news.py"], "recorded runs", quick=False),
+    "sizing-recorded-pairs": Result("order-study-sizing/recorded-pairs.json", ["check_recorded_pairs.py", *TEN], "recorded runs"),
+    "sizing-repairs": Result("order-study-sizing/repairs.json", ["check_repairs.py"]),
+    "double-bookings-by-request": Result("recorded-runs/double-bookings-by-request.json", ["check_double_bookings.py"], "recorded runs"),
     "study-intervals": Result("order-study/intervals.json", ["check_intervals.py", "--out", "OUT"], "benchmarks"),
     "random-workflows": Result("soundness-2026-12-24/own-footprints.json",
                                ["run_soundness_stress.py", "--own-footprints", "--seeds", "10000", "--out", "OUT"], quick=False),
