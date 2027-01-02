@@ -38,6 +38,7 @@ from live_agents.k1 import Limits, ReplyLog
 from order_study import practice
 from order_study.databases import NAMES, database
 from run_order_study import Context, Study, follow_stage, follow_stages
+from run_own_model import SeededReplies
 from study_sessions import OnThisMachine, Start, TimeIsUp, check_own_server
 from study_together import FRESH, TOGETHER, RunLog
 from test_kaggle_trial import on_kaggle
@@ -119,10 +120,31 @@ class StartTests(WithFolder):
             return practice.chat_reply("m", [])
 
         with httpx.Client(base_url="http://127.0.0.1/v1", transport=httpx.MockTransport(answer)) as client:
-            model = OnThisMachine(ReplyLog(self.folder / "replies.jsonl"), "m", {"max_tokens": 5}, client=client, limits=Limits(0.0, 10, 0.0, 0.0), machine=7)
+            model = OnThisMachine(ReplyLog(self.folder / "replies.jsonl"), "m", {"max_tokens": 5}, client=client, limits=Limits(0.0, 10, 0.0, 0.0), machine=7, study="order-study")
             entries = [model.reply([{"role": "user", "content": "x"}], [], {"workflow": "w", "agent": "a", "position": 0}, number) for number in (0, 0, 1)]
         self.assertEqual([entry["machine"] for entry in entries], [7, 7, 7])
         self.assertEqual((len(sent), len({body["seed"] for body in sent})), (2, 2))
+
+    def test_no_study_sends_the_seeds_of_another_one(self) -> None:
+        """The trials sent some of the same requests, with the same numbers of reply sets."""
+        seeds: list[int] = []
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            seeds.append(json.loads(request.content)["seed"])
+            return practice.chat_reply("m", [])
+
+        with httpx.Client(base_url="http://127.0.0.1/v1", transport=httpx.MockTransport(answer)) as client:
+            def ask(kind: type[SeededReplies], name: str, **more: Any) -> None:
+                model = kind(ReplyLog(self.folder / name), "m", {"max_tokens": 5}, client=client, limits=Limits(0.0, 10, 0.0, 0.0), **more)
+                for number in range(3):
+                    model.reply([{"role": "user", "content": "x"}], [], {"workflow": "w", "agent": "a", "position": 0}, number)
+
+            ask(SeededReplies, "trial.jsonl")
+            for study in ("order-study", "technical-test", "order-study"):
+                ask(OnThisMachine, f"{study}-{len(seeds)}.jsonl", machine=1, study=study)
+        trial, study, test, again = (seeds[n : n + 3] for n in range(0, 12, 3))
+        self.assertEqual(len({*trial, *study, *test}), 9)
+        self.assertEqual(study, again, "after a stop, a study goes on with its own seeds")
 
 
 class StudyInSessions(WithFolder):

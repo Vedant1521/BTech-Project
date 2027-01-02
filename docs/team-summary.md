@@ -122,6 +122,7 @@ Forty-eight iterations were finished between 23 December and 2 January. Each one
 | 46 | Counted all recorded runs again. We had left out 68 usable runs of AgentDojo's Workspace, only because the participants of a meeting came in another order ([what changed](recorded-runs.md#deviations)) | In Workspace, 2.1% of the pairs are at risk instead of 0.63%, and 17 of 22 models have such pairs instead of 8 of 21. Most are harmless, but 12 models book two meetings at one time. WorkBench, our main result, did not change | `5abc77f`, `50b5fba` |
 | 47 | A second main number (overlapping against working in turn), and repairs before the freeze ([report](implementation-report-january.md), step 4.42) | Built as a draft, tested on small worlds with exact answers and on WorkBench’s own tools with a stand-in. With 500 draws of each kind it would show a middling difference for WorkBench’s own tasks in about three of four studies, but hardly ever for other tasks. The instructions for the recount and for the two readers are complete. No human check is done | `e85c933` |
 | 48 | The ten accepted points, now in the study’s program ([list](order-study-rules-draft.md#accepted-on-1-january), step 4.42) | Built and rehearsed with made-up agents. New are ten sessions instead of five, four groups of pairs, a check whether a reply after news really is a fresh draw, and a check whether another record number changes what an agent does. Six corrections to my own report came out of it ([part 14](implementation-report-january.md#14-after-your-yes)) | `e85c933` |
+| 49 | A short [technical test](order-study-technical-test.md) of the study’s program with the real model on Kaggle (step 4.43), and random seeds of its own for every study | Built and rehearsed on this Mac with a stand-in, not run yet. It gets only the 28 tasks of the live trial, and none of its replies counts. While building it, Claude found that the main study would have sent some seeds of our trials once more, and repaired that | not committed yet |
 
 Only iterations 8, 11, 14, 16, 18, 20, 28 and 30 rest on real models, and 18 and 42 use the stored replies of 16. Iterations 1 to 7 use scripted agents, and 13, 15, 17 and 21 use the benchmarks’ own answers. Iteration 24 uses runs of real models that the benchmarks publish, and 22, 26 and 27 use the stored replies of 16. Iteration 29 checks the paper draft against all of these. Iterations 31 to 36 use made-up agents. 34 is also checked on the stored replies of 16, 35 on those of the live trial (30), and 36 on those of 20. 37 makes up whole studies from the runs of 30, and 38 to 41 use made-up agents or invented runs again. 43 to 48 use the published runs of 24 or made-up agents. None of them asked a model.
 
@@ -334,6 +335,7 @@ Without downloads, 749 tests pass and 177 are skipped. With all downloads, 925 p
 | [live-checks-protocol.md](live-checks-protocol.md) | The rules and the result of the live test with these checks |
 | [server-checks.md](server-checks.md) | Which of the 20 servers can refuse an outdated change |
 | [order-study-program.md](order-study-program.md) | How the study’s program works, what its tests showed, and nine details to settle before the study |
+| [order-study-technical-test.md](order-study-technical-test.md) | The rules of the short test that shows whether the program works with the real model. None of its runs counts |
 | [recorded-runs.md](recorded-runs.md) | The rules and the result of the count over public runs |
 | [order-theory.md](order-theory.md), [dpor-for-tool-calls.md](dpor-for-tool-calls.md) | The statements with their proofs. No person has checked them yet |
 | [order-study-rules-draft.md](order-study-rules-draft.md) | Draft of new rules for the live study. The team has to accept or change it |
@@ -347,7 +349,7 @@ Without downloads, 749 tests pass and 177 are skipped. With all downloads, 925 p
 
 ## Timeline
 
-What the user asked Claude Code to do from the first audit on 23 December 2026 to 1 January 2027, in this order.
+What the user asked Claude Code to do from the first audit on 23 December 2026 to 2 January 2027, in this order.
 
 | Request | What was done | Outcome |
 | --- | --- | --- |
@@ -407,5 +409,6 @@ What the user asked Claude Code to do from the first audit on 23 December 2026 t
 | The provisional decisions after the January review: develop a second main number, size it, and prepare the repairs | Iteration 47: the [report](implementation-report-january.md) with ten questions | With 500 draws of each kind it would show a middling difference for WorkBench’s own tasks in about three of four studies, but hardly ever for other tasks. Nothing is frozen |
 | “Accept all ten” | Iteration 48: the ten points are in the rules’ draft and in the program, and the whole study is rehearsed again | Tested with made-up agents. Nothing is frozen |
 | “Use 100 and 330”, and go as fast as the quality allows | The runs that test another record number are split 100 and 330 instead of 150 and 150. The planned dates are now the latest dates | In the program and the draft. It costs 26 to 129 requests more, and not the same as Claude had said. Nothing is frozen |
+| Push, then build the short test with the real model | Iteration 49: the [rules](order-study-technical-test.md) and the program of the test. While building it, Claude found that the main study would have used some random seeds of our trials again, and repaired that | Rehearsed on this Mac with a stand-in. The test itself has not run yet |
 
-**What comes next:** the team reads the ten accepted points and objects where it disagrees. People check the proofs and 20 cases, and recount the live trial. Then the rules are frozen, planned for 31 January, and the study’s own live runs can start.
+**What comes next:** a short technical test with the real model on Kaggle, which counts for nothing. Side by side, the team reads the ten accepted points and objects where it disagrees. People check the proofs and 20 cases, and recount the live trial. Then the rules are frozen, planned for 31 January, and the study’s own live runs can start.

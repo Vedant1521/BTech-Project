@@ -29,7 +29,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 from live_agents.files import mend, write_whole
 from live_agents.k1 import Limits
 from run_k1 import probe
-from run_own_model import LONGEST_REPLY_S, SeededReplies
+from run_own_model import LONGEST_REPLY_S, SeededReplies, seed_of
 
 LOGS = ("replies.jsonl", "together.jsonl", "starts.jsonl")  # they only ever grow
 MOST_ATTEMPTS = 200_000  # four times what the whole study needs
@@ -44,11 +44,18 @@ class MadeElsewhere(TimeIsUp):
 
 
 class OnThisMachine(SeededReplies):
-    """Our own server. Every request has a seed that follows from its reply set."""
+    """Our own server. The seed of a request follows from its reply set and from the study.
 
-    def __init__(self, *args: Any, machine: int, **kwargs: Any) -> None:
+    The trials before had the same requests and the same numbers of reply sets. Without the name of the study, the
+    server would get their seeds once more, and then its replies are not quite new (scripts/check_seeds.py).
+    """
+
+    def __init__(self, *args: Any, machine: int, study: str, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self._machine = machine
+        self._machine, self._study = machine, study
+
+    def _seed(self, key: str) -> int:
+        return seed_of(f"{self._study}/{key}")
 
     def _send(self, key: str, raw: bytes, label: dict[str, Any]) -> dict[str, Any]:
         return super()._send(key, raw, {**label, "machine": self._machine})

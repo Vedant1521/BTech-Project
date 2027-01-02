@@ -56,9 +56,12 @@ def seed_of(key: str) -> int:
 
 
 class SeededReplies(OneReplyPerSet):
+    def _seed(self, key: str) -> int:
+        return seed_of(key)
+
     def _send(self, key: str, raw: bytes, label: dict[str, Any]) -> dict[str, Any]:
-        seeded = canonical_request_bytes({**json.loads(raw), "seed": seed_of(key)})
-        return super()._send(key, seeded, {**label, "sent": round(time.time(), 2)})
+        seed = self._seed(key)
+        return super()._send(key, canonical_request_bytes({**json.loads(raw), "seed": seed}), {**label, "sent": round(time.time(), 2), "seed": seed})
 
 
 def ask(out: Path, settings: dict[str, Any], base_url: str, parallel: int) -> None:

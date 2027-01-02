@@ -2497,3 +2497,31 @@ Claude Code answered Codex's January review (`9804830`) on [a page of its own](r
 **The user also wants to go faster.** The planned dates are now the latest dates, and the [checklist](progress-checklist.md) says what decides the speed. The order of the freeze and the runs stays.
 
 **Costs.** None. No model was asked and no key was used. **AI use.** Claude Code (Claude Opus 5.6) wrote the code, the tests and the texts. No person has checked any of it yet.
+
+## 2027-01-02 — Iteration 49: a technical test with the real model, and random seeds of its own (step 4.43)
+
+**Question.** The program of the main study has run on Kaggle only with a stand-in. How do we find out whether it works with the real model, without learning how the main study will end?
+
+**Result.** The [technical test](order-study-technical-test.md) is built and rehearsed. It has not run on Kaggle yet.
+
+- **It only gets the 28 tasks of the live trial,** because there we already know what this model does. The program refuses to mix them with any other database. For every other database it still wants the frozen rules, so nothing of the main study can start.
+- **All ten stages, two sessions, about 1,100 requests.** We expect one and a half to two GPU hours. Five conditions say when the program is ready, and they were written down before the first request.
+- **The files will also say how many runs went wrong.** The script that judges the test prints none of these numbers, and no rule may change because of them.
+
+**A weakness that this work brought to light.** The random seed of a request followed only from the request and the number of its reply set. The Kaggle trial and the live trial had sent some of the same requests with the same numbers, so for these 28 tasks the main study would have sent old seeds once more. Where the two trials share a request and a seed, 21 of 33 replies make the same tool calls, and with other seeds about 17 of 33 ([count](../runs/order-study-sizing/seeds.json)). This can be chance. Now the seed also follows from the name of the study, and the log notes the seed of every request. No finished result depends on it, because the tested runs of the live trial had new numbers.
+
+**Design choices.**
+
+- We did not take new tasks for the test. That would show the program more kinds of tasks, but we would see parts of the main study before its rules are frozen.
+- We did not take a smaller test without question L2. This is the part with two agents at once and a new machine for each session, so it is the most likely one to break.
+
+**Mistakes of Claude Code.** The stand-in gave the same reply twice at first, and the program's own gate stopped the rehearsal, as it should. And the first version of the judge deleted a file that a later stage needs.
+
+**How we checked it**
+
+- **Both sessions on this Mac,** with the same command that Kaggle will get and a stand-in that repeats public runs of this model. They needed 1,046 requests, and a run in one piece needed 1,093, because the agents met at other moments. All five conditions held, and every number was found again from the stored replies.
+- **The judge finds what we break:** another number in a result, a request that was sent twice, old seeds, a run that was cut off, and a stage that is missing.
+- The rehearsals with forced stops were not repeated. A new test shows that after a stop a study goes on with the same seeds.
+- **All tests.** With everything repaired, 1,037 pass on this Mac with the benchmarks and one is skipped (it needs CBMC). In a clean copy without the benchmarks, 853 pass and 196 are skipped. In the full run before that, two had failed: the new test of the seeds had a mistake of its own, and the new count was not yet on the list of results that can be repeated. After the repair, the test files concerned ran again in both places, and the others did not.
+
+**Costs.** None. No model was asked and no GPU hour was used. **AI use.** Claude Code (Claude Opus 5.6) wrote the rules, the code, the tests and the texts. No person has checked any of it yet.

@@ -498,7 +498,7 @@ All this rests on ten pairs of one model.
 - `fetch` took over the files of the session that Kaggle had ended by force. The repeated session would not have fitted to them.
 - The results of the rehearsal would have gone into a folder with an older study.
 
-**What it did not show.** The parts of 2 January are newer than this rehearsal, so they have not run on a Kaggle machine yet. Our program started the teammate's file. Nobody has pasted it into Kaggle's editor by hand yet. No real model took part, so the study's program has not run on the two GPUs yet. And we have not seen what happens when Kaggle's own limit of 12 hours ends a session.
+**What it did not show.** The parts of 2 January are newer than this rehearsal, so they have not run on a Kaggle machine yet. Our program started the teammate's file. Nobody has pasted it into Kaggle's editor by hand yet. No real model took part, so the study's program has not run on the two GPUs yet. The [technical test](order-study-technical-test.md) will show that (step 4.43). And we have not seen what happens when Kaggle's own limit of 12 hours ends a session.
 
 ### Rehearsals
 

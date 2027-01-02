@@ -26,7 +26,7 @@ We ask three questions:
 
 We want to publish the answers at a top conference. The target is ICSE 2028, with a deadline on 30 June 2027.
 
-**State on 2 January 2027.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. The study starts as soon as the human checks are done and the rules are frozen, which is planned for 31 January at the latest. Nothing has been submitted.
+**State on 2 January 2027.** The tools are built and tested. Two live pilots, a live trial and a study of public recorded runs are done, and a [first draft of the paper](paper) exists. The team has [decided](docs/team-decisions.md) how the main live study is done. Its program follows the [agreed rules](docs/order-study-rules-draft.md) and has been rehearsed on real Kaggle machines, without a real model. A short [technical test](docs/order-study-technical-test.md) with the real model is built and comes next. The study starts as soon as the human checks are done and the rules are frozen, which is planned for 31 January at the latest. Nothing has been submitted.
 
 | You want to | Go to |
 | --- | --- |
@@ -162,6 +162,7 @@ The numbers in brackets are steps in the [checklist](docs/progress-checklist.md)
 
 - [ ] Claude Code reviews the [draft](paper) twice as a strict reviewer, and we fix what it finds (5.13). [Round 1](paper/reviews/round-1.md) is done: 23 of 32 points are fixed. Round 2 comes before the submission
 - [ ] Settle how small the study with the second model is (4.13), and test that the service gives a fresh reply to a repeated request (4.14)
+- [ ] Claude Code runs a short [technical test](docs/order-study-technical-test.md) of the study's program with the real model on Kaggle (4.43). It is built, and none of its runs counts
 - [ ] Freeze the rules before the first request (4.16), and decide whether the study may start (4.17)
 
 **1 February to 18 April: the live study**

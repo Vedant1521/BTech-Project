@@ -72,6 +72,7 @@ RESULTS = {
     "sizing-check-test": Result("order-study-sizing/check-test.json", ["size_check_test.py"], "recorded runs"),
     "sizing-without-risk": Result("order-study-sizing/without-risk.json", ["size_without_risk.py"], "recorded runs"),
     "sizing-changed-numbers": Result("order-study-sizing/changed-numbers.json", ["count_changed_numbers.py", *FOUR], "recorded runs"),
+    "sizing-seeds": Result("order-study-sizing/seeds.json", ["check_seeds.py"], "replies"),
     "sizing-checks-after-news": Result("order-study-sizing/checks-after-news.json", ["size_checks_after_news.py"], "recorded runs", quick=False),
     "sizing-recorded-pairs": Result("order-study-sizing/recorded-pairs.json", ["check_recorded_pairs.py", *TEN], "recorded runs"),
     "sizing-repairs": Result("order-study-sizing/repairs.json", ["check_repairs.py"]),

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from live_agents.task_agent import OneReplyPerSet, TaskAgent
@@ -150,8 +150,15 @@ def _workbench(meetings_found: int | None = None) -> Database:
     )
 
 
+def _seen() -> Database:
+    source = database("workbench")
+    tasks = json.loads((SCRIPTED.parent / "live-trial" / "candidates.json").read_text())["public_runs"]
+    return replace(source, name=SEEN, says={task: source.says[task] for task in tasks})
+
+
 NAMES = (*TAU2_FILES, "workbench", *(f"agentdojo_{suite}" for suite in ("workspace", "travel", "banking", "slack")))
 PUBLISHED = "workbench_published/"  # and a model: WorkBench with the runs that it publishes of this model
+SEEN = "workbench_seen"  # only the 28 tasks of the live trial. We know them already, so a technical test gives nothing away (docs/order-study-technical-test.md)
 SHOWS_ALL = {"workbench": "workbench_all_meetings"}  # the variant whose search shows every meeting. It is adapted, not native
 
 
@@ -169,4 +176,4 @@ def database(name: str) -> Database:
         from .published import published
 
         return published(name.removeprefix(PUBLISHED))
-    return {"workbench": _workbench, "workbench_all_meetings": lambda: _workbench(ALL_MEETINGS)}[name]()
+    return {"workbench": _workbench, SEEN: _seen, "workbench_all_meetings": lambda: _workbench(ALL_MEETINGS)}[name]()

@@ -11,6 +11,7 @@
 | 1 | **Team: the checks before the freeze** ([4.16](#part-4-the-study)) | Proofs, [20 cases](order-study-program.md#cases-for-the-two-readers), and two questions by 10 January, the rest by 16 January. The person who recounts can start now |
 | 2 | **4.42 Review the second main number and the repairs** ([4e](#part-4-the-study)) | The user accepted all ten points for the draft on 1 January, and the program has them now. The team can still object until the freeze |
 | 3 | **4.16 Freeze the rules,** then **4.17 Go or no-go** ([Part 4](#part-4-the-study)) | Planned for **31 January,** until 1 January it was the 17th. After that the main runs start |
+| 4 | **4.43 Technical test with the real model** ([4e](#part-4-the-study)) | Built and rehearsed on this Mac. It can run on Kaggle as soon as the code is on GitHub and the user says go. It needs one and a half to two GPU hours and counts for nothing |
 | Later | **5.13 Strict review of our paper draft** ([Part 5](#part-5-paper-and-submission), last step) | Round 1 is done. Round 2 comes before the submission |
 
 **The dates are the latest dates** (the user's wish of 2 January). A step starts as soon as everything that it needs is there, also weeks earlier. What decides the speed:
@@ -18,7 +19,7 @@
 | | What | Who | How long |
 | --- | --- | --- | --- |
 | 1 | The [checks before the freeze](#part-4-the-study) in step 4.16. All of them can start today and side by side | At least three people. The two readers work alone, and the third one decides where they differ | The freeze follows as soon as the last one is done |
-| 2 | A technical test of the study's program with the real model on a Kaggle GPU. It is not built yet. None of its runs will count as a result | Claude Code | Before the freeze, so a fault costs no time later |
+| 2 | The [technical test](order-study-technical-test.md) of the study's program with the real model (4.43). None of its runs counts as a result | Claude Code, on the user's Kaggle account | One and a half to two GPU hours, before the freeze. So a fault costs no time later |
 | 3 | The main runs, about 96 GPU hours | One account gets about 30 hours a week, so 3 to 4 weeks | Each of the ten sessions of question L2 can run on a teammate's account ([how](free-gpus.md#when-teammates-run-a-part)) |
 
 **What does not get faster:** no run that counts starts before the freeze. Readers of the paper must be able to trust that the rules were there first.
@@ -242,6 +243,11 @@ This is now our main paper. It asks: **can runs of each agent alone foretell wha
   - [x] Put them into the program, and rehearse the whole study again with forced stops and with parts of teammates (1 January, iteration 48, [list](order-study-rules-draft.md#accepted-on-1-january), [rehearsals](order-study-program.md#on-kaggle-in-sessions)).
   - [x] Take 100 and 330 runs with another number instead of 150 and 150 (2 January, chosen by the user, [why](order-study-rules-draft.md#accepted-on-1-january)).
   - [ ] **Team:** say at the freeze whether you agree.
+- [ ] **4.43 Technical test: the study's program with the real model on a Kaggle GPU.** So far it has run there only with a stand-in. The test is small, gets only the 28 tasks of the live trial, and none of its replies counts ([rules](order-study-technical-test.md)).
+  - [x] Write its rules and build it, and rehearse both sessions on this Mac with a stand-in (2 January, iteration 49).
+  - [x] Give every study random seeds of its own. Before that, the main study would have sent some seeds of our trials once more (2 January, [count](../runs/order-study-sizing/seeds.json)).
+  - [ ] Run it: two sessions, about 1,100 requests, one and a half to two GPU hours.
+  - [ ] Write down the result, and correct the hours of the main study if a request takes longer or shorter than we planned.
 
 ## Part 5: Paper and submission
 
@@ -341,3 +347,4 @@ Not planned at the moment, so these have no box.
 | 1 January | The freeze moves from 17 to 31 January. Every task alone then runs from 1 to 8 February instead of 18 January to 7 February. All later dates stay | The team's answers come on 16 January, and rules, program and rehearsal follow from them. All tasks alone take about 22 GPU hours, which fits into one week of free hours. No date of the college asks for an earlier start | Provisionally, by the user. It moves again if a check is missing |
 | 1 January | New step 4.42: the excess over work in turn becomes a second main number, and several repairs are prepared | Codex and Claude Code agree that damage alone cannot show that overlapping is worse | Provisionally, by the user, for a draft. The team decides before the freeze |
 | 1 January | The draft and the program get the [ten points](order-study-rules-draft.md#accepted-on-1-january) of the report: ten sessions, four groups of pairs, two checks of our assumptions after news, and more | They close gaps that the January review found. Together they need about 6,000 requests more, 8 GPU hours | Yes, by the user, for the draft. The team can object until the freeze |
+| 2 January | New step 4.43: a short [technical test](order-study-technical-test.md) with the real model before the freeze | The study's program has never run with a real model. A fault should not show up in the middle of 96 GPU hours | Yes, by the user |

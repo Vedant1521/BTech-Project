@@ -16,6 +16,10 @@ next. If a session is lost, or if Kaggle ended it by force, send the same one ag
 
     PYTHONPATH=src python scripts/send_to_kaggle.py send study --session 1 --stages service alone forecast choose --hours 11
 
+`technical-test` is a short run of the same program with the real model (docs/order-study-technical-test.md). It has two sessions:
+
+    PYTHONPATH=src python scripts/send_to_kaggle.py send technical-test --session 1 --stages service alone forecast choose continue excess checks together again answers
+
 If teammates make some sessions of question L2 (scripts/kaggle_parts.py), say with --l2-sessions which ones are ours.
 
 Our code is taken from the last commit, so nothing else can get out. The
@@ -57,7 +61,7 @@ TOOL = ROOT / ".venv-kaggle" / "bin" / "kaggle"
 CODE_PAGE, CODE_FILE = "btech-trial-code", "code.pack"  # Kaggle unpacks files that end in .tar.gz
 OURS = (
     "src", "scripts", "pyproject.toml", "uv.lock", "THIRD_PARTY_NOTICES.md",
-    "docs/kaggle-trial-protocol.md", "docs/live-pilot-protocol.md", "docs/live-trial-protocol.md", "docs/order-study-protocol.md",
+    "docs/kaggle-trial-protocol.md", "docs/live-pilot-protocol.md", "docs/live-trial-protocol.md", "docs/order-study-protocol.md", "docs/order-study-technical-test.md",
     "runs/original-tasks", "runs/live-trial/candidates.json",
 )
 TAU2_LOADS_TOO = ("src/tau2/config.py", "src/tau2/voice_config.py", "src/tau2/domains/__init__.py")  # our list of its files leaves these out
@@ -130,6 +134,13 @@ TRIALS["study-rehearsal"] = {
     **TRIALS["rehearsal"], **STUDY, "folder": "runs/order-study/rehearsal-on-kaggle", "model": "scripted-rehearsal", "most_hours": 1,
     "server": [["{python}", "scripts/rehearse_sessions.py", "--stand-in", "{port}", "--databases", "practice_checks"]],
     "more": ["--rehearse", "--databases", "practice_checks", "--study", json.dumps(SMALL), "--hours-for-a-session", "0.05"],
+}
+TECHNICAL = {**AGREED, "seed": "technical-test", "service_requests": 10, "service_minutes": 0, "live_pairs": 4, "fewest_live_pairs": 2, "sessions": 2, "fewest_starts": 2, "live_runs": 16, "fresh_runs_alone": 32,
+             "pairs_of_each_group": 1, "runs_beside": 2, "runs_again": 4, "continued_runs_with_checks": 10, "errors_checked": 5, "another_number_then_calls": 5, "another_number_at_the_end": 5, "refused_in_error": 5,
+             "refused_needlessly": 5, "news_runs_also_in_turn": 5, "runs_with_news_only_in_a_turn": 5, "runs_after_a_failure_alone": 5}
+TRIALS["technical-test"] = {
+    **TRIALS["qwen"], **STUDY, "rules": "docs/order-study-technical-test.md", "folder": "runs/order-study/technical-test", "most_hours": 3,
+    "more": ["--databases", "workbench_seen", "--study", json.dumps(TECHNICAL), "--hours-for-a-session", "0.75"],
 }
 
 

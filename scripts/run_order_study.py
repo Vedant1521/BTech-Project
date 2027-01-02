@@ -62,7 +62,7 @@ from live_agents.task_agent import OneReplyPerSet
 from measure_original_tasks import WORKERS
 from measure_search_cost import save
 from order_study import practice
-from order_study.databases import BOOK_TWICE, NAMES, PUBLISHED, SHOWS_ALL, database
+from order_study.databases import BOOK_TWICE, NAMES, PUBLISHED, SEEN, SHOWS_ALL, database
 from order_study.measures import INTERVALS, Row, average, holm, paired_test, share_that_meet, statements
 from order_study.sample import CONTROL, Candidate, draw, grouped, tasks_of, weights
 from run_k1 import REPLY_TIMEOUT_S, add_provider_flags, check_named, check_settings, live_provider
@@ -74,12 +74,13 @@ from study_excess import stage_excess
 from study_repairs import NOT_TESTED, claims, decide
 from study_service import check_service, stage_service
 from study_sessions import MadeElsewhere, OnThisMachine, Start, TimeIsUp, check_own_server, unless_late
-from study_together import stage_choose, stage_together
+from study_together import TRIAL, stage_choose, stage_together
 from study_orders import MEASURED, TIMINGS, Run, Timing, meeting, run_alone, search, share_a_written_record, timed_steps
 from study_pairs import ConfirmJob, PairJob, Stored, all_replies, alone_job, confirm_orders, confirm_pair, measure_pair
 from workflow_specs.original_tools import NEW_ID
 
 PROTOCOL = ROOT / "docs" / "order-study-protocol.md"
+TEST_RULES = ROOT / "docs" / "order-study-technical-test.md"  # of a short test with the real model. It only gets the tasks of `SEEN`
 STAGES = ("service", "alone", "pairs", "draw", "run", "confirm", "report", "forecast", "continue", "excess", "checks", "choose", "together", "again", "answers")
 OFFLINE = ("pairs", "draw", "report", "forecast", "choose", "again", "answers")  # these ask no model
 REHEARSAL = "scripted-rehearsal"  # the name of every stand-in
@@ -159,7 +160,7 @@ class Context:
         log = all_replies(self.out / "replies.jsonl")
         if self.machine is None:
             return OneReplyPerSet(log, self.model_name, self.options, client=self.client, limits=self.limits)
-        return OnThisMachine(log, self.model_name, self.options, client=self.client, limits=self.limits, machine=self.machine)
+        return OnThisMachine(log, self.model_name, self.options, client=self.client, limits=self.limits, machine=self.machine, study=self.study.seed)
 
     def stored(self) -> Stored:
         return Stored(self.out / "replies.jsonl", self.model_name, json.dumps(self.options), self.model.log.attempts)
@@ -497,7 +498,8 @@ def stand_in(names: list[str]) -> httpx.MockTransport:
         from order_study import published
 
         return published.stand_in([database(name) for name in names])  # type: ignore[misc]
-    answers = {
+    public = json.loads(TRIAL.read_text(encoding="utf-8"))["public_runs"] if names == [SEEN] else None  # with them, some pairs go wrong
+    answers = {(database(SEEN).system, database(SEEN).says[task][0]): (run["calls"], run["said"]) for task, run in public.items()} if public else {
         (source.system, source.says[task][0]): (source.tools.tasks[task], source.last_words.get(task) or "Done.") for source in map(database, names) for task in source.tasks
     }
 
@@ -509,7 +511,12 @@ def stand_in(names: list[str]) -> httpx.MockTransport:
         if left and NEW_ID in left[0][1].values():
             made = re.findall(r"^id_: '(\w+)'$", told[-1], re.MULTILINE)[0]
             left = [(left[0][0], {key: made if value == NEW_ID else value for key, value in left[0][1].items()})]
-        return practice.chat_reply(body["model"], left[:1], last_words)
+        reply = practice.chat_reply(body["model"], left[:1], last_words)
+        if public:  # the technical test runs without --rehearse, and then the service has to give new replies
+            whole = reply.json()
+            whole["choices"][0]["message"]["reasoning_content"] = f"I follow seed {body.get('seed')}."
+            reply = httpx.Response(200, json=whole)
+        return reply
 
     return httpx.MockTransport(answer)
 
@@ -531,7 +538,7 @@ def known_database(name: str) -> str:
 
         if name in names():
             return name
-    elif name in (*NAMES, "practice", "practice_checks"):
+    elif name in (*NAMES, SEEN, "practice", "practice_checks"):
         return name
     raise argparse.ArgumentTypeError(f"there is no database {name!r}")
 
@@ -614,6 +621,9 @@ def main() -> None:
     except TypeError as problem:
         raise SystemExit(f"--study: {problem}") from None
 
+    if (is_test := SEEN in args.databases) and len(args.databases) > 1:
+        raise SystemExit(f"{SEEN} is only for the technical test, and no database of the study goes with it")
+
     live = [stage for stage in args.stages if stage not in OFFLINE and not (args.stored and stage == "together")]
     if args.stored and (live or args.l2_sessions):
         raise SystemExit(f"--stored asks no model, so it is not for {', '.join(live) or '--l2-sessions'}")
@@ -627,16 +637,17 @@ def main() -> None:
         if live and args.machine is None:
             provider = {"base_url": base_url, "timeout": REPLY_TIMEOUT_S, "transport": TakesTime(stand_in(args.databases))}
     else:
-        if not PROTOCOL.exists():
-            raise SystemExit(f"The rules are not frozen yet. Write {PROTOCOL.relative_to(ROOT)} first (step 4.16 of the checklist)")
-        rules = PROTOCOL.read_text(encoding="utf-8").split("\n## Deviations")[0]
+        page = TEST_RULES if is_test else PROTOCOL
+        if not page.exists():
+            raise SystemExit(f"The rules are not frozen yet. Write {page.relative_to(ROOT)} first (step 4.16 of the checklist)")
+        rules = page.read_text(encoding="utf-8").split("\n## Deviations")[0]
         if f"**Study: `{json.dumps(asdict(study), sort_keys=True)}`**" not in rules:
-            raise SystemExit(f"{PROTOCOL.relative_to(ROOT)} does not name these settings of the study")
+            raise SystemExit(f"{page.relative_to(ROOT)} does not name these settings of the study")
         name, base_url = args.model, args.base_url
         if live and args.machine is not None:
-            check_named(name, args.options, PROTOCOL)
+            check_named(name, args.options, page)
         elif live:
-            headers, limits = live_provider(args, PROTOCOL)
+            headers, limits = live_provider(args, page)
             provider = {"base_url": base_url, "headers": headers, "timeout": REPLY_TIMEOUT_S}
             if "service" not in live:
                 check_service(args.out)
@@ -644,7 +655,7 @@ def main() -> None:
         "model": name, "base_url": base_url, "options": args.options, "study": asdict(study), "databases": args.databases,
         "protocol_sha256": rules and hashlib.sha256(rules.encode()).hexdigest(),
     })
-    at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
+    at = Context(args.out, study, args.databases, name, args.options, label="rehearsal with a stand-in model, not data" if args.rehearse else "technical test, not data" if is_test else "order study", parallel=args.parallel, allow_missing=args.allow_missing)
     at.left_out = args.left_out
     at.l2_sessions = () if args.stored else args.l2_sessions and tuple(args.l2_sessions)
     if not live:

@@ -335,7 +335,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stand-in", type=int, metavar="PORT", help="be a server without a model")
     parser.add_argument("--databases", nargs="+", default=["practice_checks"], help=f"practice, practice_checks, {', '.join(NAMES)}")
-    parser.add_argument("--no-pause", action="store_true", help="the server answers at once")
+    parser.add_argument("--step", type=float, default=STEP, metavar="SECONDS", help="with --stand-in: a reply takes 4 to 11 of these steps")
     parser.add_argument("--out", type=Path, help="write what came out into this file")
     parser.add_argument("--port", type=int, default=18300)
     parser.add_argument("--seed", type=int, default=1, help="of the moments at which it is stopped")
@@ -344,7 +344,7 @@ def main() -> None:
     parser.add_argument("--keep", type=Path, help="an empty folder for everything that the sessions leave")
     args = parser.parse_args()
     if args.stand_in:
-        serve(args.stand_in, args.databases, 0.0 if args.no_pause else STEP)
+        serve(args.stand_in, args.databases, args.step)
     if os.getenv("PYTHONHASHSEED") != "0":
         raise SystemExit("Set PYTHONHASHSEED=0 so runs are comparable")
     files = sender.files_here() if args.not_committed else sender.committed(sender.last_commit())
